@@ -56,7 +56,7 @@
 
 ### VI. Specification Before Code
 
-- Full implementation MUST NOT begin until the team has reviewed and agreed on the specification,
+- Full implementation MUST NOT begin until the project owner has reviewed and approved the specification,
   architecture, MVP boundaries, and acceptance tests.
 - Every requirement MUST have a unique ID, an owner, and a testable acceptance criterion.
 - Performance numbers MUST be labeled as proposed targets until they have been measured.
@@ -88,8 +88,8 @@ database changes.
 
 1. **Specification gate**: `spec.md`, `plan.md`, `platform.md`, and `tasks.md` are reviewed and
    agreed before full implementation.
-2. **Change gate**: every change is made through version control, reviewed by someone other than its
-   author, and traceable to a requirement ID.
+2. **Change gate**: every change is made through version control, reviewed in a pull request with
+   passing automated checks, and traceable to a requirement ID.
 3. **Security gate**: changes that touch the sandbox, store access, or credentials include tests for
    Principles II and IV.
 4. **Release gate**: the MVP is complete when every MVP acceptance criterion in `spec.md` passes end
@@ -100,11 +100,11 @@ Repository documentation MUST list environment variable names only, never secret
 ## Governance
 
 - This constitution takes precedence over other project practices where they conflict.
-- **Amendments** MUST be proposed in writing with a reason, reviewed by the team, and recorded with
+- **Amendments** MUST be proposed in writing with a reason, approved by the project owner, and recorded with
   a version change.
 - **Versioning** follows semantic versioning: MAJOR for removing or redefining a principle, MINOR
   for adding or materially expanding one, PATCH for clarifications.
 - **Compliance** MUST be checked in every plan and code review. Any exception MUST be documented
   with its justification in `plan.md`.
 
-**Version**: 0.2.0 | **Ratified**: TODO(RATIFICATION_DATE): set when the team adopts it | **Last Amended**: 2026-12-23
+**Version**: 1.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
