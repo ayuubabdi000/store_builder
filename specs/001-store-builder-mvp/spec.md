@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-23
 
-**Status**: Draft for team review. Implementation must not begin until this is agreed.
+**Status**: Approved to start by the project owner on 2026-12-23. Open items are listed at the end.
 
 **Input**: Axium Project Specification Assignment, 23 December 2026
 
@@ -311,6 +311,7 @@ acceptance criteria.
 | **FR-038** | Order totals MUST be calculated by the commerce backend from stored prices. | A price altered in the browser does not affect the recorded total. | AX-11 |
 | **FR-039** | Shoppers MUST be able to submit a test order without payment. | The order is recorded as a test, and no payment details are requested. | AX-11 |
 | **FR-040** | Carts and orders MUST belong to exactly one store. | An order from store A cannot be read using store B's access. | AX-05, AX-11 |
+| **FR-041** | Owners MUST be able to see their store's test orders in a read-only list. | The list shows only that store's orders and offers no way to change them. | AX-11 |
 
 ### AI Responsibilities and Trust
 
@@ -377,8 +378,8 @@ Detailed fields and relationships are in [platform.md](platform.md).
 
 ### Requirement Ownership
 
-The assignment requires every requirement to have an owner. Each requirement is assigned to one role in
-[tasks.md](tasks.md#owners), and the team needs to name a person for each role.
+The assignment requires every requirement to have an owner. This is a solo project, so
+one person owns every requirement. [tasks.md](tasks.md#owners) groups them by work area.
 
 ## Success Criteria *(mandatory)*
 
@@ -415,11 +416,11 @@ to cover the agreed cart and order scope.
 | **AX-08** | A user can preview the customized storefront before deployment. | FR-029 to FR-031 |
 | **AX-09** | A successful Vercel deployment returns a working URL and deployment status; failures are surfaced clearly. | FR-033 to FR-036 |
 | **AX-10** | Protected backend, database, authentication, and secret files cannot be modified by the code agent. | FR-010, FR-026, NFR-004 |
-| **AX-11** | A shopper can add products to a cart and submit an unpaid test order, which is recorded only against the correct store. | FR-037 to FR-040 |
+| **AX-11** | A shopper can add products to a cart and submit an unpaid test order, which is recorded only against the correct store. | FR-037 to FR-041 |
 
 ## Assumptions
 
-These defaults fill gaps in the assignment. The team should confirm or change each one.
+These defaults fill gaps in the assignment. Confirm or change each one in the final review.
 
 - **Workspaces**: each has one owner and one store. A user can have several workspaces.
 - **Accounts**: users sign in with an email address and password, or an equivalent standard method.
@@ -454,11 +455,10 @@ These defaults fill gaps in the assignment. The team should confirm or change ea
 
 | # | Decision | Proposed answer | Decide before |
 |---|----------|-----------------|---------------|
-| 1 | Who fills each role in [tasks.md](tasks.md#owners)? | None; the team must assign | Review sign-off |
-| 2 | Is deploying to a Store Builder-managed Vercel account acceptable? | Yes | Planning |
-| 3 | Which example store and edit requests will be used for acceptance? | One small store plus a second for isolation tests, and 10 edit requests | Task breakdown |
-| 4 | Are the proposed performance targets reasonable? | Use as is, then revise after measuring | Review sign-off |
-| 5 | Can workspace owners see their store's test orders? | Yes, as a simple read-only list; not yet a requirement | Planning |
+| 1 | Which example store and edit requests will be used for acceptance? | One small store plus a second for isolation tests, and 10 edit requests | Before Story 2 |
+| 2 | Are the proposed performance targets reasonable? | Use as is, then revise after measuring | Before acceptance |
+| 3 | Where will the API and database be hosted? Stores on Vercel cannot reach a backend that runs only on one computer. | None yet | Before Story 5 |
+| 4 | Why was MongoDB chosen over the proposed PostgreSQL? | The owner's own reason, in `research.md` | Before submission |
 
 ### Decisions made
 
@@ -467,3 +467,9 @@ These defaults fill gaps in the assignment. The team should confirm or change ea
 | 2026-12-23 | The MVP includes a cart and unpaid test orders | Demonstrates the Store Builder-owned commerce backend handling orders without payment processing |
 | 2026-12-23 | The product is named Store Builder | Project decision. The assignment calls it Axium. The agent with the same name is always written "Store Builder agent". |
 | 2026-12-23 | MongoDB replaces PostgreSQL | Project decision, recorded in `plan.md` and `research.md` |
+| 2026-12-23 | The smaller demo (milestone M6) is built first | Gives a complete result early |
+| 2026-12-23 | All stores deploy to one Vercel account held by the project owner | Users do not need their own account |
+| 2026-12-23 | Sign-in uses email and password, without reset by email | Simple, with no extra provider |
+| 2026-12-23 | All stores share one MongoDB database | Simple; separation is enforced in code and tested |
+| 2026-12-23 | Development runs on one computer first | Hosting is chosen later |
+| 2026-12-23 | Owners can see test orders in a read-only list | Added as FR-041 |

@@ -4,7 +4,7 @@
 
 **Database**: MongoDB. The reasons and trade-offs are in [research.md](research.md#11-database).
 
-**Status**: Draft for team review. Field limits and retention periods are proposals.
+**Status**: Approved to start on 2026-12-23. Field limits and retention periods are proposals.
 
 ## Purpose
 
@@ -219,12 +219,11 @@ Paths under a workspace start with `/workspaces/{workspace_id}`.
 | Previews | `POST …/previews` returns a short-lived, owner-only address | FR-029, FR-031 |
 | Versions | `GET …/versions` | FR-030, FR-032 |
 | Deployments | `POST …/versions/{version_id}/deploy`, `GET …/deployments` | FR-032 to FR-035 |
-| Test orders | `GET …/orders`, read-only (**provisional**) | None yet |
+| Test orders | `GET …/orders`, read-only | FR-041 |
 
 - `POST …/jobs` starts generation, regeneration of the brand or products, provisioning, or an edit. It
   returns at once with a job ID, and the workspace then checks the job's status.
 - Calling `deploy` is the approval. It records who approved which version before queuing the deployment.
-- The test order list depends on an open decision in the spec. If the team agrees, it needs a requirement.
 
 ### Storefront API
 
@@ -361,17 +360,17 @@ instructions.
 | Products | FR-016 to FR-019, FR-024 | Product Data |
 | Provisioning and storefront | FR-020 to FR-023 | Universal Repository Strategy |
 | Changes, previews, deployments | FR-025 to FR-036 | Record States, API Responsibilities |
-| Cart and orders | FR-037 to FR-040 | Cart and Order Data |
+| Cart and orders | FR-037 to FR-041 | Cart and Order Data |
 | Access and isolation | NFR-001 to NFR-005 | Store Isolation, Security Boundaries |
 
 **Provisioning twice** is safe because a workspace can have only one store, a product keeps its ID, and the
 first store version is created only if none exists (FR-022).
 
-## Decisions to Confirm
+## Accepted Decisions
 
-| # | Proposal | Why it matters |
+| # | Decision | Why it matters |
 |---|----------|----------------|
-| 1 | Owners can see test orders in a read-only list | Same open decision as in the spec. Without it, orders can be checked only in the database. |
+| 1 | Owners can see test orders in a read-only list | Without it, orders could be checked only in the database. |
 | 2 | Shopper names and emails are deleted after 30 days | They are personal data, even in a demonstration |
 | 3 | Edits to approved products go live at once | Fast and simple, but there is no separate review step for the owner's own edits |
 | 4 | Currency cannot change once a catalog is approved | Avoids mixed currencies and price conversion |

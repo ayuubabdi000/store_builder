@@ -4,7 +4,7 @@
 
 **Input**: Feature specification from `/specs/001-store-builder-mvp/spec.md`
 
-**Status**: Draft for team review. The stack and all performance numbers are proposals until reviewed.
+**Status**: Approved to start on 2026-12-23. The stack and all performance numbers are proposals until reviewed.
 
 ## Summary
 
@@ -63,10 +63,10 @@ together. Versions seen on the plan date are listed in [research.md](research.md
 | III. Generated output is untrusted | Content passes schema and business checks. Code passes path, policy, type, and build checks before a user can accept it. | Pass |
 | IV. Store isolation | Ownership checks in the API, plus one store-scoped data layer that every query must use, plus two-store tests. MongoDB does not enforce this itself, so the tests matter more. | Pass |
 | V. Deterministic by default | AI is limited to the seven agents. Provisioning, builds, and deployment have no model calls. | Pass |
-| VI. Specification before code | Requirements are traced in [Testing Strategy](#testing-strategy). Owners are still TBD, and the team has not yet reviewed the documents. | **Open** |
+| VI. Specification before code | Requirements are traced in [Testing Strategy](#testing-strategy). One person owns every requirement and approved the start on 2026-12-23. | Pass |
 
-**After design**: no principle is violated. Principle VI blocks implementation, not planning, and
-closes when owners are assigned and the team signs off.
+**After design**: no principle is violated. The project owner approved the start
+of implementation on 2026-12-23.
 
 ## Architecture
 
@@ -190,8 +190,8 @@ column records what this plan adds to or changes from the baseline.
 | Database | MongoDB (**changed from PostgreSQL**) | Project decision. Briefs, brands, configurations, and orders fit naturally as documents. | Needs a replica set for transactions. Store isolation is enforced in application code. Also serves as the job queue. |
 | Storefront | One Next.js codebase in this repository, under `storefront/` | One review process, and API and storefront change together | Extensions stored as patches per store |
 | Sandbox | Hardened container behind a `SandboxProvider` interface | Works on developer machines and can be replaced | gVisor or a microVM required outside local development |
-| Deployment | Vercel API, one project per store | Separate URL, settings, and status per store | Store Builder-managed account (provisional) |
-| Sign-in | Email and password with server-side sessions | Simple, no extra provider | Provisional; password reset by email is not included |
+| Deployment | Vercel API, one project per store | Separate URL, settings, and status per store | One account held by the project owner |
+| Sign-in | Email and password with server-side sessions | Simple, no extra provider | Password reset by email is not included |
 
 ## Agent Workflow
 
@@ -452,26 +452,30 @@ sandbox tests are written with their features, not left to stage 7.
 | Models return invalid structures | Medium | Medium | Validation, retries, configurable model | Rising retry rate |
 | Costs grow | Medium | Medium | Per-job limits and usage records | Cost per completed store rises |
 | Universal storefront updates conflict with accepted changes | Medium | Medium | Stores stay on their recorded commit; no automatic upgrades in the MVP | Patch does not apply |
-| Scope is too large for the time available | Medium | High | Stages 1 to 4 form a smaller demo; orders come last | A stage runs late |
+| Scope grows beyond what the owner can check | Medium | High | Build the smaller demo in `tasks.md` first; finish and try each stage before the next | Unchecked features pile up |
+| No person reviews the AI-written code, so hidden faults are easier to miss | High | High | Tests written first, security tests, a separate AI review pass, and owner testing. Get an expert security review before real customers use it. | Bugs found after merging |
 
-## Decisions to Confirm
+## Accepted Decisions
 
-This plan uses these answers so that work can continue. They are provisional until the team agrees.
+The project owner accepted these on 2026-12-23.
 
-| # | Provisional answer | If the team decides otherwise |
+| # | Decision | If you decide otherwise |
 |---|--------------------|-------------------------------|
 | 1 | Stores deploy to a Store Builder-managed Vercel account | Users connecting their own accounts adds an account-linking flow and per-user credentials |
-| 2 | Owners can see test orders in a simple read-only list | Remove one screen and one API operation. If confirmed, add a requirement to the spec. |
+| 2 | Owners can see test orders in a simple read-only list | Remove FR-041, one screen, and one API operation |
 | 3 | Email and password sign-in without email-based reset | A hosted sign-in provider replaces the session module |
-| 4 | Self-hosted sandbox with gVisor | A hosted sandbox service replaces the provider implementation and adds a vendor |
+| 4 | Hardened Docker container on the owner's computer, and gVisor or stronger once hosted | A hosted sandbox service replaces the provider implementation and adds a vendor |
 | 5 | Storefront lives in this repository | A separate repository needs its own releases and compatibility checks |
 
 **Database change**: the assignment asks for changes to the baseline to be recorded and justified. The change is
-recorded here and in [research.md](research.md#11-database). The team should add its own reason for choosing
-MongoDB before the review.
+recorded here and in [research.md](research.md#11-database). The reason for choosing MongoDB still needs to be
+added before the final review.
+
+**Hosting**: stores on Vercel cannot reach an API that runs only on one computer. The API and database need a
+public address before stage 4.
 
 **Vercel plan**: Vercel's terms limit its free Hobby plan to personal or non-commercial use, and it allows
-100 deployments a day. The team must confirm which plan fits before stage 4.
+100 deployments a day. Confirm which plan fits before stage 4.
 
 ## Project Structure
 

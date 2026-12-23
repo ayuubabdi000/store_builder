@@ -78,7 +78,7 @@ This records why the plan chose each approach. Facts from outside sources are li
 - **Trade-off**: This is weaker than the PostgreSQL design it replaces, where the database itself refused
   cross-store access. Blocking direct database use and testing every collection make up part of the difference.
 - **Alternatives considered**: A database per store with its own database user (stronger, and practical for a small,
-  stable number of stores, but needs a separate connection and setup for each). It is the fallback if the team wants
+  stable number of stores, but needs a separate connection and setup for each). It is the fallback if you want
   the database itself to enforce separation.
 
 ## 8. Previews
@@ -114,7 +114,7 @@ This records why the plan chose each approach. Facts from outside sources are li
 
 ## 11. Database
 
-- **Decision**: MongoDB instead of the assignment's proposed PostgreSQL. Decided on 2026-12-23; the team has not reviewed it yet.
+- **Decision**: MongoDB instead of the assignment's proposed PostgreSQL. Decided on 2026-12-23.
 - **What it helps**: Briefs, brand profiles, store configurations, and agent output are nested documents with
   changing fields. Carts and orders can hold their items in one document. LangGraph has a MongoDB checkpointer.
 - **What it costs**: No database-enforced store separation or links between records. Transactions need a replica set;
@@ -125,7 +125,7 @@ This records why the plan chose each approach. Facts from outside sources are li
   partial indexes ([partial indexes](https://www.mongodb.com/docs/manual/core/index-partial/)), a store-scoped data
   layer, and isolation tests.
 - **Alternatives considered**: PostgreSQL (the baseline, with stronger built-in isolation and links).
-- **Still needed**: The team's own reason for the change, for the mentor review.
+- **Still needed**: The reason for the change, in the project owner's own words. The assignment requires one.
 
 ## Versions
 
