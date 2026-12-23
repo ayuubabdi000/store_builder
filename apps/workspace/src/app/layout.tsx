@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Store Builder",
+  title: { default: "Store Builder", template: "%s · Store Builder" },
   description: "Turn a business idea into an online store.",
 };
 
