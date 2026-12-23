@@ -1,0 +1,164 @@
+"""Runs queued jobs. Start from apps/api: uv run python -m store_builder.jobs.worker"""
+
+import asyncio
+import logging
+import signal
+from collections.abc import Mapping
+from contextlib import suppress
+from datetime import timedelta
+
+from store_builder.core.config import get_settings
+from store_builder.core.database import (
+    DatabaseUnavailable,
+    JobQueueData,
+    connect,
+    require_replica_set,
+)
+from store_builder.core.logging import configure_logging
+from store_builder.jobs.kinds import KINDS, JobKind, Waiting
+from store_builder.jobs.queue import ClaimedJob, ClaimLost, JobFailed, claim_next
+
+logger = logging.getLogger(__name__)
+
+
+class Worker:
+    def __init__(
+        self,
+        queue: JobQueueData,
+        kinds: Mapping[str, JobKind] = KINDS,
+        *,
+        concurrency: int = 2,
+        lease: timedelta = timedelta(seconds=30),
+        poll_seconds: float = 1.0,
+        stop_seconds: float = 8.0,
+    ) -> None:
+        self._queue = queue
+        self._kinds = kinds
+        self._concurrency = concurrency
+        self._lease = lease
+        self._poll_seconds = poll_seconds
+        self._stop_seconds = stop_seconds
+
+    async def run(self, stop: asyncio.Event) -> None:
+        """Works until told to stop, then gives back whatever cannot finish quickly."""
+        loops = [asyncio.create_task(self._loop(stop)) for _ in range(self._concurrency)]
+        await stop.wait()
+        _, unfinished = await asyncio.wait(loops, timeout=self._stop_seconds)
+        for task in unfinished:
+            task.cancel()
+        await asyncio.gather(*loops, return_exceptions=True)
+
+    async def _loop(self, stop: asyncio.Event) -> None:
+        while not stop.is_set():
+            try:
+                worked = await self.run_next()
+            except Exception:
+                logger.exception("could not look for work")
+                worked = False
+            if not worked:
+                with suppress(TimeoutError):
+                    await asyncio.wait_for(stop.wait(), self._poll_seconds)
+
+    async def run_next(self) -> bool:
+        """Runs one job. Returns False if there was nothing to do."""
+        job = await claim_next(self._queue, self._lease)
+        if job is None:
+            return False
+        logger.info("job claimed", extra=job.log_fields)
+        try:
+            await self._work_on(job)
+        except ClaimLost:
+            logger.warning("job was taken over", extra=job.log_fields)
+        except DatabaseUnavailable:
+            # Nothing can be saved now. The claim runs out, and the job is then picked up again.
+            logger.exception("job left for later", extra=job.log_fields)
+        return True
+
+    async def _work_on(self, job: ClaimedJob) -> None:
+        kind = self._kinds.get(job.kind)
+        if kind is None or kind.version != job.workflow_version:
+            await job.fail("workflow_changed")
+            logger.warning("job is from another version", extra=job.log_fields)
+            return
+        work = asyncio.ensure_future(kind.run(job))
+        claim = asyncio.create_task(_keep_claim(job))
+        try:
+            await asyncio.wait({work, claim}, return_when=asyncio.FIRST_COMPLETED)
+            if not work.done():
+                raise ClaimLost(str(job.id))
+            if work.cancelled():
+                raise RuntimeError("the job cancelled itself")
+            result = work.result()
+            if isinstance(result, Waiting):
+                await job.wait_for(result.question)
+                logger.info("job is waiting for the owner", extra=job.log_fields)
+            else:
+                await job.succeed()
+                logger.info("job succeeded", extra=job.log_fields)
+        except asyncio.CancelledError:
+            await _stop(work)
+            await job.release()
+            logger.info("job given back", extra=job.log_fields)
+            raise
+        except (ClaimLost, DatabaseUnavailable):
+            raise
+        except JobFailed as failure:
+            await job.fail(failure.code)
+            logger.warning("job failed", extra={**job.log_fields, "code": failure.code})
+        except Exception:
+            logger.exception("job stopped by an unexpected error", extra=job.log_fields)
+            await job.fail("unexpected")
+        finally:
+            await _stop(work)
+            await _stop(claim)
+
+
+async def _keep_claim(job: ClaimedJob) -> None:
+    """Renews the claim until cancelled. Returning means that the job is no longer held."""
+    clock = asyncio.get_running_loop().time
+    lease = job.lease.total_seconds()
+    renewed = clock()
+    while True:
+        await asyncio.sleep(lease / 3)
+        started = clock()
+        try:
+            # Stop before the claim ends, so that two workers never have the job at once.
+            async with asyncio.timeout_at(renewed + lease * 0.9):
+                await job.renew()
+            renewed = started
+        except (ClaimLost, TimeoutError):
+            return
+        except Exception:
+            logger.exception("could not renew the claim", extra=job.log_fields)
+            if clock() >= renewed + lease * 0.6:
+                return
+
+
+async def _stop(task: asyncio.Future[Waiting | None] | asyncio.Task[None]) -> None:
+    task.cancel()
+    await asyncio.wait({task})
+    if not task.cancelled():
+        task.exception()  # already handled, or no longer matters
+
+
+async def main() -> None:
+    settings = get_settings()
+    configure_logging()
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for name in ("SIGINT", "SIGTERM", "SIGBREAK"):  # the last exists only on Windows
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), lambda *_: loop.call_soon_threadsafe(stop.set))
+    client = connect(settings.mongodb_uri.get_secret_value())
+    try:
+        await require_replica_set(client)
+        queue = JobQueueData(client[settings.mongodb_database])
+        logger.info("worker started", extra={"kinds": sorted(KINDS)})
+        await Worker(queue, concurrency=settings.worker_concurrency).run(stop)
+        logger.info("worker stopped")
+    finally:
+        await client.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

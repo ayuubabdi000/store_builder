@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parents[5] / ".env"
@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     mongodb_uri: SecretStr
     mongodb_database: str = "store_builder"
     workspace_origin: str = "http://localhost:3000"
+    worker_concurrency: int = Field(2, ge=1, le=20)
 
 
 class MigrationSettings(BaseSettings):
