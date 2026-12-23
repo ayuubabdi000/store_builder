@@ -1,0 +1,37 @@
+import { defineConfig } from "@playwright/test";
+
+// Uses the separate test database, and its own ports so that a running copy is left alone.
+const mongo = "127.0.0.1:27018/?directConnection=true";
+const origin = "http://localhost:3100";
+
+export default defineConfig({
+  testDir: ".",
+  timeout: 45_000,
+  workers: 1,
+  reporter: "list",
+  use: { baseURL: origin, channel: "chrome", trace: "retain-on-failure" },
+  webServer: [
+    {
+      command:
+        "uv run --directory ../../apps/api python -m migrations.run && " +
+        "uv run --directory ../../apps/api uvicorn store_builder.app:create_app --factory --port 8100",
+      url: "http://127.0.0.1:8100/health",
+      env: {
+        APP_ENV: "test",
+        MONGODB_URI: `mongodb://sb_app:local-only@${mongo}`,
+        MONGODB_ADMIN_URI: `mongodb://sb_migrate:local-only@${mongo}`,
+        MONGODB_DATABASE: "store_builder_test",
+        WORKSPACE_ORIGIN: origin,
+      },
+    },
+    {
+      // The production build, because that is what people use. API_URL is fixed when it is built.
+      command:
+        "npm --prefix ../../apps/workspace run build && " +
+        "npm --prefix ../../apps/workspace run start -- --port 3100",
+      url: `${origin}/sign-in`,
+      timeout: 120_000,
+      env: { API_URL: "http://127.0.0.1:8100", NEXT_TELEMETRY_DISABLED: "1", NEXT_DIST_DIR: ".next/e2e" },
+    },
+  ],
+});
