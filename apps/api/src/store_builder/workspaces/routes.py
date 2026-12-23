@@ -1,0 +1,43 @@
+"""Workspace routes."""
+
+import logging
+from typing import Annotated
+
+from fastapi import APIRouter
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+
+from store_builder.auth.routes import Accounts, CurrentUser
+from store_builder.workspaces import service
+from store_builder.workspaces.access import Workspace
+from store_builder.workspaces.service import WorkspaceListItem, WorkspaceView
+from store_builder.workspaces.text import clean_line
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/workspaces", tags=["workspaces"])
+
+
+class NewWorkspace(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[
+        str,
+        BeforeValidator(lambda value: clean_line(value) if isinstance(value, str) else value),
+        Field(min_length=1, max_length=80),
+    ]
+
+
+@router.get("")
+async def list_mine(user: CurrentUser, accounts: Accounts) -> list[WorkspaceListItem]:
+    return await service.list_workspaces(accounts, user.id)
+
+
+@router.post("", status_code=201)
+async def create(body: NewWorkspace, user: CurrentUser, accounts: Accounts) -> WorkspaceView:
+    workspace = await service.create_workspace(accounts, user.id, body.name)
+    logger.info("workspace created", extra={"user_id": user.id, "workspace_id": workspace.id})
+    return workspace
+
+
+@router.get("/{workspace_id}")
+async def open_one(workspace: Workspace) -> WorkspaceView:
+    return service.view(workspace.record)

@@ -135,8 +135,21 @@ class StoreData:
         return await cursor.to_list()
 
 
+_WITH_STORE: list[Record] = [
+    {
+        "$lookup": {
+            "from": "stores",
+            "localField": "_id",
+            "foreignField": "workspace_id",
+            "as": "store",
+        }
+    },
+    {"$unwind": "$store"},
+]
+
+
 class AccountData:
-    """Accounts and sessions, which exist before any store is known."""
+    """Accounts, sessions, and finding a user's own workspaces, before any store is known."""
 
     def __init__(self, database: Database) -> None:
         self._database = database
@@ -166,6 +179,47 @@ class AccountData:
 
     async def delete_session(self, token_hash: bytes) -> None:
         await self._database["sessions"].delete_one({"token_hash": token_hash})
+
+    async def create_workspace(self, workspace: Record, store: Record, brief: Record) -> None:
+        """Saves all three or none, so a workspace always has its store and brief."""
+        async with self._database.client.start_session() as session:
+            async with await session.start_transaction():
+                await self._database["workspaces"].insert_one(workspace, session=session)
+                await self._database["stores"].insert_one(store, session=session)
+                await self._database["briefs"].insert_one(brief, session=session)
+
+    async def list_workspaces(self, owner_id: UUID) -> list[Record]:
+        """The owner's workspaces, newest first, each with its store and submission date."""
+        cursor = await self._database["workspaces"].aggregate(
+            [
+                {"$match": {"owner_id": owner_id}},
+                {"$sort": {"created_at": -1, "_id": 1}},
+                *_WITH_STORE,
+                {
+                    "$lookup": {
+                        "from": "briefs",
+                        "localField": "store._id",
+                        "foreignField": "store_id",
+                        "pipeline": [{"$project": {"submitted_at": 1}}],
+                        "as": "brief",
+                    }
+                },
+                {"$set": {"brief": {"$first": "$brief"}}},
+            ]
+        )
+        return await cursor.to_list()
+
+    async def find_workspace(self, workspace_id: UUID, owner_id: UUID) -> Record | None:
+        """The workspace with its store, only if this user owns it."""
+        cursor = await self._database["workspaces"].aggregate(
+            [{"$match": {"_id": workspace_id, "owner_id": owner_id}}, *_WITH_STORE]
+        )
+        found = await cursor.to_list()
+        return found[0] if found else None
+
+    def open_store(self, workspace: Record) -> StoreData:
+        """Takes a record from find_workspace, which has already checked the owner."""
+        return StoreData(self._database, workspace["store"]["_id"])
 
     async def count_attempt(self, key: bytes, expires_at: datetime) -> int:
         """Counts one attempt and returns the total, safely under simultaneous requests."""

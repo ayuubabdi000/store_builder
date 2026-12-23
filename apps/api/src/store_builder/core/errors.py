@@ -32,6 +32,7 @@ class AppError(Exception):
         *,
         work_saved: bool = False,
         job_id: str | None = None,
+        fields: dict[str, str] | None = None,
     ) -> None:
         super().__init__(code)
         self.status = status
@@ -41,6 +42,7 @@ class AppError(Exception):
             next_action=next_action,
             work_saved=work_saved,
             job_id=job_id,
+            fields=fields,
         )
 
 
