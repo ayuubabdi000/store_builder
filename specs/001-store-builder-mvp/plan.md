@@ -257,7 +257,7 @@ start a deployment.
 
 ### Model gateway and structured output
 
-- Agents call one internal interface: `generate(role, messages, output_schema, limits)`. The worker calls a
+- Agents call one internal interface: `generate(request)`, which holds the job ID, role, messages, output schema, and limits. The worker calls a
   separate one for images. Both are described in [Model Services](#model-services).
 - The model for each agent is configuration, not code. In the MVP every agent uses the same coding model.
 - The model service does not enforce the output schema. The prompt states the required structure, and Store
@@ -311,7 +311,7 @@ Each interface has its own address, access token, limits, and adapter, so either
 
 | Interface | Operations | Adapters |
 |-----------|------------|----------|
-| `CodingModel` | `generate(role, messages, output_schema, limits)` | `kaggle` for the MVP, `fake` for tests |
+| `CodingModel` | `generate(request)` | `kaggle` for the MVP, `stand_in` for development, and a fake for tests |
 | `ImageModel` | `create(prompt, width, height, seed, limits)`, `edit(image, instruction, seed, limits)` | `kaggle` for the MVP, `fake` for tests |
 
 - `CODING_MODEL_PROVIDER` and `IMAGE_MODEL_PROVIDER` select the adapter. Moving to a hosted service later means

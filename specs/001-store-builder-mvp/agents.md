@@ -6,7 +6,8 @@ This document defines what each of the seven agents does and how they work toget
 replaces the shorter agent descriptions that were in `plan.md`. The platform architecture is unchanged.
 
 **Status**: Design. The workflow routing was tested with stand-in agents
-([research.md](research.md#2-agent-orchestration-and-approvals)). The agents themselves are not built yet.
+([research.md](research.md#2-agent-orchestration-and-approvals)). The supervisor's routing and the Business Agent
+are built and tested with a stand-in model, not yet with the real one. The other five agents are not built.
 
 ## How the Team Works
 

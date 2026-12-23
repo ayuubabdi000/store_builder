@@ -1,6 +1,6 @@
 # Phases: What Is Done and What Is Next
 
-**Updated**: 2026-12-23 | **Progress**: 30 of 118 tasks | **Next**: Step 4A, the Business Agent
+**Updated**: 2026-12-23 | **Progress**: 40 of 118 tasks | **Next**: Step 4B, the Brand Agent
 
 To continue the project, copy the prompt for the next step and paste it into the AI coding agent. Do the steps in order.
 The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
@@ -10,9 +10,9 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | Phase | Result | Tasks done | Status |
 |-------|--------|------------|--------|
 | 1. Setup and risk checks | Plan agreed, risks tested | 13 of 15 | Two checks left, done in Phases 6 and 7 |
-| 2. Foundation | Accounts, private data, background jobs | 11 of 12 | One task left, done in Step 4A |
+| 2. Foundation | Accounts, private data, background jobs | 12 of 12 | **Done** |
 | 3. Workspace and brief | An owner can describe their business | 6 of 6 | **Done** |
-| 4. Brand and products | AI plans the business, brand, and catalog | 0 of 30 | **Next** |
+| 4. Brand and products | AI plans the business, brand, and catalog | 9 of 30 | Step 4A done, **4B next** |
 | 5. Store and preview | A working store that its owner can preview | 0 of 17 | |
 | 6. Go live | The store is online. **First complete demo.** | 0 of 8 | |
 | 7. Design and editing | Each store gets its own look, and changes in plain words | 0 of 13 | |
@@ -24,7 +24,9 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 - Create an account, sign in, and sign out
 - Create several store workspaces, each private to its owner
 - Write, save, and submit a business brief
-- Background jobs that survive a crash. No feature uses them yet.
+- Turn a brief into a business plan, answer questions, correct it, and confirm or cancel. The plan is a labeled example
+  until an AI model is connected.
+- Background jobs that survive a crash
 
 ### What only the project owner can do
 
@@ -52,8 +54,7 @@ Each prompt below refers to these rules.
 
 ## Phases 1 to 3: Done
 
-No prompt is needed. The three remaining tasks are included in later steps: T025 in Step 4A, T005 in Phase 6, and
-T008 in Phase 7.
+No prompt is needed. The two remaining tasks are included in later steps: T005 in Phase 6, and T008 in Phase 7.
 
 ---
 
@@ -62,28 +63,12 @@ T008 in Phase 7.
 This is the largest phase, so it is split into five steps. Steps 4A to 4D use a stand-in model and the mock marketplace,
 so they do not have to wait for Kaggle or a data provider.
 
-### Step 4A: Business Agent (next)
+### Step 4A: Business Agent (done)
 
-**You will be able to**: submit a brief, watch the progress, answer questions, and confirm a business plan.
+An owner can turn a brief into a business plan, answer questions, correct the plan, confirm it, or cancel. A stand-in
+model writes example plans until Step 4E. The Kaggle adapter exists, but was tested only against a stand-in server.
 
-```text
-Follow the "Rules for Every Step" in PHASES.md. Build Step 4A: the Business Agent.
-
-Tasks: T025, T033, T034, T035, T036, T037, T038, T039, T042, T046.
-
-- Build the replaceable coding model interface with a stand-in model and the Kaggle adapter. Test the adapter
-  against a stand-in server only.
-- Build the supervisor and workflow from agents.md, running as a background job with saved checkpoints.
-- The Business Agent turns a submitted brief into a business specification, and asks at most three questions.
-- Build the pages for progress, questions, and correcting or confirming the specification.
-- Also add a cancel button for a queued, running, or waiting job, and record it in spec.md and platform.md.
-
-Done when: I can submit a brief, see progress, answer a question, correct the plan, and confirm it. Bad model output
-is tried three times at most and never saved. A worker restart loses nothing. Show clearly when the stand-in
-model is in use.
-```
-
-### Step 4B: Brand Agent
+### Step 4B: Brand Agent (next)
 
 **You will be able to**: review, edit, regenerate, and approve a brand.
 
@@ -111,7 +96,7 @@ Tasks: T113, T115, T041, T116, T044, T045, T048, T117, T049.
 
 - Build the replaceable marketplace interface for Alibaba and 1688. Use my mock API in ../mocke_api for text search,
   and recorded results for photo search. Do not change the mock project.
-- Run the Product Agent in parallel with the Brand Agent.
+- Run the Product Agent in parallel with the Brand Agent, and add the supervisor's content review.
 - Prepare names, descriptions, categories, attributes, options, and variants. Never invent missing facts: ask me.
 - Calculate suggested prices in code. Keep supplier names and costs private.
 - Build the product review, product editor, and search pages.

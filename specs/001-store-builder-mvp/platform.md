@@ -83,7 +83,7 @@ refer to several kinds of record.
 | **Session** | `id`, `user_id`, `token_hash`, `expires_at` | Sign-out deletes it on the server |
 | **Workspace** | `id`, `owner_id`, `name`, `created_at` | Name is 1 to 80 characters |
 | **Store** | `id`, `workspace_id`, `public_id`, `status`, `currency`, `current_version_id`, `live_deployment_id`, `public_access` | `workspace_id` and `public_id` are unique. `currency` is fixed once a catalog is approved. |
-| **Brief** | `store_id`, `description`, `category`, `target_customers`, `business_name`, `style`, `currency`, `submitted_at`, `summary`, `summary_confirmed_at` | The first three content fields are required. Description is 20 to 2,000 characters. Drafts are saved incomplete and checked on submission. Any later change clears `submitted_at` and the summary. `summary` holds the `BusinessSpec` in [agents.md](agents.md#main-outputs). |
+| **Brief** | `store_id`, `description`, `category`, `target_customers`, `business_name`, `style`, `currency`, `submitted_at`, `summary`, `summary_confirmed_at` | The first three content fields are required. Description is 20 to 2,000 characters. Drafts are saved incomplete and checked on submission. Any later change clears `submitted_at` and the summary. It is refused while a job is unfinished. `summary` holds the `BusinessSpec` in [agents.md](agents.md#main-outputs), with an ID and revision that change on every correction. |
 
 `public_id` identifies a store to its storefront. It is not a secret and grants access only to public
 catalog data.
@@ -99,7 +99,7 @@ catalog data.
 
 | Entity | Main fields | Rules |
 |--------|-------------|-------|
-| **Job** | `id`, `store_id`, `requested_by`, `kind`, `status`, `workflow_version`, `steps`, `attempts`, `usage`, `waiting_for`, `answer`, `error_code`, `claim_id`, `claimed_until`, `created_at`, `finished_at` | At most one unfinished job per store, enforced by a unique index that covers only unfinished jobs (FR-012) |
+| **Job** | `id`, `store_id`, `requested_by`, `kind`, `status`, `workflow_version`, `steps`, `attempts`, `usage`, `plan`, `handoffs`, `waiting_for`, `waiting_key`, `questions`, `answer`, `error_code`, `claim_id`, `claimed_until`, `created_at`, `finished_at` | At most one unfinished job per store, enforced by a unique index that covers only unfinished jobs (FR-012) |
 | **Change request** | `id`, `store_id`, `job_id`, `base_version_id`, `request`, `summary`, `patch`, `check_results`, `status` | Can be accepted only if its checks passed and its base is still the store's current version |
 | **Store version** | `id`, `store_id`, `number`, `storefront_commit`, `config_id`, `patch`, `catalog_snapshot`, `checksum`, `created_at` | Never changed after creation |
 | **Approval** | `id`, `store_id`, `user_id`, `subject_type`, `subject_id`, `decision`, `created_at` | Refers to one exact revision or version, so it cannot carry over to a later one |
@@ -193,7 +193,7 @@ sent to a model, and deleted after 30 days (proposed).
 | Record | States | Key rule |
 |--------|--------|----------|
 | **Store** | `draft` → `provisioned` → `live` | `provisioned` needs an approved brand and catalog. `live` needs a successful deployment. |
-| **Job** | `queued` → `running` → `succeeded` or `failed`; or `running` → `waiting_for_approval` → `queued` | Finished jobs never restart. A retry is a new job. A worker that is told to stop puts its job back to `queued`. |
+| **Job** | `queued` → `running` → `succeeded` or `failed`; or `running` → `waiting_for_approval` → `queued`. Any unfinished job can become `cancelled`. | Finished jobs never restart. A worker can save content only while it holds the job, so a cancelled job changes nothing. A retry is a new job. A worker that is told to stop puts its job back to `queued`. |
 | **Change request** | `generating` → `checking` → `ready` → `accepted` or `discarded`; or `failed`, `refused`, `no_change` | Only `ready` can be accepted |
 | **Deployment** | `queued` → `building` → `verifying` → `live` → `replaced`; or `failed` | `status_unknown` is a temporary state that leads back to checking, never straight to success |
 | **Cart** | `open` → `ordered` or `expired` | Only `open` carts can change |
@@ -222,8 +222,8 @@ Paths under a workspace start with `/workspaces/{workspace_id}`.
 |------|------------|--------------|
 | Accounts | `POST /auth/register`, `POST /auth/sign-in`, `POST /auth/sign-out`, `GET /auth/me` | FR-001 |
 | Workspaces | `GET /workspaces`, `POST /workspaces`, `GET …` | FR-002, FR-003 |
-| Brief | `GET …/brief`, `PUT …/brief`, `POST …/brief/submit`, `PUT …/brief/summary`, `POST …/brief/summary/confirm` | FR-004 to FR-006 |
-| Jobs | `POST …/jobs`, `GET …/jobs`, `GET …/jobs/{job_id}` | FR-007, FR-011, FR-012 |
+| Brief | `GET …/brief`, `PUT …/brief`, `POST …/brief/submit`, `GET …/brief/summary`, `PUT …/brief/summary`, `POST …/brief/summary/confirm`, `POST …/brief/summary/change` | FR-004 to FR-006 |
+| Jobs | `POST …/jobs`, `GET …/jobs`, `GET …/jobs/{job_id}`, `POST …/jobs/{job_id}/answers`, `POST …/jobs/{job_id}/cancel` | FR-007, FR-011, FR-012, FR-050 |
 | Brand | `GET …/brand`, `PATCH …/brand`, `POST …/brand/approve` | FR-013 to FR-015 |
 | Products | `GET …/products`, `POST …/products`, `PATCH …/products/{product_id}`, `DELETE …/products/{product_id}`, `POST …/catalog/approve` | FR-016 to FR-019 |
 | Product search | `POST …/product-searches` with words or a photo, `GET …/product-searches/{job_id}`, `POST …/products/{product_id}/photo-rights` | FR-044 to FR-047 |
@@ -291,7 +291,8 @@ claiming the next job all happen before a store is known. Each uses one narrow d
 returns only what that step needs, and no other code may skip the store filter.
 
 LangGraph's checkpoint collections do not have a `store_id` field. Only the worker can read them, always by job
-ID, and checkpoints hold references instead of content where possible.
+ID, and checkpoints hold references instead of content where possible. The owner's questions, answers, and change requests are
+kept in them until the job ends. They are deleted when the job finishes or is cancelled.
 
 **How it is tested**: an automated test creates two stores with every type of record. It then requests each
 record using the other store's identity through both APIs, and through the data layer with the wrong store
@@ -378,7 +379,7 @@ instructions.
 | Topic | Requirements | Defined in |
 |-------|--------------|------------|
 | Workspaces and brief | FR-001 to FR-006 | Store and Tenant Structure |
-| Jobs and history | FR-007 to FR-012, NFR-006, NFR-008 | Work and history, Record States |
+| Jobs and history | FR-007 to FR-012, FR-050, NFR-006, NFR-008 | Work and history, Record States |
 | Brand | FR-013 to FR-015 | Brand and configuration |
 | Products | FR-016 to FR-019, FR-024 | Product Data |
 | Product discovery | FR-044 to FR-047 | Work and history, Product Data |

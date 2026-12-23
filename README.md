@@ -108,8 +108,11 @@ the repository folder in Claude Code and type `/speckit` to see the commands.
 
 ### Running the application
 
-You can create an account, create stores, and submit a business brief for each. The background job system works, but no job uses it yet, because the AI features are not built. You need Python 3.13,
-[uv](https://docs.astral.sh/uv/), Node.js 24 or later, and Docker. Run these from the repository root.
+You can create an account, create stores, submit a business brief for each, and turn it into a business plan that you
+correct and confirm. Until an AI model is connected, a stand-in writes example plans, which the website labels.
+
+You need Python 3.13, [uv](https://docs.astral.sh/uv/), Node.js 24 or later, and Docker. Run these from the repository
+root.
 
 Start the database:
 
@@ -135,8 +138,7 @@ Start the API, then open <http://localhost:8000/health>:
 uv run --directory apps/api uvicorn store_builder.app:create_app --factory --port 8000
 ```
 
-The worker runs background jobs. It has nothing to do until the AI features are added. Start it in another terminal, and
-press Ctrl+C to stop it:
+The worker creates business plans in the background. Start it in another terminal, and press Ctrl+C to stop it:
 
 ```powershell
 uv run --directory apps/api python -m store_builder.jobs.worker
@@ -175,7 +177,7 @@ npm --prefix tests/e2e test
 **Never put real values in this file, in code, or in any commit.** Copy `.env.example` to `.env`, which Git
 ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 `MONGODB_DATABASE`, `MONGODB_ADMIN_URI`, `WORKSPACE_ORIGIN`,
-`WORKER_CONCURRENCY`, and `API_URL`. The rest are the proposed names for later features.
+`WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `JOB_USAGE_LIMIT`, and `API_URL`. The rest are the proposed names for later features.
 
 | Name | Used by | Secret | Purpose |
 |------|---------|--------|---------|
@@ -186,7 +188,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `PREVIEW_SIGNING_SECRET` | API, worker | Yes | Protects private preview links |
 | `WORKSPACE_ORIGIN` | API | No | Address of the user workspace |
 | `PREVIEW_ORIGIN` | API, worker | No | Separate address for previews |
-| `CODING_MODEL_PROVIDER` | Worker | No | Which coding model adapter to use |
+| `CODING_MODEL_PROVIDER` | Worker | No | `stand_in` (example texts, no AI) or `kaggle`. Uses `stand_in` if not set, which production refuses. |
 | `CODING_MODEL_URL` | Worker | No | Address of the coding model service. Changes with each Kaggle session. |
 | `CODING_MODEL_TOKEN` | Worker | Yes | Access to the coding model service |
 | `IMAGE_MODEL_PROVIDER` | Worker | No | Which image model adapter to use |
@@ -197,7 +199,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `MARKETPLACE_TOKEN` | Worker | Yes | Access to the marketplace search service |
 | `MODEL_CONFIG_PATH` | Worker | No | File that sets the model and limits for each agent and image kind |
 | `WORKER_CONCURRENCY` | Worker | No | How many jobs run at once. Uses 2 if not set. |
-| `JOB_USAGE_LIMIT` | Worker | No | Maximum model usage for one job |
+| `JOB_USAGE_LIMIT` | Worker | No | Most model tokens one job may use, in and out. Uses 60,000 if not set. |
 | `SANDBOX_PROVIDER` | Worker | No | Which sandbox implementation to use |
 | `VERCEL_TOKEN` | Worker, deployer only | Yes | Deployment access |
 | `VERCEL_TEAM_ID` | Worker, deployer only | No | Vercel account that holds the stores |
