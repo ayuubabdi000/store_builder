@@ -1,7 +1,7 @@
 """Two stores must never see each other's records (NFR-003)."""
 
 import ast
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
@@ -18,9 +18,61 @@ from store_builder.core.database import (
 
 SOURCE = Path(__file__).resolve().parents[2] / "src" / "store_builder"
 NOW = datetime.now(UTC)
+LATER = NOW + timedelta(days=1)
 # One valid example of every store-owned record. A new collection must be added here.
 EXAMPLES = {
     "briefs": {"updated_at": NOW, "description": "secret plan"},
+    "brand_profiles": {
+        "revision": 1,
+        "status": "draft",
+        "name": "Shop",
+        "tagline": "Line",
+        "description": "Text",
+        "tone": {},
+        "colors": {},
+        "font": "Inter",
+        "created_at": NOW,
+    },
+    "products": {
+        "slug": "hat",
+        "name": "Hat",
+        "description": "Text",
+        "price_minor": 100,
+        "currency": "USD",
+        "category": "Hats",
+        "image": {},
+        "availability": "available",
+        "status": "draft",
+        "source": "manual",
+        "position": 1,
+        "created_at": NOW,
+    },
+    "product_sources": {
+        "product_id": uuid4(),
+        "marketplace": "1688",
+        "provider": "mock",
+        "listing_id": "1",
+        "cost_minor": 100,
+        "cost_currency": "USD",
+        "found_at": NOW,
+        "created_at": NOW,
+    },
+    "product_candidates": {
+        "job_id": uuid4(),
+        "marketplace": "1688",
+        "listing_id": "1",
+        "details": {},
+        "expires_at": LATER,
+        "created_at": NOW,
+    },
+    "search_photos": {"job_id": uuid4(), "data": b"x", "expires_at": LATER, "created_at": NOW},
+    "approvals": {
+        "user_id": uuid4(),
+        "subject_type": "brand",
+        "subject_id": uuid4(),
+        "decision": "approved",
+        "created_at": NOW,
+    },
     "jobs": {"kind": "generate", "status": "queued", "attempts": 0, "created_at": NOW},
     "events": {"type": "job.queued", "created_at": NOW},
 }

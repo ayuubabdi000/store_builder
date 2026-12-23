@@ -4,12 +4,16 @@ Store-owned records are reachable only through StoreData, which is opened for on
 The few reads that happen before a store is known are narrow functions on AccountData.
 """
 
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pymongo import AsyncMongoClient, ReturnDocument
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.checkpoint.mongodb import MongoDBSaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+from pymongo import AsyncMongoClient, MongoClient, ReturnDocument
 from pymongo.asynchronous.client_session import AsyncClientSession
 from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.asynchronous.database import AsyncDatabase
@@ -20,7 +24,19 @@ Client = AsyncMongoClient[Record]
 Database = AsyncDatabase[Record]
 
 # Add a collection here when a migration creates one that belongs to a store.
-STORE_COLLECTIONS = frozenset({"briefs", "jobs", "events"})
+STORE_COLLECTIONS = frozenset(
+    {
+        "briefs",
+        "jobs",
+        "events",
+        "brand_profiles",
+        "products",
+        "product_sources",
+        "product_candidates",
+        "search_photos",
+        "approvals",
+    }
+)
 
 # Stages that read or write another collection, and so could leave the store.
 _FORBIDDEN_STAGES = frozenset(
@@ -34,6 +50,10 @@ DatabaseUnavailable = ConnectionFailure
 
 class DuplicateRecord(Exception):
     """A unique value is already taken."""
+
+
+class ConditionFailed(Exception):
+    """The record that a change depended on was no longer as expected, so nothing was saved."""
 
 
 class UnsafeQuery(Exception):
@@ -51,6 +71,32 @@ async def require_replica_set(client: Client) -> None:
     hello = await client.admin.command("hello")
     if not hello.get("setName"):
         raise RuntimeError("MongoDB must run as a replica set, because orders need transactions.")
+
+
+class _Checkpoints(MongoDBSaver):
+    """Uses the collections and indexes from the migrations.
+
+    The library would create them itself, which the application's database user may not do.
+    """
+
+    def __init__(self, client: MongoClient[Record], name: str) -> None:
+        BaseCheckpointSaver.__init__(self)
+        self.client = client
+        self.db = client[name]
+        self.checkpoint_collection = self.db["checkpoints"]
+        self.writes_collection = self.db["checkpoint_writes"]
+        self.ttl = None
+        self.serde = JsonPlusSerializer()
+
+
+@contextmanager
+def open_checkpoints(uri: str, name: str) -> Iterator[BaseCheckpointSaver[Any]]:
+    """Where a workflow keeps its place. Only the worker uses this, one job at a time."""
+    client: MongoClient[Record] = MongoClient(uri, serverSelectionTimeoutMS=5000, tz_aware=True)
+    try:
+        yield _Checkpoints(client, name)
+    finally:
+        client.close()
 
 
 async def is_ready(client: Client) -> bool:
@@ -133,18 +179,25 @@ class StoreData:
         update: Mapping[str, Any],
         *,
         event: Mapping[str, Any] | None = None,
+        only_with: tuple[str, Mapping[str, Any], Mapping[str, Any]] | None = None,
     ) -> Record | None:
         """Returns the record after the change, or None if this store has no match.
 
-        An `event` is saved with the change, and only if there was a match.
+        An `event` is saved with the change, and only if there was a match. `only_with` is a
+        second change (collection, query, update) that must find its record, or neither is saved.
         """
-        if not isinstance(update, Mapping) or not update or any(k[0] != "$" for k in update):
-            raise UnsafeQuery("Use update operators such as $set.")
-        if any("store_id" in fields or "store_id" in fields.values() for fields in update.values()):
-            raise UnsafeQuery("A record cannot move to another store.")
+        self._check_update(update)
         target = self._collection(collection)
 
         async def work(session: AsyncClientSession | None = None) -> Record | None:
+            if only_with is not None:
+                other, condition, change = only_with
+                self._check_update(change)
+                result = await self._collection(other).update_one(
+                    self._only_mine(condition), change, session=session
+                )
+                if result.matched_count == 0:
+                    raise ConditionFailed(other)
             found = await target.find_one_and_update(
                 self._only_mine(query),
                 update,
@@ -156,9 +209,24 @@ class StoreData:
             return found
 
         try:
-            return await (work() if event is None else _together(self._database, work))
+            alone = event is None and only_with is None
+            return await (work() if alone else _together(self._database, work))
         except DuplicateKeyError as exc:
             raise DuplicateRecord(collection) from exc
+
+    @staticmethod
+    def _check_update(update: Mapping[str, Any]) -> None:
+        if not isinstance(update, Mapping) or not update or any(k[0] != "$" for k in update):
+            raise UnsafeQuery("Use update operators such as $set.")
+        if any("store_id" in fields or "store_id" in fields.values() for fields in update.values()):
+            raise UnsafeQuery("A record cannot move to another store.")
+
+    async def forget_progress(self, job_id: UUID) -> None:
+        """Deletes the workflow checkpoints of this store's job, once it has finished."""
+        finished = {"$in": ["succeeded", "failed", "cancelled"]}
+        if await self.find_one("jobs", {"_id": job_id, "status": finished}):
+            for name in ("checkpoints", "checkpoint_writes"):
+                await self._database[name].delete_many({"thread_id": str(job_id)})
 
     async def _add_event(
         self, event: Mapping[str, Any], session: AsyncClientSession | None
