@@ -11,9 +11,16 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
-from store_builder.core.database import DuplicateRecord, JobQueueData, Record, StoreData
+from store_builder.core.database import (
+    ConditionFailed,
+    DuplicateRecord,
+    JobQueueData,
+    Record,
+    StoreData,
+)
 from store_builder.core.errors import AppError
 from store_builder.core.events import EventType, new_event
+from store_builder.jobs.services import Services
 
 UNFINISHED = ["queued", "running", "waiting_for_approval"]
 MAX_CLAIMS = 3  # a job that keeps stopping its worker is given up after this many
@@ -41,7 +48,46 @@ FAILURES = {
         "Store Builder was updated while this was waiting, so it could not continue.",
         "Start it again.",
     ),
+    "brief_changed": (
+        "Your brief changed while this was running.",
+        "Submit your brief, then start again.",
+    ),
+    "model_unavailable": (
+        "The AI service is off or too busy.",
+        "Your work is saved. Try again in a few minutes.",
+    ),
+    "model_access": (
+        "The AI service did not let Store Builder in.",
+        "Check the address and token of the AI service, then try again.",
+    ),
+    "model_refused": (
+        "The AI service would not work on this request.",
+        "Change the wording of your brief, then try again.",
+    ),
+    "model_output_invalid": (
+        "The AI did not give a usable answer after three tries.",
+        "Try again. Adding more detail to your brief can help.",
+    ),
+    "usage_limit": (
+        "This work reached its limit for AI use.",
+        "Start again with a shorter brief or fewer changes.",
+    ),
 }
+
+
+async def unfinished_job(store: StoreData) -> Record | None:
+    return await store.find_one("jobs", {"status": {"$in": UNFINISHED}})
+
+
+def job_running(job: Record | None) -> AppError:
+    return AppError(
+        409,
+        "job_running",
+        "Store Builder is already working on this store.",
+        "Wait for the current work to finish, or cancel it, then try again.",
+        work_saved=True,
+        job_id=str(job["_id"]) if job else None,
+    )
 
 
 async def enqueue(store: StoreData, kind: str, version: int, user_id: UUID) -> Record:
@@ -60,24 +106,33 @@ async def enqueue(store: StoreData, kind: str, version: int, user_id: UUID) -> R
     try:
         await store.insert("jobs", job, event=event)
     except DuplicateRecord:
-        current = await store.find_one("jobs", {"status": {"$in": UNFINISHED}})
-        raise AppError(
-            409,
-            "job_running",
-            "Store Builder is already working on this store.",
-            "Wait for the current work to finish, then try again.",
-            work_saved=True,
-            job_id=str(current["_id"]) if current else None,
-        ) from None
+        raise job_running(await unfinished_job(store)) from None
     return job
 
 
-async def resume(store: StoreData, job_id: UUID, user_id: UUID, answer: Record) -> Record:
-    """Gives a waiting job the owner's answer and queues it again."""
+async def resume(
+    store: StoreData, job_id: UUID, user_id: UUID, waiting_for: str, answer: Record
+) -> Record:
+    """Gives a waiting job the owner's answer and queues it again.
+
+    The answer keeps the key of the pause it belongs to, so it can never answer a later one.
+    """
+    waiting = {"_id": job_id, "status": "waiting_for_approval", "waiting_for": waiting_for}
+    current = await store.find_one("jobs", waiting) or {}
+    key = current.get("waiting_key")
     job = await store.update_one(
         "jobs",
-        {"_id": job_id, "status": "waiting_for_approval"},
-        {"$set": {"status": "queued", "waiting_for": None, "answer": answer, "attempts": 0}},
+        {**waiting, "waiting_key": key},
+        {
+            "$set": {
+                "status": "queued",
+                "waiting_for": None,
+                "waiting_key": None,
+                "questions": [],
+                "answer": {**answer, "key": key},
+                "attempts": 0,
+            }
+        },
         event=new_event("job.resumed", job_id=job_id, user_id=user_id),
     )
     if job is None:
@@ -91,10 +146,46 @@ async def resume(store: StoreData, job_id: UUID, user_id: UUID, answer: Record) 
     return job
 
 
+async def cancel(store: StoreData, job_id: UUID, user_id: UUID) -> Record:
+    """Stops a job for good. A worker that holds it can save nothing more."""
+    job = await store.update_one(
+        "jobs",
+        {"_id": job_id, "status": {"$in": UNFINISHED}},
+        {
+            "$set": {
+                "status": "cancelled",
+                "finished_at": datetime.now(UTC),
+                "waiting_for": None,
+                "waiting_key": None,
+                "questions": [],
+                "claim_id": None,
+                "claimed_until": None,
+            }
+        },
+        event=new_event("job.cancelled", job_id=job_id, user_id=user_id),
+    )
+    if job is None:
+        raise AppError(
+            409,
+            "job_finished",
+            "This work has already finished.",
+            "Refresh the page to see the result.",
+            work_saved=True,
+        )
+    await store.forget_progress(job_id)
+    return job
+
+
 class ClaimedJob:
     """One job held by this worker, with access to its store only."""
 
-    def __init__(self, store: StoreData, record: Record, lease: timedelta) -> None:
+    def __init__(
+        self,
+        store: StoreData,
+        record: Record,
+        lease: timedelta,
+        services: Services | None = None,
+    ) -> None:
         self.store = store
         self.id: UUID = record["_id"]
         self.kind: str = record["kind"]
@@ -102,6 +193,9 @@ class ClaimedJob:
         self.requested_by: UUID | None = record.get("requested_by")
         self.answer: Record | None = record.get("answer")
         self.lease = lease
+        self._services = services
+        self.usage: Record = dict(record.get("usage", {}))
+        self._handoffs: list[Record] = list(record.get("handoffs", []))
         self._claim_id: UUID = record["claim_id"]
         self._steps: list[Record] = list(record.get("steps", []))
         self._saving = asyncio.Lock()  # steps can run side by side
@@ -115,12 +209,58 @@ class ClaimedJob:
             "kind": self.kind,
         }
 
+    @property
+    def services(self) -> Services:
+        if self._services is None:
+            raise RuntimeError("this worker was started without services")
+        return self._services
+
+    @property
+    def _mine(self) -> Record:
+        return {"_id": self.id, "status": "running", "claim_id": self._claim_id}
+
     async def _change(self, fields: Record, event: Record | None = None) -> None:
-        mine = {"_id": self.id, "status": "running", "claim_id": self._claim_id}
-        if await self.store.update_one("jobs", mine, {"$set": fields}, event=event) is None:
+        if await self.store.update_one("jobs", self._mine, {"$set": fields}, event=event) is None:
             raise ClaimLost(str(self.id))
 
-    def _event(self, event_type: EventType, /, **details: Any) -> Record:
+    async def save(
+        self, collection: str, query: Record, update: Record, *, event: Record | None = None
+    ) -> Record | None:
+        """Changes a store record, but only while this worker still holds the job."""
+        held = {"$set": {"claimed_until": datetime.now(UTC) + self.lease}}
+        try:
+            return await self.store.update_one(
+                collection, query, update, event=event, only_with=("jobs", self._mine, held)
+            )
+        except ConditionFailed:
+            raise ClaimLost(str(self.id)) from None
+
+    async def set_plan(self, plan: Record) -> None:
+        await self._change({"plan": plan})
+
+    async def add_usage(self, model: str, input_tokens: int, output_tokens: int) -> None:
+        async with self._saving:
+            old = self.usage
+            usage = {
+                "model": model,
+                "calls": old.get("calls", 0) + 1,
+                "input_tokens": old.get("input_tokens", 0) + input_tokens,
+                "output_tokens": old.get("output_tokens", 0) + output_tokens,
+            }
+            await self._change({"usage": usage})
+            self.usage = usage
+
+    async def add_handoff(self, handoff: Record) -> None:
+        """Safe to repeat: a handoff with the same ID is saved once."""
+        async with self._saving:
+            if any(h["handoff_id"] == handoff["handoff_id"] for h in self._handoffs):
+                return
+            handoffs = [*self._handoffs, handoff]
+            about = {key: handoff[key] for key in ("artifact", "revision", "status")}
+            await self._change({"handoffs": handoffs}, self.event("agent.handoff", **about))
+            self._handoffs = handoffs
+
+    def event(self, event_type: EventType, /, **details: Any) -> Record:
         return new_event(event_type, job_id=self.id, user_id=self.requested_by, **details)
 
     async def renew(self) -> None:
@@ -151,36 +291,44 @@ class ClaimedJob:
             steps = [step if s["name"] == name else s for s in self._steps]
             if old is None:
                 steps.append(step)
-            await self._change({"steps": steps}, self._event(event, step=name, run=step["runs"]))
+            await self._change({"steps": steps}, self.event(event, step=name, run=step["runs"]))
             self._steps = steps
 
     async def succeed(self) -> None:
-        await self._finish("succeeded", None, self._event("job.succeeded"))
+        await self._finish("succeeded", None, self.event("job.succeeded"))
 
     async def fail(self, code: str) -> None:
-        await self._finish("failed", code, self._event("job.failed", code=code))
+        await self._finish("failed", code, self.event("job.failed", code=code))
 
     async def _finish(self, status: str, code: str | None, event: Record) -> None:
         fields = {"status": status, "error_code": code, "finished_at": datetime.now(UTC)}
         await self._change({**fields, "claim_id": None, "claimed_until": None}, event)
 
-    async def wait_for(self, question: str) -> None:
+    async def wait_for(self, question: str, key: str, questions: list[str]) -> None:
         """Pauses until the owner answers. No worker is used in the meantime."""
-        fields = {"status": "waiting_for_approval", "waiting_for": question, "answer": None}
-        event = self._event("job.waiting", waiting_for=question)
+        fields = {
+            "status": "waiting_for_approval",
+            "waiting_for": question,
+            "waiting_key": key,
+            "questions": questions,
+            "answer": None,
+        }
+        event = self.event("job.waiting", waiting_for=question)
         await self._change({**fields, "claim_id": None, "claimed_until": None}, event)
 
     async def release(self) -> None:
         """Gives the job back at once when this worker is told to stop."""
         fields = {"status": "queued", "claim_id": None, "claimed_until": None, "attempts": 0}
-        await self._change(fields, self._event("job.released"))
+        await self._change(fields, self.event("job.released"))
 
 
-async def claim_next(queue: JobQueueData, lease: timedelta) -> ClaimedJob | None:
+async def claim_next(
+    queue: JobQueueData, lease: timedelta, services: Services | None = None
+) -> ClaimedJob | None:
     """Takes the oldest job that is queued, or whose worker stopped renewing its claim."""
     now = datetime.now(UTC)
     abandoned: Record = {"status": "running", "claimed_until": {"$lt": now}}
-    while await queue.take_next(
+    while given_up := await queue.take_next(
         {**abandoned, "attempts": {"$gte": MAX_CLAIMS}},
         {
             "$set": {
@@ -195,7 +343,8 @@ async def claim_next(queue: JobQueueData, lease: timedelta) -> ClaimedJob | None
             "job.failed", job_id=job["_id"], user_id=job.get("requested_by"), code="worker_stopped"
         ),
     ):
-        pass
+        store, job = given_up
+        await store.forget_progress(job["_id"])
     taken = await queue.take_next(
         {"$or": [{"status": "queued"}, {**abandoned, "attempts": {"$lt": MAX_CLAIMS}}]},
         {
@@ -209,4 +358,4 @@ async def claim_next(queue: JobQueueData, lease: timedelta) -> ClaimedJob | None
             attempt=job["attempts"],
         ),
     )
-    return ClaimedJob(*taken, lease) if taken else None
+    return ClaimedJob(*taken, lease, services) if taken else None

@@ -2,7 +2,7 @@
 
 import logging
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter
@@ -11,9 +11,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from store_builder.auth.routes import CurrentUser
 from store_builder.core.database import Record
 from store_builder.core.errors import AppError, ErrorBody, not_found
-from store_builder.jobs.kinds import KINDS
-from store_builder.jobs.queue import FAILURES, enqueue
+from store_builder.jobs.queue import FAILURES, cancel, enqueue, resume
+from store_builder.jobs.registry import KINDS
+from store_builder.models_gateway.stand_in import NAME as STAND_IN
 from store_builder.workspaces.access import Workspace
+from store_builder.workspaces.briefs import Text
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/workspaces/{workspace_id}/jobs", tags=["jobs"])
@@ -25,6 +27,14 @@ class NewJob(BaseModel):
     kind: str = Field(max_length=40)
 
 
+class Answers(BaseModel):
+    """One answer to each question, in order. An empty answer means "decide for me"."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    answers: list[Annotated[Text, Field(max_length=300)]] = Field(max_length=10)
+
+
 class StepView(BaseModel):
     name: str
     status: Literal["running", "done", "failed"]
@@ -33,9 +43,11 @@ class StepView(BaseModel):
 class JobView(BaseModel):
     id: UUID
     kind: str
-    status: Literal["queued", "running", "waiting_for_approval", "succeeded", "failed"]
+    status: Literal["queued", "running", "waiting_for_approval", "succeeded", "failed", "cancelled"]
     steps: list[StepView]
     waiting_for: str | None
+    questions: list[str]
+    is_example: bool  # the stand-in is used, not AI
     error: ErrorBody | None
     created_at: datetime
     finished_at: datetime | None
@@ -66,6 +78,8 @@ def _view(job: Record) -> JobView:
             for s in job.get("steps", [])
         ],
         waiting_for=job.get("waiting_for"),
+        questions=job.get("questions", []),
+        is_example=job.get("usage", {}).get("model") == STAND_IN,
         error=error,
         created_at=job["created_at"],
         finished_at=job.get("finished_at"),
@@ -95,12 +109,38 @@ async def recent(workspace: Workspace) -> list[JobView]:
     return [_view(job) for job in jobs]
 
 
-@router.get("/{job_id}")
-async def read(job_id: str, workspace: Workspace) -> JobView:
+async def _find(job_id: str, workspace: Workspace) -> Record:
     try:
         job = await workspace.store.find_one("jobs", {"_id": UUID(job_id)})
     except ValueError:
         job = None
     if job is None:
         raise not_found()
-    return _view(job)
+    return job
+
+
+@router.get("/{job_id}")
+async def read(job_id: str, workspace: Workspace) -> JobView:
+    return _view(await _find(job_id, workspace))
+
+
+@router.post("/{job_id}/cancel")
+async def stop(job_id: str, workspace: Workspace, user: CurrentUser) -> JobView:
+    job = await _find(job_id, workspace)
+    return _view(await cancel(workspace.store, job["_id"], user.id))
+
+
+@router.post("/{job_id}/answers")
+async def answer(job_id: str, body: Answers, workspace: Workspace, user: CurrentUser) -> JobView:
+    job = await _find(job_id, workspace)
+    asked = len(job.get("questions", []))
+    if job.get("waiting_for") == "answer_questions" and len(body.answers) != asked:
+        raise AppError(
+            422,
+            "answers_missing",
+            "Each question needs an answer.",
+            "Answer the questions, or leave one empty to let Store Builder decide.",
+            work_saved=True,
+        )
+    reply = {"answers": body.answers}
+    return _view(await resume(workspace.store, job["_id"], user.id, "answer_questions", reply))

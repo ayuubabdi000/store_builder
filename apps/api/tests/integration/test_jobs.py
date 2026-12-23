@@ -218,13 +218,13 @@ async def test_waiting_frees_the_worker_and_continues_with_the_answer(
     with pytest.raises(AppError):
         await add(store)
     with pytest.raises(AppError):
-        await resume(StoreData(app_db, uuid4()), job_id, OWNER, {"ok": True})
+        await resume(StoreData(app_db, uuid4()), job_id, OWNER, "approve_brand", {"ok": True})
 
-    await resume(store, job_id, OWNER, {"ok": True})
+    await resume(store, job_id, OWNER, "approve_brand", {"ok": True})
     with pytest.raises(AppError):  # a double click
-        await resume(store, job_id, OWNER, {"ok": False})
+        await resume(store, job_id, OWNER, "approve_brand", {"ok": False})
     await one.run_next()
-    assert answers == [{"ok": True}]
+    assert [a["ok"] for a in answers] == [True]
     assert (await saved(store))["status"] == "succeeded"
 
 

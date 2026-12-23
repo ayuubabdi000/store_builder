@@ -14,6 +14,7 @@ from store_builder.core.logging import configure_logging
 from store_builder.jobs.routes import router as job_router
 from store_builder.workspaces.briefs import router as brief_router
 from store_builder.workspaces.routes import router as workspace_router
+from store_builder.workspaces.summary import router as summary_router
 
 logger = logging.getLogger(__name__)
 WORKSPACE_API = "/api/v1"
@@ -80,7 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "ok"}
 
     workspace_api = APIRouter(prefix=WORKSPACE_API)
-    for router in (auth_router, workspace_router, brief_router, job_router):
+    for router in (auth_router, workspace_router, brief_router, summary_router, job_router):
         workspace_api.include_router(router)
     app.include_router(workspace_api)
     return app

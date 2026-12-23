@@ -1,7 +1,7 @@
-"""The kinds of job that exist. Each feature adds its own here."""
+"""What a kind of job must provide. The kinds that exist are listed in registry.py."""
 
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from store_builder.core.database import StoreData
 from store_builder.jobs.queue import ClaimedJob
@@ -11,7 +11,9 @@ from store_builder.jobs.queue import ClaimedJob
 class Waiting:
     """Returned by a job that needs the owner before it can go on."""
 
-    question: str
+    question: str  # what the owner must do, such as "confirm_business"
+    key: str = ""  # names this exact pause, so that a late answer cannot be used for another
+    questions: list[str] = field(default_factory=list)  # shown to the owner to answer
 
 
 @dataclass(frozen=True)
@@ -23,6 +25,3 @@ class JobKind:
     check: Callable[[StoreData], Awaitable[None]]
     # Increase when a waiting job from the old version could no longer continue.
     version: int = 1
-
-
-KINDS: dict[str, JobKind] = {}

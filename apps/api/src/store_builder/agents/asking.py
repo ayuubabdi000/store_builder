@@ -1,0 +1,126 @@
+"""Asks the model for one structured answer, with at most three attempts (FR-008, FR-009)."""
+
+import asyncio
+import json
+import logging
+from collections.abc import Callable
+from typing import Any
+
+from pydantic import BaseModel, ValidationError
+
+from store_builder.agents.schemas import Agent
+from store_builder.core.events import record_event
+from store_builder.jobs.queue import ClaimedJob, JobFailed
+from store_builder.models_gateway.coding import (
+    Message,
+    ModelRefused,
+    ModelReply,
+    ModelRequest,
+    ModelUnavailable,
+)
+
+logger = logging.getLogger(__name__)
+ATTEMPTS = 3
+MAX_PROBLEMS = 12
+
+
+async def ask_model[T: BaseModel](
+    job: ClaimedJob,
+    agent: Agent,
+    instructions: str,
+    data: dict[str, Any],
+    output: type[T],
+    find_problems: Callable[[T], list[str]],
+    *,
+    max_tokens: int = 1500,
+) -> T:
+    """`data` is untrusted, so it travels apart from the instructions."""
+    base: list[Message] = [
+        {"role": "system", "content": instructions},
+        {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
+    ]
+    messages, failure = base, "model_unavailable"
+    for attempt in range(1, ATTEMPTS + 1):
+        problems: list[str] = []
+        reply: ModelReply | None = None
+        try:
+            reply = await _generate(job, agent, messages, output, max_tokens)
+        except ModelUnavailable as exc:
+            failure = "model_unavailable"
+            logger.warning("model unavailable", extra={**job.log_fields, "reason": str(exc)})
+        except ModelRefused as exc:
+            await _record(job, agent, attempt, exc.code)
+            raise JobFailed(exc.code) from exc
+        if reply is not None:
+            failure = "model_output_invalid"
+            result, problems = _read(reply.text, output)
+            if result is not None:
+                problems = find_problems(result)
+                if not problems:
+                    await _record(job, agent, attempt, "accepted")
+                    return result
+            messages = [
+                *base,
+                {"role": "assistant", "content": reply.text[:12_000]},
+                {"role": "user", "content": _correction(problems)},
+            ]
+        await _record(job, agent, attempt, failure, problems)
+        if reply is None and attempt < ATTEMPTS:
+            await asyncio.sleep(job.services.retry_delay(attempt))
+    raise JobFailed(failure)
+
+
+async def _generate(
+    job: ClaimedJob, agent: Agent, messages: list[Message], output: type[BaseModel], limit: int
+) -> ModelReply:
+    services = job.services
+    left = services.usage_limit - sum(
+        job.usage.get(name, 0) for name in ("input_tokens", "output_tokens")
+    )
+    # About four characters to a token. The service reports the exact number afterwards.
+    left -= sum(len(message["content"]) for message in messages) // 4
+    if left <= 0:
+        raise JobFailed("usage_limit")
+    request = ModelRequest(
+        job_id=str(job.id),
+        role=agent,
+        messages=messages,
+        output_schema=output.model_json_schema(),
+        max_tokens=min(limit, left),
+    )
+    async with services.model_turn:
+        try:
+            async with asyncio.timeout(request.timeout_seconds):
+                reply = await services.model.generate(request)
+        except TimeoutError as exc:
+            raise ModelUnavailable("timeout") from exc
+    await job.add_usage(services.model.name, reply.input_tokens, reply.output_tokens)
+    return reply
+
+
+def _read[T: BaseModel](text: str, output: type[T]) -> tuple[T | None, list[str]]:
+    # Models often wrap JSON in a code block or add a sentence around it.
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        return None, ["Reply with one JSON object and nothing else."]
+    try:
+        return output.model_validate_json(text[start : end + 1]), []
+    except ValidationError as exc:
+        return None, [
+            f"{'.'.join(str(part) for part in error['loc']) or 'reply'}: {error['msg']}"
+            for error in exc.errors(include_input=False, include_url=False)[:MAX_PROBLEMS]
+        ]
+
+
+def _correction(problems: list[str]) -> str:
+    listed = "\n".join(f"- {problem}" for problem in problems)
+    return f"Fix these problems, and reply with the complete corrected JSON object:\n{listed}"
+
+
+async def _record(
+    job: ClaimedJob, agent: Agent, attempt: int, result: str, problems: list[str] | None = None
+) -> None:
+    event = job.event(
+        "agent.attempt", agent=agent, attempt=attempt, result=result, problems=problems or []
+    )
+    await record_event(job.store, event)

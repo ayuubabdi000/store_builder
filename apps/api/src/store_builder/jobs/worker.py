@@ -12,11 +12,15 @@ from store_builder.core.database import (
     DatabaseUnavailable,
     JobQueueData,
     connect,
+    open_checkpoints,
     require_replica_set,
 )
 from store_builder.core.logging import configure_logging
-from store_builder.jobs.kinds import KINDS, JobKind, Waiting
+from store_builder.jobs.kinds import JobKind, Waiting
 from store_builder.jobs.queue import ClaimedJob, ClaimLost, JobFailed, claim_next
+from store_builder.jobs.registry import KINDS
+from store_builder.jobs.services import Services
+from store_builder.models_gateway.providers import open_coding_model
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +31,7 @@ class Worker:
         queue: JobQueueData,
         kinds: Mapping[str, JobKind] = KINDS,
         *,
+        services: Services | None = None,
         concurrency: int = 2,
         lease: timedelta = timedelta(seconds=30),
         poll_seconds: float = 1.0,
@@ -34,6 +39,7 @@ class Worker:
     ) -> None:
         self._queue = queue
         self._kinds = kinds
+        self._services = services
         self._concurrency = concurrency
         self._lease = lease
         self._poll_seconds = poll_seconds
@@ -61,17 +67,19 @@ class Worker:
 
     async def run_next(self) -> bool:
         """Runs one job. Returns False if there was nothing to do."""
-        job = await claim_next(self._queue, self._lease)
+        job = await claim_next(self._queue, self._lease, self._services)
         if job is None:
             return False
         logger.info("job claimed", extra=job.log_fields)
         try:
             await self._work_on(job)
         except ClaimLost:
-            logger.warning("job was taken over", extra=job.log_fields)
+            logger.warning("job was cancelled or taken over", extra=job.log_fields)
         except DatabaseUnavailable:
             # Nothing can be saved now. The claim runs out, and the job is then picked up again.
             logger.exception("job left for later", extra=job.log_fields)
+            return True
+        await job.store.forget_progress(job.id)
         return True
 
     async def _work_on(self, job: ClaimedJob) -> None:
@@ -90,7 +98,7 @@ class Worker:
                 raise RuntimeError("the job cancelled itself")
             result = work.result()
             if isinstance(result, Waiting):
-                await job.wait_for(result.question)
+                await job.wait_for(result.question, result.key, result.questions)
                 logger.info("job is waiting for the owner", extra=job.log_fields)
             else:
                 await job.succeed()
@@ -153,8 +161,14 @@ async def main() -> None:
     try:
         await require_replica_set(client)
         queue = JobQueueData(client[settings.mongodb_database])
-        logger.info("worker started", extra={"kinds": sorted(KINDS)})
-        await Worker(queue, concurrency=settings.worker_concurrency).run(stop)
+        uri, name = settings.mongodb_uri.get_secret_value(), settings.mongodb_database
+        with open_checkpoints(uri, name) as checkpoints:
+            async with open_coding_model(settings) as model:
+                services = Services(model, checkpoints, settings.job_usage_limit)
+                started = {"kinds": sorted(KINDS), "model": model.name}
+                logger.info("worker started", extra=started)
+                worker = Worker(queue, services=services, concurrency=settings.worker_concurrency)
+                await worker.run(stop)
         logger.info("worker stopped")
     finally:
         await client.close()

@@ -8,6 +8,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 from store_builder.core.database import Record, StoreData
 from store_builder.core.errors import AppError, not_found
+from store_builder.jobs.queue import job_running, unfinished_job
 from store_builder.workspaces.access import Workspace
 from store_builder.workspaces.text import clean_line, clean_text
 
@@ -75,6 +76,9 @@ async def save(body: BriefContent, workspace: Workspace) -> BriefView:
     current = await _load(workspace.store)
     if body == BriefContent(**current.model_dump(include=set(BriefContent.model_fields))):
         return current
+    # Changing the brief now would pull it out from under the work that is using it.
+    if job := await unfinished_job(workspace.store):
+        raise job_running(job)
     # A changed brief must be submitted again, and any summary of the old text no longer applies.
     record = await workspace.store.update_one(
         "briefs",

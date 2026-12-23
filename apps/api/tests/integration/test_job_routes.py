@@ -7,8 +7,9 @@ from fastapi.testclient import TestClient
 
 from store_builder.core.database import JobQueueData, StoreData
 from store_builder.core.errors import AppError
-from store_builder.jobs.kinds import KINDS, JobKind, Waiting
+from store_builder.jobs.kinds import JobKind, Waiting
 from store_builder.jobs.queue import ClaimedJob
+from store_builder.jobs.registry import KINDS
 from store_builder.jobs.worker import Worker
 from tests.conftest import NAME, ORIGIN
 
