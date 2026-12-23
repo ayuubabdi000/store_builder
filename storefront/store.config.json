@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "brand": {
+    "name": "Sample Store",
+    "tagline": "Simple goods, made well",
+    "description": "An example configuration. Each generated store replaces this file.",
+    "colors": { "background": "#faf9f6", "text": "#1f2421", "accent": "#1f5c4a", "accent_text": "#ffffff" },
+    "font": "sans"
+  },
+  "home": { "headline": "Everyday things worth keeping" },
+  "footer": { "text": "This is a demonstration store. Nothing is charged or shipped." }
+}
