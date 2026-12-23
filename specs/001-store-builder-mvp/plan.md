@@ -1,0 +1,545 @@
+# Implementation Plan: Store Builder MVP
+
+**Branch**: `001-store-builder-mvp` | **Date**: 2026-12-23 | **Spec**: [spec.md](spec.md)
+
+**Input**: Feature specification from `/specs/001-store-builder-mvp/spec.md`
+
+**Status**: Draft for team review. The stack and all performance numbers are proposals until reviewed.
+
+## Summary
+
+Store Builder turns a business brief into a deployed storefront. The plan uses the assignment's proposed
+stack with one change: MongoDB replaces PostgreSQL. Four design choices carry most of the weight:
+
+1. **One API codebase, two processes.** A web process answers requests. A worker process runs agent,
+   sandbox, and deployment jobs, so slow work never blocks the user.
+2. **A store is data, not a fork.** Each store version is a universal storefront commit, a
+   configuration, and a set of accepted frontend changes.
+3. **Agents propose, application code decides.** Agents return structured proposals. Deterministic
+   code validates, saves, builds, and deploys.
+4. **The code agent never runs inside the sandbox or holds credentials.** It asks trusted code to read
+   or write a file, and trusted code checks every request.
+
+Background and alternatives for each choice are in [research.md](research.md). The commerce data model
+and API responsibilities are in [platform.md](platform.md).
+
+## Technical Context
+
+**Language/Version**: Python 3.13 (API and worker), TypeScript on Node.js 24 LTS (workspace and
+storefront)
+
+**Primary Dependencies**: FastAPI, LangGraph with its MongoDB checkpointer, Pydantic, PyMongo, Next.js,
+React
+
+**Storage**: MongoDB, running as a replica set, for all records, job state, and store versions. No separate
+queue or cache in the MVP.
+
+**Testing**: pytest (API, agents, isolation), Playwright (end-to-end), axe (accessibility)
+
+**Target Platform**: Linux containers for the API, worker, and sandbox. Vercel for storefronts.
+Current desktop and mobile browsers.
+
+**Project Type**: Web application with two frontends, one API, one worker, and a sandbox
+
+**Performance Goals**: NFR-012 and NFR-013, all proposed targets until measured
+
+**Constraints**: Frontend-only AI edits, strict store isolation, no secrets in prompts or sandboxes, at
+most three attempts per agent step
+
+**Scale/Scope**: A controlled demonstration: about 10 stores, 5 simultaneous users, and 2 jobs at once
+(proposed)
+
+Exact package versions will be pinned in lockfiles during project setup, after checking that they work
+together. Versions seen on the plan date are listed in [research.md](research.md#versions).
+
+## Constitution Check
+
+*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+
+| Principle | How the plan meets it | Result |
+|-----------|-----------------------|--------|
+| I. Store Builder owns the commerce backend | Commerce is a module of the Store Builder API. All stores share one storefront codebase. | Pass |
+| II. Frontend-only AI sandbox | A default-deny allowlist is enforced by trusted code before each write and again on the final diff. The sandbox holds no credentials. | Pass |
+| III. Generated output is untrusted | Content passes schema and business checks. Code passes path, policy, type, and build checks before a user can accept it. | Pass |
+| IV. Store isolation | Ownership checks in the API, plus one store-scoped data layer that every query must use, plus two-store tests. MongoDB does not enforce this itself, so the tests matter more. | Pass |
+| V. Deterministic by default | AI is limited to the seven agents. Provisioning, builds, and deployment have no model calls. | Pass |
+| VI. Specification before code | Requirements are traced in [Testing Strategy](#testing-strategy). Owners are still TBD, and the team has not yet reviewed the documents. | **Open** |
+
+**After design**: no principle is violated. Principle VI blocks implementation, not planning, and
+closes when owners are assigned and the team signs off.
+
+## Architecture
+
+### System diagram
+
+```mermaid
+flowchart TB
+    user(["User"])
+    shopper(["Shopper"])
+
+    subgraph TB1["1: Store Builder, trusted"]
+        ws["User workspace<br/>Next.js"]
+        api["Store Builder API<br/>FastAPI: auth, projects, jobs"]
+        com["Commerce backend<br/>stores, products, cart, orders"]
+        worker["Worker<br/>validation, provisioning, path checks"]
+        sup["LangGraph supervisor<br/>plan, route, approval gates"]
+        agents["Specialist agents<br/>Business, Brand, Product,<br/>Store Builder agent, Design, Code"]
+        gw["Model gateway"]
+        dep["Deployer<br/>holds Vercel credential"]
+        prev["Preview gateway<br/>separate web origin"]
+        db[("MongoDB<br/>users, stores, products, orders,<br/>jobs, checkpoints, versions")]
+        repo[("Universal storefront<br/>Git repository")]
+    end
+
+    subgraph TB2["2: Sandbox, untrusted"]
+        sb["Per-job sandbox<br/>frontend copy, build, preview server"]
+    end
+
+    subgraph TB3["3: External providers"]
+        llm["LLM provider<br/>through OpenRouter"]
+        vercel["Vercel<br/>one project per store"]
+    end
+
+    user -->|"brief, edit request, approval"| ws
+    ws -->|"authenticated requests"| api
+    api -->|"commerce operations"| com
+    api -->|"queued job"| db
+    com -->|"store-scoped records"| db
+    db -->|"claimed job"| worker
+    worker -->|"job context"| sup
+    sup -->|"delegated task"| agents
+    agents -->|"structured proposal"| worker
+    agents -->|"prompt and output schema"| gw
+    gw -->|"prompt, no secrets"| llm
+    worker -->|"validated records, diff, status"| db
+    repo -->|"pinned commit"| worker
+    worker -->|"files, checked writes"| sb
+    sb -->|"changed files, check results"| worker
+    ws -->|"owner opens preview"| prev
+    prev -->|"proxied pages"| sb
+    worker -->|"approved store version"| dep
+    dep -->|"validated source"| vercel
+    vercel -->|"status, URL"| dep
+    shopper -->|"visits live store"| vercel
+    vercel -->|"catalog, cart, test order"| com
+```
+
+The three outlined areas are the trust boundaries. The commerce backend is a module inside the Store Builder API, shown separately because it has its own
+responsibilities. The worker, supervisor, agents, model gateway, and deployer run in the worker
+process.
+
+### Trust boundaries
+
+| Boundary | What crosses it | Control |
+|----------|-----------------|---------|
+| Browser → Store Builder API | User input, approvals | Session check, workspace ownership check, input validation |
+| Trusted services → sandbox | One store's frontend copy, checked file writes | No credentials sent. Path allowlist applied before writing. |
+| Sandbox → trusted services | Changed files, check results | Treated as untrusted. Files are size-limited, and the diff is recalculated and rechecked outside the sandbox. |
+| Trusted services → LLM provider | Brief, brand, relevant frontend files | No secrets, no other store's data, no shopper data |
+| LLM provider → trusted services | Generated content or tool requests | Schema and business validation, per-agent tool permissions |
+| Deployer → Vercel | Approved source, public store settings | Credential held only by the deployer |
+| Live storefront → commerce backend | Public catalog reads, cart, test orders | Store resolved on the server, public fields only, rate limits |
+
+### Artifacts passed between components
+
+| Artifact | Produced by | Used by |
+|----------|-------------|---------|
+| Business brief and summary | User, Business Understanding agent | Brand and Product agents |
+| Brand profile | Brand agent, then user approval | Product agent, Store Builder agent, storefront |
+| Product catalog | Product agent, then user approval | Commerce backend, storefront |
+| Store configuration | Store Builder agent, then validation | Provisioning, storefront |
+| Design instructions | Design agent | Code agent |
+| Diff, summary, and check results | Worker (diff and checks), Code agent (summary) | User review |
+| Store version | Worker, when the user accepts a change | Preview, deployer |
+| Deployment record | Deployer | User workspace |
+
+### Data stores
+
+| Store | Holds | Notes |
+|-------|-------|-------|
+| MongoDB | Accounts, commerce data, jobs, agent checkpoints, store versions, diffs, logs of key events | Source of truth |
+| Git repository | Universal storefront code | Stores refer to a specific commit and never get their own fork |
+| Sandbox disk | Temporary copy of one store's frontend | Deleted when the job and preview end |
+
+## Component Responsibilities
+
+| Component | Responsible for | Not responsible for |
+|-----------|-----------------|---------------------|
+| **User workspace** (Next.js) | Forms, review screens, job status, diff and preview display | Business rules, direct database access |
+| **Store Builder API** (FastAPI) | Sign-in, authorization, projects, approvals, starting jobs, job status | Running slow work inside a request |
+| **Commerce backend** (API module) | Stores, products, prices, carts, test orders | Agent logic |
+| **Worker** | Running jobs, validating output, provisioning, path checks, diffs, versions | Approving anything on the user's behalf |
+| **Supervisor and agents** (LangGraph) | Planning, content, design, and code proposals | Saving data directly, deploying |
+| **Model gateway** | Provider calls, model selection per agent, usage limits, usage records | Business validation |
+| **Sandbox** | Running builds, checks, and the preview server | Deciding which paths are allowed |
+| **Preview gateway** | Showing a sandbox preview only to its owner | Public access |
+| **Deployer** | Vercel projects, deployments, status, smoke test | Building unapproved versions |
+| **Universal storefront** (Next.js) | Home, list, detail, cart, and test-order pages for any store | Holding secrets or authoritative prices |
+
+## Technology Decisions
+
+One baseline component is replaced: the project now uses MongoDB instead of PostgreSQL, decided on 2026-12-23. The last
+column records what this plan adds to or changes from the baseline.
+
+| Component | Decision | Why | Addition or clarification |
+|-----------|----------|-----|---------------------------|
+| Workspace | Next.js + TypeScript | Assignment baseline, shared skills with the storefront | None |
+| API | FastAPI | Typed validation, same language as the agents | A worker process from the same codebase |
+| Orchestration | LangGraph | Checkpoints and pause-for-approval are built in | MongoDB checkpointer |
+| Model access | Provider-neutral gateway, OpenRouter first | One integration reaches several models | Output is always validated again by Store Builder |
+| Database | MongoDB (**changed from PostgreSQL**) | Project decision. Briefs, brands, configurations, and orders fit naturally as documents. | Needs a replica set for transactions. Store isolation is enforced in application code. Also serves as the job queue. |
+| Storefront | One Next.js codebase in this repository, under `storefront/` | One review process, and API and storefront change together | Extensions stored as patches per store |
+| Sandbox | Hardened container behind a `SandboxProvider` interface | Works on developer machines and can be replaced | gVisor or a microVM required outside local development |
+| Deployment | Vercel API, one project per store | Separate URL, settings, and status per store | Store Builder-managed account (provisional) |
+| Sign-in | Email and password with server-side sessions | Simple, no extra provider | Provisional; password reset by email is not included |
+
+## Agent Workflow
+
+### Flow
+
+```mermaid
+flowchart TB
+    start(["Job starts"]) --> kind{"Supervisor:<br/>which workflow?"}
+
+    kind -->|"generate"| bu["Business Understanding<br/>structured summary"]
+    bu --> g1{{"User confirms summary"}}
+    g1 --> brand["Brand agent"]
+    brand --> vb["Validate and save draft"]
+    vb --> g2{{"User approves brand"}}
+    g2 --> product["Product agent"]
+    product --> vp["Validate and save draft"]
+    vp --> g3{{"User approves catalog"}}
+    g3 --> done(["Supervisor checks completion"])
+
+    kind -->|"provision"| builder["Store Builder agent<br/>proposed configuration"]
+    builder --> prov["Validate, provision,<br/>build, preview"]
+    prov --> done
+
+    kind -->|"edit"| design["Design agent<br/>instructions or question"]
+    design --> code["Code agent<br/>checked file edits"]
+    code --> checks["Path, policy, type,<br/>and build checks"]
+    checks -->|"failed, attempts left"| code
+    checks -->|"failed, none left"| fail(["Report failure"])
+    checks -->|"passed"| g4{{"User accepts or discards"}}
+    g4 --> done
+```
+
+Hexagons are human approval points. Validation failures in the generate and provision paths follow the
+same retry rule as edits. Deployment is not an agent workflow, so it is shown separately below.
+
+### Agents and tool permissions
+
+Permissions are enforced by a tool registry in application code. A tool that is not listed is not
+offered to the model, and a call to it is denied and logged (FR-010).
+
+| Agent | Structured output | Permitted tools |
+|-------|-------------------|-----------------|
+| Supervisor | `Plan`: workflow, ordered steps, completion result | `read_job_state`, `delegate` |
+| Business Understanding | `BriefSummary` | `read_brief` |
+| Brand | `BrandProfile` | `read_summary` |
+| Product | `ProductList` | `read_summary`, `read_brand` |
+| Store Builder agent | `StoreConfig` | `read_brand`, `read_catalog`, `read_config_options` |
+| Design | `DesignInstructions`, or a clarifying question or refusal | `read_brand`, `list_files`, `read_file` |
+| Code | `ChangeSummary` | `list_files`, `read_file`, `write_file`, `run_checks` |
+
+The supervisor chooses only from the three workflows above. It cannot invent steps, skip an approval, or
+start a deployment.
+
+### Shared state
+
+- Workflow state holds IDs, the current step, attempt counts, validation errors, and draft references.
+- It never holds secrets or another store's data.
+- Approved content is saved in Store Builder's own collections, which are the source of truth. LangGraph checkpoints
+  are used only to resume a job.
+- A paused LangGraph step runs again from its beginning when resumed. Approval steps therefore do
+  nothing except wait, and every step that saves data is safe to repeat.
+- Each job records the workflow version that started it, so a code change cannot silently resume it in a
+  different workflow.
+
+### Model gateway and structured output
+
+- Agents call one internal interface: `generate(role, messages, output_schema, limits)`.
+- The model for each agent is configuration, not code. Models will be chosen by running the example
+  brief and edit requests, not by reputation.
+- Requests ask for schema-constrained output and are routed only to endpoints that support it.
+- Store Builder validates every response itself, because provider enforcement varies.
+- Token use and cost are recorded per job. A job stops when it reaches its limit (NFR-014).
+
+### Validation and retry
+
+| Stage | Check | On failure |
+|-------|-------|------------|
+| Structure | Output matches its schema | Retry with the validation errors |
+| Business rules | Required fields, price above zero, 6 to 12 products, valid colors | Retry with the specific errors |
+| Provider error | Timeout, rate limit, or server error | Retry after a growing delay |
+| Not retryable | Refusal, invalid credential, usage limit reached | Stop immediately with a clear message |
+
+Each step gets three attempts in total, whatever the cause (FR-009). Because of that shared limit,
+the model gateway and HTTP client must not add hidden retries of their own.
+
+### Which work uses AI
+
+| AI | Deterministic code |
+|----|--------------------|
+| Structure a brief | Sign-in, permissions, form validation |
+| Write brand and product content | Save, version, and price data |
+| Propose store configuration | Validate and provision the store |
+| Interpret an edit request and write the change | Path checks, diff, build, preview |
+| Summarize a change in plain language | Approvals, deployment, status, logs |
+
+## Sandbox Boundary
+
+### File policy
+
+Everything is denied unless listed. Paths are resolved first, so `..`, absolute paths, and symbolic
+links cannot escape.
+
+| Path in `storefront/` | AI access | Reason |
+|-----------------------|-----------|--------|
+| `src/components/**` | Read and write | Reusable visual components |
+| `src/sections/**` | Read and write | Page sections and their order |
+| `src/styles/**` | Read and write | Styles and theme details |
+| `src/app/**` | Read only | Routing and data loading |
+| `src/lib/**` | Read only | Commerce API client and shared logic |
+| `package.json`, lockfile, build and test configuration | Denied | Controls what code runs |
+| `.env*`, `.git/**`, CI files, anything outside `storefront/` | Denied | Secrets, history, backend, database, authentication |
+
+New files are allowed only as `.tsx`, `.ts`, or `.css` in the writable folders. Limits for one change
+(proposed): 20 files and 200 KB.
+
+### Code policy
+
+An allowed file can still contain harmful code, so changed files are also checked for:
+
+- Imports outside an approved list, including Node.js system modules
+- Environment variable access, server actions, dynamic code execution, and raw HTML injection
+- Network calls or external scripts that bypass the provided commerce client
+
+The storefront's protected configuration also sets a content security policy that limits connections to
+the Store Builder API. The code policy reduces risk but cannot prove code is safe. Isolation is the main control.
+
+### Runtime isolation
+
+| Control | Setting |
+|---------|---------|
+| Lifetime | One sandbox per job, for one store, deleted afterwards |
+| Identity | Non-root user, no added privileges, all optional capabilities removed |
+| Filesystem | Read-only base image with dependencies preinstalled, one temporary work folder |
+| Network | All outbound traffic blocked, except public catalog reads through a Store Builder proxy |
+| Credentials | None. The proxy adds the store's preview access, so the sandbox never sees it. |
+| Limits (proposed) | 2 CPU, 2 GB memory, 5 minutes per check run, 30 minutes per preview |
+| Host isolation | gVisor or a microVM outside local development. A plain container shares the host kernel, so it is only acceptable on a developer's own machine. |
+
+### Preview
+
+The preview server runs the built store in the sandbox. The preview gateway checks that the viewer owns
+the workspace, then forwards the page. It uses a separate web origin, so generated code cannot use the
+workspace's session. An expired preview can be rebuilt from its recorded change.
+
+## Deployment Flow
+
+```mermaid
+flowchart LR
+    gen["Generate change"] --> diff["Inspect diff"]
+    diff --> check{"Validate<br/>and build"}
+    check -->|"fail"| err["Show error<br/>nothing deployed"]
+    check -->|"pass"| accept{{"User accepts change"}}
+    accept --> ver[("Store version")]
+    ver --> approve{{"User approves<br/>this version"}}
+    approve --> upload["Create Vercel<br/>deployment, not yet live"]
+    upload --> smoke{"Status ready and<br/>smoke test passes?"}
+    smoke -->|"no"| keep["Report failure<br/>old version stays live"]
+    smoke -->|"yes"| promote["Make live"]
+    promote --> url["Report URL and status"]
+```
+
+Provisioning creates a store's first version after the same checks, so an uncustomized store enters this
+flow at "Store version".
+
+1. The API records the approval against one specific store version and queues a deployment job.
+2. The deployer confirms that the version passed its checks and that the approval matches it.
+3. It rebuilds the source from the recorded commit, configuration, and changes, and confirms its
+   checksum matches the accepted version.
+4. It creates the deployment without sending live traffic to it. The Vercel project receives only
+   public settings: the store's public ID and the API address.
+5. It polls for status. If the result is unknown, it shows "unknown, checking" and looks up the existing
+   deployment before ever creating another.
+6. A smoke test opens the home, list, and product pages and confirms the store ID and version.
+7. It makes the deployment live, confirms the public URL, and only then reports success.
+
+**Reproducibility**: a store version records the storefront commit, configuration, accepted patch,
+checksum, and a catalog snapshot. The live store reads current product data from the commerce backend.
+The snapshot is used only to rebuild or inspect a past version.
+
+## Failure Handling
+
+| Failure | Behavior | What the user sees |
+|---------|----------|--------------------|
+| Invalid model output | Up to three attempts, nothing invalid saved as content | Which step failed, with a retry button |
+| Model provider unavailable | Delayed retries, then stop | The service is unavailable and saved work is safe |
+| Worker stops mid-job | The job's claim expires, and it resumes from its last checkpoint | Status continues, or a clean failure |
+| Provisioning interrupted | Repeat uses the same store and records | One working store |
+| Check or build fails | Up to three attempts, then discard the draft | Failed check and a readable error |
+| Protected change requested | Refused, and blocked again at the path check | Why it is not allowed |
+| Deployment fails | Previous version stays live | Failure reason and a retry button |
+
+Errors have a stable code and job ID. Full details go to structured logs with secrets removed, not to the
+user.
+
+## Testing Strategy
+
+| Level | Covers | When it runs |
+|-------|--------|--------------|
+| Unit | Validation rules, path and code policy, totals | Every change |
+| Contract | API responses, agent schemas, storefront's use of the API | Every change |
+| Integration | Database, isolation, jobs, retries, resume | Every change |
+| Security | Sandbox escape attempts, cross-store access, secret scan | Every change to those areas, and before release |
+| End-to-end | The complete journey with a fake model and a fake deployment provider | Before merging |
+| Live checks | Real model and Vercel with the example store | Before a demo or release |
+| Model evaluation | Example briefs and the 10 agreed edit requests | When a model or prompt changes |
+
+Automated tests use a fake model with recorded good, invalid, and hostile responses. This makes failures
+repeatable and avoids model costs on every change.
+
+### Acceptance test map
+
+| ID | Main test |
+|----|-----------|
+| **AX-01** | Submit briefs with each required field missing, then a valid one |
+| **AX-02** | Generate brands for two stores and confirm structure and ownership |
+| **AX-03** | Return invalid products from the fake model and confirm rejection, then three attempts at most |
+| **AX-04** | Provision two stores from one commit, interrupt one, and retry |
+| **AX-05** | Request every store-owned record type using the other store's identity and expect nothing |
+| **AX-06** | Run a valid edit and compare the diff to the actual changed files |
+| **AX-07** | Submit a change that breaks the build and confirm it cannot be accepted or deployed |
+| **AX-08** | Open a preview as its owner, as another user, and signed out |
+| **AX-09** | Deploy to Vercel and load the URL, then simulate a failure with a store already live |
+| **AX-10** | Have the fake model write to every protected path, including `..` and symbolic link tricks |
+| **AX-11** | Place a test order with an altered price and a duplicate submission, and confirm one correct order |
+
+Accessibility (NFR-009) and screen sizes (NFR-010) are checked in the end-to-end tests. Response times
+(NFR-012, NFR-013) and deployment reliability (NFR-011) are measured in live checks and then used to
+revise the proposed targets. Step-by-step validation is in [quickstart.md](quickstart.md).
+
+## Delivery Sequence
+
+Each stage ends with something that can be shown. Estimates and owners belong in `tasks.md`.
+
+| Stage | Result | Stories |
+|-------|--------|---------|
+| 0. Risk checks | Small experiments prove the sandbox, Vercel, and structured output choices | None |
+| 1. Foundation | Sign-in, workspaces, brief, database isolation, job runner | 1 |
+| 2. Content | Brand and catalog generation with approvals | 2 |
+| 3. Storefront | Two different stores provisioned and previewed | 3 |
+| 4. Deployment | An uncustomized store goes live | 5 |
+| 5. Editing | Plain-language edits with checks and preview | 4 |
+| 6. Orders | Cart and unpaid test orders | 6 |
+| 7. Hardening | All acceptance tests pass, and targets are measured | All |
+
+Deployment comes before editing because it completes a simple end-to-end path early. Isolation and
+sandbox tests are written with their features, not left to stage 7.
+
+## Risks
+
+| Risk | Likelihood | Impact | Response | First sign |
+|------|------------|--------|----------|------------|
+| Sandbox isolation is hard to set up in the hosting environment | Medium | High | Test in stage 0, and keep the provider replaceable | Stage 0 experiment fails |
+| Generated code passes checks but is harmful | Low | High | Isolation, no secrets, code policy, content security policy, user review | Policy violations in logs |
+| Edit quality is too low | Medium | High | Small design system, limited file set, model evaluation | Below 8 of 10 example edits |
+| Store data leaks | Medium | High | One data layer that always adds the store filter, a check that blocks direct database use, and two-store tests | Any isolation test failure |
+| MongoDB is not run as a replica set | Medium | Medium | Local setup and startup checks require one, because test orders need transactions | Startup check fails |
+| Vercel plan limits or terms do not fit | Medium | Medium | Confirm the plan before stage 4 | Quota errors or a terms conflict |
+| Models return invalid structures | Medium | Medium | Validation, retries, configurable model | Rising retry rate |
+| Costs grow | Medium | Medium | Per-job limits and usage records | Cost per completed store rises |
+| Universal storefront updates conflict with accepted changes | Medium | Medium | Stores stay on their recorded commit; no automatic upgrades in the MVP | Patch does not apply |
+| Scope is too large for the time available | Medium | High | Stages 1 to 4 form a smaller demo; orders come last | A stage runs late |
+
+## Decisions to Confirm
+
+This plan uses these answers so that work can continue. They are provisional until the team agrees.
+
+| # | Provisional answer | If the team decides otherwise |
+|---|--------------------|-------------------------------|
+| 1 | Stores deploy to a Store Builder-managed Vercel account | Users connecting their own accounts adds an account-linking flow and per-user credentials |
+| 2 | Owners can see test orders in a simple read-only list | Remove one screen and one API operation. If confirmed, add a requirement to the spec. |
+| 3 | Email and password sign-in without email-based reset | A hosted sign-in provider replaces the session module |
+| 4 | Self-hosted sandbox with gVisor | A hosted sandbox service replaces the provider implementation and adds a vendor |
+| 5 | Storefront lives in this repository | A separate repository needs its own releases and compatibility checks |
+
+**Database change**: the assignment asks for changes to the baseline to be recorded and justified. The change is
+recorded here and in [research.md](research.md#11-database). The team should add its own reason for choosing
+MongoDB before the review.
+
+**Vercel plan**: Vercel's terms limit its free Hobby plan to personal or non-commercial use, and it allows
+100 deployments a day. The team must confirm which plan fits before stage 4.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/001-store-builder-mvp/
+├── spec.md              # Product requirements
+├── plan.md              # This file
+├── research.md          # Decisions, alternatives, and sources
+├── quickstart.md        # How to validate the finished MVP
+├── platform.md          # Commerce data model and API responsibilities
+├── tasks.md             # Tasks, owners, and estimates
+└── checklists/
+    └── requirements.md
+```
+
+Spec Kit normally also creates `data-model.md` and `contracts/`. The assignment puts that content in
+`platform.md`, so this project keeps it there and avoids two versions of the same information.
+
+### Source Code (repository root)
+
+```text
+apps/
+├── api/
+│   ├── src/store_builder/
+│   │   ├── auth/            # Accounts, sessions
+│   │   ├── workspaces/      # Workspaces, briefs, approvals
+│   │   ├── commerce/        # Stores, products, carts, orders
+│   │   ├── jobs/            # Queue, worker entry point, status
+│   │   ├── agents/          # Workflows, agents, tool registry, schemas
+│   │   ├── models_gateway/  # Provider-neutral model access
+│   │   ├── sandbox/         # Provider interface, path and code policy
+│   │   ├── previews/        # Preview gateway
+│   │   ├── deployments/     # Vercel integration
+│   │   └── core/            # Configuration, database, logging, errors
+│   ├── migrations/          # Collections, validators, and indexes
+│   └── tests/               # unit/, contract/, integration/, security/
+└── workspace/
+    ├── src/
+    └── tests/
+storefront/
+├── src/
+│   ├── app/                 # Routes (AI read only)
+│   ├── components/          # AI editable
+│   ├── sections/            # AI editable
+│   ├── styles/              # AI editable
+│   └── lib/                 # Commerce client (AI read only)
+└── tests/
+sandbox/                     # Sandbox image and check runner
+infra/                       # Local development setup
+experiments/                 # Temporary risk checks, removed before acceptance
+docs/                        # Measurements and acceptance record
+tests/
+├── e2e/
+└── evaluation/              # Example briefs and edit requests
+```
+
+**Structure Decision**: One repository with three deployable parts (API and worker, workspace,
+storefront) plus the sandbox image. This matches the assignment's single shared repository. The sandbox
+receives only a copy of `storefront/`, never the whole repository.
+
+## Complexity Tracking
+
+There are no constitution violations. These additions go beyond the simplest possible design:
+
+| Addition | Why Needed | Simpler Alternative Rejected Because |
+|----------|------------|--------------------------------------|
+| Separate worker process | Jobs take minutes and must survive a closed browser or restart | Running jobs inside web requests would time out and lose work |
+| Store-scoped data layer as well as API checks | A single missed filter would expose another store's data, and MongoDB would not stop it | Writing the store filter by hand in each query is easy to forget |
+| Preview gateway on a separate origin | Generated code runs in the user's browser | Showing it on the workspace's origin could expose the user's session |
