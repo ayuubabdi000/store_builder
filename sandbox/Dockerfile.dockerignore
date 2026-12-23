@@ -1,0 +1,8 @@
+*
+!storefront/package.json
+!storefront/package-lock.json
+!storefront/tsconfig.json
+!storefront/next.config.ts
+!storefront/store.config.json
+!storefront/src
+!sandbox/build.sh
