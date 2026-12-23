@@ -103,6 +103,7 @@ catalog data.
 | **Store version** | `id`, `store_id`, `number`, `storefront_commit`, `config_id`, `patch`, `catalog_snapshot`, `checksum`, `created_at` | Never changed after creation |
 | **Approval** | `id`, `store_id`, `user_id`, `subject_type`, `subject_id`, `decision`, `created_at` | Refers to one exact revision or version, so it cannot carry over to a later one |
 | **Deployment** | `id`, `store_id`, `version_id`, `approval_id`, `provider_id`, `status`, `url`, `error_code` | The version, approval, and deployment must all belong to the same store |
+| **Store image** | `id`, `store_id`, `job_id`, `kind`, `product_id`, `status`, `alt`, `width`, `height`, `data`, `source_image_id`, `created_at` | `kind` is `brand`, `product`, `hero`, or `banner`. Status is `draft`, `kept`, or `discarded`. `data` is a re-encoded WebP file of at most 1 MB (proposed). Only `kept` images are public. |
 | **Event** | `id`, `store_id`, `user_id`, `job_id`, `type`, `details`, `created_at` | Add-only. Contains no secrets or shopper contact details. |
 
 ## Product Data
@@ -117,7 +118,7 @@ catalog data.
 | `price_minor` | Whole number | Greater than 0 | Yes |
 | `currency` | Currency code | Must match the store's currency | Yes |
 | `category` | Text | 1 to 60 characters | Yes |
-| `image` | Image reference and alternative text | From Store Builder's approved image set, not an arbitrary address | Yes |
+| `image` | Image reference and alternative text | From Store Builder's approved image set, not an arbitrary address. The set holds the placeholders and the images this store's owner has kept. | Yes |
 | `availability` | `available` or `unavailable` | Quantities are not tracked | Yes |
 | `status` | `draft`, `approved`, or `archived` | Only `approved` products are public | No |
 | `source` | `generated` or `manual` | Used for the sample notice (FR-019) | No |
@@ -215,13 +216,14 @@ Paths under a workspace start with `/workspaces/{workspace_id}`.
 | Jobs | `POST …/jobs`, `GET …/jobs`, `GET …/jobs/{job_id}` | FR-007, FR-011, FR-012 |
 | Brand | `GET …/brand`, `PATCH …/brand`, `POST …/brand/approve` | FR-013 to FR-015 |
 | Products | `GET …/products`, `POST …/products`, `PATCH …/products/{product_id}`, `DELETE …/products/{product_id}`, `POST …/catalog/approve` | FR-016 to FR-019 |
+| Store images | `GET …/images`, `POST …/images/{image_id}/keep`, `POST …/images/{image_id}/discard` | FR-042, FR-043 |
 | Changes | `GET …/changes/{change_id}`, `POST …/changes/{change_id}/accept`, `POST …/changes/{change_id}/discard` | FR-025 to FR-030 |
 | Previews | `POST …/previews` returns a short-lived, owner-only address | FR-029, FR-031 |
 | Versions | `GET …/versions` | FR-030, FR-032 |
 | Deployments | `POST …/versions/{version_id}/deploy`, `GET …/deployments` | FR-032 to FR-035 |
 | Test orders | `GET …/orders`, read-only | FR-041 |
 
-- `POST …/jobs` starts generation, regeneration of the brand or products, provisioning, or an edit. It
+- `POST …/jobs` starts generation, regeneration of the brand or products, images, provisioning, or an edit. It
   returns at once with a job ID, and the workspace then checks the job's status.
 - Calling `deploy` is the approval. It records who approved which version before queuing the deployment.
 
@@ -238,6 +240,8 @@ Paths start with `/stores/{public_id}`.
 | `PUT …/cart/items/{product_id}`, `DELETE …/cart/items/{product_id}` | Updated cart | FR-037 |
 | `POST …/orders` | Test order confirmation | FR-038 to FR-040 |
 
+- `GET …/images/{image_id}` returns a kept image. It belongs to the image module, not the commerce backend, and
+  follows the same public and private rules as the catalog.
 - The cart token travels in a request header, never in the address, so it does not appear in web logs.
 - There is no operation to list or look up orders.
 - Requests are rate limited by store and by client.
@@ -300,7 +304,7 @@ There is one storefront codebase, in `storefront/`. Stores differ in four layers
 |---------|----------|
 | `brand` | Name, tagline, description, color set, font from an approved list |
 | `navigation` | Menu labels and order, from existing pages |
-| `home` | Which sections appear, their order, headings, and featured product IDs |
+| `home` | Which sections appear, their order, headings, featured product IDs, and optional hero and banner image references |
 | `catalog` | Products per row, default sort order |
 | `footer` | Short text |
 
@@ -333,6 +337,7 @@ and the API address are supplied as public settings.
 |-------|----------|------------|-----------------|
 | **Store owner** | Own workspace, store, and test orders | Own brief, brand, products, approvals | Other owners' data, any Store Builder credential |
 | **Shopper** | One store's public catalog and their own cart | Their own cart, one test order per cart | Drafts, other carts, any order list |
+| **Model services** | The text or image sent with one request | Nothing. They return a result. | Database, secrets, orders, shopper details, the sandbox |
 | **AI agents** | Only what their tools return for the job's store | Nothing directly. They return proposals, and the Code agent requests checked file writes. | Database, migrations, authentication, secrets, orders, shopper details |
 | **Sandbox** | One store's frontend copy and public catalog fields | Files in its temporary folder | Internal services, credentials, other stores |
 | **Live storefront** | Public catalog, the shopper's cart | Carts and test orders, through the Storefront API | Workspace API, database, deployment credential |
@@ -358,6 +363,7 @@ instructions.
 | Jobs and history | FR-007 to FR-012, NFR-006, NFR-008 | Work and history, Record States |
 | Brand | FR-013 to FR-015 | Brand and configuration |
 | Products | FR-016 to FR-019, FR-024 | Product Data |
+| Store images | FR-042, FR-043 | Work and history, API Responsibilities |
 | Provisioning and storefront | FR-020 to FR-023 | Universal Repository Strategy |
 | Changes, previews, deployments | FR-025 to FR-036 | Record States, API Responsibilities |
 | Cart and orders | FR-037 to FR-041 | Cart and Order Data |

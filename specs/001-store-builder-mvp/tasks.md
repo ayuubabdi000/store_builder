@@ -16,10 +16,10 @@ first and confirm that they fail before building the feature.
 
 | | |
 |---|---|
-| **Tasks** | 103 |
+| **Tasks** | 110 |
 | **Full MVP** | About 12 hours of agent working time |
-| **Smaller demo** (M6) | About 8 hours of agent working time |
-| **Project owner** | About 7 hours of decisions, review, and testing, plus account setup |
+| **Smaller demo** (M6) | About 9 hours of agent working time |
+| **Project owner** | About 8 hours of decisions, review, and testing, plus account setup |
 
 Agent time is a rough estimate that has not been measured, and fixing unexpected problems could double it. The
 calendar time will be longer. It depends on usage limits, account setup, and how quickly decisions are made. See
@@ -29,6 +29,7 @@ calendar time will be longer. It depends on usage limits, account setup, and how
 
 - **[P]**: Does not depend on another task in its phase, so it can be done in any order
 - **[Story]**: The user story the task belongs to
+- Tasks T104 and later were added after the first numbering, so they appear out of order
 - The line under each task gives its work area, estimated time, prerequisites, and requirements
 
 ## Owners
@@ -38,11 +39,11 @@ One person owns every task and requirement. The AI coding agent carries out the 
 
 | Work area | Covers | Requirement areas | Estimate | Owner |
 |------|-----------------|-------------------|----------|-------|
-| **Backend** (BE) | API, database, commerce, jobs | FR-001 to FR-006, FR-012, FR-014, FR-015, FR-018 to FR-022, FR-024, FR-030, FR-032, FR-033, FR-035, FR-037 to FR-041, NFR-001, NFR-002, NFR-006 to NFR-008 | 3.75 hours | ayuubabdi000 |
-| **AI** (AI) | Agents, model gateway, evaluation | FR-007 to FR-011, FR-013, FR-016, FR-017, FR-025, FR-027, NFR-014 | 2.45 hours | ayuubabdi000 |
-| **Frontend** (FE) | Workspace and universal storefront | FR-023, FR-029, FR-036, NFR-009, NFR-010 | 2.8 hours | ayuubabdi000 |
+| **Backend** (BE) | API, database, commerce, jobs | FR-001 to FR-006, FR-012, FR-014, FR-015, FR-018 to FR-022, FR-024, FR-030, FR-032, FR-033, FR-035, FR-037 to FR-041, NFR-001, NFR-002, NFR-006 to NFR-008 | 4 hours | ayuubabdi000 |
+| **AI** (AI) | Agents, model gateway, model services, evaluation | FR-007 to FR-011, FR-013, FR-016, FR-017, FR-025, FR-027, FR-042, FR-043, NFR-014 | 2.8 hours | ayuubabdi000 |
+| **Frontend** (FE) | Workspace and universal storefront | FR-023, FR-029, FR-036, NFR-009, NFR-010 | 2.9 hours | ayuubabdi000 |
 | **Platform and security** (PL) | Sandbox, previews, Vercel, CI | FR-026, FR-028, FR-031, FR-034, NFR-003 to NFR-005, NFR-011 to NFR-013 | 2.75 hours | ayuubabdi000 |
-| **Project lead** (LD) | Decisions, reviews, acceptance | None directly | 7.25 owner hours | ayuubabdi000 |
+| **Project lead** (LD) | Decisions, reviews, acceptance | None directly | 7.75 owner hours | ayuubabdi000 |
 
 ## Milestones
 
@@ -51,12 +52,12 @@ One person owns every task and requirement. The AI coding agent carries out the 
 | **M1** | Phase 1 | Documents agreed, risks tested, project ready | 1.1 hours | 1.1 hours |
 | **M2** | Phase 2 | Secure foundation | 1.6 hours | 2.6 hours |
 | **M3** | Phase 3 | Brief captured (AX-01) | 0.6 hours | 3.2 hours |
-| **M4** | Phase 4 | Brand and catalog approved (AX-02, AX-03) | 2.2 hours | 5.4 hours |
-| **M5** | Phase 5 | Two separate stores previewed (AX-04, AX-05) | 2.2 hours | 7.6 hours |
-| **M6** | Phase 6 | **First complete demo**: brief to live store (AX-09) | 0.9 hours | 8.5 hours |
-| **M7** | Phase 7 | Plain-language edits (AX-06 to AX-08, AX-10) | 1.6 hours | 10.2 hours |
-| **M8** | Phase 8 | Test orders (AX-11) | 0.9 hours | 11.1 hours |
-| **M9** | Phase 9 | **MVP accepted** | 0.7 hours | 11.8 hours |
+| **M4** | Phase 4 | Brand and catalog approved (AX-02, AX-03) | 3.0 hours | 6.1 hours |
+| **M5** | Phase 5 | Two separate stores previewed (AX-04, AX-05) | 2.2 hours | 8.3 hours |
+| **M6** | Phase 6 | **First complete demo**: brief to live store (AX-09) | 0.9 hours | 9.2 hours |
+| **M7** | Phase 7 | Plain-language edits (AX-06 to AX-08, AX-10) | 1.6 hours | 10.8 hours |
+| **M8** | Phase 8 | Test orders (AX-11) | 0.9 hours | 11.8 hours |
+| **M9** | Phase 9 | **MVP accepted** | 0.7 hours | 12.5 hours |
 
 Times cover agent work only, with the phases done in order. Milestones M1 and M9 also need the owner's time.
 
@@ -79,7 +80,7 @@ Setup and everything after it waits for sign-off.
   - PL · about 12 min · after nothing · NFR-004
 - [ ] T005 [P] Experiment: test a Vercel deployment before making it live, through the API only, in `experiments/vercel/`, and record the result in `research.md`
   - PL · about 9 min · after nothing · AX-09
-- [ ] T006 [P] Experiment: get valid brand and product data from candidate models in `experiments/models/`, and record the result in `research.md`
+- [x] T006 [P] Experiment: run both models on a Kaggle GPU, and get valid brand and product data, in `experiments/models/`, and record the result in `research.md`
   - AI · about 9 min · after nothing · FR-008
 - [x] T007 [P] Experiment: restart a LangGraph job with the MongoDB checkpointer at each step, including while waiting for approval, in `experiments/resume/`, and record the result in `research.md`
   - AI · about 6 min · after nothing · NFR-007
@@ -170,10 +171,20 @@ invalid model output and confirm none of it is saved as content.
 
 - [ ] T033 [P] [US2] Write tests for valid, invalid, and always-failing model output in `apps/api/tests/integration/test_generation.py`
   - AI · about 6 min · after T025, T024 · AX-02, AX-03
-- [ ] T034 [P] [US2] Create the brand profile, product, and approval collections with the rules in `platform.md` in `apps/api/migrations/0002_content.py`
+- [ ] T034 [P] [US2] Create the brand profile, product, and approval collections with the rules in `platform.md` in `apps/api/migrations/0003_content.py`
   - BE · about 6 min · after T018 · FR-014, FR-017
-- [ ] T035 [P] [US2] Implement the provider-neutral model gateway with usage limits and no hidden retries in `apps/api/src/store_builder/models_gateway/`
+- [ ] T035 [P] [US2] Implement the `CodingModel` interface, its Kaggle adapter, usage limits, and contract tests, with no hidden retries, in `apps/api/src/store_builder/models_gateway/`
   - AI · about 12 min · after T006, T015, T025 · FR-008, FR-009, NFR-014
+- [ ] T104 [P] [US2] Confirm with Kaggle how the backend may reach a notebook, choose and test one of the connection methods in `plan.md`, and record the answer in `research.md`
+  - LD · owner, about 0.5 hour · after nothing · NFR-005
+- [ ] T105 [US2] Build the notebook that runs each model as a separate service with its own access token, and its instructions, in `model-services/`
+  - AI · about 12 min · after T006, T104 · NFR-005, NFR-014
+- [ ] T106 [US2] Implement the `ImageModel` interface, its Kaggle adapter, a fake, and contract tests in `apps/api/src/store_builder/models_gateway/images.py`
+  - AI · about 6 min · after T035 · FR-042, FR-043, NFR-014
+- [ ] T107 [US2] Create the store image collection with the rules in `platform.md` in `apps/api/migrations/0004_images.py`
+  - BE · about 3 min · after T034 · FR-042, NFR-003
+- [ ] T108 [US2] Implement image jobs, file checks, storage, keeping, discarding, and the public route in `apps/api/src/store_builder/images/`, with tests in `apps/api/tests/integration/test_images.py`
+  - BE · about 12 min · after T106, T107, T023, T022 · FR-042, FR-043, NFR-004
 - [ ] T036 [US2] Define the structured output of every agent in `apps/api/src/store_builder/agents/schemas.py`
   - AI · about 6 min · after T033 · FR-008, FR-013, FR-017
 - [ ] T037 [US2] Implement the tool registry that denies and logs unlisted tools in `apps/api/src/store_builder/agents/tools.py`
@@ -193,13 +204,17 @@ invalid model output and confirm none of it is saved as content.
 - [ ] T044 [US2] Implement product editing, archiving, and catalog approval in `apps/api/src/store_builder/commerce/products.py`
   - BE · about 12 min · after T034, T033 · FR-017, FR-018, FR-019
 - [ ] T045 [P] [US2] Choose licensed or placeholder product images and list them in `storefront/public/products/manifest.json`
-  - FE · about 3 min · after T012 · FR-017
+  - FE · about 3 min · after T012 · FR-017, FR-043
 - [ ] T046 [US2] Build the summary review and job progress pages in `apps/workspace/src/app/workspaces/[id]/generate/`
   - FE · about 9 min · after T026, T042, T024 · FR-006, FR-011, FR-036
 - [ ] T047 [US2] Build the brand review page in `apps/workspace/src/app/workspaces/[id]/brand/`
   - FE · about 9 min · after T026, T043 · FR-015
 - [ ] T048 [US2] Build the product review page and editor, with the sample notice, in `apps/workspace/src/app/workspaces/[id]/products/`
   - FE · about 12 min · after T026, T044, T045 · FR-018, FR-019
+- [ ] T109 [US2] Add creating, changing, keeping, and discarding images to the review pages in `apps/workspace/src/app/workspaces/[id]/images/`
+  - FE · about 6 min · after T108, T047, T048 · FR-042, FR-036
+- [ ] T110 [US2] Add the image journey, including an image service that is off, to `tests/e2e/images.spec.ts`
+  - AI · about 3 min · after T109 · FR-042, FR-043
 - [ ] T049 [US2] Add the generation journey, including restarts and hidden instructions in a brief, to `tests/e2e/generate.spec.ts`
   - AI · about 6 min · after T039, T040, T041, T043, T044, T046, T047, T048 · AX-02, AX-03, NFR-007
 
@@ -215,7 +230,7 @@ invalid model output and confirm none of it is saved as content.
 
 - [ ] T050 [P] [US3] Write tests for provisioning, interruption, retry, and two-store separation in `apps/api/tests/integration/test_provisioning.py`
   - BE · about 6 min · after T044, T043, T019 · AX-04, AX-05
-- [ ] T051 [P] [US3] Create the store configuration and store version collections in `apps/api/migrations/0003_versions.py`
+- [ ] T051 [P] [US3] Create the store configuration and store version collections in `apps/api/migrations/0005_versions.py`
   - BE · about 6 min · after T034 · NFR-008
 - [ ] T052 [US3] Define and check the store configuration in `storefront/config.schema.json` and `apps/api/src/store_builder/commerce/store_config.py`
   - BE · about 6 min · after T051 · FR-020
@@ -263,7 +278,7 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
 
 - [ ] T067 [P] [US5] Write tests for approval, unknown status, failure, and keeping the old version live in `apps/api/tests/integration/test_deployments.py`
   - PL · about 6 min · after T025, T062 · AX-07, AX-09
-- [ ] T068 [P] [US5] Create the deployment collection in `apps/api/migrations/0004_deployments.py`
+- [ ] T068 [P] [US5] Create the deployment collection in `apps/api/migrations/0006_deployments.py`
   - BE · about 3 min · after T051 · FR-034
 - [ ] T069 [US5] Implement the Vercel client and deployment provider interface in `apps/api/src/store_builder/deployments/vercel.py`
   - PL · about 12 min · after T005, T067 · FR-034, NFR-005
@@ -290,7 +305,7 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
 
 - [ ] T075 [P] [US4] Write tests for every protected path, path tricks, and sandbox escape in `apps/api/tests/security/test_file_policy.py` and `apps/api/tests/security/test_sandbox_escape.py`
   - PL · about 9 min · after T059, T025 · AX-06, AX-10, NFR-004
-- [ ] T076 [P] [US4] Create the change request collection in `apps/api/migrations/0005_changes.py`
+- [ ] T076 [P] [US4] Create the change request collection in `apps/api/migrations/0007_changes.py`
   - BE · about 3 min · after T051 · FR-027
 - [ ] T077 [US4] Implement the file allowlist, checked before writing and on the final diff, in `apps/api/src/store_builder/sandbox/file_policy.py`
   - PL · about 9 min · after T075 · FR-026, AX-10
@@ -325,7 +340,7 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
 
 - [ ] T087 [P] [US6] Write tests for totals, changed prices, duplicate submission, and store separation in `apps/api/tests/integration/test_orders.py`
   - BE · about 6 min · after T053 · AX-11
-- [ ] T088 [P] [US6] Create the cart and order collections with the rules in `platform.md` in `apps/api/migrations/0006_orders.py`
+- [ ] T088 [P] [US6] Create the cart and order collections with the rules in `platform.md` in `apps/api/migrations/0008_orders.py`
   - BE · about 3 min · after T034 · FR-040
 - [ ] T089 [US6] Implement carts and their routes in `apps/api/src/store_builder/commerce/carts.py`
   - BE · about 9 min · after T087, T088 · FR-037, FR-038
@@ -401,7 +416,7 @@ These tasks have no prerequisites within their phase:
 | Phase 1 | T001, T004, T005, T006, T007, T008 |
 | Phase 2 | T015, T016, T025 |
 | US1 | T027 |
-| US2 | T033, T034, T035, T045 |
+| US2 | T033, T034, T035, T104, T045 |
 | US3 | T050, T051, T053, T055, T058 |
 | US5 | T067, T068 |
 | US4 | T075, T076, T079 |
@@ -442,7 +457,7 @@ step toward the MVP, not a replacement for it.
 
 **The MVP is done when**
 
-- AX-01 to AX-11 pass end to end with the example stores, the real model, and the real Vercel account.
+- AX-01 to AX-11 pass end to end with the example stores, the real models, and the real Vercel account.
 - Every proposed performance target has been measured, then kept or revised.
 - No serious security or accessibility problem is open.
 - The final review is recorded in `docs/acceptance.md`.
@@ -451,39 +466,40 @@ step toward the MVP, not a replacement for it.
 
 | Requirement | Tasks | Requirement | Tasks |
 |-------------|-------|-------------|-------|
-| **FR-001** | T021, T026 | **FR-034** | T068, T069, T070, T071, T073 |
-| **FR-002** | T018, T028, T030 | **FR-035** | T071 |
-| **FR-003** | T026, T028, T030 | **FR-036** | T016, T046, T065, T073, T081, T083 |
-| **FR-004** | T029, T031 | **FR-037** | T089, T092 |
-| **FR-005** | T029, T031 | **FR-038** | T089, T090 |
-| **FR-006** | T039, T042, T046 | **FR-039** | T090, T093 |
-| **FR-007** | T038 | **FR-040** | T088, T090 |
-| **FR-008** | T006, T035, T036 | **FR-041** | T094 |
-| **FR-009** | T035, T038 | **NFR-001** | T021, T097 |
-| **FR-010** | T037 | **NFR-002** | T019, T022, T097 |
-| **FR-011** | T024, T038, T046 | **NFR-003** | T017, T018, T019, T097 |
-| **FR-012** | T018, T023, T024 | **NFR-004** | T004, T057, T058, T059, T075, T097 |
-| **FR-013** | T036, T040 | **NFR-005** | T009, T014, T015, T058, T059, T069, T078, T091, T097 |
-| **FR-014** | T034, T043 | **NFR-006** | T015, T020, T098 |
-| **FR-015** | T043, T047 | **NFR-007** | T007, T023, T038, T049, T098 |
-| **FR-016** | T041 | **NFR-008** | T051, T062, T098 |
-| **FR-017** | T034, T036, T041, T044, T045 | **NFR-009** | T055, T096 |
-| **FR-018** | T044, T048 | **NFR-010** | T055, T096 |
-| **FR-019** | T044, T048 | **NFR-011** | T099 |
-| **FR-020** | T052, T054, T061, T063 | **NFR-012** | T099 |
-| **FR-021** | T063 | **NFR-013** | T099 |
-| **FR-022** | T063 | **NFR-014** | T035 |
-| **FR-023** | T053, T055, T056 | **AX-01** | T027, T032, T103 |
-| **FR-024** | T053, T054 | **AX-02** | T033, T049, T103 |
-| **FR-025** | T079, T080, T083, T085, T100 | **AX-03** | T033, T049, T103 |
-| **FR-026** | T008, T077, T080 | **AX-04** | T050, T066, T103 |
-| **FR-027** | T076, T080, T081, T084 | **AX-05** | T019, T050, T066, T103 |
-| **FR-028** | T060, T078, T081 | **AX-06** | T075, T086, T103 |
-| **FR-029** | T065, T082, T084 | **AX-07** | T067, T086, T103 |
-| **FR-030** | T082, T084 | **AX-08** | T064, T066, T086, T103 |
-| **FR-031** | T064 | **AX-09** | T005, T067, T074, T103 |
-| **FR-032** | T071, T072, T082 | **AX-10** | T037, T075, T077, T086, T103 |
-| **FR-033** | T071, T072, T073 | **AX-11** | T087, T095, T103 |
+| **FR-001** | T021, T026 | **FR-033** | T071, T072, T073 |
+| **FR-002** | T018, T028, T030 | **FR-034** | T068, T069, T070, T071, T073 |
+| **FR-003** | T026, T028, T030 | **FR-035** | T071 |
+| **FR-004** | T029, T031 | **FR-036** | T016, T046, T109, T065, T073, T081, T083 |
+| **FR-005** | T029, T031 | **FR-037** | T089, T092 |
+| **FR-006** | T039, T042, T046 | **FR-038** | T089, T090 |
+| **FR-007** | T038 | **FR-039** | T090, T093 |
+| **FR-008** | T006, T035, T036 | **FR-040** | T088, T090 |
+| **FR-009** | T035, T038 | **FR-041** | T094 |
+| **FR-010** | T037 | **NFR-001** | T021, T097 |
+| **FR-011** | T024, T038, T046 | **NFR-002** | T019, T022, T097 |
+| **FR-012** | T018, T023, T024 | **NFR-003** | T017, T018, T019, T107, T097 |
+| **FR-013** | T036, T040 | **NFR-004** | T004, T108, T057, T058, T059, T075, T097 |
+| **FR-014** | T034, T043 | **NFR-005** | T009, T014, T015, T104, T105, T058, T059, T069, T078, T091, T097 |
+| **FR-015** | T043, T047 | **NFR-006** | T015, T020, T098 |
+| **FR-016** | T041 | **NFR-007** | T007, T023, T038, T049, T098 |
+| **FR-017** | T034, T036, T041, T044, T045 | **NFR-008** | T051, T062, T098 |
+| **FR-018** | T044, T048 | **NFR-009** | T055, T096 |
+| **FR-019** | T044, T048 | **NFR-010** | T055, T096 |
+| **FR-042** | T106, T107, T108, T109, T110 | **NFR-011** | T099 |
+| **FR-043** | T106, T108, T045, T110 | **NFR-012** | T099 |
+| **FR-020** | T052, T054, T061, T063 | **NFR-013** | T099 |
+| **FR-021** | T063 | **NFR-014** | T035, T105, T106 |
+| **FR-022** | T063 | **AX-01** | T027, T032, T103 |
+| **FR-023** | T053, T055, T056 | **AX-02** | T033, T049, T103 |
+| **FR-024** | T053, T054 | **AX-03** | T033, T049, T103 |
+| **FR-025** | T079, T080, T083, T085, T100 | **AX-04** | T050, T066, T103 |
+| **FR-026** | T008, T077, T080 | **AX-05** | T019, T050, T066, T103 |
+| **FR-027** | T076, T080, T081, T084 | **AX-06** | T075, T086, T103 |
+| **FR-028** | T060, T078, T081 | **AX-07** | T067, T086, T103 |
+| **FR-029** | T065, T082, T084 | **AX-08** | T064, T066, T086, T103 |
+| **FR-030** | T082, T084 | **AX-09** | T005, T067, T074, T103 |
+| **FR-031** | T064 | **AX-10** | T037, T075, T077, T086, T103 |
+| **FR-032** | T071, T072, T082 | **AX-11** | T087, T095, T103 |
 
 ## Notes
 

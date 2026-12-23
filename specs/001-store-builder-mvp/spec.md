@@ -54,11 +54,12 @@ People who visit a deployed store are **shoppers**. They do not have Store Build
 | Storefront provisioning from one universal repository | Mobile apps |
 | Store Builder-owned commerce backend | Autonomous backend or database changes |
 | Controlled frontend edits in a sandbox | Custom domains, team roles, and multi-user workspaces |
-| Preview and deployment to Vercel | AI-generated images and logos |
+| Preview and deployment to Vercel | AI-generated logos |
 | Shopping cart and unpaid test orders | |
+| AI-generated store images: brand, product, hero, and banner | |
 
-Two out-of-scope items (custom domains, team roles, and multi-user workspaces; AI-generated images
-and logos) are not in the assignment. They are proposed here to keep the MVP
+Two out-of-scope items (custom domains, team roles, and multi-user workspaces; AI-generated logos)
+are not in the assignment. They are proposed here to keep the MVP
 small.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -208,7 +209,9 @@ against that store only.
 - **Edit that needs no change**: reported as "no change", and no new version is created.
 - **Second job started while one is running for the same store**: blocked with a message.
 - **Browser closed during a job**: the job continues, and its status is shown when the user returns.
-- **Model provider unavailable, or usage limit reached**: the job stops with a clear, retryable error.
+- **Model service unavailable, or usage limit reached**: the job stops with a clear, retryable error. Saved
+  content, the workspace, and live stores keep working.
+- **Image service unavailable, or an image is unusable**: the placeholder image stays, and nothing else is blocked.
 - **Deployment status unknown** (provider timeout): shown as "unknown, checking", never as success.
 - **Product changed or unavailable after being added to a cart**: the shopper sees the current price or
   the unavailable notice before submitting, and an unavailable product cannot be ordered.
@@ -265,6 +268,13 @@ acceptance criteria.
 | **FR-017** | Every product MUST have a name, description, price, currency, category, image, and availability. | A record that lacks any field, or has a price of zero or less, is rejected. | AX-03 |
 | **FR-018** | Users MUST be able to add, edit, remove, regenerate, and approve products. | Each action works, and manual edits pass the same validation as generated products. | AX-03 |
 | **FR-019** | Generated products MUST be identified to the user as samples to review before publishing. | The review screen displays this notice before approval. | AX-03 |
+
+**Store images**
+
+| ID | Requirement | Acceptance criterion | AX |
+|----|-------------|----------------------|----|
+| **FR-042** | Owners MUST be able to generate brand, product, hero, and banner images, and to change an image with a plain-language request. | Each kind can be created and changed. A new image is a draft until the owner keeps it, and discarding it leaves the current image in place. | AX-02, AX-03 |
+| **FR-043** | A missing or failed image MUST NOT block a store. | With the image service off, a store can still be generated, approved, provisioned, and deployed using placeholder images. | AX-03, AX-04 |
 
 **Store provisioning and display**
 
@@ -329,14 +339,15 @@ belong in `plan.md`.
 | **Code** | Edit permitted frontend files and run validation | Read and write allowed files, run the fixed set of checks | Access the backend, database, authentication, secrets, or deployment |
 
 **AI is used for**: structuring the brief, writing brand and product content, proposing store
-configuration, interpreting edit requests, writing frontend changes, and summarizing changes.
+configuration, interpreting edit requests, writing frontend changes, summarizing changes, and creating store
+images. Images are requested by application code, not by an agent, so the seven agents are unchanged.
 
 **Deterministic application code is used for**: sign-in, permissions, input and output validation,
 saving data, provisioning, path checks, builds, the diff itself, approvals, deployment, prices and
 totals, and logging.
 
-**Human approval is required for**: the brand profile, the product catalog, accepting each storefront
-change, and each deployment.
+**Human approval is required for**: the brand profile, the product catalog, each generated image, accepting each
+storefront change, and each deployment.
 
 ### Non-Functional Requirements
 
@@ -425,8 +436,9 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 - **Workspaces**: each has one owner and one store. A user can have several workspaces.
 - **Accounts**: users sign in with an email address and password, or an equivalent standard method.
 - **Language and currency**: the MVP is in English, with one currency per store and USD as the default.
-- **Images**: products use placeholder or licensed stock images, and the store name serves as a text
-  logo.
+- **Images**: every product starts with a placeholder image, which the owner can replace with a generated one. The
+  store name serves as a text logo. Generated product photos are illustrations of sample products, not photos of
+  real goods.
 - **Vercel account**: stores deploy to an account managed by Store Builder, so users do not connect their own.
 - **Live stores**: deployed storefronts are public, on a provider-supplied address.
 - **Shoppers**: they check out as guests with a name and email address only. No shipping, tax, or
@@ -435,7 +447,8 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 
 ### External dependencies
 
-- An LLM provider, with enough quota for development and testing
+- Kaggle, for GPU sessions that run the two AI models during the MVP. Sessions are temporary and limited each week.
+- The two open models, under their licenses. The coding model's license allows only non-commercial use.
 - Vercel, including its deployment limits and terms
 - GitHub, for source control
 - A hosting environment that can run isolated sandboxes
@@ -448,7 +461,8 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 | Generated code is unsafe or broken | Security breach or broken store | FR-026, FR-028, NFR-004, NFR-005 |
 | Data leaks between stores | Loss of trust | NFR-002, NFR-003 |
 | A provider is unavailable or changes limits | Jobs or deployments fail | FR-035, FR-036, provider-neutral model access |
-| Model costs grow unexpectedly | Budget overrun | NFR-014 |
+| The weekly GPU allowance runs out | No new AI work until it resets | NFR-014, FR-043 |
+| The model service stops during a job | The job fails or waits | FR-009, FR-036, NFR-007 |
 | MVP scope grows | Late or unreliable demo | Scope table, User Story 6 built last |
 
 ### Open decisions
@@ -459,6 +473,8 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 | 2 | Are the proposed performance targets reasonable? | Use as is, then revise after measuring | Before acceptance |
 | 3 | Where will the API and database be hosted? Stores on Vercel cannot reach a backend that runs only on one computer. | None yet | Before Story 5 |
 | 4 | Why was MongoDB chosen over the proposed PostgreSQL? | The owner's own reason, in `research.md` | Before submission |
+| 5 | Does Kaggle allow the backend to reach a model running in a notebook? | Ask Kaggle, and use only short sessions started by hand until then | Before the model services are connected |
+| 6 | Which coding model will replace the MVP one before any commercial use? | A model whose license allows it | Before real customers |
 
 ### Decisions made
 
@@ -473,3 +489,5 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 | 2026-12-23 | All stores share one MongoDB database | Simple; separation is enforced in code and tested |
 | 2026-12-23 | Development runs on one computer first | Hosting is chosen later |
 | 2026-12-23 | Owners can see test orders in a read-only list | Added as FR-041 |
+| 2026-12-23 | Two open models running on Kaggle replace OpenRouter for the MVP | Project decision. No external model API or key is used. Details are in `plan.md`. |
+| 2026-12-23 | Store images are generated by AI | Part of the same decision. Added as FR-042 and FR-043. Logos stay out of scope. |

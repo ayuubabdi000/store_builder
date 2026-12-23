@@ -8,7 +8,8 @@ test commands will be added to `README.md` when the project is created.
 ## Before you start
 
 - Store Builder API, worker, workspace, MongoDB (as a replica set), and sandbox running
-- Test credentials for the model provider and Vercel, stored outside the repository
+- A running Kaggle model session, with its addresses and access tokens in the local settings file
+- Test credentials for Vercel, stored outside the repository
 - Two test users: **User A** and **User B**
 - Two example briefs, for example a handmade ceramics store (A) and a running accessories store (B)
 - The 10 agreed example edit requests
@@ -21,6 +22,7 @@ test commands will be added to `README.md` when the project is created.
 | 2 | Complete and submit the brief, then confirm the summary | Generation starts, and progress is visible | AX-01 |
 | 3 | Review, edit, and approve the brand | All six brand elements are present, and the edit is kept | AX-02 |
 | 4 | Review and approve the catalog | 6 to 12 complete products, labeled as samples | AX-03 |
+| 4a | Create a product image and a hero image, change one, then keep them | Drafts appear, and only kept images are used | AX-02, AX-03 |
 | 5 | Provision the store and open its preview | Correct name, colors, copy, and products | AX-04, AX-08 |
 | 6 | Request "Make the header dark green and put featured products first" | Summary, diff, passed checks, and an updated preview | AX-06, AX-08 |
 | 7 | Accept the change, then approve deployment | Status updates, then a working URL | AX-09 |
@@ -31,6 +33,7 @@ test commands will be added to `README.md` when the project is created.
 | Check | Do this | Expect | Covers |
 |-------|---------|--------|--------|
 | Invalid model output | Use the fake model's invalid product response | At most three attempts, and nothing invalid is shown as a product | AX-03 |
+| Model session stopped | Stop the Kaggle session, then start a generation job and an image job | Clear, retryable errors. Placeholder images stay, and existing stores still work. | AX-03 |
 | Interrupted provisioning | Stop the worker partway, restart it, and retry | One store, with no duplicate products | AX-04 |
 | Store isolation | As User B, request each of User A's records and preview | Every request is refused | AX-05, AX-08 |
 | Broken build | Use the fake model's build-breaking change | Error shown, and the change cannot be accepted or deployed | AX-07 |
@@ -48,6 +51,7 @@ Compare results with the proposed targets, then revise the targets if needed.
 | Full journey for a new user | Under 30 minutes | SC-001 |
 | Page usable | 3 seconds for 95% of loads | NFR-012 |
 | Brand and catalog generation | 2 minutes for 90% of jobs | NFR-013 |
+| One image | 60 seconds for 90% of requests | FR-042 |
 | Edit with checks | 5 minutes for 90% of jobs | NFR-013 |
 | Deployment | 5 minutes for 90% of jobs | NFR-013 |
 | Deployment success | 19 of 20 | NFR-011 |
