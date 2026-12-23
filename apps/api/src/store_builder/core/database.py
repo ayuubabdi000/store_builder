@@ -1,20 +1,43 @@
-"""The only module that may use the MongoDB driver."""
+"""The only application module that may use the MongoDB driver.
 
+Store-owned records are reachable only through StoreData, which is opened for one store.
+The few reads that happen before a store is known are narrow functions on AccountData.
+"""
+
+from collections.abc import Mapping, Sequence
+from datetime import datetime
 from typing import Any
+from uuid import UUID
 
-from pymongo import AsyncMongoClient
+from pymongo import AsyncMongoClient, ReturnDocument
+from pymongo.asynchronous.collection import AsyncCollection
+from pymongo.asynchronous.database import AsyncDatabase
+from pymongo.errors import DuplicateKeyError
 
-from store_builder.core.config import Settings
+Record = dict[str, Any]
+Client = AsyncMongoClient[Record]
+Database = AsyncDatabase[Record]
 
-Client = AsyncMongoClient[dict[str, Any]]
+# Add a collection here when a migration creates one that belongs to a store.
+STORE_COLLECTIONS = frozenset({"briefs", "jobs", "events"})
+
+# Stages that read or write another collection, and so could leave the store.
+_FORBIDDEN_STAGES = frozenset(
+    {"$lookup", "$graphLookup", "$unionWith", "$out", "$merge", "$documents"}
+)
 
 
-def connect(settings: Settings) -> Client:
+class DuplicateRecord(Exception):
+    """A unique value is already taken."""
+
+
+class UnsafeQuery(Exception):
+    """Code tried to step outside its store."""
+
+
+def connect(uri: str) -> Client:
     return AsyncMongoClient(
-        settings.mongodb_uri.get_secret_value(),
-        serverSelectionTimeoutMS=5000,
-        tz_aware=True,
-        uuidRepresentation="standard",
+        uri, serverSelectionTimeoutMS=5000, tz_aware=True, uuidRepresentation="standard"
     )
 
 
@@ -28,3 +51,133 @@ async def require_replica_set(client: Client) -> None:
 async def is_ready(client: Client) -> bool:
     hello = await client.admin.command("hello")
     return bool(hello.get("isWritablePrimary"))
+
+
+def _uses(value: Any, names: frozenset[str]) -> bool:
+    if isinstance(value, Mapping):
+        return any(key in names or _uses(item, names) for key, item in value.items())
+    if isinstance(value, list | tuple):
+        return any(_uses(item, names) for item in value)
+    return False
+
+
+class StoreData:
+    """Reads and writes the records of exactly one store."""
+
+    def __init__(self, database: Database, store_id: UUID) -> None:
+        if not isinstance(store_id, UUID):
+            raise UnsafeQuery("A store is required.")
+        self._database = database
+        self._store_id = store_id
+
+    @property
+    def store_id(self) -> UUID:
+        return self._store_id
+
+    def _collection(self, name: str) -> AsyncCollection[Record]:
+        if name not in STORE_COLLECTIONS:
+            raise UnsafeQuery(f"{name} is not a store collection.")
+        return self._database[name]
+
+    def _only_mine(self, query: Mapping[str, Any]) -> Record:
+        # $and, so that nothing inside the query can replace the store condition.
+        return {"$and": [{"store_id": self._store_id}, dict(query)]}
+
+    async def find_one(self, collection: str, query: Mapping[str, Any]) -> Record | None:
+        return await self._collection(collection).find_one(self._only_mine(query))
+
+    async def find(
+        self,
+        collection: str,
+        query: Mapping[str, Any],
+        *,
+        sort: Sequence[tuple[str, int]] = (("_id", 1),),
+        limit: int = 100,
+    ) -> list[Record]:
+        cursor = self._collection(collection).find(self._only_mine(query))
+        return await cursor.sort(list(sort)).limit(limit).to_list()
+
+    async def insert(self, collection: str, record: Mapping[str, Any]) -> None:
+        if record.get("store_id", self._store_id) != self._store_id:
+            raise UnsafeQuery("The record belongs to another store.")
+        try:
+            await self._collection(collection).insert_one({**record, "store_id": self._store_id})
+        except DuplicateKeyError as exc:
+            raise DuplicateRecord(collection) from exc
+
+    async def update_one(
+        self, collection: str, query: Mapping[str, Any], update: Mapping[str, Any]
+    ) -> Record | None:
+        """Returns the record after the change, or None if this store has no match."""
+        if not isinstance(update, Mapping) or not update or any(k[0] != "$" for k in update):
+            raise UnsafeQuery("Use update operators such as $set.")
+        if any("store_id" in fields or "store_id" in fields.values() for fields in update.values()):
+            raise UnsafeQuery("A record cannot move to another store.")
+        try:
+            return await self._collection(collection).find_one_and_update(
+                self._only_mine(query), update, return_document=ReturnDocument.AFTER
+            )
+        except DuplicateKeyError as exc:
+            raise DuplicateRecord(collection) from exc
+
+    async def delete(self, collection: str, query: Mapping[str, Any]) -> int:
+        result = await self._collection(collection).delete_many(self._only_mine(query))
+        return result.deleted_count
+
+    async def aggregate(
+        self, collection: str, pipeline: Sequence[Mapping[str, Any]]
+    ) -> list[Record]:
+        if _uses(pipeline, _FORBIDDEN_STAGES):
+            raise UnsafeQuery("This aggregation could read another store.")
+        cursor = await self._collection(collection).aggregate(
+            [{"$match": {"store_id": self._store_id}}, *pipeline]
+        )
+        return await cursor.to_list()
+
+
+class AccountData:
+    """Accounts and sessions, which exist before any store is known."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def create_user(self, user: Record) -> None:
+        try:
+            await self._database["users"].insert_one(user)
+        except DuplicateKeyError as exc:
+            raise DuplicateRecord("users") from exc
+
+    async def find_user_by_email(self, email: str) -> Record | None:
+        return await self._database["users"].find_one({"email": email})
+
+    async def create_session(self, session: Record) -> None:
+        await self._database["sessions"].insert_one(session)
+
+    async def find_session_user(self, token_hash: bytes, now: datetime) -> Record | None:
+        """The signed-in user without the password hash, or None if the session has ended."""
+        session = await self._database["sessions"].find_one(
+            {"token_hash": token_hash, "expires_at": {"$gt": now}}
+        )
+        if session is None:
+            return None
+        return await self._database["users"].find_one(
+            {"_id": session["user_id"]}, {"password_hash": 0}
+        )
+
+    async def delete_session(self, token_hash: bytes) -> None:
+        await self._database["sessions"].delete_one({"token_hash": token_hash})
+
+    async def count_attempt(self, key: bytes, expires_at: datetime) -> int:
+        """Counts one attempt and returns the total, safely under simultaneous requests."""
+        for _ in range(2):
+            try:
+                record = await self._database["rate_limits"].find_one_and_update(
+                    {"_id": key},
+                    {"$inc": {"count": 1}, "$setOnInsert": {"expires_at": expires_at}},
+                    upsert=True,
+                    return_document=ReturnDocument.AFTER,
+                )
+                return int(record["count"]) if record else 1
+            except DuplicateKeyError:
+                continue  # another request created it first
+        raise RuntimeError("could not count the attempt")

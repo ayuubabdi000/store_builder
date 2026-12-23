@@ -24,6 +24,7 @@ packages = ["src/store_builder"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 
@@ -35,6 +36,7 @@ target-version = "py313"
 select = ["E", "F", "I", "UP", "B", "S", "ASYNC", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
+"migrations/**" = ["N999"]
 "tests/**" = ["S101", "S105", "S106"]
 
 [tool.mypy]

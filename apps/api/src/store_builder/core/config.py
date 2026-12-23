@@ -7,21 +7,28 @@ from typing import Literal
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-REPOSITORY = Path(__file__).resolve().parents[5]
+ENV_FILE = Path(__file__).resolve().parents[5] / ".env"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=REPOSITORY / ".env", extra="ignore", hide_input_in_errors=True
-    )
+    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore", hide_input_in_errors=True)
 
     app_env: Literal["development", "test", "production"] = "development"
-    # A secret because a hosted database address contains a password.
-    mongodb_uri: SecretStr = SecretStr("mongodb://127.0.0.1:27018/?directConnection=true")
+    # A secret because the address contains a password.
+    mongodb_uri: SecretStr
     mongodb_database: str = "store_builder"
     workspace_origin: str = "http://localhost:3000"
 
 
+class MigrationSettings(BaseSettings):
+    """Kept apart so that the API never loads the administrator address."""
+
+    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore", hide_input_in_errors=True)
+
+    mongodb_admin_uri: SecretStr
+    mongodb_database: str = "store_builder"
+
+
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    return Settings()  # type: ignore[call-arg]  # values come from the environment
