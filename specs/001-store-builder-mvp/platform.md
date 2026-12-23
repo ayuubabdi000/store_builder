@@ -82,7 +82,7 @@ refer to several kinds of record.
 | **Session** | `id`, `user_id`, `token_hash`, `expires_at` | Sign-out deletes it on the server |
 | **Workspace** | `id`, `owner_id`, `name`, `created_at` | Name is 1 to 80 characters |
 | **Store** | `id`, `workspace_id`, `public_id`, `status`, `currency`, `current_version_id`, `live_deployment_id`, `public_access` | `workspace_id` and `public_id` are unique. `currency` is fixed once a catalog is approved. |
-| **Brief** | `store_id`, `description`, `category`, `target_customers`, `business_name`, `style`, `currency`, `summary`, `summary_confirmed_at` | The first three content fields are required. Description is 20 to 2,000 characters. |
+| **Brief** | `store_id`, `description`, `category`, `target_customers`, `business_name`, `style`, `currency`, `submitted_at`, `summary`, `summary_confirmed_at` | The first three content fields are required. Description is 20 to 2,000 characters. Drafts are saved incomplete and checked on submission. Any later change clears `submitted_at` and the summary. |
 
 `public_id` identifies a store to its storefront. It is not a secret and grants access only to public
 catalog data.

@@ -120,7 +120,7 @@ Setup and everything after it waits for sign-off.
   - BE · about 3 min · after T018 · NFR-006
 - [x] T021 Implement registration, sign-in, sign-out, and sessions in `apps/api/src/store_builder/auth/`, with tests in `apps/api/tests/integration/test_auth.py`
   - BE · about 12 min · after T018, T016 · FR-001, NFR-001
-- [ ] T022 Implement the workspace ownership check used by every route in `apps/api/src/store_builder/workspaces/access.py`
+- [x] T022 Implement the workspace ownership check used by every route in `apps/api/src/store_builder/workspaces/access.py`
   - BE · about 6 min · after T021 · NFR-002
 - [ ] T023 Implement job claiming, expiry, and one job per store in `apps/api/src/store_builder/jobs/queue.py` and `apps/api/src/store_builder/jobs/worker.py`
   - BE · about 12 min · after T018, T020 · FR-012, NFR-007
@@ -144,17 +144,17 @@ saved.
 
 The AI-written brief summary (FR-006) is built in User Story 2, where the agents are introduced.
 
-- [ ] T027 [P] [US1] Write tests for workspace privacy and each brief field rule in `apps/api/tests/integration/test_briefs.py`
+- [x] T027 [P] [US1] Write tests for workspace privacy and each brief field rule in `apps/api/tests/integration/test_briefs.py`
   - BE · about 3 min · after T022 · AX-01
-- [ ] T028 [US1] Implement creating, listing, and opening workspaces, each with one store, in `apps/api/src/store_builder/workspaces/service.py` and `apps/api/src/store_builder/workspaces/routes.py`
+- [x] T028 [US1] Implement creating, listing, and opening workspaces, each with one store, in `apps/api/src/store_builder/workspaces/service.py` and `apps/api/src/store_builder/workspaces/routes.py`
   - BE · about 6 min · after T027 · FR-002, FR-003
-- [ ] T029 [US1] Implement saving, validating, and submitting a brief, following `platform.md`, in `apps/api/src/store_builder/workspaces/briefs.py`
+- [x] T029 [US1] Implement saving, validating, and submitting a brief, following `platform.md`, in `apps/api/src/store_builder/workspaces/briefs.py`
   - BE · about 6 min · after T028 · FR-004, FR-005
-- [ ] T030 [US1] Build the workspace list and creation pages in `apps/workspace/src/app/workspaces/`
+- [x] T030 [US1] Build the workspace list and creation pages in `apps/workspace/src/app/workspaces/`
   - FE · about 6 min · after T026, T028 · FR-002, FR-003
-- [ ] T031 [US1] Build the guided brief form with a message for each field in `apps/workspace/src/app/workspaces/[id]/brief/`
+- [x] T031 [US1] Build the guided brief form with a message for each field in `apps/workspace/src/app/workspaces/[id]/brief/`
   - FE · about 9 min · after T030, T029 · FR-004, FR-005
-- [ ] T032 [US1] Add the brief journey to `tests/e2e/brief.spec.ts`
+- [x] T032 [US1] Add the brief journey to `tests/e2e/brief.spec.ts`
   - FE · about 3 min · after T031 · AX-01
 
 **Checkpoint**: AX-01 passes.

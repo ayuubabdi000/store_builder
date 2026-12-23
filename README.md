@@ -104,7 +104,7 @@ the repository folder in Claude Code and type `/speckit` to see the commands.
 
 ### Running the application
 
-You can create an account, sign in, and sign out. Creating a store is not built yet. You need Python 3.13,
+You can create an account, create stores, and submit a business brief for each. The AI features are not built yet. You need Python 3.13,
 [uv](https://docs.astral.sh/uv/), Node.js 24 or later, and Docker. Run these from the repository root.
 
 Start the database:
@@ -147,6 +147,16 @@ Run the API tests, with the database started:
 
 ```powershell
 uv run --directory apps/api pytest
+```
+
+Run the browser tests, which need Google Chrome:
+
+```powershell
+npm --prefix tests/e2e ci
+```
+
+```powershell
+npm --prefix tests/e2e test
 ```
 
 ## Environment variables
