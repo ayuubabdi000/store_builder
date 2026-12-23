@@ -1,17 +1,19 @@
 """Creates the API application."""
 
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request, Response
 
+from store_builder.auth.routes import router as auth_router
 from store_builder.core.config import Settings, get_settings
-from store_builder.core.database import connect, is_ready, require_replica_set
-from store_builder.core.errors import AppError, install_error_handlers
+from store_builder.core.database import AccountData, connect, is_ready, require_replica_set
+from store_builder.core.errors import AppError, error_response, install_error_handlers
 from store_builder.core.logging import configure_logging
 
 logger = logging.getLogger(__name__)
+WORKSPACE_API = "/api/v1"
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -20,17 +22,46 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         configure_logging()
-        client = connect(settings)
+        client = connect(settings.mongodb_uri.get_secret_value())
         try:
             await require_replica_set(client)
             app.state.mongo = client
+            app.state.accounts = AccountData(client[settings.mongodb_database])
             logger.info("api started", extra={"environment": settings.app_env})
             yield
         finally:
             await client.close()
 
-    app = FastAPI(title="Store Builder API", version="0.1.0", lifespan=lifespan)
+    public_docs = settings.app_env != "production"
+    app = FastAPI(
+        title="Store Builder API",
+        version="0.1.0",
+        lifespan=lifespan,
+        openapi_url="/openapi.json" if public_docs else None,
+    )
+    app.state.settings = settings
     install_error_handlers(app)
+
+    @app.middleware("http")
+    async def protect_workspace_api(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        if not request.url.path.startswith(WORKSPACE_API):
+            return await call_next(request)
+        # Browsers always name the page that sent a change, so other websites are refused here.
+        changes = request.method not in ("GET", "HEAD", "OPTIONS")
+        if changes and request.headers.get("origin") != settings.workspace_origin:
+            return error_response(
+                AppError(
+                    403,
+                    "wrong_origin",
+                    "That request did not come from the workspace.",
+                    "Open the workspace and try again.",
+                )
+            )
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.get("/health")
     async def health(request: Request) -> dict[str, str]:
@@ -45,4 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         return {"status": "ok"}
 
+    workspace_api = APIRouter(prefix=WORKSPACE_API)
+    workspace_api.include_router(auth_router)
+    app.include_router(workspace_api)
     return app

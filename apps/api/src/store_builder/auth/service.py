@@ -1,0 +1,118 @@
+"""Registration, sign-in, and sessions."""
+
+import asyncio
+import hashlib
+import secrets
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
+
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerifyMismatchError
+from pydantic import BaseModel
+
+from store_builder.core.database import AccountData, DuplicateRecord
+from store_builder.core.errors import AppError
+
+SESSION_LENGTH = timedelta(days=7)
+ATTEMPT_WINDOW = timedelta(minutes=15)
+
+_hasher = PasswordHasher()
+# Checked when an email is unknown, so that the answer takes as long as for a real account.
+_UNKNOWN_USER_HASH = _hasher.hash(secrets.token_urlsafe())
+# Each check uses 64 MB of memory, so only a few may run together.
+_hashing = asyncio.Semaphore(4)
+
+
+class User(BaseModel):
+    id: UUID
+    email: str
+
+
+def _hash_token(token: str) -> bytes:
+    return hashlib.sha256(token.encode()).digest()
+
+
+def _matches(password_hash: str, password: str) -> bool:
+    try:
+        return _hasher.verify(password_hash, password)
+    except (VerifyMismatchError, InvalidHashError):
+        return False
+
+
+async def limit_attempts(accounts: AccountData, *limits: tuple[str, str, int]) -> None:
+    """Each limit is (kind, value, most attempts allowed in 15 minutes)."""
+    now = datetime.now(UTC)
+    seconds = int(ATTEMPT_WINDOW.total_seconds())
+    window = int(now.timestamp()) // seconds
+    for kind, value, allowed in limits:
+        key = hashlib.sha256(f"{kind}\n{value}\n{window}".encode()).digest()
+        if await accounts.count_attempt(key, now + ATTEMPT_WINDOW) > allowed:
+            raise AppError(
+                429,
+                "too_many_attempts",
+                "There have been too many attempts.",
+                "Wait 15 minutes, then try again.",
+            )
+
+
+async def register(accounts: AccountData, email: str, password: str) -> User:
+    async with _hashing:
+        password_hash = await asyncio.to_thread(_hasher.hash, password)
+    user = User(id=uuid4(), email=email)
+    try:
+        await accounts.create_user(
+            {
+                "_id": user.id,
+                "email": email,
+                "password_hash": password_hash,
+                "created_at": datetime.now(UTC),
+            }
+        )
+    except DuplicateRecord:
+        raise AppError(
+            409,
+            "email_in_use",
+            "An account with this email already exists.",
+            "Sign in, or use a different email.",
+        ) from None
+    return user
+
+
+async def check_password(accounts: AccountData, email: str, password: str) -> User:
+    record = await accounts.find_user_by_email(email)
+    password_hash = record["password_hash"] if record else _UNKNOWN_USER_HASH
+    async with _hashing:
+        correct = await asyncio.to_thread(_matches, password_hash, password)
+    if record is None or not correct:
+        raise AppError(
+            401,
+            "wrong_details",
+            "That email and password do not match.",
+            "Check both and try again.",
+        )
+    return User(id=record["_id"], email=record["email"])
+
+
+async def start_session(accounts: AccountData, user: User) -> str:
+    """Returns the token for the browser. Only its hash is stored."""
+    token = secrets.token_urlsafe(32)
+    now = datetime.now(UTC)
+    await accounts.create_session(
+        {
+            "_id": uuid4(),
+            "user_id": user.id,
+            "token_hash": _hash_token(token),
+            "created_at": now,
+            "expires_at": now + SESSION_LENGTH,
+        }
+    )
+    return token
+
+
+async def find_user(accounts: AccountData, token: str) -> User | None:
+    record = await accounts.find_session_user(_hash_token(token), datetime.now(UTC))
+    return User(id=record["_id"], email=record["email"]) if record else None
+
+
+async def end_session(accounts: AccountData, token: str) -> None:
+    await accounts.delete_session(_hash_token(token))

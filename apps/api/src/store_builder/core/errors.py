@@ -53,9 +53,13 @@ def _respond(status: int, body: ErrorBody) -> JSONResponse:
     return JSONResponse({"error": body.model_dump(exclude_none=True)}, status_code=status)
 
 
+def error_response(error: AppError) -> JSONResponse:
+    return _respond(error.status, error.body)
+
+
 async def _app_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)  # noqa: S101
-    return _respond(exc.status, exc.body)
+    return error_response(exc)
 
 
 async def _invalid(_: Request, exc: Exception) -> JSONResponse:
@@ -79,8 +83,7 @@ async def _invalid(_: Request, exc: Exception) -> JSONResponse:
 async def _http_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, HTTPException)  # noqa: S101
     if exc.status_code == 404:
-        error = not_found()
-        return _respond(error.status, error.body)
+        return error_response(not_found())
     return _respond(
         exc.status_code,
         ErrorBody(
