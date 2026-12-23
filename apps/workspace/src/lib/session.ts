@@ -1,16 +1,19 @@
-/** Finds the signed-in user while a page is prepared on the server. */
+/** Reads from the API while a page is prepared on the server. */
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import type { User } from "@/lib/api";
 
 const apiUrl = process.env.API_URL ?? "http://127.0.0.1:8000";
 
-export const findUser = cache(async (): Promise<User | null> => {
+async function request(path: string): Promise<Response> {
   const cookie = (await cookies()).toString();
-  if (!cookie) return null;
-  const response = await fetch(`${apiUrl}/api/v1/auth/me`, { headers: { cookie }, cache: "no-store" });
+  return fetch(`${apiUrl}/api/v1${path}`, { headers: { cookie }, cache: "no-store" });
+}
+
+export const findUser = cache(async (): Promise<User | null> => {
+  const response = await request("/auth/me");
   if (response.status === 401) return null;
   if (!response.ok) throw new Error(`The API answered ${response.status}`);
   return (await response.json()) as User;
@@ -19,4 +22,12 @@ export const findUser = cache(async (): Promise<User | null> => {
 /** Every private page calls this first. */
 export async function requireUser(): Promise<User> {
   return (await findUser()) ?? redirect("/sign-in");
+}
+
+export async function load<T>(path: string): Promise<T> {
+  const response = await request(path);
+  if (response.status === 401) redirect("/sign-in");
+  if (response.status === 404) notFound();
+  if (!response.ok) throw new Error(`The API answered ${response.status}`);
+  return (await response.json()) as T;
 }

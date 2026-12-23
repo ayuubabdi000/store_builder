@@ -2,6 +2,26 @@
 
 export type User = { id: string; email: string };
 
+export type Workspace = {
+  id: string;
+  name: string;
+  created_at: string;
+  store_status: "draft" | "provisioned" | "live";
+};
+
+export type WorkspaceListItem = Workspace & { brief_submitted: boolean };
+
+export type BriefContent = {
+  description: string;
+  category: string;
+  target_customers: string;
+  business_name: string;
+  style: string;
+  currency: string;
+};
+
+export type Brief = BriefContent & { updated_at: string; submitted_at: string | null };
+
 export type ApiError = {
   code: string;
   message: string;
@@ -24,6 +44,7 @@ export async function callApi<T>(method: string, path: string, body?: unknown): 
   try {
     const response = await fetch(`/api/v1${path}`, {
       method,
+      keepalive: true, // lets a last save finish while the page closes
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });

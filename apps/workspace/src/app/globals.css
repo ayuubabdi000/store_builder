@@ -55,7 +55,9 @@ label {
   font-weight: 600;
 }
 
-input {
+input,
+textarea,
+select {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
@@ -66,7 +68,8 @@ input {
   font: inherit;
 }
 
-input[aria-invalid="true"] {
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
   border-color: var(--bad);
 }
 
@@ -88,7 +91,7 @@ form button {
 
 button:disabled {
   opacity: 0.65;
-  cursor: progress;
+  cursor: default;
 }
 
 button.quiet {
@@ -140,4 +143,99 @@ button.quiet {
   max-width: 60rem;
   margin: 0 auto;
   padding: 2rem 1.25rem;
+}
+
+h2 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.2rem;
+}
+
+textarea {
+  display: block;
+  resize: vertical;
+}
+
+.narrow {
+  max-width: 42rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1.25rem;
+}
+
+.field label {
+  margin-top: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.row input {
+  flex: 1 1 14rem;
+  width: auto;
+}
+
+.row button,
+.finish button {
+  margin-top: 0;
+}
+
+.panel {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 2.5rem;
+}
+
+.panel h2 {
+  margin-top: 0;
+}
+
+.stores {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #dcded7;
+}
+
+.stores li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid #dcded7;
+}
+
+.stores a {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.stores span {
+  color: var(--soft);
+}
+
+h1 {
+  overflow-wrap: anywhere;
+}
+
+.finish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin: 1.5rem 0;
+}
+
+.success {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: #eef5f1;
 }

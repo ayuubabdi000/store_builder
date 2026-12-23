@@ -4,6 +4,7 @@ const apiUrl = process.env.API_URL ?? "http://127.0.0.1:8000";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  distDir: process.env.NEXT_DIST_DIR ?? ".next", // lets tests build beside a running copy
   turbopack: { root: __dirname },
   // The browser reaches the API through this site, so the session cookie stays on one address.
   rewrites: async () => [

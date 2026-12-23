@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type User } from "@/lib/api";
 
 const text = {
@@ -80,11 +81,7 @@ export function AccountForm({ mode }: { mode: keyof typeof text }) {
       <p className="brand">Store Builder</p>
       <h1>{words.title}</h1>
       <form ref={form} method="post" onSubmit={submit} noValidate>
-        {error && (
-          <p className="notice" role="alert">
-            <strong>{error.message}</strong> {error.next_action}
-          </p>
-        )}
+        {error && <Notice error={error} />}
         <label htmlFor="email">Email</label>
         <input
           id="email"
