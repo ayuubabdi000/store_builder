@@ -1,0 +1,144 @@
+"""Two stores must never see each other's records (NFR-003)."""
+
+import ast
+from datetime import UTC, datetime
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from pymongo.errors import OperationFailure, WriteError
+
+from store_builder.core.database import (
+    STORE_COLLECTIONS,
+    Database,
+    DuplicateRecord,
+    StoreData,
+    UnsafeQuery,
+)
+
+SOURCE = Path(__file__).resolve().parents[2] / "src" / "store_builder"
+NOW = datetime.now(UTC)
+# One valid example of every store-owned record. A new collection must be added here.
+EXAMPLES = {
+    "briefs": {"updated_at": NOW, "description": "secret plan"},
+    "jobs": {"kind": "generate", "status": "queued", "attempts": 0, "created_at": NOW},
+    "events": {"type": "job.queued", "created_at": NOW},
+}
+
+
+def test_every_store_collection_has_an_example() -> None:
+    assert set(EXAMPLES) == STORE_COLLECTIONS
+
+
+@pytest.mark.parametrize("name", sorted(STORE_COLLECTIONS))
+async def test_other_store_cannot_reach_a_record(app_db: Database, name: str) -> None:
+    mine, other = StoreData(app_db, uuid4()), StoreData(app_db, uuid4())
+    record_id = uuid4()
+    await mine.insert(name, {"_id": record_id, **EXAMPLES[name]})
+    by_id = {"_id": record_id}
+    attempts = [
+        by_id,
+        {**by_id, "store_id": mine.store_id},
+        {"$or": [{"store_id": mine.store_id}, by_id]},
+    ]
+    for query in attempts:
+        assert await other.find_one(name, query) is None
+        assert await other.find(name, query) == []
+        assert await other.update_one(name, query, {"$set": {"created_at": NOW}}) is None
+        assert await other.delete(name, query) == 0
+    assert await other.aggregate(name, [{"$match": by_id}]) == []
+
+    found = await mine.find_one(name, by_id)
+    assert found and found["store_id"] == mine.store_id
+
+
+async def test_records_cannot_change_store(app_db: Database) -> None:
+    mine, other = StoreData(app_db, uuid4()), uuid4()
+    with pytest.raises(UnsafeQuery):
+        await mine.insert("briefs", {"_id": uuid4(), "store_id": other, **EXAMPLES["briefs"]})
+    for update in ({"$set": {"store_id": other}}, {"$rename": {"_x": "store_id"}}, {}, {"a": 1}):
+        with pytest.raises(UnsafeQuery):
+            await mine.update_one("briefs", {}, update)
+
+
+@pytest.mark.parametrize(
+    "stage",
+    [
+        {"$lookup": {"from": "briefs", "pipeline": [], "as": "x"}},
+        {"$unionWith": "briefs"},
+        {"$facet": {"x": [{"$lookup": {"from": "briefs", "pipeline": [], "as": "x"}}]}},
+        {"$merge": "briefs"},
+    ],
+)
+async def test_aggregations_cannot_leave_the_store(app_db: Database, stage: dict) -> None:
+    with pytest.raises(UnsafeQuery):
+        await StoreData(app_db, uuid4()).aggregate("jobs", [stage])
+
+
+async def test_a_store_is_required_and_other_collections_are_refused(app_db: Database) -> None:
+    with pytest.raises(UnsafeQuery):
+        StoreData(app_db, None)  # type: ignore[arg-type]
+    for name in ("users", "sessions", "stores", "unknown"):
+        with pytest.raises(UnsafeQuery):
+            await StoreData(app_db, uuid4()).find(name, {})
+
+
+async def test_one_unfinished_job_per_store(app_db: Database) -> None:
+    store = StoreData(app_db, uuid4())
+    await store.insert("jobs", {"_id": uuid4(), **EXAMPLES["jobs"], "status": "succeeded"})
+    await store.insert("jobs", {"_id": uuid4(), **EXAMPLES["jobs"]})
+    with pytest.raises(DuplicateRecord):
+        await store.insert("jobs", {"_id": uuid4(), **EXAMPLES["jobs"]})
+    await StoreData(app_db, uuid4()).insert("jobs", {"_id": uuid4(), **EXAMPLES["jobs"]})
+
+
+async def test_database_rules_cover_every_collection(admin_db: Database) -> None:
+    for info in await (await admin_db.list_collections()).to_list():
+        name = info["name"]
+        if name == "migrations" or name.startswith("system."):
+            continue
+        schema = info["options"]["validator"]["$jsonSchema"]
+        owned = "store_id" in schema["properties"]
+        assert owned == (name in STORE_COLLECTIONS), f"{name} is not registered as store-owned"
+        if owned:
+            assert "store_id" in schema["required"]
+            indexes = await admin_db[name].index_information()
+            assert any(index["key"][0][0] == "store_id" for index in indexes.values())
+
+
+@pytest.mark.parametrize("name", sorted(STORE_COLLECTIONS))
+async def test_database_refuses_a_record_without_a_store(app_db: Database, name: str) -> None:
+    with pytest.raises(WriteError):
+        await app_db[name].insert_one({"_id": uuid4(), **EXAMPLES[name]})
+
+
+async def test_application_cannot_change_the_structure(app_db: Database) -> None:
+    attempts = [
+        app_db.create_collection("extra"),
+        app_db.drop_collection("jobs"),
+        app_db.command("collMod", "jobs", validator={}),
+        app_db["jobs"].create_index("kind"),
+        app_db["jobs"].drop_index("one_unfinished_job"),
+    ]
+    for attempt in attempts:
+        with pytest.raises(OperationFailure) as refused:
+            await attempt
+        assert refused.value.code == 13  # not authorized
+
+
+def test_only_the_data_layer_uses_the_driver() -> None:
+    offenders = []
+    for path in SOURCE.rglob("*.py"):
+        if path == SOURCE / "core" / "database.py":
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf8"))):
+            names = (
+                [alias.name for alias in node.names]
+                if isinstance(node, ast.Import)
+                else [node.module or ""]
+                if isinstance(node, ast.ImportFrom)
+                else []
+            )
+            if any(name.split(".")[0] in ("pymongo", "motor", "bson") for name in names):
+                offenders.append(str(path.relative_to(SOURCE)))
+    assert offenders == []

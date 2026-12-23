@@ -1,0 +1,67 @@
+"""Tests use a real local MongoDB. Start it with: docker compose -f infra/compose.yaml up -d"""
+
+import asyncio
+import os
+from collections.abc import AsyncIterator, Iterator
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from migrations.run import migrate
+from store_builder.app import create_app
+from store_builder.core.config import Settings
+from store_builder.core.database import Database, connect
+
+NAME = "store_builder_test"
+HOST = "127.0.0.1:27018/?directConnection=true"
+APP_URI = os.environ.get("TEST_MONGODB_URI", f"mongodb://sb_app:local-only@{HOST}")
+ADMIN_URI = os.environ.get("TEST_MONGODB_ADMIN_URI", f"mongodb://sb_migrate:local-only@{HOST}")
+ORIGIN = "http://workspace.test"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def structure() -> None:
+    async def prepare() -> None:
+        client = connect(ADMIN_URI)
+        await client.drop_database(NAME)
+        await migrate(client[NAME])
+        await client.close()
+
+    asyncio.run(prepare())
+
+
+@pytest.fixture
+async def admin_db() -> AsyncIterator[Database]:
+    client = connect(ADMIN_URI)
+    yield client[NAME]
+    await client.close()
+
+
+@pytest.fixture
+async def app_db() -> AsyncIterator[Database]:
+    client = connect(APP_URI)
+    yield client[NAME]
+    await client.close()
+
+
+@pytest.fixture(autouse=True)
+async def empty(admin_db: Database) -> None:
+    for name in await admin_db.list_collection_names():
+        if name != "migrations":
+            await admin_db[name].delete_many({})
+
+
+@pytest.fixture
+def app() -> FastAPI:
+    return create_app(
+        Settings(
+            app_env="test", mongodb_uri=APP_URI, mongodb_database=NAME, workspace_origin=ORIGIN
+        )
+    )
+
+
+@pytest.fixture
+def client(app: FastAPI) -> Iterator[TestClient]:
+    with TestClient(app, headers={"Origin": ORIGIN}) as test_client:
+        yield test_client
