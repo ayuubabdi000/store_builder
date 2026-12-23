@@ -18,6 +18,9 @@ node_modules/
 .next/
 *.tsbuildinfo
 next-env.d.ts
+# Written by "next dev"
+apps/workspace/AGENTS.md
+storefront/AGENTS.md
 .ruff_cache/
 .mypy_cache/
 

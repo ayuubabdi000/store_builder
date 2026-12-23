@@ -1,14 +1,26 @@
-# Local development services. Not for production: the database has no password,
-# so it is published on this computer only.
+# Local development services. Not for production: these passwords are public, so the
+# database is reachable from this computer only.
 name: store-builder
 services:
   mongo:
     image: mongo:8
-    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    # A replica set with sign-in needs a key file, made fresh each time the container starts.
+    entrypoint:
+      - bash
+      - -c
+      - >-
+        head -c 512 /dev/urandom | base64 -w 0 > /tmp/keyfile &&
+        chown mongodb /tmp/keyfile && chmod 400 /tmp/keyfile &&
+        exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /tmp/keyfile
+        --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: local-only
     ports:
       - "127.0.0.1:27018:27017"
     volumes:
       - mongo-data:/data/db
+      - ./mongo-init.js:/docker-entrypoint-initdb.d/init.js:ro
     mem_limit: 768m
     healthcheck:
       # Starts the replica set on first run, then reports healthy once it accepts writes.
@@ -16,6 +28,10 @@ services:
         - CMD
         - mongosh
         - --quiet
+        - -u
+        - root
+        - -p
+        - local-only
         - --eval
         - >-
           try { rs.status() } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'localhost:27017'}]}) }
@@ -23,6 +39,6 @@ services:
       interval: 5s
       timeout: 10s
       retries: 20
-      start_period: 10s
+      start_period: 15s
 volumes:
   mongo-data:
