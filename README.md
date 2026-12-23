@@ -4,8 +4,8 @@ Store Builder is an AI-powered workspace for creating online stores. A user desc
 helps generate the brand and products, builds a storefront, changes it through plain-language requests, and
 deploys it to Vercel.
 
-> **Status: specification under review.** There is no application code yet. Full implementation starts only
-> after the team agrees on the specification, architecture, MVP boundaries, and acceptance tests.
+> **Status: in development.** This is a solo project built with an AI coding agent. The specification was
+> approved on 2026-12-23. The first target is the smaller demo: from a business brief to a live store.
 
 ## How it works
 
@@ -34,8 +34,8 @@ research agents, advanced analytics, and mobile apps. See the [full scope](specs
 | [quickstart.md](specs/001-store-builder-mvp/quickstart.md) | How to validate the finished MVP |
 | [Constitution](.specify/memory/constitution.md) | Rules that every document and change must follow |
 
-**Reviewing for the first time?** Read `spec.md`, then `plan.md`. Each lists the decisions that still need the
-team's agreement.
+**Reviewing for the first time?** Read `spec.md`, then `plan.md`. Each lists the decisions that still need
+to be made.
 
 ## Technology
 
@@ -147,10 +147,10 @@ If a secret is committed by mistake, replace it with the provider immediately. D
 ### Before implementation
 
 1. Read the documents and raise questions or changes in a pull request.
-2. Settle the open decisions, and name an owner for each role in
-   [tasks.md](specs/001-store-builder-mvp/tasks.md#owners).
+2. Settle the open decisions, and choose the full MVP or the
+   [smaller demo](specs/001-store-builder-mvp/tasks.md#smaller-demo).
 3. Run the five risk experiments (T004 to T008) and record the results in `research.md`.
-4. Hold the team and mentor review, and record the sign-off (T003).
+4. Review all the documents together, and record the sign-off (T003).
 
 ### For each task
 
@@ -158,7 +158,8 @@ If a secret is committed by mistake, replace it with the provider immediately. D
 2. Create a branch that includes the task ID, for example `t028-workspaces`.
 3. Write the tests first, then the change.
 4. Open a pull request that names the task and requirement IDs.
-5. Have someone else review it. Automated checks must pass before merging.
+5. Run a separate AI review of the change. Automated checks must pass before merging.
+   The project owner tries each finished feature.
 6. Tick the task in `tasks.md`.
 
 If a change affects the product or architecture, update `spec.md`, `plan.md`, or `platform.md` in the same pull
