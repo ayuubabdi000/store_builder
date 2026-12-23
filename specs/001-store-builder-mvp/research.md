@@ -29,15 +29,23 @@ This records why the plan chose each approach. Facts from outside sources are li
 
 ## 3. Model access and structured output
 
-- **Decision**: An internal gateway with OpenRouter as the first provider. Request schema-constrained
-  output, require endpoints that support it, and validate again in Store Builder.
-- **Rationale**: On OpenRouter, support depends on the endpoint, not only the model. The
-  `require_parameters` setting limits routing to endpoints that support the request
-  ([structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs)). OpenRouter also
-  recommends checking the result, because strictness varies
-  ([OpenRouter blog](https://openrouter.ai/blog/insights/confidence-thresholds-for-model-escalation-routing/)).
-- **Alternatives considered**: Calling one provider directly (ties the product to it). Parsing free text
-  (unreliable).
+- **Decision**: Two open models replace OpenRouter for the MVP. Both run on Kaggle behind separate, replaceable
+  interfaces. Decided on 2026-12-23. No external model API or key is used.
+- **Coding model**: `Qwen/Qwen2.5-Coder-3B-Instruct` has 3.09 billion parameters and accepts up to 32,768 tokens
+  ([model page](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct)). Its
+  [license](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct/blob/main/LICENSE) allows only non-commercial use.
+  The 1.5B, 7B, and 14B versions use Apache 2.0, which allows commercial use, so the
+  [7B version](https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct) is the natural next one to test.
+- **Image model**: `black-forest-labs/FLUX.2-klein-4B` creates and edits images, uses Apache 2.0, and needs about
+  13 GB of GPU memory according to its [model page](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B).
+- **Kaggle**: its [notebook documentation](https://www.kaggle.com/docs/notebooks) states 12 hours per GPU session.
+  Its [GPU page](https://www.kaggle.com/docs/efficient-gpu-usage) states about 30 GPU hours a week. The idle limit is given as 20 minutes on one page
+  and 60 on the other. The documentation mentions a P100, but on 2026-12-23 the editor offered only "GPU T4 x2".
+- **Structured output**: the model service does not enforce a schema, so Store Builder validates every response.
+- **Trade-offs**: no usage fees or outside model vendor, but limited hours, no uptime promise, a small coding model, and
+  an unsettled question about connecting to a notebook.
+- **Alternatives considered**: OpenRouter (the earlier decision, simpler to run, but needs a key and a budget).
+  Running the models on the project owner's computer (no quota, but needs a suitable GPU).
 
 ## 4. Sandbox isolation
 
@@ -155,7 +163,8 @@ These are the stage 0 experiments. Each needs a short written result before the 
 |----------|-------------|---------------|
 | Can the storefront build run in a locked-down sandbox, and later under gVisor on the chosen host? | A build finishes within the limits, and escape tests are blocked | Stage 3 |
 | Can a Vercel deployment be tested before it goes live, using only the API? | A deliberately broken deployment never replaces the live one | Stage 4 |
-| Do candidate models return valid brand and product data? | At least 9 of 10 example runs are valid within three attempts | Stage 2 |
+| Do the chosen models run on a Kaggle GPU, and does the coding model return valid brand and product data? | Both models run, and at least 9 of 10 example runs are valid within three attempts | Stage 2 |
+| May the backend reach a model running in a Kaggle notebook, and how? | Kaggle confirms it, or the batch method works | Stage 2, before the real services are connected |
 | Does an edit fit in the proposed file set? | At least 8 of 10 example edits need only the writable folders | Stage 5 |
 | Does an interrupted, approval-waiting job resume correctly with the MongoDB checkpointer? | Restarting at each step creates no duplicates | Stage 2 |
 
@@ -165,5 +174,23 @@ These are the stage 0 experiments. Each needs a short written result before the 
 |------|------|--------|
 | T004, sandbox | 2026-12-23 | **Passed with a hardened Docker container.** The sample storefront built in 7 seconds with no network, 1 GB of memory, and only temporary folders writable. All 10 escape checks were blocked, and an endless loop and excessive memory use were both stopped. **gVisor was not tested.** It must be tested on the chosen host before anyone else uses the product. |
 | T007, resume | 2026-12-23 | **Passed.** A job was killed at each of four steps and resumed in a new process, with both synchronous and asynchronous use (10 of 10 cases). Finished steps did not run again. The interrupted step did run twice, so **every step must be safe to repeat**. |
+
+| T006, models | 2026-12-23 | **Passed on a Kaggle GPU T4 x2 session.** Both models ran, and all 10 brands and 10 product lists were valid within three attempts. Details are below. **Calling the models from the backend was not tested** (T104). |
+
+**T006 measurements**
+
+| Test | Result |
+|------|--------|
+| Hardware | Two Tesla T4 GPUs with 14.6 GB of usable memory each |
+| Coding model, 4-bit | Brands: 7 of 10 valid at first, 10 of 10 within three attempts, 12.6 seconds each. Product lists of six: 10 of 10 at first, 27.2 seconds each. 2.0 GB of memory, about 12 tokens a second. |
+| Coding model, FP16 | Brands: 2 of 3. Product lists: 3 of 3, 22.8 seconds each. 5.8 GB of memory, about 16 tokens a second. The sample is too small to compare quality. |
+| Simple style edits, 4-bit | Whole file with "change only what is requested": 9 of 10. Find-and-replace steps: 6 of 10. An earlier test without that instruction, on a smaller file, got 2 of 5. |
+| Image model, FP16 | Product 23 seconds, hero 25, banner 23, edit 27. About 8.6 GB of memory. None were blank. |
+| Image model, bfloat16 | 64 to 103 seconds per image and 13.3 GB of memory |
+
+The edit test used one small style file, so it says little about larger React changes. T008 and the model evaluation
+must test those. One person looked at the images, and no quality score was used.
+
+Versions used: PyTorch 2.11.0, Transformers 5.27.1, Diffusers 0.43.0, Accelerate 1.16.0, bitsandbytes 0.51.0.
 
 The scripts are in `experiments/`.

@@ -46,7 +46,8 @@ Proposed until the review is complete:
 | User workspace | Next.js, TypeScript |
 | API and worker | FastAPI, Python |
 | Agents | LangGraph |
-| Model access | Provider-neutral gateway, OpenRouter first |
+| Text and code model | Qwen2.5-Coder-3B-Instruct, on a Kaggle GPU for the MVP |
+| Image model | FLUX.2 [klein] 4B, on a Kaggle GPU for the MVP |
 | Database | MongoDB |
 | Storefront | One universal Next.js codebase |
 | Sandbox | Isolated containers |
@@ -69,6 +70,7 @@ specs/001-store-builder-mvp/     # Specification, plan, platform, tasks, and sup
 apps/api/                # API, commerce backend, agents, and worker
 apps/workspace/          # User workspace
 storefront/              # Universal storefront
+model-services/          # Kaggle notebook that runs both AI models, for the MVP only
 sandbox/                 # Sandbox image and checks
 infra/                   # Local development services
 tests/                   # End-to-end tests and model evaluation
@@ -174,8 +176,13 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `PREVIEW_SIGNING_SECRET` | API, worker | Yes | Protects private preview links |
 | `WORKSPACE_ORIGIN` | API | No | Address of the user workspace |
 | `PREVIEW_ORIGIN` | API, worker | No | Separate address for previews |
-| `OPENROUTER_API_KEY` | Worker | Yes | Model provider access |
-| `MODEL_CONFIG_PATH` | Worker | No | File that sets the model for each agent |
+| `CODING_MODEL_PROVIDER` | Worker | No | Which coding model adapter to use |
+| `CODING_MODEL_URL` | Worker | No | Address of the coding model service. Changes with each Kaggle session. |
+| `CODING_MODEL_TOKEN` | Worker | Yes | Access to the coding model service |
+| `IMAGE_MODEL_PROVIDER` | Worker | No | Which image model adapter to use |
+| `IMAGE_MODEL_URL` | Worker | No | Address of the image model service. Changes with each Kaggle session. |
+| `IMAGE_MODEL_TOKEN` | Worker | Yes | Access to the image model service |
+| `MODEL_CONFIG_PATH` | Worker | No | File that sets the model and limits for each agent and image kind |
 | `JOB_USAGE_LIMIT` | Worker | No | Maximum model usage for one job |
 | `SANDBOX_PROVIDER` | Worker | No | Which sandbox implementation to use |
 | `VERCEL_TOKEN` | Worker, deployer only | Yes | Deployment access |

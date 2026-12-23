@@ -9,7 +9,8 @@
 ## Summary
 
 Store Builder turns a business brief into a deployed storefront. The plan uses the assignment's proposed
-stack with one change: MongoDB replaces PostgreSQL. Four design choices carry most of the weight:
+stack with two changes: MongoDB replaces PostgreSQL, and two open models running on Kaggle replace OpenRouter
+for the MVP. Four design choices carry most of the weight:
 
 1. **One API codebase, two processes.** A web process answers requests. A worker process runs agent,
    sandbox, and deployment jobs, so slow work never blocks the user.
@@ -84,7 +85,7 @@ flowchart TB
         worker["Worker<br/>validation, provisioning, path checks"]
         sup["LangGraph supervisor<br/>plan, route, approval gates"]
         agents["Specialist agents<br/>Business, Brand, Product,<br/>Store Builder agent, Design, Code"]
-        gw["Model gateway"]
+        gw["Model gateway<br/>coding interface, image interface"]
         dep["Deployer<br/>holds Vercel credential"]
         prev["Preview gateway<br/>separate web origin"]
         db[("MongoDB<br/>users, stores, products, orders,<br/>jobs, checkpoints, versions")]
@@ -96,7 +97,8 @@ flowchart TB
     end
 
     subgraph TB3["3: External providers"]
-        llm["LLM provider<br/>through OpenRouter"]
+        llm["Coding model service<br/>Qwen2.5-Coder-3B on Kaggle"]
+        img["Image model service<br/>FLUX.2 klein 4B on Kaggle"]
         vercel["Vercel<br/>one project per store"]
     end
 
@@ -111,6 +113,8 @@ flowchart TB
     agents -->|"structured proposal"| worker
     agents -->|"prompt and output schema"| gw
     gw -->|"prompt, no secrets"| llm
+    worker -->|"image request"| gw
+    gw -->|"image prompt or source image"| img
     worker -->|"validated records, diff, status"| db
     repo -->|"pinned commit"| worker
     worker -->|"files, checked writes"| sb
@@ -135,8 +139,10 @@ process.
 | Browser → Store Builder API | User input, approvals | Session check, workspace ownership check, input validation |
 | Trusted services → sandbox | One store's frontend copy, checked file writes | No credentials sent. Path allowlist applied before writing. |
 | Sandbox → trusted services | Changed files, check results | Treated as untrusted. Files are size-limited, and the diff is recalculated and rechecked outside the sandbox. |
-| Trusted services → LLM provider | Brief, brand, relevant frontend files | No secrets, no other store's data, no shopper data |
-| LLM provider → trusted services | Generated content or tool requests | Schema and business validation, per-agent tool permissions |
+| Trusted services → coding model service | Brief, brand, relevant frontend files | Encrypted connection and access token. No secrets, no other store's data, no shopper data |
+| Coding model service → trusted services | Generated content or tool requests | Schema and business validation, per-agent tool permissions |
+| Trusted services → image model service | Image description from approved brand and product data, or one of the store's own images | Same as above |
+| Image model service → trusted services | One image file | Size limit, full decode, re-encoding without hidden data, owner approval |
 | Deployer → Vercel | Approved source, public store settings | Credential held only by the deployer |
 | Live storefront → commerce backend | Public catalog reads, cart, test orders | Store resolved on the server, public fields only, rate limits |
 
@@ -147,6 +153,7 @@ process.
 | Business brief and summary | User, Business Understanding agent | Brand and Product agents |
 | Brand profile | Brand agent, then user approval | Product agent, Store Builder agent, storefront |
 | Product catalog | Product agent, then user approval | Commerce backend, storefront |
+| Store images | Worker, through the image interface, then owner approval | Product catalog, store configuration, storefront |
 | Store configuration | Store Builder agent, then validation | Provisioning, storefront |
 | Design instructions | Design agent | Code agent |
 | Diff, summary, and check results | Worker (diff and checks), Code agent (summary) | User review |
@@ -157,7 +164,7 @@ process.
 
 | Store | Holds | Notes |
 |-------|-------|-------|
-| MongoDB | Accounts, commerce data, jobs, agent checkpoints, store versions, diffs, logs of key events | Source of truth |
+| MongoDB | Accounts, commerce data, store images, jobs, agent checkpoints, store versions, diffs, logs of key events | Source of truth |
 | Git repository | Universal storefront code | Stores refer to a specific commit and never get their own fork |
 | Sandbox disk | Temporary copy of one store's frontend | Deleted when the job and preview end |
 
@@ -170,7 +177,8 @@ process.
 | **Commerce backend** (API module) | Stores, products, prices, carts, test orders | Agent logic |
 | **Worker** | Running jobs, validating output, provisioning, path checks, diffs, versions | Approving anything on the user's behalf |
 | **Supervisor and agents** (LangGraph) | Planning, content, design, and code proposals | Saving data directly, deploying |
-| **Model gateway** | Provider calls, model selection per agent, usage limits, usage records | Business validation |
+| **Model gateway** | Calls to both model services, model selection, usage limits, usage records | Business validation |
+| **Model services** (Kaggle, MVP only) | Running one model each and returning the result | Storing data, retries, deciding what to generate |
 | **Sandbox** | Running builds, checks, and the preview server | Deciding which paths are allowed |
 | **Preview gateway** | Showing a sandbox preview only to its owner | Public access |
 | **Deployer** | Vercel projects, deployments, status, smoke test | Building unapproved versions |
@@ -178,15 +186,17 @@ process.
 
 ## Technology Decisions
 
-One baseline component is replaced: the project now uses MongoDB instead of PostgreSQL, decided on 2026-12-23. The last
-column records what this plan adds to or changes from the baseline.
+Two baseline components are replaced, both decided on 2026-12-23: MongoDB is used instead of PostgreSQL, and open
+models running on Kaggle are used instead of OpenRouter. The last column records what this plan adds to or changes
+from the baseline.
 
 | Component | Decision | Why | Addition or clarification |
 |-----------|----------|-----|---------------------------|
 | Workspace | Next.js + TypeScript | Assignment baseline, shared skills with the storefront | None |
 | API | FastAPI | Typed validation, same language as the agents | A worker process from the same codebase |
 | Orchestration | LangGraph | Checkpoints and pause-for-approval are built in | MongoDB checkpointer |
-| Model access | Provider-neutral gateway, OpenRouter first | One integration reaches several models | Output is always validated again by Store Builder |
+| Text and code model | `Qwen/Qwen2.5-Coder-3B-Instruct`, 4-bit, on Kaggle (**changed from OpenRouter**) | Project decision. No external model API, key, or usage fee. | Serves all seven agents. Non-commercial license. Output is always validated again by Store Builder. |
+| Image model | `black-forest-labs/FLUX.2-klein-4B`, on Kaggle | Creates and edits images with one model. Apache 2.0 license. | Called by the worker, not by an agent |
 | Database | MongoDB (**changed from PostgreSQL**) | Project decision. Briefs, brands, configurations, and orders fit naturally as documents. | Needs a replica set for transactions. Store isolation is enforced in application code. Also serves as the job queue. |
 | Storefront | One Next.js codebase in this repository, under `storefront/` | One review process, and API and storefront change together | Extensions stored as patches per store |
 | Sandbox | Hardened container behind a `SandboxProvider` interface | Works on developer machines and can be replaced | gVisor or a microVM required outside local development |
@@ -258,12 +268,12 @@ start a deployment.
 
 ### Model gateway and structured output
 
-- Agents call one internal interface: `generate(role, messages, output_schema, limits)`.
-- The model for each agent is configuration, not code. Models will be chosen by running the example
-  brief and edit requests, not by reputation.
-- Requests ask for schema-constrained output and are routed only to endpoints that support it.
-- Store Builder validates every response itself, because provider enforcement varies.
-- Token use and cost are recorded per job. A job stops when it reaches its limit (NFR-014).
+- Agents call one internal interface: `generate(role, messages, output_schema, limits)`. The worker calls a
+  separate one for images. Both are described in [Model Services](#model-services).
+- The model for each agent is configuration, not code. In the MVP every agent uses the same coding model.
+- The model service does not enforce the output schema. The prompt states the required structure, and Store
+  Builder checks every response itself.
+- Tokens, images, and GPU seconds are recorded per job. A job stops when it reaches its limit (NFR-014).
 
 ### Validation and retry
 
@@ -271,7 +281,8 @@ start a deployment.
 |-------|-------|------------|
 | Structure | Output matches its schema | Retry with the validation errors |
 | Business rules | Required fields, price above zero, 6 to 12 products, valid colors | Retry with the specific errors |
-| Provider error | Timeout, rate limit, or server error | Retry after a growing delay |
+| Service error | Timeout, busy, or server error | Retry after a growing delay |
+| Image | Decodes fully, correct size, not blank | Retry, then keep the placeholder |
 | Not retryable | Refusal, invalid credential, usage limit reached | Stop immediately with a clear message |
 
 Each step gets three attempts in total, whatever the cause (FR-009). Because of that shared limit,
@@ -285,7 +296,90 @@ the model gateway and HTTP client must not add hidden retries of their own.
 | Write brand and product content | Save, version, and price data |
 | Propose store configuration | Validate and provision the store |
 | Interpret an edit request and write the change | Path checks, diff, build, preview |
+| Create or change a store image | Build the image request, check and save the file |
 | Summarize a change in plain language | Approvals, deployment, status, logs |
+
+## Model Services
+
+Store Builder uses two models for the MVP. They run in a Kaggle GPU notebook that the project owner starts by hand.
+The agents, their responsibilities, and the three workflows are unchanged.
+
+| | Coding model service | Image model service |
+|---|---|---|
+| **Model** | `Qwen/Qwen2.5-Coder-3B-Instruct` | `black-forest-labs/FLUX.2-klein-4B` |
+| **Used for** | Everything OpenRouter was planned to do: all text, structured output, and code for the seven agents | Brand images, product photos, hero images, promotional banners, and image editing |
+| **Called by** | Agents, through the gateway | The worker, through the gateway |
+| **Precision** | 4-bit. FP16 is used only for comparison. | FP16. The T4 is three to four times slower with the bfloat16 setting in the model's own example. |
+| **GPU** | First T4 | Second T4 |
+| **Measured** (T006) | About 13 seconds for a brand and 27 for six products, using 2 GB | 23 to 27 seconds per image, using about 9 GB |
+| **License** | Qwen Research License: **non-commercial use only** | Apache 2.0 |
+
+### Interfaces
+
+Each interface has its own address, access token, limits, and adapter, so either model can be replaced alone.
+
+| Interface | Operations | Adapters |
+|-----------|------------|----------|
+| `CodingModel` | `generate(role, messages, output_schema, limits)` | `kaggle` for the MVP, `fake` for tests |
+| `ImageModel` | `create(prompt, width, height, seed, limits)`, `edit(image, instruction, seed, limits)` | `kaggle` for the MVP, `fake` for tests |
+
+- `CODING_MODEL_PROVIDER` and `IMAGE_MODEL_PROVIDER` select the adapter. Moving to a hosted service later means
+  adding an adapter and changing settings. No agent, workflow, or commerce code may mention Kaggle.
+- Every adapter must pass the same contract tests.
+- Requests carry a job ID and an access token. The services keep no prompts, images, or results.
+- Adapters never retry. The shared limit of three attempts applies.
+- Each service handles one request at a time. The gateway waits its turn, up to a time limit.
+
+### Instructions that the tests showed matter
+
+- **Code edits**: ask for the complete file and add "change only what is requested". This got 9 of 10 simple edits
+  right, compared with 6 of 10 for find-and-replace steps. The Code agent's `write_file` tool therefore stays as planned.
+- **Dropped code**: the model sometimes returns only the part it changed. The worker compares the new file with the old
+  one and treats missing sections as a failed attempt.
+- **Colors**: unreadable text colors were the usual mistake in brands. The specific error message fixed them on retry.
+- **Images**: ask for no text and no labels. Otherwise the model draws nonsense words on products.
+
+### Where images come in
+
+1. After a brand or catalog draft exists, the owner can start an image job from its review page. It is an ordinary
+   job, not an agent workflow.
+2. Application code builds the image description from the brand and product data. For an edit, it sends the
+   current image and the owner's request.
+3. The worker checks the returned file, re-encodes it, and saves it as a draft (FR-042).
+4. The owner keeps or discards it. A placeholder is used until an image is kept (FR-043).
+
+Text generation never waits for images. Images are stored outside the commerce backend, which holds only a
+reference to each one, as it already did.
+
+### Connecting to Kaggle
+
+The models were tested inside Kaggle. **Reaching them from the Store Builder backend has not been tested or settled.**
+Kaggle's [acceptable use policy](https://www.kaggle.com/aup) prohibits "server farming" and activity unrelated to
+data science, and it does not say whether a development backend may call a model in a notebook. Task T104 settles
+this before the services are connected. The options, in order of preference:
+
+1. **Kaggle Jupyter Server**: an option in the notebook editor's Run menu for connecting from outside. Its limits
+   have not been checked.
+2. **Tunnel**: the notebook opens an outgoing connection with an encrypted public address. Use it only if Kaggle
+   confirms that it is allowed.
+3. **Batch runs**: the worker submits a notebook run through Kaggle's official API and collects its results. This is
+   the fallback. Each request would take minutes, because the models must load every time.
+
+With any option, the interfaces stay the same.
+
+- **Always**: short sessions, started and stopped by the owner, with a new random token each time.
+- **Never**: keep-alive tricks, several accounts, or serving the public from Kaggle.
+
+### Limits of Kaggle
+
+| Limit | Effect on the MVP |
+|-------|-------------------|
+| About 30 GPU hours a week | Enough for development and demos, not for constant use |
+| A session ends after 12 hours, or earlier when idle | The services are often off. Jobs then fail with a clear, retryable message. |
+| The address and token change each session | The owner updates the address and token settings and restarts the worker |
+| No uptime promise | **Kaggle is not production hosting.** Both models must move before anyone else relies on the product. |
+
+Live stores do not call either model, so they keep working when Kaggle is off.
 
 ## Sandbox Boundary
 
@@ -376,7 +470,8 @@ The snapshot is used only to rebuild or inspect a past version.
 | Failure | Behavior | What the user sees |
 |---------|----------|--------------------|
 | Invalid model output | Up to three attempts, nothing invalid saved as content | Which step failed, with a retry button |
-| Model provider unavailable | Delayed retries, then stop | The service is unavailable and saved work is safe |
+| Coding model service off or unreachable | Delayed retries, then stop | The AI service is off and saved work is safe |
+| Image service off, or unusable image | Up to three attempts, then keep the placeholder | The image was not created, with a retry button |
 | Worker stops mid-job | The job's claim expires, and it resumes from its last checkpoint | Status continues, or a clean failure |
 | Provisioning interrupted | Repeat uses the same store and records | One working store |
 | Check or build fails | Up to three attempts, then discard the draft | Failed check and a readable error |
@@ -395,11 +490,11 @@ user.
 | Integration | Database, isolation, jobs, retries, resume | Every change |
 | Security | Sandbox escape attempts, cross-store access, secret scan | Every change to those areas, and before release |
 | End-to-end | The complete journey with a fake model and a fake deployment provider | Before merging |
-| Live checks | Real model and Vercel with the example store | Before a demo or release |
+| Live checks | Real models on Kaggle, and Vercel, with the example store | Before a demo or release |
 | Model evaluation | Example briefs and the 10 agreed edit requests | When a model or prompt changes |
 
 Automated tests use a fake model with recorded good, invalid, and hostile responses. This makes failures
-repeatable and avoids model costs on every change.
+repeatable and does not use up GPU hours on every change. The same applies to a fake image model.
 
 ### Acceptance test map
 
@@ -450,7 +545,11 @@ sandbox tests are written with their features, not left to stage 7.
 | MongoDB is not run as a replica set | Medium | Medium | Local setup and startup checks require one, because test orders need transactions | Startup check fails |
 | Vercel plan limits or terms do not fit | Medium | Medium | Confirm the plan before stage 4 | Quota errors or a terms conflict |
 | Models return invalid structures | Medium | Medium | Validation, retries, configurable model | Rising retry rate |
-| Costs grow | Medium | Medium | Per-job limits and usage records | Cost per completed store rises |
+| Weekly GPU hours run out | Medium | Medium | Per-job limits, fake models in tests, sessions stopped after use | Kaggle's quota display |
+| Kaggle does not allow the connection, or changes its rules | Medium | High | Settle it in T104, with batch runs as the last fallback. Replaceable adapters. | A warning from Kaggle |
+| The small coding model is too weak for some work | High | High | Short, focused prompts, validation, retries, and evaluation. A larger model can be chosen in settings. | Below 9 of 10 valid outputs, or 8 of 10 edits |
+| The coding model's license forbids commercial use | Certain | High | Use it only for this non-commercial MVP. Replace it before any commercial use. | Plans to charge or sign up real customers |
+| Generated images are misleading or unsuitable | Medium | Medium | Owner approval, sample notice, no text or logos requested | Discarded images |
 | Universal storefront updates conflict with accepted changes | Medium | Medium | Stores stay on their recorded commit; no automatic upgrades in the MVP | Patch does not apply |
 | Scope grows beyond what the owner can check | Medium | High | Build the smaller demo in `tasks.md` first; finish and try each stage before the next | Unchecked features pile up |
 | No person reviews the AI-written code, so hidden faults are easier to miss | High | High | Tests written first, security tests, a separate AI review pass, and owner testing. Get an expert security review before real customers use it. | Bugs found after merging |
@@ -466,10 +565,15 @@ The project owner accepted these on 2026-12-23.
 | 3 | Email and password sign-in without email-based reset | A hosted sign-in provider replaces the session module |
 | 4 | Hardened Docker container on the owner's computer, and gVisor or stronger once hosted | A hosted sandbox service replaces the provider implementation and adds a vendor |
 | 5 | Storefront lives in this repository | A separate repository needs its own releases and compatibility checks |
+| 6 | Both models run on Kaggle for the MVP, with no external model API | A hosted service needs a new adapter, an account, and a budget |
 
 **Database change**: the assignment asks for changes to the baseline to be recorded and justified. The change is
 recorded here and in [research.md](research.md#11-database). The reason for choosing MongoDB still needs to be
 added before the final review.
+
+**Model change**: the assignment proposes OpenRouter or another provider-neutral adapter. The project now uses its
+own adapters with two open models. The reasons and test results are in
+[research.md](research.md#3-model-access-and-structured-output).
 
 **Hosting**: stores on Vercel cannot reach an API that runs only on one computer. The API and database need a
 public address before stage 4.
@@ -507,7 +611,8 @@ apps/
 │   │   ├── commerce/        # Stores, products, carts, orders
 │   │   ├── jobs/            # Queue, worker entry point, status
 │   │   ├── agents/          # Workflows, agents, tool registry, schemas
-│   │   ├── models_gateway/  # Provider-neutral model access
+│   │   ├── models_gateway/  # Coding and image interfaces, adapters, limits
+│   │   ├── images/          # Image jobs, checks, storage, and approval
 │   │   ├── sandbox/         # Provider interface, path and code policy
 │   │   ├── previews/        # Preview gateway
 │   │   ├── deployments/     # Vercel integration
@@ -525,6 +630,7 @@ storefront/
 │   ├── styles/              # AI editable
 │   └── lib/                 # Commerce client (AI read only)
 └── tests/
+model-services/              # Kaggle notebook that runs both models, for the MVP only
 sandbox/                     # Sandbox image and check runner
 infra/                       # Local development setup
 experiments/                 # Temporary risk checks, removed before acceptance
