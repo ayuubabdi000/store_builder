@@ -36,8 +36,9 @@ People who visit a deployed store are **shoppers**. They do not have Store Build
 
 1. The user signs in and creates a workspace.
 2. The user submits a business brief.
-3. Store Builder generates a brand profile and sample catalog. The user edits, regenerates, or approves them.
-4. Store Builder provisions a storefront using the approved brand and catalog.
+3. Store Builder generates a brand profile, and finds and prepares products. The user edits, regenerates, or approves
+   them.
+4. Store Builder organizes the store, provisions it, and designs its storefront.
 5. The user previews the store and requests frontend changes in plain language.
 6. Store Builder makes each change in a sandbox, checks it, and shows a summary, diff, and preview. The user
    accepts or discards it.
@@ -50,7 +51,8 @@ People who visit a deployed store are **shoppers**. They do not have Store Build
 | Accounts and store workspaces | External commerce platforms (Shopify, Amazon, and others) |
 | Business brief capture | Market or trend research agents |
 | Basic brand profile generation | Production-grade payment processing |
-| Sample product catalog generation | Advanced analytics |
+| Product discovery on Alibaba and 1688, by text or photo, read-only | Supplier orders, supplier messages, and stock syncing |
+| Product catalog preparation, with samples as a fallback | Advanced analytics |
 | Storefront provisioning from one universal repository | Mobile apps |
 | Store Builder-owned commerce backend | Autonomous backend or database changes |
 | Controlled frontend edits in a sandbox | Custom domains, team roles, and multi-user workspaces |
@@ -89,7 +91,7 @@ the complete brief was saved.
 
 ### User Story 2 - Generate and approve a brand and catalog (Priority: P1)
 
-The founder asks Store Builder to generate a brand profile and sample products, adjusts them, and approves
+The founder asks Store Builder to generate a brand profile and prepare products, adjusts them, and approves
 them.
 
 **Why this priority**: This is the first visible value from AI and supplies the storefront's content.
@@ -207,6 +209,10 @@ against that store only.
 - **Edit request about product data** (for example, "change the mug to $12"): the user is directed to
   the product editor. The code agent does not hard-code it.
 - **Edit that needs no change**: reported as "no change", and no new version is created.
+- **Marketplace search is unavailable or finds too little**: the user can widen the plan, continue with fewer products,
+  or use samples labeled as samples.
+- **Supplier listing lacks sizes or another needed fact**: the user is asked. Nothing is invented.
+- **Unsuitable search photo** (wrong type, too large, or damaged): refused with a reason, and nothing is sent out.
 - **Second job started while one is running for the same store**: blocked with a message.
 - **Browser closed during a job**: the job continues, and its status is shown when the user returns.
 - **Model service unavailable, or usage limit reached**: the job stops with a clear, retryable error. Saved
@@ -247,9 +253,10 @@ acceptance criteria.
 |----|-------------|----------------------|----|
 | **FR-007** | A supervisor MUST plan each request, delegate to specialist agents, and check completion. | The job record shows the plan, the agents used, and the result of each step. | AX-02 |
 | **FR-008** | Every agent MUST return structured output that is validated before use. | Output that breaks its defined structure is never stored as usable data. | AX-02, AX-03 |
-| **FR-009** | Invalid output or a temporary failure MUST be retried at most twice, then stopped with an error. | With a permanently failing model, exactly three attempts are recorded and the job is marked failed. | AX-03 |
+| **FR-009** | Invalid output or a temporary failure MUST be retried at most twice, then stopped with an error. The exception is the initial design (FR-049). | With a permanently failing model, exactly three attempts are recorded and the job is marked failed. | AX-03 |
 | **FR-010** | Each agent MUST have access only to its permitted tools. | A call to a tool outside the agent's list is denied and logged. | AX-10 |
 | **FR-011** | Users MUST see the current step and status of a job. | Queued, running, waiting for approval, succeeded, and failed are each visible to the user. | AX-02 |
+| **FR-048** | Agents MUST hand over work only as structured results through the supervisor. A problem MUST go to the agent that owns the decision, at most twice per agent and job, and then to the user. | A planted catalog error reruns only the Product agent and later steps. A problem that is never fixed appears as a warning after two returns. | AX-02 |
 | **FR-012** | Only one job that changes a store MUST run at a time for that store. | A second job is blocked with a message while the first is running. | AX-06 |
 
 **Brand generation**
@@ -264,10 +271,14 @@ acceptance criteria.
 
 | ID | Requirement | Acceptance criterion | AX |
 |----|-------------|----------------------|----|
-| **FR-016** | The system MUST generate 6 to 12 sample products suited to the brief. | An approved example brief yields 6 to 12 valid products in its category. | AX-03 |
+| **FR-016** | The system MUST prepare 6 to 12 products suited to the brief, found on a marketplace or, if the user chooses, written as samples. | An approved example brief yields 6 to 12 valid products in its category from each of the two sources. | AX-03 |
 | **FR-017** | Every product MUST have a name, description, price, currency, category, image, and availability. | A record that lacks any field, or has a price of zero or less, is rejected. | AX-03 |
 | **FR-018** | Users MUST be able to add, edit, remove, regenerate, and approve products. | Each action works, and manual edits pass the same validation as generated products. | AX-03 |
-| **FR-019** | Generated products MUST be identified to the user as samples to review before publishing. | The review screen displays this notice before approval. | AX-03 |
+| **FR-019** | Every generated product MUST be identified to the user as either a sample or a marketplace find to review before publishing. | The review screen displays the correct label and notice for each product before approval. | AX-03 |
+| **FR-044** | Users and the Product agent MUST be able to find Alibaba and 1688 products from a text description. | A search returns matching listings from each marketplace, with title, price, currency, minimum quantity, and supplier. | AX-03 |
+| **FR-045** | Users MUST be able to upload a photo and find visually similar products. | A valid photo returns similar 1688 listings, and related Alibaba listings found through their titles. The upload page says that the photo is sent to an outside service. | AX-03 |
+| **FR-046** | Product details MUST be put into one standard form, including category, attributes, and options such as size and color. Missing facts MUST NOT be invented. | Listings from both marketplaces produce records with the same fields. A listing without sizes leads to a question, not made-up sizes. | AX-03 |
+| **FR-047** | The source and supplier price of a found product MUST be recorded and kept private. Suggested prices MUST be calculated by application code. A supplier's photo MUST NOT be published until the user confirms that they may use it. | No public response contains a source or supplier price. A suggested price matches the rule. An unconfirmed photo is never public. | AX-03, AX-05 |
 
 **Store images**
 
@@ -283,6 +294,7 @@ acceptance criteria.
 | **FR-020** | The system MUST provision a store from the universal repository using its own configuration and catalog. | Two stores from the same repository version show different branding and products. | AX-04 |
 | **FR-021** | Provisioning MUST require an approved brand and catalog. | Attempting it without both approvals is blocked with a reason. | AX-04 |
 | **FR-022** | Repeating a provisioning request MUST NOT create duplicates. | A retry after an interruption leaves exactly one store and one copy of each product. | AX-04 |
+| **FR-049** | A new store MUST receive its own design from the approved brand. If that fails, the store MUST keep the working standard design. | Two stores with different brands get different designs. With a permanently failing code change, the store still works, and the user is told. | AX-04, AX-07 |
 | **FR-023** | The storefront MUST provide home, product list, and product detail pages. | All three pages load for the example store with correct branding. | AX-05 |
 | **FR-024** | The storefront MUST get product data from Store Builder's commerce backend. | A price changed in the product editor appears in the storefront without a code change. | AX-05 |
 
@@ -325,17 +337,17 @@ acceptance criteria.
 
 ### AI Responsibilities and Trust
 
-This section defines what AI may do. The agent workflow, shared state, and model interface design
-belong in `plan.md`.
+This section defines what AI may do. [agents.md](agents.md) defines each agent's work, handoffs, and workflow in
+detail. The model interfaces are in `plan.md`.
 
 | Agent | Responsibility | May do | Must not do |
 |-------|----------------|--------|-------------|
-| **Supervisor** | Understand the request, plan, delegate, check completion | Assign work to agents, read job state | Edit files, approve on the user's behalf, deploy |
-| **Business Understanding** | Structure the business brief | Read the brief, propose a summary | Change other data |
-| **Brand** | Create the brand profile | Read the summary, propose a profile | Approve its own output |
-| **Product** | Create structured catalog content | Read the summary and brand, propose products | Write unvalidated products |
-| **Store Builder agent** | Configure the universal repository for a store | Propose store configuration | Change the universal repository itself |
-| **Design** | Turn visual requests into implementation instructions | Read the brand and allowed frontend files | Edit files |
+| **Supervisor** | Understand the request, plan, delegate, check that the work agrees, and send problems back | Assign work to agents, read job state, ask the user | Edit files, approve on the user's behalf, deploy |
+| **Business** (Business Understanding in the assignment) | Turn the brief into a business specification and product plan | Read the brief, propose a specification, ask questions | Name the brand, choose products, research markets |
+| **Brand** | Create the brand identity: name, voice, colors, and font | Read the specification, propose a profile | Decide layout, or approve its own output |
+| **Product** | Find products by text or photo, and prepare the catalog | Read the specification, search marketplaces, propose products | Set final prices, invent facts, order from suppliers |
+| **Store Builder agent** | Decide the store's structure and commerce settings | Read the brand and catalog, propose store configuration | Decide appearance, write code, or change the universal repository |
+| **Design** | Decide how the storefront looks, as implementation instructions | Read the brand, configuration, and allowed frontend files | Edit files, or change brand colors, sections, or text |
 | **Code** | Edit permitted frontend files and run validation | Read and write allowed files, run the fixed set of checks | Access the backend, database, authentication, secrets, or deployment |
 
 **AI is used for**: structuring the brief, writing brand and product content, proposing store
@@ -343,11 +355,11 @@ configuration, interpreting edit requests, writing frontend changes, summarizing
 images. Images are requested by application code, not by an agent, so the seven agents are unchanged.
 
 **Deterministic application code is used for**: sign-in, permissions, input and output validation,
-saving data, provisioning, path checks, builds, the diff itself, approvals, deployment, prices and
-totals, and logging.
+saving data, running marketplace searches, provisioning, path checks, builds, the diff itself, approvals, deployment,
+prices and totals, and logging.
 
-**Human approval is required for**: the brand profile, the product catalog, each generated image, accepting each
-storefront change, and each deployment.
+**Human approval is required for**: the business specification, the brand profile, the product catalog, each generated
+image, the use of each supplier photo, accepting the new store and each later storefront change, and each deployment.
 
 ### Non-Functional Requirements
 
@@ -379,7 +391,8 @@ Detailed fields and relationships are in [platform.md](platform.md).
 - **Business Brief**: the user's submitted idea and its structured summary.
 - **Store**: the tenant boundary. All commerce data belongs to exactly one store.
 - **Brand Profile**: name, tagline, description, tone, colors, and font, with approval status.
-- **Product**: a catalog item with the fields in FR-017.
+- **Product**: a catalog item with the fields in FR-017, and options such as size where they apply.
+- **Product Source**: the private record of where a found product came from and what it costs.
 - **Store Configuration**: the settings that make the universal storefront specific to one store.
 - **Store Version**: an accepted, rebuildable state of a storefront.
 - **Change Request**: a plain-language request with its summary, diff, check results, and decision.
@@ -439,6 +452,8 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 - **Images**: every product starts with a placeholder image, which the owner can replace with a generated one. The
   store name serves as a text logo. Generated product photos are illustrations of sample products, not photos of
   real goods.
+- **Found products**: a listing is a lead, not stock. Buying, shipping, and importing goods are the store owner's job and
+  outside the MVP.
 - **Vercel account**: stores deploy to an account managed by Store Builder, so users do not connect their own.
 - **Live stores**: deployed storefronts are public, on a provider-supplied address.
 - **Shoppers**: they check out as guests with a name and email address only. No shipping, tax, or
@@ -449,6 +464,7 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 
 - Kaggle, for GPU sessions that run the two AI models during the MVP. Sessions are temporary and limited each week.
 - The two open models, under their licenses. The coding model's license allows only non-commercial use.
+- A marketplace data provider for live Alibaba and 1688 results, not chosen yet
 - Vercel, including its deployment limits and terms
 - GitHub, for source control
 - A hosting environment that can run isolated sandboxes
@@ -463,6 +479,8 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 | A provider is unavailable or changes limits | Jobs or deployments fail | FR-035, FR-036, provider-neutral model access |
 | The weekly GPU allowance runs out | No new AI work until it resets | NFR-014, FR-043 |
 | The model service stops during a job | The job fails or waits | FR-009, FR-036, NFR-007 |
+| Marketplace data is wrong, old, or cut off | Unsuitable products or a failed search | FR-019, FR-047, samples as a fallback |
+| Supplier photos or designs belong to someone else | A legal claim against the store owner | FR-047, owner review |
 | MVP scope grows | Late or unreliable demo | Scope table, User Story 6 built last |
 
 ### Open decisions
@@ -475,6 +493,7 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 | 4 | Why was MongoDB chosen over the proposed PostgreSQL? | The owner's own reason, in `research.md` | Before submission |
 | 5 | Does Kaggle allow the backend to reach a model running in a notebook? | Ask Kaggle, and use only short sessions started by hand until then | Before the model services are connected |
 | 6 | Which coding model will replace the MVP one before any commercial use? | A model whose license allows it | Before real customers |
+| 7 | Which provider will supply live Alibaba and 1688 results, and at what cost? | Build with the owner's mock marketplace first, then compare providers | Before live search is connected |
 
 ### Decisions made
 
@@ -490,4 +509,6 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 | 2026-12-23 | Development runs on one computer first | Hosting is chosen later |
 | 2026-12-23 | Owners can see test orders in a read-only list | Added as FR-041 |
 | 2026-12-23 | Two open models running on Kaggle replace OpenRouter for the MVP | Project decision. No external model API or key is used. Details are in `plan.md`. |
+| 2026-12-23 | The Product agent finds products on Alibaba and 1688, by text or photo | Project decision. Added as FR-044 to FR-047. The assignment excludes commerce-platform integrations. This one only reads product listings, and stores still run entirely on Store Builder's own backend. |
+| 2026-12-23 | The seven agents' duties and handoffs are defined in `agents.md`, and new stores get their own design | Project decision. Added as FR-048 and FR-049. No agent was added or removed. |
 | 2026-12-23 | Store images are generated by AI | Part of the same decision. Added as FR-042 and FR-043. Logos stay out of scope. |

@@ -10,7 +10,7 @@ deploys it to Vercel.
 ## How it works
 
 1. The user creates a workspace and submits a business brief.
-2. AI agents propose a brand profile and sample products. The user reviews and approves them.
+2. AI agents propose a brand, and find products on Alibaba and 1688 by text or photo. The user reviews and approves them.
 3. Store Builder provisions a storefront from one universal codebase and shows a private preview.
 4. The user requests design changes in plain language. Each change is made in an isolated sandbox, checked,
    and shown as a diff before the user accepts it.
@@ -28,13 +28,14 @@ research agents, advanced analytics, and mobile apps. See the [full scope](specs
 |----------|----------|
 | [spec.md](specs/001-store-builder-mvp/spec.md) | Product, users, scope, requirements, and acceptance criteria |
 | [plan.md](specs/001-store-builder-mvp/plan.md) | Architecture, technology, agents, sandbox, deployment, testing, and risks |
+| [agents.md](specs/001-store-builder-mvp/agents.md) | What each of the seven agents does, their handoffs, workflow, and a full example |
 | [platform.md](specs/001-store-builder-mvp/platform.md) | Commerce data, store isolation, APIs, and security boundaries |
 | [tasks.md](specs/001-store-builder-mvp/tasks.md) | Tasks, owners, estimates, milestones, and definition of done |
 | [research.md](specs/001-store-builder-mvp/research.md) | Why each technical choice was made, with sources |
 | [quickstart.md](specs/001-store-builder-mvp/quickstart.md) | How to validate the finished MVP |
 | [Constitution](.specify/memory/constitution.md) | Rules that every document and change must follow |
 
-**Reviewing for the first time?** Read `spec.md`, then `plan.md`. Each lists the decisions that still need
+**Reviewing for the first time?** Read `spec.md`, then `agents.md` and `plan.md`. Each lists the decisions that still need
 to be made.
 
 ## Technology
@@ -182,6 +183,9 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `IMAGE_MODEL_PROVIDER` | Worker | No | Which image model adapter to use |
 | `IMAGE_MODEL_URL` | Worker | No | Address of the image model service. Changes with each Kaggle session. |
 | `IMAGE_MODEL_TOKEN` | Worker | Yes | Access to the image model service |
+| `MARKETPLACE_PROVIDER` | Worker | No | Which marketplace search adapter to use |
+| `MARKETPLACE_URL` | Worker | No | Address of the marketplace search service |
+| `MARKETPLACE_TOKEN` | Worker | Yes | Access to the marketplace search service |
 | `MODEL_CONFIG_PATH` | Worker | No | File that sets the model and limits for each agent and image kind |
 | `JOB_USAGE_LIMIT` | Worker | No | Maximum model usage for one job |
 | `SANDBOX_PROVIDER` | Worker | No | Which sandbox implementation to use |

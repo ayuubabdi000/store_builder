@@ -32,6 +32,7 @@ erDiagram
     STORE ||--|| BRIEF : "described by"
     STORE ||--o{ BRAND_PROFILE : "has revisions of"
     STORE ||--o{ PRODUCT : sells
+    PRODUCT ||--o| PRODUCT_SOURCE : "found as"
     STORE ||--o{ STORE_CONFIG : "has revisions of"
     STORE ||--o{ STORE_VERSION : "has versions"
     STORE ||--o{ JOB : runs
@@ -82,7 +83,7 @@ refer to several kinds of record.
 | **Session** | `id`, `user_id`, `token_hash`, `expires_at` | Sign-out deletes it on the server |
 | **Workspace** | `id`, `owner_id`, `name`, `created_at` | Name is 1 to 80 characters |
 | **Store** | `id`, `workspace_id`, `public_id`, `status`, `currency`, `current_version_id`, `live_deployment_id`, `public_access` | `workspace_id` and `public_id` are unique. `currency` is fixed once a catalog is approved. |
-| **Brief** | `store_id`, `description`, `category`, `target_customers`, `business_name`, `style`, `currency`, `submitted_at`, `summary`, `summary_confirmed_at` | The first three content fields are required. Description is 20 to 2,000 characters. Drafts are saved incomplete and checked on submission. Any later change clears `submitted_at` and the summary. |
+| **Brief** | `store_id`, `description`, `category`, `target_customers`, `business_name`, `style`, `currency`, `submitted_at`, `summary`, `summary_confirmed_at` | The first three content fields are required. Description is 20 to 2,000 characters. Drafts are saved incomplete and checked on submission. Any later change clears `submitted_at` and the summary. `summary` holds the `BusinessSpec` in [agents.md](agents.md#main-outputs). |
 
 `public_id` identifies a store to its storefront. It is not a secret and grants access only to public
 catalog data.
@@ -104,6 +105,9 @@ catalog data.
 | **Approval** | `id`, `store_id`, `user_id`, `subject_type`, `subject_id`, `decision`, `created_at` | Refers to one exact revision or version, so it cannot carry over to a later one |
 | **Deployment** | `id`, `store_id`, `version_id`, `approval_id`, `provider_id`, `status`, `url`, `error_code` | The version, approval, and deployment must all belong to the same store |
 | **Store image** | `id`, `store_id`, `job_id`, `kind`, `product_id`, `status`, `alt`, `width`, `height`, `data`, `source_image_id`, `created_at` | `kind` is `brand`, `product`, `hero`, or `banner`. Status is `draft`, `kept`, or `discarded`. `data` is a re-encoded WebP file of at most 1 MB (proposed). Only `kept` images are public. |
+| **Product source** | `id`, `store_id`, `product_id`, `marketplace`, `provider`, `listing_id`, `url`, `supplier_name`, `cost_minor`, `cost_currency`, `min_quantity`, `exchange_rate`, `photo_rights_confirmed_at`, `found_at` | **Never public.** At most one per product. Kept when the product is archived. |
+| **Product candidate** | `id`, `store_id`, `job_id`, `marketplace`, `listing_id`, `details`, `expires_at` | Search results waiting for a choice. Deleted after 7 days (proposed). |
+| **Search photo** | `id`, `store_id`, `job_id`, `data`, `expires_at` | Re-encoded, with hidden data removed. Deleted after 24 hours (proposed). Never public. |
 | **Event** | `id`, `store_id`, `user_id`, `job_id`, `type`, `details`, `created_at` | Add-only. Contains no secrets or shopper contact details. |
 
 ## Product Data
@@ -119,15 +123,21 @@ catalog data.
 | `currency` | Currency code | Must match the store's currency | Yes |
 | `category` | Text | 1 to 60 characters | Yes |
 | `image` | Image reference and alternative text | From Store Builder's approved image set, not an arbitrary address. The set holds the placeholders and the images this store's owner has kept. | Yes |
+| `attributes` | List of names and values | At most 20, plain text, such as Material: Cotton | Yes |
+| `options` | List of names and allowed values | At most 3 options, such as Size: S, M, L | Yes |
+| `variants` | List of `id`, option values, `price_minor`, `availability` | At most 50. Empty when the product has no options. Each combination appears once. A variant's price replaces the product's price. | Yes |
 | `availability` | `available` or `unavailable` | Quantities are not tracked | Yes |
 | `status` | `draft`, `approved`, or `archived` | Only `approved` products are public | No |
-| `source` | `generated` or `manual` | Used for the sample notice (FR-019) | No |
+| `source` | `generated`, `found`, or `manual` | Used for the review notice (FR-019) | No |
 | `position` | Whole number | Display order | No |
 
 **How products change**
 
 - **Generated**: the Product agent proposes products, code validates them, and valid ones are saved as
   `draft`. One invalid product causes a retry of the whole response, so a partial catalog is never saved.
+- **Found**: the same rules apply to marketplace finds. Each also gets a private product source record. Its suggested
+  price is the supplier price in the store's currency × the owner's multiplier, raised to the bottom of the planned price
+  range if lower. Code calculates it in whole minor units.
 - **Approved**: the owner approves the catalog. The backend checks that it has at least one product and that
   every product is valid.
 - **Edited**: the owner's edits to an approved product apply at once and reach the storefront without a new
@@ -148,7 +158,7 @@ Orders are **unpaid tests**. The model has no payment, card, shipping, tax, or d
 | Entity | Main fields | Rules |
 |--------|-------------|-------|
 | **Cart** | `id`, `store_id`, `token_hash`, `status`, `items`, `expires_at` | Status is `open`, `ordered`, or `expired`. Expires after 7 days (proposed). |
-| **Cart item**, inside the cart | `product_id`, `quantity` | One entry per product, and at most 100 entries. Quantity is 1 to 20. Holds no price. |
+| **Cart item**, inside the cart | `product_id`, `variant_id`, `quantity` | One entry per product and variant, and at most 100 entries. `variant_id` is required when the product has variants. Quantity is 1 to 20. Holds no price. |
 
 A random cart token lets the shopper return to a cart. Only its hash is stored. Totals are calculated from
 current product prices each time the cart is read.
@@ -158,7 +168,7 @@ current product prices each time the cart is read.
 | Entity | Main fields | Rules |
 |--------|-------------|-------|
 | **Order** | `id`, `store_id`, `cart_id`, `number`, `is_test`, `customer_name`, `customer_email`, `currency`, `items`, `total_minor`, `created_at` | `is_test` is always true, enforced by the collection validator. `cart_id` is unique. `number` is unique within the store. |
-| **Order item**, inside the order | `product_id`, `product_name`, `unit_price_minor`, `quantity`, `line_total_minor` | Name and price are copied, so later product edits do not change the order |
+| **Order item**, inside the order | `product_id`, `variant_id`, `product_name`, `variant_label`, `unit_price_minor`, `quantity`, `line_total_minor` | Name and price are copied, so later product edits do not change the order |
 
 ### Placing a test order
 
@@ -216,6 +226,7 @@ Paths under a workspace start with `/workspaces/{workspace_id}`.
 | Jobs | `POST …/jobs`, `GET …/jobs`, `GET …/jobs/{job_id}` | FR-007, FR-011, FR-012 |
 | Brand | `GET …/brand`, `PATCH …/brand`, `POST …/brand/approve` | FR-013 to FR-015 |
 | Products | `GET …/products`, `POST …/products`, `PATCH …/products/{product_id}`, `DELETE …/products/{product_id}`, `POST …/catalog/approve` | FR-016 to FR-019 |
+| Product search | `POST …/product-searches` with words or a photo, `GET …/product-searches/{job_id}`, `POST …/products/{product_id}/photo-rights` | FR-044 to FR-047 |
 | Store images | `GET …/images`, `POST …/images/{image_id}/keep`, `POST …/images/{image_id}/discard` | FR-042, FR-043 |
 | Changes | `GET …/changes/{change_id}`, `POST …/changes/{change_id}/accept`, `POST …/changes/{change_id}/discard` | FR-025 to FR-030 |
 | Previews | `POST …/previews` returns a short-lived, owner-only address | FR-029, FR-031 |
@@ -237,7 +248,7 @@ Paths start with `/stores/{public_id}`.
 | `GET …/products`, `GET …/products/{slug}` | Approved products, public fields only | FR-023, FR-024 |
 | `POST …/carts` | New cart and its token | FR-037 |
 | `GET …/cart` | Items, current prices, total, `price_check` | FR-037, FR-038 |
-| `PUT …/cart/items/{product_id}`, `DELETE …/cart/items/{product_id}` | Updated cart | FR-037 |
+| `PUT …/cart/items`, `DELETE …/cart/items`, each with a product and variant | Updated cart | FR-037 |
 | `POST …/orders` | Test order confirmation | FR-038 to FR-040 |
 
 - `GET …/images/{image_id}` returns a kept image. It belongs to the image module, not the commerce backend, and
@@ -295,7 +306,7 @@ There is one storefront codebase, in `storefront/`. Stores differ in four layers
 |-------|----------|------------|------------------------|
 | 1. Universal code | Pages, components, commerce client | Store Builder developers, through review | Yes |
 | 2. Store configuration | Brand, layout options, page text | Store Builder agent or owner, after validation | Yes |
-| 3. Accepted changes | One patch to the allowed frontend files | Code agent, after checks and owner acceptance | Yes |
+| 3. Accepted changes | One patch to the allowed frontend files, starting with the store's own design | Code agent, after checks and owner acceptance | Yes |
 | 4. Live catalog | Products, prices, availability | Owner, through the commerce backend | No |
 
 ### Store configuration
@@ -304,9 +315,15 @@ There is one storefront codebase, in `storefront/`. Stores differ in four layers
 |---------|----------|
 | `brand` | Name, tagline, description, color set, font from an approved list |
 | `navigation` | Menu labels and order, from existing pages |
+| `collections` | Name, address, and product IDs or a category for each |
 | `home` | Which sections appear, their order, headings, featured product IDs, and optional hero and banner image references |
-| `catalog` | Products per row, default sort order |
+| `catalog` | Default sort order, and filters from product attributes and options |
+| `pages` | About text and shopper notices |
+| `commerce` | Currency display, delivery area text, and test-order checkout. Payment options do not exist. |
 | `footer` | Short text |
+
+`brand` is copied from the approved brand profile by code. Layout, such as products per row, is a design decision and is
+part of the store's accepted changes.
 
 The configuration is data, never code. It has a `schema_version` and is checked against a schema before it is
 saved. The worker writes it into the store's build at a path the AI cannot edit, and the store's `public_id`
@@ -338,6 +355,7 @@ and the API address are supplied as public settings.
 | **Store owner** | Own workspace, store, and test orders | Own brief, brand, products, approvals | Other owners' data, any Store Builder credential |
 | **Shopper** | One store's public catalog and their own cart | Their own cart, one test order per cart | Drafts, other carts, any order list |
 | **Model services** | The text or image sent with one request | Nothing. They return a result. | Database, secrets, orders, shopper details, the sandbox |
+| **Marketplace search service** | Search words, or one search photo | Nothing. It returns listings. | Database, secrets, orders, shopper details |
 | **AI agents** | Only what their tools return for the job's store | Nothing directly. They return proposals, and the Code agent requests checked file writes. | Database, migrations, authentication, secrets, orders, shopper details |
 | **Sandbox** | One store's frontend copy and public catalog fields | Files in its temporary folder | Internal services, credentials, other stores |
 | **Live storefront** | Public catalog, the shopper's cart | Carts and test orders, through the Storefront API | Workspace API, database, deployment credential |
@@ -363,6 +381,8 @@ instructions.
 | Jobs and history | FR-007 to FR-012, NFR-006, NFR-008 | Work and history, Record States |
 | Brand | FR-013 to FR-015 | Brand and configuration |
 | Products | FR-016 to FR-019, FR-024 | Product Data |
+| Product discovery | FR-044 to FR-047 | Work and history, Product Data |
+| Agent handoffs and initial design | FR-048, FR-049 | [agents.md](agents.md), Universal Repository Strategy |
 | Store images | FR-042, FR-043 | Work and history, API Responsibilities |
 | Provisioning and storefront | FR-020 to FR-023 | Universal Repository Strategy |
 | Changes, previews, deployments | FR-025 to FR-036 | Record States, API Responsibilities |

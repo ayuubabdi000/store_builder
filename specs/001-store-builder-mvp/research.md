@@ -24,6 +24,13 @@ This records why the plan chose each approach. Facts from outside sources are li
 - **Check first**: MongoDB documents this checkpointer with its ordinary Python client
   ([MongoDB and LangGraph](https://www.mongodb.com/docs/atlas/ai-integrations/langgraph/)). Its current
   asynchronous use was not confirmed, so experiment T007 must test it.
+- **Tested**: on 2026-12-23, `experiments/agents/run.py` ran the seven-agent graph from [agents.md](agents.md) with
+  stand-in agents. All 12 routing checks passed (T111).
+- **Parallel steps**: LangGraph's documentation says that a list-style join never runs if one of its branches is not
+  taken, and that results from parallel steps are lost if one of them raises an error. The supervisor therefore uses a
+  deferred node, and agents catch their own errors
+  ([control flow](https://docs.langchain.com/oss/python/langgraph/graph-api-control-flow),
+  [fault tolerance](https://docs.langchain.com/oss/python/langgraph/fault-tolerance)).
 - **Alternatives considered**: One free-form agent (harder to control and test). A hand-written state
   machine (viable, but it departs from the baseline and rebuilds checkpointing).
 
@@ -134,6 +141,30 @@ This records why the plan chose each approach. Facts from outside sources are li
   layer, and isolation tests.
 - **Alternatives considered**: PostgreSQL (the baseline, with stronger built-in isolation and links).
 - **Still needed**: The reason for the change, in the project owner's own words. The assignment requires one.
+
+## 12. Marketplace product search
+
+- **Decision**: One replaceable `MarketplaceSearch` interface. Build with the owner's mock marketplace, then connect a
+  live provider that the owner chooses. No live provider has been called or tested.
+- **Existing work**: the owner's Mini Mock Apify API searches 1,344 invented Alibaba and 1688 listings by text. It has no
+  image search and no size or color options. The earlier sourcing agent used only this mock, so there was no live
+  integration to keep. Its companion agent for market and competitor scoring is not used, because market analysis is out of scope.
+
+| Provider | Documented | Not found or unclear |
+|----------|------------|----------------------|
+| [TMAPI](https://tmapi.top/docs/ali/cross-border/search-items-by-image-url) | 1688 [text search](https://tmapi.top/docs/ali/cross-border/search-items-by-keyword), image search, and [details](https://tmapi.top/docs/ali/item-detail/get-item-detail-by-id), with English output. Alibaba.com [text search](https://tmapi.top/docs/alibaba/search-apis/search-items.md) and [details](https://tmapi.top/docs/alibaba/item-apis/get-item-detail-by-url.md). | Alibaba.com image search. 1688 addresses and response fields did not appear on the pages. |
+| [JustOneAPI](https://docs.justoneapi.com/en/api/1688/) | 1688 text search, image search, image conversion, and details | Its Alibaba.com coverage was not checked |
+| [Daji](https://wiki-en.dajisaas.com/1688/search/image) | 1688 image search at `GET /alibaba/product/imageQuery`, after uploading the photo | English output must be requested from its support team. Text search was not checked. |
+| Alibaba's and 1688's own developer platforms | Not confirmed. Their current product search documentation was not found. | Access rules and approval |
+
+- **Best match on paper**: TMAPI, because it documents both marketplaces. Its price, terms, and reliability still need
+  checking.
+- **Photos**: TMAPI's [conversion step](https://tmapi.top/docs/ali/tool-apis/image-url-convert) accepts an uploaded photo
+  only as a JPEG of at most 100 KB, so Store Builder must shrink photos first.
+- **Rights**: none of the pages read says whether product photos may be reused, or whether the service is approved by
+  Alibaba. Store Builder therefore asks the owner before publishing any supplier photo.
+- **Alternatives considered**: reading marketplace pages directly (fragile, and may break their terms). Samples only (does
+  not find real products, but stays as the fallback).
 
 ## Versions
 

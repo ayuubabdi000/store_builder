@@ -63,7 +63,7 @@ together. Versions seen on the plan date are listed in [research.md](research.md
 | II. Frontend-only AI sandbox | A default-deny allowlist is enforced by trusted code before each write and again on the final diff. The sandbox holds no credentials. | Pass |
 | III. Generated output is untrusted | Content passes schema and business checks. Code passes path, policy, type, and build checks before a user can accept it. | Pass |
 | IV. Store isolation | Ownership checks in the API, plus one store-scoped data layer that every query must use, plus two-store tests. MongoDB does not enforce this itself, so the tests matter more. | Pass |
-| V. Deterministic by default | AI is limited to the seven agents. Provisioning, builds, and deployment have no model calls. | Pass |
+| V. Deterministic by default | AI is limited to the seven agents and image creation. Searches, prices, provisioning, builds, and deployment have no model calls. | Pass |
 | VI. Specification before code | Requirements are traced in [Testing Strategy](#testing-strategy). One person owns every requirement and approved the start on 2026-12-23. | Pass |
 
 **After design**: no principle is violated. The project owner approved the start
@@ -97,6 +97,7 @@ flowchart TB
     end
 
     subgraph TB3["3: External providers"]
+        market["Marketplace search<br/>Alibaba and 1688"]
         llm["Coding model service<br/>Qwen2.5-Coder-3B on Kaggle"]
         img["Image model service<br/>FLUX.2 klein 4B on Kaggle"]
         vercel["Vercel<br/>one project per store"]
@@ -113,6 +114,8 @@ flowchart TB
     agents -->|"structured proposal"| worker
     agents -->|"prompt and output schema"| gw
     gw -->|"prompt, no secrets"| llm
+    worker -->|"search words or photo"| market
+    market -->|"product listings"| worker
     worker -->|"image request"| gw
     gw -->|"image prompt or source image"| img
     worker -->|"validated records, diff, status"| db
@@ -143,6 +146,8 @@ process.
 | Coding model service → trusted services | Generated content or tool requests | Schema and business validation, per-agent tool permissions |
 | Trusted services → image model service | Image description from approved brand and product data, or one of the store's own images | Same as above |
 | Image model service → trusted services | One image file | Size limit, full decode, re-encoding without hidden data, owner approval |
+| Trusted services → marketplace search | Search words, or a photo that the owner uploaded for searching | Provider key held only by the worker. The photo is re-encoded without hidden data. No customer or account data. |
+| Marketplace search → trusted services | Listings and photo addresses | Schema check, treated as untrusted text. Photos are downloaded only from approved hosts, with size limits. |
 | Deployer → Vercel | Approved source, public store settings | Credential held only by the deployer |
 | Live storefront → commerce backend | Public catalog reads, cart, test orders | Store resolved on the server, public fields only, rate limits |
 
@@ -150,11 +155,12 @@ process.
 
 | Artifact | Produced by | Used by |
 |----------|-------------|---------|
-| Business brief and summary | User, Business Understanding agent | Brand and Product agents |
-| Brand profile | Brand agent, then user approval | Product agent, Store Builder agent, storefront |
-| Product catalog | Product agent, then user approval | Commerce backend, storefront |
+| Business brief and specification | User, Business agent | Brand, Product, and Store Builder agents |
+| Brand profile | Brand agent, then user approval | Store Builder agent, Design agent, storefront |
+| Product catalog | Product agent, then user approval | Store Builder agent, commerce backend, storefront |
+| Product source records | Worker, from marketplace listings | Product review page. Never public. |
 | Store images | Worker, through the image interface, then owner approval | Product catalog, store configuration, storefront |
-| Store configuration | Store Builder agent, then validation | Provisioning, storefront |
+| Store configuration | Store Builder agent, then validation | Provisioning, Design agent, storefront |
 | Design instructions | Design agent | Code agent |
 | Diff, summary, and check results | Worker (diff and checks), Code agent (summary) | User review |
 | Store version | Worker, when the user accepts a change | Preview, deployer |
@@ -177,6 +183,7 @@ process.
 | **Commerce backend** (API module) | Stores, products, prices, carts, test orders | Agent logic |
 | **Worker** | Running jobs, validating output, provisioning, path checks, diffs, versions | Approving anything on the user's behalf |
 | **Supervisor and agents** (LangGraph) | Planning, content, design, and code proposals | Saving data directly, deploying |
+| **Marketplace search** (worker module) | Text search, photo search, listing details, one replaceable adapter per provider | Choosing products, ordering, storing search photos for long |
 | **Model gateway** | Calls to both model services, model selection, usage limits, usage records | Business validation |
 | **Model services** (Kaggle, MVP only) | Running one model each and returning the result | Storing data, retries, deciding what to generate |
 | **Sandbox** | Running builds, checks, and the preview server | Deciding which paths are allowed |
@@ -197,6 +204,7 @@ from the baseline.
 | Orchestration | LangGraph | Checkpoints and pause-for-approval are built in | MongoDB checkpointer |
 | Text and code model | `Qwen/Qwen2.5-Coder-3B-Instruct`, 4-bit, on Kaggle (**changed from OpenRouter**) | Project decision. No external model API, key, or usage fee. | Serves all seven agents. Non-commercial license. Output is always validated again by Store Builder. |
 | Image model | `black-forest-labs/FLUX.2-klein-4B`, on Kaggle | Creates and edits images with one model. Apache 2.0 license. | Called by the worker, not by an agent |
+| Marketplace search | `MarketplaceSearch` interface with mock, fake, and live adapters | Keeps the choice of provider open | Read-only. Not in the baseline, and requested by the project owner. |
 | Database | MongoDB (**changed from PostgreSQL**) | Project decision. Briefs, brands, configurations, and orders fit naturally as documents. | Needs a replica set for transactions. Store isolation is enforced in application code. Also serves as the job queue. |
 | Storefront | One Next.js codebase in this repository, under `storefront/` | One review process, and API and storefront change together | Extensions stored as patches per store |
 | Sandbox | Hardened container behind a `SandboxProvider` interface | Works on developer machines and can be replaced | gVisor or a microVM required outside local development |
@@ -205,37 +213,18 @@ from the baseline.
 
 ## Agent Workflow
 
+[agents.md](agents.md) defines the seven agents: their duties, inputs, outputs, handoffs, workflow, and LangGraph
+design. This section covers only what the rest of the system needs.
+
 ### Flow
 
-```mermaid
-flowchart TB
-    start(["Job starts"]) --> kind{"Supervisor:<br/>which workflow?"}
+Business → Brand and Product in parallel → Store Builder agent → Design → Code. The supervisor starts each step, reviews
+the content and the finished store, and sends problems back to the agent that owns the decision. The owner approves the
+business specification, the brand and catalog, and the store. Creating, revising, and editing a store all use the same
+graph. An edit starts from the finished results and reruns only what changes.
 
-    kind -->|"generate"| bu["Business Understanding<br/>structured summary"]
-    bu --> g1{{"User confirms summary"}}
-    g1 --> brand["Brand agent"]
-    brand --> vb["Validate and save draft"]
-    vb --> g2{{"User approves brand"}}
-    g2 --> product["Product agent"]
-    product --> vp["Validate and save draft"]
-    vp --> g3{{"User approves catalog"}}
-    g3 --> done(["Supervisor checks completion"])
-
-    kind -->|"provision"| builder["Store Builder agent<br/>proposed configuration"]
-    builder --> prov["Validate, provision,<br/>build, preview"]
-    prov --> done
-
-    kind -->|"edit"| design["Design agent<br/>instructions or question"]
-    design --> code["Code agent<br/>checked file edits"]
-    code --> checks["Path, policy, type,<br/>and build checks"]
-    checks -->|"failed, attempts left"| code
-    checks -->|"failed, none left"| fail(["Report failure"])
-    checks -->|"passed"| g4{{"User accepts or discards"}}
-    g4 --> done
-```
-
-Hexagons are human approval points. Validation failures in the generate and provision paths follow the
-same retry rule as edits. Deployment is not an agent workflow, so it is shown separately below.
+Provisioning runs before Design, so a working store in the standard design exists before any code is generated.
+Deployment is not an agent workflow, so it is shown separately below.
 
 ### Agents and tool permissions
 
@@ -244,15 +233,15 @@ offered to the model, and a call to it is denied and logged (FR-010).
 
 | Agent | Structured output | Permitted tools |
 |-------|-------------------|-----------------|
-| Supervisor | `Plan`: workflow, ordered steps, completion result | `read_job_state`, `delegate` |
-| Business Understanding | `BriefSummary` | `read_brief` |
-| Brand | `BrandProfile` | `read_summary` |
-| Product | `ProductList` | `read_summary`, `read_brand` |
-| Store Builder agent | `StoreConfig` | `read_brand`, `read_catalog`, `read_config_options` |
-| Design | `DesignInstructions`, or a clarifying question or refusal | `read_brand`, `list_files`, `read_file` |
-| Code | `ChangeSummary` | `list_files`, `read_file`, `write_file`, `run_checks` |
+| Supervisor | `Plan`, `ReviewReport`, `RevisionRequest` | `read_job_state`, `delegate`, `request_revision`, `ask_owner` |
+| Business | `BusinessSpec` | `read_brief` |
+| Brand | `BrandProfile` | `read_business_spec`, `check_contrast` |
+| Product | `Catalog`, `SourceRecord` | `read_business_spec`, `search_products_by_text`, `search_products_by_image`, `get_product_details`, `suggest_price`, `propose_catalog` |
+| Store Builder agent | `StoreConfig` | `read_business_spec`, `read_brand`, `read_catalog`, `read_config_options` |
+| Design | `DesignSpec`, or a clarifying question or refusal | `read_brand`, `read_config`, `list_files`, `read_file` |
+| Code | `CodeChange` | `list_files`, `read_file`, `write_file`, `run_checks` |
 
-The supervisor chooses only from the three workflows above. It cannot invent steps, skip an approval, or
+The supervisor chooses only from the steps defined in `agents.md`. It cannot invent steps, skip an approval, or
 start a deployment.
 
 ### Shared state
@@ -280,21 +269,23 @@ start a deployment.
 | Stage | Check | On failure |
 |-------|-------|------------|
 | Structure | Output matches its schema | Retry with the validation errors |
-| Business rules | Required fields, price above zero, 6 to 12 products, valid colors | Retry with the specific errors |
+| Business rules | Required fields, price above zero, 6 to 12 products, valid colors, listing IDs that exist, claims found in the listing | Retry with the specific errors |
 | Service error | Timeout, busy, or server error | Retry after a growing delay |
 | Image | Decodes fully, correct size, not blank | Retry, then keep the placeholder |
 | Not retryable | Refusal, invalid credential, usage limit reached | Stop immediately with a clear message |
 
-Each step gets three attempts in total, whatever the cause (FR-009). Because of that shared limit,
+Each time a step runs, it gets three attempts in total, whatever the cause (FR-009). A problem found later by another
+agent or a review is a return, with its own limit of two for each agent and job (FR-048). Because of that shared limit,
 the model gateway and HTTP client must not add hidden retries of their own.
 
 ### Which work uses AI
 
 | AI | Deterministic code |
 |----|--------------------|
-| Structure a brief | Sign-in, permissions, form validation |
+| Turn a brief into a specification | Sign-in, permissions, form validation |
+| Choose search terms and matching products | Run searches, remove unsuitable results, suggest prices |
 | Write brand and product content | Save, version, and price data |
-| Propose store configuration | Validate and provision the store |
+| Propose store configuration and design | Validate and provision the store |
 | Interpret an edit request and write the change | Path checks, diff, build, preview |
 | Create or change a store image | Build the image request, check and save the file |
 | Summarize a change in plain language | Approvals, deployment, status, logs |
@@ -302,7 +293,7 @@ the model gateway and HTTP client must not add hidden retries of their own.
 ## Model Services
 
 Store Builder uses two models for the MVP. They run in a Kaggle GPU notebook that the project owner starts by hand.
-The agents, their responsibilities, and the three workflows are unchanged.
+The agents and their responsibilities do not depend on which models are used.
 
 | | Coding model service | Image model service |
 |---|---|---|
@@ -391,7 +382,7 @@ links cannot escape.
 | Path in `storefront/` | AI access | Reason |
 |-----------------------|-----------|--------|
 | `src/components/**` | Read and write | Reusable visual components |
-| `src/sections/**` | Read and write | Page sections and their order |
+| `src/sections/**` | Read and write | How each page section looks. Their order is configuration. |
 | `src/styles/**` | Read and write | Styles and theme details |
 | `src/app/**` | Read only | Routing and data loading |
 | `src/lib/**` | Read only | Commerce API client and shared logic |
@@ -472,6 +463,8 @@ The snapshot is used only to rebuild or inspect a past version.
 | Invalid model output | Up to three attempts, nothing invalid saved as content | Which step failed, with a retry button |
 | Coding model service off or unreachable | Delayed retries, then stop | The AI service is off and saved work is safe |
 | Image service off, or unusable image | Up to three attempts, then keep the placeholder | The image was not created, with a retry button |
+| Marketplace search off, or too few results | Up to three attempts, then ask the owner | Choices: widen the plan, continue with fewer, or use samples |
+| Initial design or code fails | Up to three attempts, then keep the standard design | The store works, and its own design was not applied |
 | Worker stops mid-job | The job's claim expires, and it resumes from its last checkpoint | Status continues, or a clean failure |
 | Provisioning interrupted | Repeat uses the same store and records | One working store |
 | Check or build fails | Up to three attempts, then discard the draft | Failed check and a readable error |
@@ -527,11 +520,12 @@ Each stage ends with something that can be shown. Estimates and owners belong in
 | 2. Content | Brand and catalog generation with approvals | 2 |
 | 3. Storefront | Two different stores provisioned and previewed | 3 |
 | 4. Deployment | An uncustomized store goes live | 5 |
-| 5. Editing | Plain-language edits with checks and preview | 4 |
+| 5. Design and editing | A design for each store, and plain-language edits with checks and preview | 4 |
 | 6. Orders | Cart and unpaid test orders | 6 |
 | 7. Hardening | All acceptance tests pass, and targets are measured | All |
 
-Deployment comes before editing because it completes a simple end-to-end path early. Isolation and
+Deployment comes before design and editing because it completes a simple end-to-end path early. Until stage 5, new
+stores use the standard design. Isolation and
 sandbox tests are written with their features, not left to stage 7.
 
 ## Risks
@@ -549,6 +543,9 @@ sandbox tests are written with their features, not left to stage 7.
 | Kaggle does not allow the connection, or changes its rules | Medium | High | Settle it in T104, with batch runs as the last fallback. Replaceable adapters. | A warning from Kaggle |
 | The small coding model is too weak for some work | High | High | Short, focused prompts, validation, retries, and evaluation. A larger model can be chosen in settings. | Below 9 of 10 valid outputs, or 8 of 10 edits |
 | The coding model's license forbids commercial use | Certain | High | Use it only for this non-commercial MVP. Replace it before any commercial use. | Plans to charge or sign up real customers |
+| No suitable marketplace provider, or its cost or terms do not fit | Medium | High | Mock marketplace first, a replaceable adapter, samples as a fallback | No provider chosen before live search |
+| Supplier photos or designs infringe someone's rights | Medium | High | Owner confirmation, original text, generated or placeholder photos | A complaint |
+| Seven agents cause many model calls on a small model | Medium | Medium | Short prompts, fixed steps in code, reruns limited to affected work | Jobs near their usage limit |
 | Generated images are misleading or unsuitable | Medium | Medium | Owner approval, sample notice, no text or logos requested | Discarded images |
 | Universal storefront updates conflict with accepted changes | Medium | Medium | Stores stay on their recorded commit; no automatic upgrades in the MVP | Patch does not apply |
 | Scope grows beyond what the owner can check | Medium | High | Build the smaller demo in `tasks.md` first; finish and try each stage before the next | Unchecked features pile up |
@@ -575,6 +572,10 @@ added before the final review.
 own adapters with two open models. The reasons and test results are in
 [research.md](research.md#3-model-access-and-structured-output).
 
+**Marketplace search**: the assignment excludes external commerce-platform integrations and market research agents. The
+project owner added read-only product discovery on 2026-12-23. Stores still depend only on Store Builder's backend, and
+no agent analyzes markets or trends.
+
 **Hosting**: stores on Vercel cannot reach an API that runs only on one computer. The API and database need a
 public address before stage 4.
 
@@ -589,6 +590,7 @@ public address before stage 4.
 specs/001-store-builder-mvp/
 ├── spec.md              # Product requirements
 ├── plan.md              # This file
+├── agents.md            # The seven agents, handoffs, and workflow
 ├── research.md          # Decisions, alternatives, and sources
 ├── quickstart.md        # How to validate the finished MVP
 ├── platform.md          # Commerce data model and API responsibilities
@@ -612,6 +614,7 @@ apps/
 │   │   ├── jobs/            # Queue, worker entry point, status
 │   │   ├── agents/          # Workflows, agents, tool registry, schemas
 │   │   ├── models_gateway/  # Coding and image interfaces, adapters, limits
+│   │   ├── marketplace/     # Text and photo search, adapters, normalization
 │   │   ├── images/          # Image jobs, checks, storage, and approval
 │   │   ├── sandbox/         # Provider interface, path and code policy
 │   │   ├── previews/        # Preview gateway

@@ -21,7 +21,8 @@ test commands will be added to `README.md` when the project is created.
 | 1 | As User A, submit a brief without its product category | The missing field is identified, and nothing is submitted | AX-01 |
 | 2 | Complete and submit the brief, then confirm the summary | Generation starts, and progress is visible | AX-01 |
 | 3 | Review, edit, and approve the brand | All six brand elements are present, and the edit is kept | AX-02 |
-| 4 | Review and approve the catalog | 6 to 12 complete products, labeled as samples | AX-03 |
+| 4 | Review and approve the catalog | 6 to 12 complete products, each labeled as a marketplace find or a sample | AX-03 |
+| 4b | Search for a product with words, then with a photo | Matching listings with prices and suppliers. The photo page says that the photo is sent out. | AX-03 |
 | 4a | Create a product image and a hero image, change one, then keep them | Drafts appear, and only kept images are used | AX-02, AX-03 |
 | 5 | Provision the store and open its preview | Correct name, colors, copy, and products | AX-04, AX-08 |
 | 6 | Request "Make the header dark green and put featured products first" | Summary, diff, passed checks, and an updated preview | AX-06, AX-08 |
@@ -34,6 +35,10 @@ test commands will be added to `README.md` when the project is created.
 |-------|---------|--------|--------|
 | Invalid model output | Use the fake model's invalid product response | At most three attempts, and nothing invalid is shown as a product | AX-03 |
 | Model session stopped | Stop the Kaggle session, then start a generation job and an image job | Clear, retryable errors. Placeholder images stay, and existing stores still work. | AX-03 |
+| Missing sizes | Use a recorded listing without sizes | One question to the owner, and no invented sizes | AX-03 |
+| Search service off | Turn off the marketplace adapter, then generate | Three choices, and samples are labeled as samples | AX-03 |
+| Private costs | Read every public product response | No supplier, source, or cost appears | AX-05 |
+| Failed initial design | Use the fake model's build-breaking change while creating a store | The store works in the standard design, and the owner is told | AX-07 |
 | Interrupted provisioning | Stop the worker partway, restart it, and retry | One store, with no duplicate products | AX-04 |
 | Store isolation | As User B, request each of User A's records and preview | Every request is refused | AX-05, AX-08 |
 | Broken build | Use the fake model's build-breaking change | Error shown, and the change cannot be accepted or deployed | AX-07 |

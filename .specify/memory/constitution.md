@@ -80,7 +80,10 @@ recorded and justified in `plan.md` before implementation.
 | Deployment | Vercel |
 | Version control | Git + GitHub |
 
-The MVP MUST NOT include external commerce-platform integrations, market or trend research agents,
+Read-only product discovery on marketplaces is allowed, through a replaceable interface (added on 2026-12-23).
+Marketplaces MUST NOT hold store data, take orders, or be called by live stores.
+
+The MVP MUST NOT include any other external commerce-platform integrations, market or trend research agents,
 production-grade payment processing, advanced analytics, mobile apps, or autonomous backend or
 database changes.
 
@@ -107,4 +110,4 @@ Repository documentation MUST list environment variable names only, never secret
 - **Compliance** MUST be checked in every plan and code review. Any exception MUST be documented
   with its justification in `plan.md`.
 
-**Version**: 1.0.1 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
+**Version**: 1.1.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
