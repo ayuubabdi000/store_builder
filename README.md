@@ -194,9 +194,9 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `IMAGE_MODEL_PROVIDER` | Worker | No | Which image model adapter to use |
 | `IMAGE_MODEL_URL` | Worker | No | Address of the image model service. Changes with each Kaggle session. |
 | `IMAGE_MODEL_TOKEN` | Worker | Yes | Access to the image model service |
-| `MARKETPLACE_PROVIDER` | Worker | No | Which marketplace search adapter to use |
-| `MARKETPLACE_URL` | Worker | No | Address of the marketplace search service |
-| `MARKETPLACE_TOKEN` | Worker | Yes | Access to the marketplace search service |
+| `MARKETPLACE_PROVIDER` | Worker | No | Which marketplace search adapter to use: `apish` or `fake` |
+| `MARKETPLACE_URL` | Worker | No | Address of the marketplace search service. Uses API.SH's address if not set. |
+| `MARKETPLACE_TOKEN` | Worker | Yes | Your API.SH key |
 | `MODEL_CONFIG_PATH` | Worker | No | File that sets the model and limits for each agent and image kind |
 | `WORKER_CONCURRENCY` | Worker | No | How many jobs run at once. Uses 2 if not set. |
 | `JOB_USAGE_LIMIT` | Worker | No | Most model tokens one job may use, in and out. Uses 60,000 if not set. |

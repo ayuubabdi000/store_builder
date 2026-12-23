@@ -146,7 +146,7 @@ process.
 | Coding model service → trusted services | Generated content or tool requests | Schema and business validation, per-agent tool permissions |
 | Trusted services → image model service | Image description from approved brand and product data, or one of the store's own images | Same as above |
 | Image model service → trusted services | One image file | Size limit, full decode, re-encoding without hidden data, owner approval |
-| Trusted services → marketplace search | Search words, or a photo that the owner uploaded for searching | Provider key held only by the worker. The photo is re-encoded without hidden data. No customer or account data. |
+| Trusted services → marketplace search | Search words, or a photo that the owner uploaded for searching | Provider key held only by the worker. The photo is re-encoded without hidden data, and shared through a secret link that expires. No customer or account data. |
 | Marketplace search → trusted services | Listings and photo addresses | Schema check, treated as untrusted text. Photos are downloaded only from approved hosts, with size limits. |
 | Deployer → Vercel | Approved source, public store settings | Credential held only by the deployer |
 | Live storefront → commerce backend | Public catalog reads, cart, test orders | Store resolved on the server, public fields only, rate limits |
@@ -204,7 +204,7 @@ from the baseline.
 | Orchestration | LangGraph | Checkpoints and pause-for-approval are built in | MongoDB checkpointer |
 | Text and code model | `Qwen/Qwen2.5-Coder-3B-Instruct`, 4-bit, on Kaggle (**changed from OpenRouter**) | Project decision. No external model API, key, or usage fee. | Serves all seven agents. Non-commercial license. Output is always validated again by Store Builder. |
 | Image model | `black-forest-labs/FLUX.2-klein-4B`, on Kaggle | Creates and edits images with one model. Apache 2.0 license. | Called by the worker, not by an agent |
-| Marketplace search | `MarketplaceSearch` interface with mock, fake, and live adapters | Keeps the choice of provider open | Read-only. Not in the baseline, and requested by the project owner. |
+| Marketplace search | `MarketplaceSearch` interface with an API.SH adapter, and a fake for tests | One provider covers both marketplaces, and can still be replaced | Read-only. Not in the baseline, and requested by the project owner. |
 | Database | MongoDB (**changed from PostgreSQL**) | Project decision. Briefs, brands, configurations, and orders fit naturally as documents. | Needs a replica set for transactions. Store isolation is enforced in application code. Also serves as the job queue. |
 | Storefront | One Next.js codebase in this repository, under `storefront/` | One review process, and API and storefront change together | Extensions stored as patches per store |
 | Sandbox | Hardened container behind a `SandboxProvider` interface | Works on developer machines and can be replaced | gVisor or a microVM required outside local development |
@@ -543,7 +543,7 @@ sandbox tests are written with their features, not left to stage 7.
 | Kaggle does not allow the connection, or changes its rules | Medium | High | Settle it in T104, with batch runs as the last fallback. Replaceable adapters. | A warning from Kaggle |
 | The small coding model is too weak for some work | High | High | Short, focused prompts, validation, retries, and evaluation. A larger model can be chosen in settings. | Below 9 of 10 valid outputs, or 8 of 10 edits |
 | The coding model's license forbids commercial use | Certain | High | Use it only for this non-commercial MVP. Replace it before any commercial use. | Plans to charge or sign up real customers |
-| No suitable marketplace provider, or its cost or terms do not fit | Medium | High | Mock marketplace first, a replaceable adapter, samples as a fallback | No provider chosen before live search |
+| API.SH stops, changes, or costs more than expected | Medium | High | A replaceable adapter, a limit on searches per job, samples as a fallback | Failed searches, or free calls running out |
 | Supplier photos or designs infringe someone's rights | Medium | High | Owner confirmation, original text, generated or placeholder photos | A complaint |
 | Seven agents cause many model calls on a small model | Medium | Medium | Short prompts, fixed steps in code, reruns limited to affected work | Jobs near their usage limit |
 | Generated images are misleading or unsuitable | Medium | Medium | Owner approval, sample notice, no text or logos requested | Discarded images |
@@ -577,7 +577,7 @@ project owner added read-only product discovery on 2026-12-23. Stores still depe
 no agent analyzes markets or trends.
 
 **Hosting**: stores on Vercel cannot reach an API that runs only on one computer. The API and database need a
-public address before stage 4.
+public address before stage 4. Photo search needs one too, because API.SH fetches the photo from a link.
 
 **Vercel plan**: Vercel's terms limit its free Hobby plan to personal or non-commercial use, and it allows
 100 deployments a day. Confirm which plan fits before stage 4.

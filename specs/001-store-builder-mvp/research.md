@@ -144,27 +144,31 @@ This records why the plan chose each approach. Facts from outside sources are li
 
 ## 12. Marketplace product search
 
-- **Decision**: One replaceable `MarketplaceSearch` interface. Build with the owner's mock marketplace, then connect a
-  live provider that the owner chooses. No live provider has been called or tested.
-- **Existing work**: the owner's Mini Mock Apify API searches 1,344 invented Alibaba and 1688 listings by text. It has no
-  image search and no size or color options. The earlier sourcing agent used only this mock, so there was no live
-  integration to keep. Its companion agent for market and competitor scoring is not used, because market analysis is out of scope.
+- **Decision**: API.SH, chosen by the project owner on 2026-12-23, behind one replaceable `MarketplaceSearch` interface.
+  It replaces the owner's mock marketplace and the earlier plan to compare providers. **It has not been called or tested.**
+- **Why it fits**: one key covers both marketplaces, and every call used here costs the same.
 
-| Provider | Documented | Not found or unclear |
-|----------|------------|----------------------|
-| [TMAPI](https://tmapi.top/docs/ali/cross-border/search-items-by-image-url) | 1688 [text search](https://tmapi.top/docs/ali/cross-border/search-items-by-keyword), image search, and [details](https://tmapi.top/docs/ali/item-detail/get-item-detail-by-id), with English output. Alibaba.com [text search](https://tmapi.top/docs/alibaba/search-apis/search-items.md) and [details](https://tmapi.top/docs/alibaba/item-apis/get-item-detail-by-url.md). | Alibaba.com image search. 1688 addresses and response fields did not appear on the pages. |
-| [JustOneAPI](https://docs.justoneapi.com/en/api/1688/) | 1688 text search, image search, image conversion, and details | Its Alibaba.com coverage was not checked |
-| [Daji](https://wiki-en.dajisaas.com/1688/search/image) | 1688 image search at `GET /alibaba/product/imageQuery`, after uploading the photo | English output must be requested from its support team. Text search was not checked. |
-| Alibaba's and 1688's own developer platforms | Not confirmed. Their current product search documentation was not found. | Access rules and approval |
+| Need | API.SH call | Notes |
+|------|-------------|-------|
+| Alibaba text search | [`/alibaba/v1/search`](https://api.sh/alibaba-api) | 48 results a page, with filters for price, minimum order, and supplier. US dollars. |
+| Alibaba photo search | `/alibaba/v1/image-search` | Needs a public link to a JPEG or PNG of up to 15 MB, or a WebP of up to 1 MB. No upload was found. |
+| Alibaba details | `/alibaba/v1/product` | Options, price levels, attributes, and photos |
+| 1688 text search | [`/1688/v1/search`](https://api.sh/1688-api) | Chinese or English words. Prices in yuan. No minimum order filter. |
+| 1688 details | `/1688/v1/product` | Options, stock, and price levels |
+| 1688 photo search | **Not available** | Alibaba titles become 1688 text searches |
 
-- **Best match on paper**: TMAPI, because it documents both marketplaces. Its price, terms, and reliability still need
-  checking.
-- **Photos**: TMAPI's [conversion step](https://tmapi.top/docs/ali/tool-apis/image-url-convert) accepts an uploaded photo
-  only as a JPEG of at most 100 KB, so Store Builder must shrink photos first.
-- **Rights**: none of the pages read says whether product photos may be reused, or whether the service is approved by
-  Alibaba. Store Builder therefore asks the owner before publishing any supplier photo.
-- **Alternatives considered**: reading marketplace pages directly (fragile, and may break their terms). Samples only (does
-  not find real products, but stays as the fallback).
+- **Cost**: 1,000 free credits a month and one credit a call. After that, $1 per 1,000 on a monthly plan (from $50 a month),
+  or $2 per 1,000 as you go (from $15). A lookup that finds nothing is charged. Failures on their side are not.
+- **Behavior**: results are cached for 24 hours, and a repeated call still costs a credit. Their documentation recommends
+  waiting up to 120 seconds for an answer. `raw=0` makes answers smaller.
+- **Photo and text rights**: their [terms](https://api.sh/legal/terms) give no rights to supplier photos or descriptions,
+  and API.SH is not affiliated with the marketplaces. Store Builder still asks the owner before publishing a supplier
+  photo, and writes its own descriptions.
+- **Privacy**: their [privacy policy](https://api.sh/legal/privacy) says that they keep a copy of each answer, also in an
+  archive used for their own database. The account owner can ask them to stop. Whether they keep the photo is not stated.
+- **Not used**: supplier reviews, because they contain details about other people.
+- **Alternatives considered**: TMAPI, JustOneAPI, and Daji, which document photo search on 1688. Reading marketplace pages
+  directly (fragile, and may break their terms). Samples only (does not find real products, but stays as the fallback).
 
 ## Versions
 

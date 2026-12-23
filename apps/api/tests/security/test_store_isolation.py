@@ -50,7 +50,7 @@ EXAMPLES = {
     "product_sources": {
         "product_id": uuid4(),
         "marketplace": "1688",
-        "provider": "mock",
+        "provider": "apish",
         "listing_id": "1",
         "cost_minor": 100,
         "cost_currency": "USD",

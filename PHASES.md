@@ -33,7 +33,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | Needed for | Do this |
 |------------|---------|
 | Step 4E | Ask Kaggle support: "May my own app connect to a model running in my notebook during a short session?" |
-| Step 4E | Compare marketplace data providers, starting with TMAPI: price, terms, and whether product photos may be reused |
+| Step 4E | Create an [API.SH](https://app.api.sh/signup) account and key, and put the key in `.env` as `MARKETPLACE_TOKEN` |
 | Phase 6 | Create a Vercel account, and choose where the API and database will be hosted |
 | Final review | Write one or two sentences on why MongoDB was chosen |
 | Before real customers | Replace the current coding model, because its license does not allow commercial use |
@@ -60,8 +60,8 @@ No prompt is needed. The two remaining tasks are included in later steps: T005 i
 
 ## Phase 4: Brand and Products
 
-This is the largest phase, so it is split into five steps. Steps 4A to 4D use a stand-in model and the mock marketplace,
-so they do not have to wait for Kaggle or a data provider.
+This is the largest phase, so it is split into five steps. Steps 4A to 4D use a stand-in model and recorded
+marketplace results, so they do not have to wait for Kaggle or an API.SH key.
 
 ### Step 4A: Business Agent (done)
 
@@ -94,8 +94,8 @@ Follow the "Rules for Every Step" in PHASES.md. Build Step 4C: the Product Agent
 
 Tasks: T113, T115, T041, T116, T044, T045, T048, T117, T049.
 
-- Build the replaceable marketplace interface for Alibaba and 1688. Use my mock API in ../mocke_api for text search,
-  and recorded results for photo search. Do not change the mock project.
+- Build the replaceable marketplace interface and its API.SH adapter for Alibaba and 1688, as described in agents.md.
+  Use recorded results for tests, and when there is no key.
 - Run the Product Agent in parallel with the Brand Agent, and add the supervisor's content review.
 - Prepare names, descriptions, categories, attributes, options, and variants. Never invent missing facts: ask me.
 - Calculate suggested prices in code. Keep supplier names and costs private.
@@ -123,7 +123,8 @@ Done when: every action works, and a store can still be completed with placehold
 
 ### Step 4E: Connect the real services
 
-**Needs first**: Kaggle's answer, and an account with a marketplace data provider. The two halves can be done separately.
+**Needs first**: Kaggle's answer, and an API.SH key. Uploading a photo to search also needs a hosted API,
+so that part may wait for Phase 6. The two halves can be done separately.
 
 ```text
 Follow the "Rules for Every Step" in PHASES.md. Build Step 4E: connect the real services.
@@ -131,11 +132,11 @@ Follow the "Rules for Every Step" in PHASES.md. Build Step 4E: connect the real 
 Tasks: T104, T105, T112, T114.
 
 Kaggle's answer was: [write it here]
-The marketplace provider I chose is: [write it here]
+My API.SH key is in .env.
 
 - Build the Kaggle notebook for both models, using a connection method that Kaggle allows. Tell me how to start and
   stop it.
-- Build the live marketplace adapter. Tell me which names to fill in inside .env. Never ask me for a key in chat.
+- Check text and photo search on API.SH with real results. Never ask me for a key in chat.
 - Test with the example fashion store from agents.md. Compare the results with the targets, and tell me the cost.
 
 Done when: one real brief produces a specification, brand, and catalog from the real services, or you have told me

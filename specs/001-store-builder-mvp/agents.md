@@ -245,8 +245,8 @@ build settings, or secrets. The file policy and sandbox enforce this, not the pr
 |---|---|---|
 | **Starts from** | The product plan, or words typed by the owner | A photo uploaded by the owner |
 | **Example** | "oversized cotton t-shirt" | A photo of a jacket they like |
-| **1688** | Yes | Yes |
-| **Alibaba.com** | Yes | Indirect. No image search was found in the services reviewed, so the titles of the best 1688 matches become text searches. |
+| **Alibaba.com** | Yes | Yes |
+| **1688** | Yes | Indirect. API.SH has no image search for 1688, so the titles of the best Alibaba matches become text searches. |
 | **Finds** | Products that match a description | Products that look similar |
 
 ```mermaid
@@ -254,7 +254,7 @@ flowchart TB
     plan["Product plan or<br/>owner's words"] --> words["Model writes search terms"]
     photo["Owner's photo"] --> clean["Code checks, shrinks, and<br/>removes hidden data"]
     words --> text["Text search<br/>Alibaba and 1688"]
-    clean --> image["Image search<br/>1688"]
+    clean --> image["Image search<br/>Alibaba"]
     image -->|"titles of best matches"| text
     text --> hard["Code removes duplicates and results<br/>that break the owner's limits"]
     image --> hard
@@ -278,13 +278,24 @@ The Product agent uses one replaceable interface, `MarketplaceSearch`, in the sa
 
 | Adapter | Use | Text | Image |
 |---------|-----|------|-------|
-| `mock` | Development. The owner's existing Mini Mock Apify API, with 1,344 invented listings. | Alibaba and 1688 | **Not available** |
-| `fake` | Automated tests, with recorded good, empty, and hostile results | Yes | Yes |
-| `live` | Real results, from a provider that the owner chooses | Alibaba and 1688 | 1688 |
+| `apish` | Real results, from [API.SH](https://api.sh/alibaba-api) | Alibaba and 1688 | Alibaba |
+| `fake` | Automated tests, and development without a key. Recorded good, empty, and hostile results. Refused in production. | Yes | Yes |
 
-`live` needs an account with a data provider, which the owner has not chosen. The options and their documented
-endpoints are in [research.md](research.md#12-marketplace-product-search). Until then, text search runs on mock
-data and image search is tested only with recorded results.
+| Operation | API.SH call |
+|-----------|-------------|
+| Text search | `GET /alibaba/v1/search`, `GET /1688/v1/search` |
+| Image search | `GET /alibaba/v1/image-search`, with a link to the photo |
+| Details | `GET /alibaba/v1/product`, `GET /1688/v1/product` |
+
+- **Key**: sent in the `x-api-key` header, by the worker only.
+- **Cost**: one credit for each call. A limit on calls per job (30, proposed) stops a mistake from using them up.
+- **Quantity limit**: Alibaba searches use `max_moq`. 1688 has no such filter, so code removes unsuitable results.
+- **Currency**: Alibaba prices are in US dollars, and 1688 prices are in Chinese yuan.
+- **Photo link**: API.SH fetches the photo from a public address, so uploading a photo works only once the API is hosted.
+  On a development computer, photo search uses recorded results.
+
+No live search has been run yet. It needs the owner's API.SH account. Details are in
+[research.md](research.md#12-marketplace-product-search).
 
 This is **read-only product discovery**. Store Builder does not place supplier orders, message suppliers, or sync stock,
 and live stores never call a marketplace.
@@ -313,8 +324,9 @@ use a recorded exchange rate and are never shown to shoppers.
 3. The image model can clean the background of an accepted photo. The owner checks that the product still looks right.
 4. Without a usable photo, the store uses a generated illustration, labeled as one, or the placeholder.
 
-**The owner's search photo** is sent to the outside search provider. The upload page says so first. The photo is deleted
-after 24 hours (proposed) and never becomes a store image by itself.
+**The owner's search photo** is shared with API.SH through a secret link that works for 15 minutes (proposed). The upload
+page says so first. Store Builder deletes its copy after 24 hours (proposed), and the photo never becomes a store image by
+itself. API.SH and the marketplace may keep their own records of the search.
 
 **If search fails or finds too little**, Product returns the missing categories. The supervisor offers three choices:
 widen the plan, continue with fewer products, or use invented samples that are labeled as samples.
@@ -605,8 +617,8 @@ separately in T007.
 
 ## Example: A Fashion Store
 
-The searches below were run on the owner's mock marketplace, so listing numbers, prices, and quantities are what it
-returned. **They are invented data, not real offers.** The rest shows the intended behavior. The agents did not produce
+The searches below were run earlier on the owner's mock marketplace, before API.SH was chosen, so listing numbers,
+prices, and quantities are what it returned. **They are invented data, not real offers.** The rest shows the intended behavior. The agents did not produce
 it.
 
 > "I want to create a fashion store selling modern clothing to young people in Somalia."

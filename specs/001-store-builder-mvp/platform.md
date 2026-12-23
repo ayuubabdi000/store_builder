@@ -107,7 +107,7 @@ catalog data.
 | **Store image** | `id`, `store_id`, `job_id`, `kind`, `product_id`, `status`, `alt`, `width`, `height`, `data`, `source_image_id`, `created_at` | `kind` is `brand`, `product`, `hero`, or `banner`. Status is `draft`, `kept`, or `discarded`. `data` is a re-encoded WebP file of at most 1 MB (proposed). Only `kept` images are public. |
 | **Product source** | `id`, `store_id`, `product_id`, `marketplace`, `provider`, `listing_id`, `url`, `supplier_name`, `cost_minor`, `cost_currency`, `min_quantity`, `exchange_rate`, `photo_rights_confirmed_at`, `found_at` | **Never public.** At most one per product. Kept when the product is archived. |
 | **Product candidate** | `id`, `store_id`, `job_id`, `marketplace`, `listing_id`, `details`, `expires_at` | Search results waiting for a choice. Deleted after 7 days (proposed). |
-| **Search photo** | `id`, `store_id`, `job_id`, `data`, `expires_at` | Re-encoded, with hidden data removed. Deleted after 24 hours (proposed). Never public. |
+| **Search photo** | `id`, `store_id`, `job_id`, `data`, `expires_at` | Re-encoded, with hidden data removed. Deleted after 24 hours (proposed). Never listed publicly. The search service reads it through a secret link that works for 15 minutes (proposed). |
 | **Event** | `id`, `store_id`, `user_id`, `job_id`, `type`, `details`, `created_at` | Add-only. Contains no secrets or shopper contact details. |
 
 ## Product Data
@@ -226,7 +226,7 @@ Paths under a workspace start with `/workspaces/{workspace_id}`.
 | Jobs | `POST …/jobs`, `GET …/jobs`, `GET …/jobs/{job_id}`, `POST …/jobs/{job_id}/answers`, `POST …/jobs/{job_id}/cancel` | FR-007, FR-011, FR-012, FR-050 |
 | Brand | `GET …/brand`, `PATCH …/brand`, `POST …/brand/approve` | FR-013 to FR-015 |
 | Products | `GET …/products`, `POST …/products`, `PATCH …/products/{product_id}`, `DELETE …/products/{product_id}`, `POST …/catalog/approve` | FR-016 to FR-019 |
-| Product search | `POST …/product-searches` with words or a photo, `GET …/product-searches/{job_id}`, `POST …/products/{product_id}/photo-rights` | FR-044 to FR-047 |
+| Product search | `POST …/product-searches` with words or a photo, `GET …/product-searches/{job_id}`, `POST …/products/{product_id}/photo-rights`, and `GET /api/v1/search-photos/{token}` for the search service | FR-044 to FR-047 |
 | Store images | `GET …/images`, `POST …/images/{image_id}/keep`, `POST …/images/{image_id}/discard` | FR-042, FR-043 |
 | Changes | `GET …/changes/{change_id}`, `POST …/changes/{change_id}/accept`, `POST …/changes/{change_id}/discard` | FR-025 to FR-030 |
 | Previews | `POST …/previews` returns a short-lived, owner-only address | FR-029, FR-031 |
@@ -356,7 +356,7 @@ and the API address are supplied as public settings.
 | **Store owner** | Own workspace, store, and test orders | Own brief, brand, products, approvals | Other owners' data, any Store Builder credential |
 | **Shopper** | One store's public catalog and their own cart | Their own cart, one test order per cart | Drafts, other carts, any order list |
 | **Model services** | The text or image sent with one request | Nothing. They return a result. | Database, secrets, orders, shopper details, the sandbox |
-| **Marketplace search service** | Search words, or one search photo | Nothing. It returns listings. | Database, secrets, orders, shopper details |
+| **Marketplace search service** | Search words, or a secret link to one search photo | Nothing. It returns listings. | Database, secrets, orders, shopper details |
 | **AI agents** | Only what their tools return for the job's store | Nothing directly. They return proposals, and the Code agent requests checked file writes. | Database, migrations, authentication, secrets, orders, shopper details |
 | **Sandbox** | One store's frontend copy and public catalog fields | Files in its temporary folder | Internal services, credentials, other stores |
 | **Live storefront** | Public catalog, the shopper's cart | Carts and test orders, through the Storefront API | Workspace API, database, deployment credential |
