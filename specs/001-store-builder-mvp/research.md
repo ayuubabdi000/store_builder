@@ -153,8 +153,17 @@ These are the stage 0 experiments. Each needs a short written result before the 
 
 | Question | Passes when | Needed before |
 |----------|-------------|---------------|
-| Can the chosen host run the storefront build under gVisor? | A build finishes within the limits, and escape tests are blocked | Stage 3 |
+| Can the storefront build run in a locked-down sandbox, and later under gVisor on the chosen host? | A build finishes within the limits, and escape tests are blocked | Stage 3 |
 | Can a Vercel deployment be tested before it goes live, using only the API? | A deliberately broken deployment never replaces the live one | Stage 4 |
 | Do candidate models return valid brand and product data? | At least 9 of 10 example runs are valid within three attempts | Stage 2 |
 | Does an edit fit in the proposed file set? | At least 8 of 10 example edits need only the writable folders | Stage 5 |
 | Does an interrupted, approval-waiting job resume correctly with the MongoDB checkpointer? | Restarting at each step creates no duplicates | Stage 2 |
+
+### Results
+
+| Task | Date | Result |
+|------|------|--------|
+| T004, sandbox | 2026-12-23 | **Passed with a hardened Docker container.** The sample storefront built in 7 seconds with no network, 1 GB of memory, and only temporary folders writable. All 10 escape checks were blocked, and an endless loop and excessive memory use were both stopped. **gVisor was not tested.** It must be tested on the chosen host before anyone else uses the product. |
+| T007, resume | 2026-12-23 | **Passed.** A job was killed at each of four steps and resumed in a new process, with both synchronous and asynchronous use (10 of 10 cases). Finished steps did not run again. The interrupted step did run twice, so **every step must be safe to repeat**. |
+
+The scripts are in `experiments/`.

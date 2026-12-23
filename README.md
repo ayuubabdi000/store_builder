@@ -104,19 +104,44 @@ the repository folder in Claude Code and type `/speckit` to see the commands.
 
 ### Running the application
 
-The application cannot be run yet. These tools are expected to be needed:
+Only the foundation exists so far: an API health check and a starting page for each web app. You need Python 3.13,
+[uv](https://docs.astral.sh/uv/), Node.js 24 or later, and Docker. Run these from the repository root.
 
-- Python 3.13
-- Node.js 24
-- Docker, for MongoDB (as a replica set) and the local sandbox
-- Accounts with a model provider and Vercel
+Start the database:
 
-Tested setup, run, and test commands will replace this section in task T102.
+```powershell
+docker compose -f infra/compose.yaml up -d --wait
+```
+
+Start the API, then open <http://localhost:8000/health>:
+
+```powershell
+uv run --directory apps/api uvicorn store_builder.app:create_app --factory --port 8000
+```
+
+In a second terminal, install and start the workspace, then open <http://localhost:3000>:
+
+```powershell
+npm --prefix apps/workspace ci
+```
+
+```powershell
+npm --prefix apps/workspace run dev
+```
+
+The storefront works the same way with `--prefix storefront`, at <http://localhost:3001>.
+
+Run the API tests, with the database started:
+
+```powershell
+uv run --directory apps/api pytest
+```
 
 ## Environment variables
 
-These are the proposed names. **Never put real values in this file, in code, or in any commit.** Task T009 adds a
-`.env.example` file with names only. Copy it to `.env`, which Git ignores, and add your own values there.
+**Never put real values in this file, in code, or in any commit.** Copy `.env.example` to `.env`, which Git
+ignores, and add your own values there. Only the first group is used so far: `APP_ENV`, `MONGODB_URI`,
+`MONGODB_DATABASE`, and `WORKSPACE_ORIGIN`. The rest are the proposed names for later features.
 
 | Name | Used by | Secret | Purpose |
 |------|---------|--------|---------|

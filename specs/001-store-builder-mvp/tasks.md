@@ -75,25 +75,25 @@ Setup and everything after it waits for sign-off.
   - LD · owner, about 0.25 hour · after T001
 - [x] T003 Review all the documents together, then record sign-off and the ratification date in `.specify/memory/constitution.md`
   - LD · owner, about 2 hours · after T001, T002
-- [ ] T004 [P] Experiment: build a sample storefront under gVisor with limits and blocked network in `experiments/sandbox/`, and record the result in `research.md`
+- [x] T004 [P] Experiment: build a sample storefront in a hardened container with limits and blocked network in `experiments/sandbox/`, and record the result in `research.md`
   - PL · about 12 min · after nothing · NFR-004
 - [ ] T005 [P] Experiment: test a Vercel deployment before making it live, through the API only, in `experiments/vercel/`, and record the result in `research.md`
   - PL · about 9 min · after nothing · AX-09
 - [ ] T006 [P] Experiment: get valid brand and product data from candidate models in `experiments/models/`, and record the result in `research.md`
   - AI · about 9 min · after nothing · FR-008
-- [ ] T007 [P] Experiment: restart a LangGraph job with the MongoDB checkpointer at each step, including while waiting for approval, in `experiments/resume/`, and record the result in `research.md`
+- [x] T007 [P] Experiment: restart a LangGraph job with the MongoDB checkpointer at each step, including while waiting for approval, in `experiments/resume/`, and record the result in `research.md`
   - AI · about 6 min · after nothing · NFR-007
 - [ ] T008 [P] Experiment: check that 10 example edits fit the writable folders, in `experiments/edits/`, and record the result in `research.md`
   - FE · about 6 min · after nothing · FR-026
-- [ ] T009 Create the folder structure from `plan.md`, plus `.gitignore` and `.env.example` with variable names only
+- [x] T009 Create the folder structure from `plan.md`, plus `.gitignore` and `.env.example` with variable names only
   - PL · about 3 min · after T003 · NFR-005
-- [ ] T010 Set up the API project with pinned dependencies in `apps/api/pyproject.toml` and its lockfile
+- [x] T010 Set up the API project with pinned dependencies in `apps/api/pyproject.toml` and its lockfile
   - BE · about 3 min · after T009
-- [ ] T011 Set up the workspace app with pinned dependencies in `apps/workspace/package.json` and its lockfile
+- [x] T011 Set up the workspace app with pinned dependencies in `apps/workspace/package.json` and its lockfile
   - FE · about 3 min · after T009
-- [ ] T012 Set up the storefront app with pinned dependencies in `storefront/package.json` and its lockfile
+- [x] T012 Set up the storefront app with pinned dependencies in `storefront/package.json` and its lockfile
   - FE · about 3 min · after T009
-- [ ] T013 Create the local MongoDB replica set and service setup in `infra/compose.yaml`
+- [x] T013 Create the local MongoDB replica set and service setup in `infra/compose.yaml`
   - PL · about 3 min · after T009
 - [ ] T014 Add linting, type checks, tests, and secret scanning in `.github/workflows/ci.yml`
   - PL · about 6 min · after T010, T011, T012 · NFR-005
@@ -106,9 +106,9 @@ Setup and everything after it waits for sign-off.
 
 **Purpose**: Build what every story needs. No story work starts until this phase is complete.
 
-- [ ] T015 [P] Add configuration and structured logging that removes secrets in `apps/api/src/store_builder/core/config.py` and `apps/api/src/store_builder/core/logging.py`
+- [x] T015 [P] Add configuration and structured logging that removes secrets in `apps/api/src/store_builder/core/config.py` and `apps/api/src/store_builder/core/logging.py`
   - BE · about 6 min · after T010 · NFR-005, NFR-006
-- [ ] T016 [P] Add the shared error format from `platform.md` in `apps/api/src/store_builder/core/errors.py`
+- [x] T016 [P] Add the shared error format from `platform.md` in `apps/api/src/store_builder/core/errors.py`
   - BE · about 3 min · after T010 · FR-036
 - [ ] T017 Build the store-scoped data layer, startup replica set check, and separate application and migration users in `apps/api/src/store_builder/core/database.py` and `apps/api/migrations/run.py`
   - BE · about 12 min · after T015, T013 · NFR-003
