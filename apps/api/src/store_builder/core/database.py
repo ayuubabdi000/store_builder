@@ -4,15 +4,16 @@ Store-owned records are reachable only through StoreData, which is opened for on
 The few reads that happen before a store is known are narrow functions on AccountData.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from datetime import datetime
 from typing import Any
 from uuid import UUID
 
 from pymongo import AsyncMongoClient, ReturnDocument
+from pymongo.asynchronous.client_session import AsyncClientSession
 from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.asynchronous.database import AsyncDatabase
-from pymongo.errors import DuplicateKeyError
+from pymongo.errors import ConnectionFailure, DuplicateKeyError
 
 Record = dict[str, Any]
 Client = AsyncMongoClient[Record]
@@ -25,6 +26,10 @@ STORE_COLLECTIONS = frozenset({"briefs", "jobs", "events"})
 _FORBIDDEN_STAGES = frozenset(
     {"$lookup", "$graphLookup", "$unionWith", "$out", "$merge", "$documents"}
 )
+
+
+# Raised while the database cannot be reached. Named here so other modules need no driver import.
+DatabaseUnavailable = ConnectionFailure
 
 
 class DuplicateRecord(Exception):
@@ -59,6 +64,12 @@ def _uses(value: Any, names: frozenset[str]) -> bool:
     if isinstance(value, list | tuple):
         return any(_uses(item, names) for item in value)
     return False
+
+
+async def _together[T](database: Database, work: Callable[[AsyncClientSession], Awaitable[T]]) -> T:
+    """Runs every write in `work` or none of them, trying again if another change got in the way."""
+    async with database.client.start_session() as session:
+        return await session.with_transaction(work)
 
 
 class StoreData:
@@ -97,28 +108,66 @@ class StoreData:
         cursor = self._collection(collection).find(self._only_mine(query))
         return await cursor.sort(list(sort)).limit(limit).to_list()
 
-    async def insert(self, collection: str, record: Mapping[str, Any]) -> None:
+    async def insert(
+        self, collection: str, record: Mapping[str, Any], *, event: Mapping[str, Any] | None = None
+    ) -> None:
+        """An `event` is saved with the record, or neither is saved."""
         if record.get("store_id", self._store_id) != self._store_id:
             raise UnsafeQuery("The record belongs to another store.")
+        target = self._collection(collection)
+
+        async def work(session: AsyncClientSession | None = None) -> None:
+            await target.insert_one({**record, "store_id": self._store_id}, session=session)
+            if event is not None:
+                await self._add_event(event, session)
+
         try:
-            await self._collection(collection).insert_one({**record, "store_id": self._store_id})
+            await (work() if event is None else _together(self._database, work))
         except DuplicateKeyError as exc:
             raise DuplicateRecord(collection) from exc
 
     async def update_one(
-        self, collection: str, query: Mapping[str, Any], update: Mapping[str, Any]
+        self,
+        collection: str,
+        query: Mapping[str, Any],
+        update: Mapping[str, Any],
+        *,
+        event: Mapping[str, Any] | None = None,
     ) -> Record | None:
-        """Returns the record after the change, or None if this store has no match."""
+        """Returns the record after the change, or None if this store has no match.
+
+        An `event` is saved with the change, and only if there was a match.
+        """
         if not isinstance(update, Mapping) or not update or any(k[0] != "$" for k in update):
             raise UnsafeQuery("Use update operators such as $set.")
         if any("store_id" in fields or "store_id" in fields.values() for fields in update.values()):
             raise UnsafeQuery("A record cannot move to another store.")
-        try:
-            return await self._collection(collection).find_one_and_update(
-                self._only_mine(query), update, return_document=ReturnDocument.AFTER
+        target = self._collection(collection)
+
+        async def work(session: AsyncClientSession | None = None) -> Record | None:
+            found = await target.find_one_and_update(
+                self._only_mine(query),
+                update,
+                return_document=ReturnDocument.AFTER,
+                session=session,
             )
+            if found is not None and event is not None:
+                await self._add_event(event, session)
+            return found
+
+        try:
+            return await (work() if event is None else _together(self._database, work))
         except DuplicateKeyError as exc:
             raise DuplicateRecord(collection) from exc
+
+    async def _add_event(
+        self, event: Mapping[str, Any], session: AsyncClientSession | None
+    ) -> None:
+        if event.get("store_id", self._store_id) != self._store_id:
+            raise UnsafeQuery("The event belongs to another store.")
+        await self._database["events"].insert_one(
+            {**event, "store_id": self._store_id}, session=session
+        )
 
     async def delete(self, collection: str, query: Mapping[str, Any]) -> int:
         result = await self._collection(collection).delete_many(self._only_mine(query))
@@ -235,3 +284,39 @@ class AccountData:
             except DuplicateKeyError:
                 continue  # another request created it first
         raise RuntimeError("could not count the attempt")
+
+
+class JobQueueData:
+    """Finds the next job for a worker, before its store is known. Used only by the worker."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def take_next(
+        self,
+        query: Mapping[str, Any],
+        update: Mapping[str, Any],
+        make_event: Callable[[Record], Record],
+    ) -> tuple[StoreData, Record] | None:
+        """Changes the oldest matching job, and returns it with access to its store only."""
+        jobs = self._database["jobs"]
+        # Most checks find nothing, so look before starting a transaction.
+        if await jobs.find_one(query, {"_id": 1}) is None:
+            return None
+
+        async def work(session: AsyncClientSession) -> Record | None:
+            job = await jobs.find_one_and_update(
+                query,
+                update,
+                sort=[("created_at", 1), ("_id", 1)],
+                return_document=ReturnDocument.AFTER,
+                session=session,
+            )
+            if job is not None:
+                await self._database["events"].insert_one(
+                    {**make_event(job), "store_id": job["store_id"]}, session=session
+                )
+            return job
+
+        job = await _together(self._database, work)
+        return None if job is None else (StoreData(self._database, job["store_id"]), job)
