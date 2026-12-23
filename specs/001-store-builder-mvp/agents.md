@@ -6,8 +6,9 @@ This document defines what each of the seven agents does and how they work toget
 replaces the shorter agent descriptions that were in `plan.md`. The platform architecture is unchanged.
 
 **Status**: Design. The workflow routing was tested with stand-in agents
-([research.md](research.md#2-agent-orchestration-and-approvals)). The supervisor's routing and the Business Agent
-are built and tested with a stand-in model, not yet with the real one. The other five agents are not built.
+([research.md](research.md#2-agent-orchestration-and-approvals)). The supervisor's routing, the Business Agent,
+and the Brand Agent are built and tested with a stand-in model, not yet with the real one. The other four agents are not
+built.
 
 ## How the Team Works
 
@@ -134,7 +135,8 @@ guessing.
 **Work it performs**
 
 1. Writes the identity and explains in one sentence how it suits the customers.
-2. Picks colors by role: background, surface, text, primary, and accent. Code checks that text is readable.
+2. Picks colors by role: background, surface, text, primary, and accent. Code checks that text and primary have a contrast
+   of at least 4.5 on background and surface, and that text or background is readable on accent.
 3. Writes voice rules with examples: words to use and words to avoid.
 
 **Contribution to the store**: a recognizable name, look, and voice that later agents apply consistently.
@@ -554,7 +556,7 @@ There is one graph with the supervisor at its center. Every step returns to the 
 | `brand` | Agent | `business.identity` | `brand` |
 | `product` | Agent | `business.plan`, answers | `product` |
 | `review_content` | Supervisor review | `brand`, `product` | Report, requests |
-| `approve_content` | Pause | Report | Decision for each of the two |
+| `approve_content` | Owner's decision | Report | Approval of each of the two, saved with its exact version |
 | `structure` | Agent (Store Builder agent) | `business.commerce`, `brand.voice`, `product.catalog` | `structure` |
 | `provision` | Worker | `structure`, `brand` | Standard store |
 | `design` | Agent | `brand.look`, `structure.sections` | `design` |
@@ -563,6 +565,10 @@ There is one graph with the supervisor at its center. Every step returns to the 
 | `review_store` | Supervisor review | Check results | Report, requests |
 | `approve_store` | Pause | Report | Decision |
 | `create_version` | Worker | Decision | Store version |
+
+`approve_content` ends the job instead of pausing it. The drafts are saved, and the owner approves them on their own pages.
+The next job starts only when both are approved (FR-021). A waiting job would block the store, for example from creating
+pictures for a draft. A new brand is a small job that starts from the confirmed specification and runs only `brand`.
 
 These are steps, not extra agents. Seven agents are used, and the supervisor owns the router and both reviews.
 

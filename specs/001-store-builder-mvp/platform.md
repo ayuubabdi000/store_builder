@@ -92,7 +92,7 @@ catalog data.
 
 | Entity | Main fields | Rules |
 |--------|-------------|-------|
-| **Brand profile** | `id`, `store_id`, `revision`, `status`, `name`, `tagline`, `description`, `tone`, `colors`, `font` | Status is `draft`, `approved`, or `replaced`. Only one is approved per store, enforced by a unique index. Colors must be valid, and text must be readable against its background. |
+| **Brand profile** | `id`, `store_id`, `revision`, `status`, `name`, `tagline`, `description`, `tone`, `colors`, `font`, `details` | A version is never edited: every change adds a revision as a new `draft`, and older drafts become `replaced`. `details` holds the reason, style words, and model. Status is `draft`, `approved`, or `replaced`. Only one is approved per store, enforced by a unique index. Colors must be valid, and text must be readable against its background. |
 | **Store configuration** | `id`, `store_id`, `revision`, `schema_version`, `settings` | Must match the configuration schema in [Universal Repository Strategy](#universal-repository-strategy) |
 
 ### Work and history
@@ -224,7 +224,7 @@ Paths under a workspace start with `/workspaces/{workspace_id}`.
 | Workspaces | `GET /workspaces`, `POST /workspaces`, `GET …` | FR-002, FR-003 |
 | Brief | `GET …/brief`, `PUT …/brief`, `POST …/brief/submit`, `GET …/brief/summary`, `PUT …/brief/summary`, `POST …/brief/summary/confirm`, `POST …/brief/summary/change` | FR-004 to FR-006 |
 | Jobs | `POST …/jobs`, `GET …/jobs`, `GET …/jobs/{job_id}`, `POST …/jobs/{job_id}/answers`, `POST …/jobs/{job_id}/cancel` | FR-007, FR-011, FR-012, FR-050 |
-| Brand | `GET …/brand`, `PATCH …/brand`, `POST …/brand/approve` | FR-013 to FR-015 |
+| Brand | `GET …/brand`, `PUT …/brand`, `POST …/brand/approve` | FR-013 to FR-015 |
 | Products | `GET …/products`, `POST …/products`, `PATCH …/products/{product_id}`, `DELETE …/products/{product_id}`, `POST …/catalog/approve` | FR-016 to FR-019 |
 | Product search | `POST …/product-searches` with words or a photo, `GET …/product-searches/{job_id}`, `POST …/products/{product_id}/photo-rights`, and `GET /api/v1/search-photos/{token}` for the search service | FR-044 to FR-047 |
 | Store images | `GET …/images`, `POST …/images/{image_id}/keep`, `POST …/images/{image_id}/discard` | FR-042, FR-043 |
@@ -234,6 +234,7 @@ Paths under a workspace start with `/workspaces/{workspace_id}`.
 | Deployments | `POST …/versions/{version_id}/deploy`, `GET …/deployments` | FR-032 to FR-035 |
 | Test orders | `GET …/orders`, read-only | FR-041 |
 
+- An edit or approval names the revision on screen, so a newer one is never overwritten or approved by mistake.
 - `POST …/jobs` starts generation, regeneration of the brand or products, images, provisioning, or an edit. It
   returns at once with a job ID, and the workspace then checks the job's status.
 - Calling `deploy` is the approval. It records who approved which version before queuing the deployment.

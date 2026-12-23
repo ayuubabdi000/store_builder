@@ -1,6 +1,6 @@
 # Phases: What Is Done and What Is Next
 
-**Updated**: 2026-12-23 | **Progress**: 40 of 118 tasks | **Next**: Step 4B, the Brand Agent
+**Updated**: 2026-12-23 | **Progress**: 43 of 118 tasks | **Next**: Step 4C, the Product Agent and marketplace search
 
 To continue the project, copy the prompt for the next step and paste it into the AI coding agent. Do the steps in order.
 The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
@@ -12,7 +12,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | 1. Setup and risk checks | Plan agreed, risks tested | 13 of 15 | Two checks left, done in Phases 6 and 7 |
 | 2. Foundation | Accounts, private data, background jobs | 12 of 12 | **Done** |
 | 3. Workspace and brief | An owner can describe their business | 6 of 6 | **Done** |
-| 4. Brand and products | AI plans the business, brand, and catalog | 9 of 30 | Step 4A done, **4B next** |
+| 4. Brand and products | AI plans the business, brand, and catalog | 12 of 30 | Steps 4A and 4B done, **4C next** |
 | 5. Store and preview | A working store that its owner can preview | 0 of 17 | |
 | 6. Go live | The store is online. **First complete demo.** | 0 of 8 | |
 | 7. Design and editing | Each store gets its own look, and changes in plain words | 0 of 13 | |
@@ -26,6 +26,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 - Write, save, and submit a business brief
 - Turn a brief into a business plan, answer questions, correct it, and confirm or cancel. The plan is a labeled example
   until an AI model is connected.
+- Get a brand from the confirmed plan, edit it, ask for another, and approve it. Also a labeled example for now.
 - Background jobs that survive a crash
 
 ### What only the project owner can do
@@ -68,24 +69,12 @@ marketplace results, so they do not have to wait for Kaggle or an API.SH key.
 An owner can turn a brief into a business plan, answer questions, correct the plan, confirm it, or cancel. A stand-in
 model writes example plans until Step 4E. The Kaggle adapter exists, but was tested only against a stand-in server.
 
-### Step 4B: Brand Agent (next)
+### Step 4B: Brand Agent (done)
 
-**You will be able to**: review, edit, regenerate, and approve a brand.
+After the plan is confirmed, the store gets a name, tagline, description, voice, colors, and font. The owner can edit
+them, ask for another brand, and approve one exact version. Brands are labeled examples until Step 4E.
 
-```text
-Follow the "Rules for Every Step" in PHASES.md. Build Step 4B: the Brand Agent.
-
-Tasks: T040, T043, T047.
-
-- After the business specification is confirmed, create the name, tagline, description, voice, colors, and font.
-- Keep a business name that the owner gave. Check in code that text is readable on the chosen colors.
-- Build the review page with edit, regenerate, and approve.
-
-Done when: the brand is saved only for the correct store, and each action works alone. An approval covers one exact
-version, so a changed brand must be approved again.
-```
-
-### Step 4C: Product Agent and marketplace search
+### Step 4C: Product Agent and marketplace search (next)
 
 **You will be able to**: find products by words or photo, and approve a catalog.
 

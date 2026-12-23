@@ -110,7 +110,8 @@ the repository folder in Claude Code and type `/speckit` to see the commands.
 ### Running the application
 
 You can create an account, create stores, submit a business brief for each, and turn it into a business plan that you
-correct and confirm. Until an AI model is connected, a stand-in writes example plans, which the website labels.
+correct and confirm, and then edit and approve a brand. Until an AI model is connected, a stand-in writes example plans
+and brands, which the website labels.
 
 You need Python 3.13, [uv](https://docs.astral.sh/uv/), Node.js 24 or later, and Docker. Run these from the repository
 root.
@@ -139,7 +140,7 @@ Start the API, then open <http://localhost:8000/health>:
 uv run --directory apps/api uvicorn store_builder.app:create_app --factory --port 8000
 ```
 
-The worker creates business plans in the background. Start it in another terminal, and press Ctrl+C to stop it:
+The worker creates business plans and brands in the background. Start it in another terminal, and press Ctrl+C to stop it:
 
 ```powershell
 uv run --directory apps/api python -m store_builder.jobs.worker

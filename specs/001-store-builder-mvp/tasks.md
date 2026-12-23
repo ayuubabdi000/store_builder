@@ -195,7 +195,7 @@ invalid model output and confirm none of it is saved as content.
   - AI · about 15 min · after T035, T037, T023, T007, T111 · FR-007, FR-048, FR-009, FR-011, NFR-007
 - [x] T039 [US2] Implement the Business agent, including its questions and product plan, in `apps/api/src/store_builder/agents/business.py`
   - AI · about 6 min · after T038, T029 · FR-006
-- [ ] T040 [US2] Implement the Brand agent in `apps/api/src/store_builder/agents/brand.py`
+- [x] T040 [US2] Implement the Brand agent in `apps/api/src/store_builder/agents/brand.py`
   - AI · about 6 min · after T038 · FR-013
 - [ ] T112 [P] [US2] Open an API.SH account, and put its key in `.env` as `MARKETPLACE_TOKEN`
   - LD · owner, about 0.5 hour · after nothing · FR-044, FR-045
@@ -211,7 +211,7 @@ invalid model output and confirm none of it is saved as content.
   - BE · about 9 min · after T115, T023, T022 · FR-044, FR-045, FR-047, NFR-003
 - [x] T042 [US2] Add routes to correct and confirm the business specification in `apps/api/src/store_builder/workspaces/summary.py`
   - BE · about 3 min · after T029, T034 · FR-006
-- [ ] T043 [US2] Implement brand revisions, editing, and approval in `apps/api/src/store_builder/commerce/brand.py`
+- [x] T043 [US2] Implement brand revisions, editing, and approval in `apps/api/src/store_builder/commerce/brand.py`
   - BE · about 9 min · after T034, T033 · FR-014, FR-015
 - [ ] T044 [US2] Implement product editing, archiving, and catalog approval in `apps/api/src/store_builder/commerce/products.py`
   - BE · about 12 min · after T034, T033 · FR-017, FR-018, FR-019
@@ -219,7 +219,7 @@ invalid model output and confirm none of it is saved as content.
   - FE · about 3 min · after T012 · FR-017, FR-043
 - [x] T046 [US2] Build the business specification review, question, and job progress pages, with a cancel button, in `apps/workspace/src/app/workspaces/[id]/generate/`
   - FE · about 9 min · after T026, T042, T024 · FR-006, FR-011, FR-036, FR-050
-- [ ] T047 [US2] Build the brand review page in `apps/workspace/src/app/workspaces/[id]/brand/`
+- [x] T047 [US2] Build the brand review page in `apps/workspace/src/app/workspaces/[id]/brand/`
   - FE · about 9 min · after T026, T043 · FR-015
 - [ ] T048 [US2] Build the product review page and editor, with options, variants, and the review label for samples and finds, in `apps/workspace/src/app/workspaces/[id]/products/`
   - FE · about 12 min · after T026, T044, T045 · FR-018, FR-019
