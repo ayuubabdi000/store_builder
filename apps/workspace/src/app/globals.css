@@ -537,6 +537,114 @@ textarea[aria-invalid="true"] {
   }
 }
 
+
 .steps {
   grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+}
+
+/* Business plan */
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+fieldset:disabled :is(input, textarea, select) {
+  background: #f3f1eb;
+}
+
+legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.locked,
+.example {
+  margin-bottom: 1.25rem;
+}
+
+.example {
+  padding: 0.85rem 1.1rem;
+  border-radius: 16px;
+  background: #fff3d6;
+  color: #5c3b00;
+}
+
+.progress {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.progress li::before {
+  content: "";
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid var(--control);
+  border-radius: 50%;
+}
+
+.progress li[data-status="running"]::before {
+  border-top-color: transparent;
+  animation: turn 1s linear infinite;
+}
+
+.progress li[data-status="done"]::before {
+  border-color: var(--focus);
+  background: var(--focus);
+}
+
+.progress li[data-status="failed"]::before {
+  border-color: var(--bad);
+  background: var(--bad);
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.category {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 1rem;
+  align-items: end;
+}
+
+.plain {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress li::before {
+    animation: none !important;
+  }
+}
+
+.card > button,
+.category > button {
+  justify-self: start;
 }

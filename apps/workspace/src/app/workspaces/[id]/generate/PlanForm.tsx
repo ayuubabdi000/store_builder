@@ -1,0 +1,296 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { ApiError, BusinessPlan, Category } from "@/lib/api";
+
+type Act = Promise<ApiError | null>;
+type Props = {
+  plan: BusinessPlan;
+  busy: boolean;
+  canAskForChange: boolean;
+  save: (body: unknown) => Act;
+  confirm: () => Act;
+  askForChange: (request: string) => Act;
+};
+
+/** Numbers and lists are edited as text, and checked when the plan is saved. */
+type Row = { key: number; name: string; count: string; low: string; high: string; features: string; terms: string };
+
+const money = (minor: number) => (minor / 100).toFixed(2).replace(/\.00$/, "");
+const list = (text: string) => text.split(",").map((part) => part.trim()).filter(Boolean);
+const wholeNumber = (text: string) => (/^\d{1,6}$/.test(text.trim()) ? Number(text) : NaN);
+
+function minor(text: string): number {
+  const parts = /^(\d{1,6})(?:\.(\d{1,2}))?$/.exec(text.trim());
+  return parts ? Number(parts[1]) * 100 + Number((parts[2] ?? "").padEnd(2, "0")) : NaN;
+}
+
+function toRow(category: Category, key: number): Row {
+  return {
+    key,
+    name: category.name,
+    count: String(category.count),
+    low: money(category.price_low_minor),
+    high: money(category.price_high_minor),
+    features: category.features.join(", "),
+    terms: category.search_terms.join(", "),
+  };
+}
+
+export function PlanForm({ plan, busy, canAskForChange, save, confirm, askForChange }: Props) {
+  const form = useRef<HTMLFormElement>(null);
+  const nextKey = useRef(plan.plan.categories.length);
+  const [about, setAbout] = useState({
+    customers: plan.identity.customers,
+    market: plan.identity.market,
+    language: plan.identity.language,
+    positioning: plan.identity.positioning,
+    style: plan.identity.style,
+    delivery_area: plan.commerce.delivery_area,
+    quantity_limit: plan.plan.quantity_limit?.toString() ?? "",
+  });
+  const [rows, setRows] = useState(() => plan.plan.categories.map(toRow));
+  const [changed, setChanged] = useState(false);
+  const [problems, setProblems] = useState<Record<string, string>>({});
+  const [request, setRequest] = useState("");
+  const currency = plan.plan.currency;
+
+  useEffect(() => {
+    form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+  }, [problems]);
+
+  function setRow(index: number, change: Partial<Row>) {
+    setChanged(true);
+    setRows(rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
+  }
+
+  function check(): Record<string, string> {
+    const found: Record<string, string> = {};
+    for (const name of ["customers", "market", "language", "positioning", "delivery_area"] as const) {
+      if (!about[name].trim()) found[name] = "This cannot be empty.";
+    }
+    if (about.quantity_limit.trim() && !(wholeNumber(about.quantity_limit) > 0)) {
+      found.quantity_limit = "Enter a whole number, or leave this empty.";
+    }
+    rows.forEach((row, i) => {
+      if (!row.name.trim()) found[`${i}.name`] = "Give this group a name.";
+      if (!(wholeNumber(row.count) >= 1 && wholeNumber(row.count) <= 12)) {
+        found[`${i}.count`] = "Enter a number from 1 to 12.";
+      }
+      if (!(minor(row.low) > 0)) found[`${i}.low`] = "Enter a price, like 12.50.";
+      if (!(minor(row.high) > 0)) found[`${i}.high`] = "Enter a price, like 12.50.";
+      for (const key of ["features", "terms"] as const) {
+        const longest = key === "terms" ? 60 : 200;
+        const parts = list(row[key]);
+        if (parts.length > 6) found[`${i}.${key}`] = "Use at most 6.";
+        if (parts.some((part) => part.length > longest)) found[`${i}.${key}`] = "Shorten these.";
+      }
+      if (list(row.terms).length === 0) found[`${i}.terms`] = "Add at least one search word.";
+    });
+    return found;
+  }
+
+  async function saveChanges(event: FormEvent) {
+    event.preventDefault();
+    const found = check();
+    setProblems(found);
+    if (Object.keys(found).length > 0) return;
+    const { delivery_area, quantity_limit, ...identity } = about;
+    const failed = await save({
+      revision: plan.revision,
+      identity,
+      delivery_area,
+      quantity_limit: quantity_limit.trim() ? Number(quantity_limit) : null,
+      categories: rows.map((row) => ({
+        name: row.name,
+        count: Number(row.count),
+        price_low_minor: minor(row.low),
+        price_high_minor: minor(row.high),
+        features: list(row.features),
+        search_terms: list(row.terms),
+      })),
+    });
+    if (!failed?.fields) return;
+    const short: Record<string, string> = { price_low_minor: "low", price_high_minor: "high", search_terms: "terms" };
+    setProblems(
+      Object.fromEntries(
+        Object.entries(failed.fields).map(([field, text]) => {
+          const [, index, name] = /^categories\.(\d+)\.(\w+)/.exec(field) ?? [];
+          return name ? [`${index}.${short[name] ?? name}`, text] : [field.replace("identity.", ""), text];
+        }),
+      ),
+    );
+  }
+
+  function field(
+    key: string,
+    label: string,
+    value: string,
+    change: (value: string) => void,
+    options: { hint?: string; long?: boolean; max?: number; number?: "numeric" | "decimal" } = {},
+  ) {
+    const id = `plan-${key}`;
+    const described = [options.hint && `${id}-hint`, problems[key] && `${id}-problem`];
+    const shared = {
+      id,
+      value,
+      maxLength: options.max ?? 200,
+      "aria-invalid": Boolean(problems[key]),
+      "aria-describedby": described.filter(Boolean).join(" ") || undefined,
+      onChange: (event: { target: { value: string } }) => {
+        setChanged(true);
+        change(event.target.value);
+      },
+    };
+    return (
+      <div className="field">
+        <label htmlFor={id}>{label}</label>
+        {options.hint && <p id={`${id}-hint`} className="hint">{options.hint}</p>}
+        {options.long ? (
+          <textarea rows={3} {...shared} />
+        ) : (
+          <input autoComplete="off" inputMode={options.number} {...shared} />
+        )}
+        {problems[key] && <p id={`${id}-problem`} className="problem">{problems[key]}</p>}
+      </div>
+    );
+  }
+
+  const set = (name: keyof typeof about) => (value: string) => setAbout({ ...about, [name]: value });
+  const total = rows.reduce((sum, row) => sum + (wholeNumber(row.count) || 0), 0);
+
+  return (
+    <>
+      <form ref={form} onSubmit={saveChanges} noValidate>
+        <section className="card">
+          <h2>Your business</h2>
+          {field("customers", "Customers", about.customers, set("customers"), { long: true, max: 300 })}
+          {field("positioning", "Why customers choose you", about.positioning, set("positioning"), { long: true, max: 300 })}
+          <div className="pair">
+            {field("market", "Market", about.market, set("market"))}
+            {field("delivery_area", "Where customers live", about.delivery_area, set("delivery_area"))}
+          </div>
+          <div className="pair">
+            {field("language", "Store language", about.language, set("language"), { max: 60 })}
+            {field("style", "Style", about.style, set("style"), { max: 300 })}
+          </div>
+          {field("quantity_limit", "Most to buy of one product", about.quantity_limit, set("quantity_limit"), {
+            hint: "Suppliers that ask for a larger first order are left out. Leave empty for no limit.",
+            number: "numeric",
+            max: 6,
+          })}
+        </section>
+
+        <section className="card">
+          <div className="field">
+            <h2>Products to find</h2>
+            <p className="hint">Between 6 and 12 products in total. This plan has {total}.</p>
+            {problems.categories && <p className="problem" role="alert">{problems.categories}</p>}
+          </div>
+          {rows.map((row, i) => (
+            <fieldset key={row.key} className="category">
+              <legend className="hidden-label">Product group {i + 1}</legend>
+              <div className="pair">
+                {field(`${i}.name`, "Product group", row.name, (name) => setRow(i, { name }), { max: 60 })}
+                {field(`${i}.count`, "How many products", row.count, (count) => setRow(i, { count }), { number: "numeric", max: 2 })}
+              </div>
+              <div className="pair">
+                {field(`${i}.low`, `Lowest price (${currency})`, row.low, (low) => setRow(i, { low }), { number: "decimal", max: 9 })}
+                {field(`${i}.high`, `Highest price (${currency})`, row.high, (high) => setRow(i, { high }), { number: "decimal", max: 9 })}
+              </div>
+              {field(`${i}.features`, "Important features", row.features, (features) => setRow(i, { features }), { hint: "Separate them with commas.", max: 1300 })}
+              {field(`${i}.terms`, "Search words", row.terms, (terms) => setRow(i, { terms }), { hint: "Used to look for products. Separate them with commas.", max: 400 })}
+              {rows.length > 1 && (
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => {
+                    setChanged(true);
+                    setProblems({});
+                    setRows(rows.filter((_, index) => index !== i));
+                  }}
+                >
+                  Remove {row.name || "this group"}
+                </button>
+              )}
+            </fieldset>
+          ))}
+          {rows.length < 6 && (
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => {
+                setChanged(true);
+                const empty = { name: "", count: "1", low: "", high: "", features: "", terms: "" };
+                setRows([...rows, { key: nextKey.current++, ...empty }]);
+              }}
+            >
+              Add a product group
+            </button>
+          )}
+        </section>
+
+        {(plan.assumptions.length > 0 || plan.commerce.unsupported.length > 0) && (
+          <section className="card">
+            {plan.assumptions.length > 0 && (
+              <div className="field">
+                <h2>What was assumed</h2>
+                <ul className="plain">{plan.assumptions.map((text) => <li key={text}>{text}</li>)}</ul>
+              </div>
+            )}
+            <div className="field">
+              <h2>What your store cannot do yet</h2>
+              <ul className="plain">{plan.commerce.unsupported.map((text) => <li key={text}>{text}</li>)}</ul>
+            </div>
+          </section>
+        )}
+
+        <div className="finish">
+          {changed ? (
+            <>
+              <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>
+              <p className="hint">Save your changes before you confirm.</p>
+            </>
+          ) : plan.confirmed_at ? null : (
+            <button type="button" disabled={busy} onClick={() => void confirm()}>
+              {busy ? "Confirming…" : "Confirm this plan"}
+            </button>
+          )}
+        </div>
+      </form>
+      <div role="status">
+        {plan.confirmed_at && !changed && (
+          <p className="success">
+            <strong>Your plan is confirmed.</strong> Creating your brand and finding products are
+            the next features to be built. If you change the plan, confirm it again.
+          </p>
+        )}
+      </div>
+      {canAskForChange && !changed && (
+        <form
+          className="card"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void askForChange(request);
+          }}
+        >
+          <div className="field">
+            <label htmlFor="change">Or ask for a different plan</label>
+            <p id="change-hint" className="hint">For example: fewer products, and lower prices.</p>
+            <textarea
+              id="change"
+              rows={2}
+              maxLength={500}
+              aria-describedby="change-hint"
+              value={request}
+              onChange={(event) => setRequest(event.target.value)}
+            />
+          </div>
+          <button type="submit" className="quiet" disabled={busy || request.trim().length < 3}>
+            Ask for this change
+          </button>
+        </form>
+      )}
+    </>
+  );
+}

@@ -22,6 +22,48 @@ export type BriefContent = {
 
 export type Brief = BriefContent & { updated_at: string; submitted_at: string | null };
 
+export type Job = {
+  id: string;
+  kind: string;
+  status: "queued" | "running" | "waiting_for_approval" | "succeeded" | "failed" | "cancelled";
+  steps: { name: string; status: "running" | "done" | "failed" }[];
+  waiting_for: string | null;
+  questions: string[];
+  is_example: boolean;
+  error: ApiError | null;
+  created_at: string;
+};
+
+export const isUnfinished = (job: Job | undefined): job is Job =>
+  job !== undefined && ["queued", "running", "waiting_for_approval"].includes(job.status);
+
+export type Category = {
+  name: string;
+  count: number;
+  price_low_minor: number;
+  price_high_minor: number;
+  features: string[];
+  search_terms: string[];
+};
+
+export type BusinessPlan = {
+  revision: number;
+  is_example: boolean;
+  confirmed_at: string | null;
+  identity: {
+    customers: string;
+    market: string;
+    language: string;
+    positioning: string;
+    style: string;
+    given_name: string;
+  };
+  plan: { currency: string; quantity_limit: number | null; categories: Category[] };
+  commerce: { delivery_area: string; notices: string[]; unsupported: string[] };
+  assumptions: string[];
+  questions: { question: string; answer: string }[];
+};
+
 export type ApiError = {
   code: string;
   message: string;

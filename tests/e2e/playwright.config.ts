@@ -4,6 +4,15 @@ import { defineConfig } from "@playwright/test";
 const mongo = "127.0.0.1:27018/?directConnection=true";
 const origin = "http://localhost:3100";
 
+const settings = {
+  APP_ENV: "test",
+  MONGODB_URI: `mongodb://sb_app:local-only@${mongo}`,
+  MONGODB_ADMIN_URI: `mongodb://sb_migrate:local-only@${mongo}`,
+  MONGODB_DATABASE: "store_builder_test",
+  WORKSPACE_ORIGIN: origin,
+  CODING_MODEL_PROVIDER: "stand_in",
+};
+
 export default defineConfig({
   testDir: ".",
   timeout: 45_000,
@@ -16,13 +25,13 @@ export default defineConfig({
         "uv run --directory ../../apps/api python -m migrations.run && " +
         "uv run --directory ../../apps/api uvicorn store_builder.app:create_app --factory --port 8100",
       url: "http://127.0.0.1:8100/health",
-      env: {
-        APP_ENV: "test",
-        MONGODB_URI: `mongodb://sb_app:local-only@${mongo}`,
-        MONGODB_ADMIN_URI: `mongodb://sb_migrate:local-only@${mongo}`,
-        MONGODB_DATABASE: "store_builder_test",
-        WORKSPACE_ORIGIN: origin,
-      },
+      env: settings,
+    },
+    {
+      // Started after the API, which prepares the database.
+      command: "uv run --directory ../../apps/api python -m store_builder.jobs.worker",
+      wait: { stderr: /worker started/ },
+      env: settings,
     },
     {
       // The production build, because that is what people use. API_URL is fixed when it is built.

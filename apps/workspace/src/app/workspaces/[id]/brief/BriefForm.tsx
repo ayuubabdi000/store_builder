@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Notice } from "@/components/Notice";
 import type { ApiError, Brief, BriefContent } from "@/lib/api";
@@ -60,9 +61,9 @@ const currencies = [
   ["ZAR", "South African rand"],
 ];
 
-export function BriefForm({ path, brief }: { path: string; brief: Brief }) {
+export function BriefForm({ path, brief, locked }: { path: string; brief: Brief; locked: boolean }) {
   const form = useRef<HTMLFormElement>(null);
-  const [saver] = useState(() => getSaver(path, brief));
+  const [saver] = useState(() => getSaver(`${path}/brief`, brief));
   const { content, submitted, status } = useSyncExternalStore(
     saver.subscribe,
     saver.getState,
@@ -126,6 +127,7 @@ export function BriefForm({ path, brief }: { path: string; brief: Brief }) {
 
   return (
     <form ref={form} onSubmit={submit} noValidate>
+      <fieldset disabled={locked}>
       <section className="card">
         <h2>Your idea</h2>
         {required.map(field)}
@@ -148,9 +150,10 @@ export function BriefForm({ path, brief }: { path: string; brief: Brief }) {
         </select>
       </div>
       </section>
+      </fieldset>
       {error && <Notice error={error} />}
       <div className="finish">
-        <button type="submit" disabled={busy || submitted}>
+        <button type="submit" disabled={busy || submitted || locked}>
           {busy ? "Submitting…" : "Submit brief"}
         </button>
         <p className="hint" role="status">
@@ -162,8 +165,9 @@ export function BriefForm({ path, brief }: { path: string; brief: Brief }) {
       <div role="status">
         {submitted && (
           <p className="success">
-            <strong>Your brief is submitted.</strong> Suggesting a brand and products from it is the
-            next feature to be built. If you change the brief, submit it again.
+            <strong>Your brief is submitted.</strong> Next, turn it into a{" "}
+            <Link href={`${path}/generate`}>business plan</Link>. If you change the brief, submit it
+            again.
           </p>
         )}
       </div>

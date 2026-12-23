@@ -31,7 +31,7 @@ export default async function WorkspacesPage() {
                 <span className="cover" aria-hidden="true">
                   {[...store.name][0]?.toUpperCase()}
                 </span>
-                <Link href={`/workspaces/${store.id}/brief`}>{store.name}</Link>
+                <Link href={`/workspaces/${store.id}/${store.brief_submitted ? "generate" : "brief"}`}>{store.name}</Link>
                 <span className="hint">
                   {store.brief_submitted ? "Brief submitted" : "Brief not finished"}
                 </span>
