@@ -41,6 +41,22 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
+  browser:
+    runs-on: ubuntu-latest # includes Chrome
+    timeout-minutes: 10
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: docker compose -f infra/compose.yaml up -d --wait
+      - run: uv sync --locked --project apps/api
+      - run: npm --prefix apps/workspace ci
+      - run: npm --prefix tests/e2e ci
+      - run: npm --prefix tests/e2e test
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 5
