@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Logo } from "@/components/Logo";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type User } from "@/lib/api";
 
@@ -77,8 +78,11 @@ export function AccountForm({ mode }: { mode: keyof typeof text }) {
   }
 
   return (
-    <main className="account">
-      <p className="brand">Store Builder</p>
+    <main className="split">
+      <div className="account">
+      <Link href="/" className="home-link">
+        <Logo />
+      </Link>
       <h1>{words.title}</h1>
       <form ref={form} method="post" onSubmit={submit} noValidate>
         {error && <Notice error={error} />}
@@ -116,9 +120,13 @@ export function AccountForm({ mode }: { mode: keyof typeof text }) {
           {busy ? words.busy : words.button}
         </button>
       </form>
-      <p>
+      <p className="hint">
         {words.question} <Link href={words.href}>{words.link}</Link>
       </p>
+      </div>
+      <div className="glow panel-art" aria-hidden="true">
+        <p>A calm little shop for handmade ceramics…</p>
+      </div>
     </main>
   );
 }

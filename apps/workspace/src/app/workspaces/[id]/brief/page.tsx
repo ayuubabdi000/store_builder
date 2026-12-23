@@ -18,13 +18,12 @@ export default async function BriefPage({ params }: { params: Promise<{ id: stri
     <>
       <TopBar user={user} />
       <main className="page narrow">
-        <p>
-          <Link href="/workspaces">Your stores</Link>
-        </p>
+        <Link href="/workspaces" className="back">
+          Your stores
+        </Link>
         <h1>{workspace.name}</h1>
-        <p>
-          Describe your business idea. Store Builder uses this to suggest a brand and products, so
-          specific details give better results.
+        <p className="lead">
+          Tell us about your business. Specific details lead to a better brand and better products.
         </p>
         <BriefForm path={`${path}/brief`} brief={brief} />
       </main>

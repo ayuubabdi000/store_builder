@@ -1,4 +1,5 @@
 import { callApi, type ApiError, type Brief, type BriefContent } from "@/lib/api";
+import { unsavedBrief } from "@/lib/unsaved";
 
 const TYPING_PAUSE = 800;
 const RETRY_AFTER = 5000;
@@ -13,25 +14,6 @@ function pickContent(brief: Brief): BriefContent {
   const { description, category, target_customers, business_name, style, currency } = brief;
   return { description, category, target_customers, business_name, style, currency };
 }
-
-/** Unsaved text, kept in this browser tab until the server has it. It survives a reload. */
-const unsaved = {
-  read(path: string): BriefContent | null {
-    try {
-      return JSON.parse(sessionStorage.getItem(`unsaved:${path}`) ?? "null");
-    } catch {
-      return null;
-    }
-  },
-  write(path: string, content: BriefContent | null) {
-    try {
-      if (content) sessionStorage.setItem(`unsaved:${path}`, JSON.stringify(content));
-      else sessionStorage.removeItem(`unsaved:${path}`);
-    } catch {
-      // Storage can be turned off. Normal saving still works.
-    }
-  },
-};
 
 /**
  * Keeps and saves one brief. It lives outside the page, so text typed just before leaving is
@@ -60,7 +42,7 @@ export class BriefSaver {
 
   /** Continues with text that had not been saved when the page was closed or reloaded. */
   restore() {
-    const content = unsaved.read(this.path);
+    const content = unsavedBrief.read(this.path);
     if (!content) return;
     this.#set({ content: { ...this.#state.content, ...content }, status: "saving" });
     this.#later(0);
@@ -78,7 +60,7 @@ export class BriefSaver {
     this.#listeners.forEach((listener) => listener());
   }
 
-  /** Uses a copy loaded from the server, but only if it is newer and nothing is unsaved. */
+  /** Uses a copy loaded from the server, but only if it is newer and nothing is unsavedBrief. */
   adopt(brief: Brief) {
     if (this.#state.status !== "saved" || Date.parse(brief.updated_at) <= this.#storedAt) return;
     this.#remember(brief, JSON.stringify(pickContent(brief)));
@@ -93,7 +75,7 @@ export class BriefSaver {
 
   change(name: keyof BriefContent, value: string) {
     this.#set({ content: { ...this.#state.content, [name]: value }, status: "saving" });
-    unsaved.write(this.path, this.#state.content);
+    unsavedBrief.write(this.path, this.#state.content);
     this.#later(TYPING_PAUSE);
   }
 
@@ -127,7 +109,7 @@ export class BriefSaver {
       }
       this.#remember(result.data, sent);
     }
-    unsaved.write(this.path, null);
+    unsavedBrief.write(this.path, null);
     if (this.#state.status !== "saved") this.#set({ status: "saved" });
     return null;
   }

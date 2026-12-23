@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IdeaBox } from "@/components/IdeaBox";
 import { TopBar } from "@/components/TopBar";
 import type { WorkspaceListItem } from "@/lib/api";
 import { load, requireUser } from "@/lib/session";
-import { NewStoreForm } from "./NewStoreForm";
 
 export const metadata: Metadata = { title: "Your stores" };
 
@@ -12,23 +12,34 @@ export default async function WorkspacesPage() {
   const stores = await load<WorkspaceListItem[]>("/workspaces");
   return (
     <>
-      <TopBar user={user} />
-      <main className="page">
-        <h1>Your stores</h1>
+      <div className="glow hero compact">
+        <TopBar user={user} />
+        <main>
+          <h1>What will you sell?</h1>
+          <p>Describe your idea and give it a name. You can change the details later.</p>
+          <IdeaBox signedIn />
+        </main>
+      </div>
+      <section className="page" aria-labelledby="stores">
+        <h2 id="stores" className="big">Your stores</h2>
         {stores.length === 0 ? (
-          <p>You have no stores yet. Create your first one below.</p>
+          <p className="empty">Your stores will appear here. Create your first one above.</p>
         ) : (
           <ul className="stores">
             {stores.map((store) => (
               <li key={store.id}>
+                <span className="cover" aria-hidden="true">
+                  {[...store.name][0]?.toUpperCase()}
+                </span>
                 <Link href={`/workspaces/${store.id}/brief`}>{store.name}</Link>
-                <span>{store.brief_submitted ? "Brief submitted" : "Brief not finished"}</span>
+                <span className="hint">
+                  {store.brief_submitted ? "Brief submitted" : "Brief not finished"}
+                </span>
               </li>
             ))}
           </ul>
         )}
-        <NewStoreForm />
-      </main>
+      </section>
     </>
   );
 }

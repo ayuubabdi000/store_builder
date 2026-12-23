@@ -126,10 +126,13 @@ export function BriefForm({ path, brief }: { path: string; brief: Brief }) {
 
   return (
     <form ref={form} onSubmit={submit} noValidate>
-      <h2>Your idea</h2>
-      {required.map(field)}
-      <h2>Optional details</h2>
-      {optional.map(field)}
+      <section className="card">
+        <h2>Your idea</h2>
+        {required.map(field)}
+      </section>
+      <section className="card">
+        <h2>Optional details</h2>
+        {optional.map(field)}
       <div className="field">
         <label htmlFor="currency">Currency for prices</label>
         <select
@@ -144,6 +147,7 @@ export function BriefForm({ path, brief }: { path: string; brief: Brief }) {
           ))}
         </select>
       </div>
+      </section>
       {error && <Notice error={error} />}
       <div className="finish">
         <button type="submit" disabled={busy || submitted}>
