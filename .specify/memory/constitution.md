@@ -1,0 +1,110 @@
+# Store Builder Constitution
+
+## Core Principles
+
+### I. Store Builder Owns the Commerce Backend
+
+- Store Builder MUST provide and operate the commerce APIs and data model used by every store.
+- Stores MUST NOT depend on Shopify, Amazon, or any other external commerce platform.
+- All stores MUST be served from one universal modular storefront repository. Stores differ by
+  configuration, content, and approved frontend changes.
+
+**Rationale**: One backend and one storefront codebase keep the MVP small enough to make reliable.
+
+### II. Frontend-Only AI Sandbox (NON-NEGOTIABLE)
+
+- AI agents MUST edit only storefront frontend files on an explicit allowlist. Any path not on the
+  list is denied.
+- AI agents MUST NOT modify backend services, database collections, rules, or migrations, the authentication
+  layer, environment secrets, or deployment credentials.
+- These limits MUST be enforced by application code and sandbox isolation, never by prompt
+  instructions alone.
+- Secrets and deployment credentials MUST NOT be present in the sandbox, in model prompts, or in
+  generated code.
+
+**Rationale**: A model can be wrong or manipulated, so the boundary has to hold even when it is.
+
+### III. Generated Output Is Untrusted Until Validated
+
+- Generated content MUST pass structural validation before it is stored as usable data.
+- Generated code MUST pass the path check, validation, and build before it can be accepted.
+- Changes MUST follow this order: generate → inspect diff → validate and build → user approval
+  where required → deploy → report URL and status.
+- A change that fails validation or build MUST NOT be deployed.
+
+**Rationale**: Validation gates turn unpredictable model output into predictable product behavior.
+
+### IV. Store Isolation
+
+- Every store-owned record MUST belong to exactly one store, and every access MUST be authorized
+  against that store on the server.
+- Store-owned data MUST be reached only through the shared data layer, which always applies the store filter.
+- Isolation MUST be covered by automated tests that use at least two stores.
+
+**Rationale**: Showing one store's data in another is the most damaging failure Store Builder can have.
+
+### V. Deterministic by Default
+
+- AI MUST be used only for interpreting language or generating content, designs, or code.
+- Authorization, validation, provisioning, persistence, builds, and deployment MUST be
+  deterministic application code.
+- Each agent MUST have a stated responsibility, a structured output, and an explicit list of
+  permitted tools.
+- Model access MUST go through a provider-neutral interface.
+
+**Rationale**: Deterministic code is cheaper, faster, and testable. AI is used where it adds value.
+
+### VI. Specification Before Code
+
+- Full implementation MUST NOT begin until the team has reviewed and agreed on the specification,
+  architecture, MVP boundaries, and acceptance tests.
+- Every requirement MUST have a unique ID, an owner, and a testable acceptance criterion.
+- Performance numbers MUST be labeled as proposed targets until they have been measured.
+
+**Rationale**: Agreement is cheaper to reach on paper than in code.
+
+## Technology and Scope Constraints
+
+The following is the proposed baseline. It is not final until reviewed, and any change MUST be
+recorded and justified in `plan.md` before implementation.
+
+| Component | Proposed baseline |
+|-----------|-------------------|
+| Dashboard / workspace | Next.js + TypeScript |
+| Application API | FastAPI |
+| Agent orchestration | LangGraph |
+| LLM access | OpenRouter or another provider-neutral adapter |
+| Database | MongoDB (changed from PostgreSQL on 2026-12-23) |
+| Storefront | One universal modular Next.js repository |
+| AI code sandbox | Isolated workspace or container |
+| Deployment | Vercel |
+| Version control | Git + GitHub |
+
+The MVP MUST NOT include external commerce-platform integrations, market or trend research agents,
+production-grade payment processing, advanced analytics, mobile apps, or autonomous backend or
+database changes.
+
+## Development Workflow and Quality Gates
+
+1. **Specification gate**: `spec.md`, `plan.md`, `platform.md`, and `tasks.md` are reviewed and
+   agreed before full implementation.
+2. **Change gate**: every change is made through version control, reviewed by someone other than its
+   author, and traceable to a requirement ID.
+3. **Security gate**: changes that touch the sandbox, store access, or credentials include tests for
+   Principles II and IV.
+4. **Release gate**: the MVP is complete when every MVP acceptance criterion in `spec.md` passes end
+   to end with a small, controlled example store.
+
+Repository documentation MUST list environment variable names only, never secret values.
+
+## Governance
+
+- This constitution takes precedence over other project practices where they conflict.
+- **Amendments** MUST be proposed in writing with a reason, reviewed by the team, and recorded with
+  a version change.
+- **Versioning** follows semantic versioning: MAJOR for removing or redefining a principle, MINOR
+  for adding or materially expanding one, PATCH for clarifications.
+- **Compliance** MUST be checked in every plan and code review. Any exception MUST be documented
+  with its justification in `plan.md`.
+
+**Version**: 0.2.0 | **Ratified**: TODO(RATIFICATION_DATE): set when the team adopts it | **Last Amended**: 2026-12-23
