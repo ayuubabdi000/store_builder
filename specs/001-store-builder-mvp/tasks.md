@@ -95,7 +95,7 @@ Setup and everything after it waits for sign-off.
   - FE · about 3 min · after T009
 - [x] T013 Create the local MongoDB replica set and service setup in `infra/compose.yaml`
   - PL · about 3 min · after T009
-- [ ] T014 Add linting, type checks, tests, and secret scanning in `.github/workflows/ci.yml`
+- [x] T014 Add linting, type checks, tests, and secret scanning in `.github/workflows/ci.yml`
   - PL · about 6 min · after T010, T011, T012 · NFR-005
 
 **Checkpoint**: The documents are signed off, the experiments have written results, and an empty project passes CI.
@@ -110,15 +110,15 @@ Setup and everything after it waits for sign-off.
   - BE · about 6 min · after T010 · NFR-005, NFR-006
 - [x] T016 [P] Add the shared error format from `platform.md` in `apps/api/src/store_builder/core/errors.py`
   - BE · about 3 min · after T010 · FR-036
-- [ ] T017 Build the store-scoped data layer, startup replica set check, and separate application and migration users in `apps/api/src/store_builder/core/database.py` and `apps/api/migrations/run.py`
+- [x] T017 Build the store-scoped data layer, startup replica set check, and separate application and migration users in `apps/api/src/store_builder/core/database.py` and `apps/api/migrations/run.py`
   - BE · about 12 min · after T015, T013 · NFR-003
-- [ ] T018 Create the users, sessions, workspaces, stores, briefs, jobs, and events collections with validators and indexes, following `platform.md`, in `apps/api/migrations/0001_foundation.py`
+- [x] T018 Create the users, sessions, workspaces, stores, briefs, jobs, and events collections with validators and indexes, following `platform.md`, in `apps/api/migrations/0001_foundation.py`
   - BE · about 9 min · after T017 · FR-002, FR-012, NFR-003
-- [ ] T019 Write the two-store isolation tests, and the checks for unprotected collections and direct database use, in `apps/api/tests/security/test_store_isolation.py` and `apps/api/tests/conftest.py`
+- [x] T019 Write the two-store isolation tests, and the checks for unprotected collections and direct database use, in `apps/api/tests/security/test_store_isolation.py` and `apps/api/tests/conftest.py`
   - PL · about 9 min · after T018 · NFR-002, NFR-003, AX-05
 - [ ] T020 Record jobs, approvals, denials, and deployments in `apps/api/src/store_builder/core/events.py`
   - BE · about 3 min · after T018 · NFR-006
-- [ ] T021 Implement registration, sign-in, sign-out, and sessions in `apps/api/src/store_builder/auth/`, with tests in `apps/api/tests/integration/test_auth.py`
+- [x] T021 Implement registration, sign-in, sign-out, and sessions in `apps/api/src/store_builder/auth/`, with tests in `apps/api/tests/integration/test_auth.py`
   - BE · about 12 min · after T018, T016 · FR-001, NFR-001
 - [ ] T022 Implement the workspace ownership check used by every route in `apps/api/src/store_builder/workspaces/access.py`
   - BE · about 6 min · after T021 · NFR-002
@@ -128,7 +128,7 @@ Setup and everything after it waits for sign-off.
   - BE · about 3 min · after T023, T022 · FR-011, FR-012
 - [ ] T025 [P] Create a fake model with good, invalid, and hostile responses, and a fake deployment provider, in `apps/api/tests/fakes/`
   - AI · about 6 min · after T010
-- [ ] T026 Build the app layout, API client, and sign-in pages in `apps/workspace/src/app/` and `apps/workspace/src/lib/api.ts`
+- [x] T026 Build the app layout, API client, and sign-in pages in `apps/workspace/src/app/` and `apps/workspace/src/lib/api.ts`
   - FE · about 12 min · after T011, T021 · FR-001, FR-003
 
 **Checkpoint**: A user can sign in, a test job runs and survives a worker restart, and the isolation tests pass.

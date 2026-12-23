@@ -104,13 +104,25 @@ the repository folder in Claude Code and type `/speckit` to see the commands.
 
 ### Running the application
 
-Only the foundation exists so far: an API health check and a starting page for each web app. You need Python 3.13,
+You can create an account, sign in, and sign out. Creating a store is not built yet. You need Python 3.13,
 [uv](https://docs.astral.sh/uv/), Node.js 24 or later, and Docker. Run these from the repository root.
 
 Start the database:
 
 ```powershell
 docker compose -f infra/compose.yaml up -d --wait
+```
+
+Copy the settings file the first time only, because this replaces an existing `.env`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Create the database structure. Run this again after each update:
+
+```powershell
+uv run --directory apps/api python -m migrations.run
 ```
 
 Start the API, then open <http://localhost:8000/health>:
@@ -140,8 +152,8 @@ uv run --directory apps/api pytest
 ## Environment variables
 
 **Never put real values in this file, in code, or in any commit.** Copy `.env.example` to `.env`, which Git
-ignores, and add your own values there. Only the first group is used so far: `APP_ENV`, `MONGODB_URI`,
-`MONGODB_DATABASE`, and `WORKSPACE_ORIGIN`. The rest are the proposed names for later features.
+ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
+`MONGODB_DATABASE`, `MONGODB_ADMIN_URI`, `WORKSPACE_ORIGIN`, and `API_URL`. The rest are the proposed names for later features.
 
 | Name | Used by | Secret | Purpose |
 |------|---------|--------|---------|
@@ -149,7 +161,6 @@ ignores, and add your own values there. Only the first group is used so far: `AP
 | `MONGODB_URI` | API, worker | Yes | Database access with limited permissions |
 | `MONGODB_DATABASE` | API, worker, migrations | No | Database name |
 | `MONGODB_ADMIN_URI` | Migrations only | Yes | Database access that can change collections, validators, and indexes |
-| `SESSION_SECRET` | API | Yes | Protects sign-in sessions |
 | `PREVIEW_SIGNING_SECRET` | API, worker | Yes | Protects private preview links |
 | `WORKSPACE_ORIGIN` | API | No | Address of the user workspace |
 | `PREVIEW_ORIGIN` | API, worker | No | Separate address for previews |
@@ -159,7 +170,8 @@ ignores, and add your own values there. Only the first group is used so far: `AP
 | `SANDBOX_PROVIDER` | Worker | No | Which sandbox implementation to use |
 | `VERCEL_TOKEN` | Worker, deployer only | Yes | Deployment access |
 | `VERCEL_TEAM_ID` | Worker, deployer only | No | Vercel account that holds the stores |
-| `NEXT_PUBLIC_API_URL` | Workspace, storefront | No | Public address of the API |
+| `API_URL` | Workspace | No | Address of the API. Uses `http://127.0.0.1:8000` if not set. |
+| `NEXT_PUBLIC_API_URL` | Storefront | No | Public address of the API |
 | `NEXT_PUBLIC_STORE_ID` | Storefront | No | Public ID of the store |
 
 Anything that starts with `NEXT_PUBLIC_` is visible in the browser and must never hold a secret. Sandboxes and
