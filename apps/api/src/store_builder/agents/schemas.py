@@ -78,8 +78,8 @@ class BusinessSpec(Strict):
 
 class Voice(Strict):
     tone: Phrase
-    use: list[Phrase]
-    avoid: list[Phrase]
+    use: list[Phrase] = Field(max_length=8)
+    avoid: list[Phrase] = Field(max_length=8)
 
 
 class Colors(Strict):
@@ -93,14 +93,17 @@ class Colors(Strict):
 class Look(Strict):
     colors: Colors
     font: Name
-    style_words: list[Name]
+    style_words: list[Name] = Field(max_length=6)
 
 
-class BrandProfile(Strict):
+class BrandText(Strict):
     name: Annotated[Line, Field(min_length=1, max_length=80)]
     tagline: Annotated[Line, Field(min_length=1, max_length=160)]
     description: Annotated[Text, Field(min_length=1, max_length=1000)]
     voice: Voice
+
+
+class BrandProfile(BrandText):
     look: Look
     reason: Paragraph
 

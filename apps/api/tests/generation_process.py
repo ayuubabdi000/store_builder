@@ -1,6 +1,6 @@
 """A real worker process that dies at a chosen moment of a store creation job.
 
-Run from apps/api: python -m tests.generation_process <database> <saved|answered|noted>
+Run from apps/api: python -m tests.generation_process <database> <saved|answered|noted|branded>
 """
 
 import asyncio
@@ -30,6 +30,8 @@ def die_after(owner: Any, name: str) -> None:
 async def main(database: str, moment: str) -> None:
     if moment == "saved":  # the plan is saved, but the workflow does not know it yet
         die_after(graph, "_save_spec")
+    elif moment == "branded":
+        die_after(graph, "save_generated")
     elif moment == "answered":  # the model has replied, and nothing is saved
         die_after(ClaimedJob, "add_usage")
     elif moment == "noted":  # the workflow is paused, but the job still says "running"

@@ -14,6 +14,7 @@ from langgraph.types import Command
 READS: dict[str, list[str]] = {
     "business": ["brief.*", "answers.business"],
     "confirm_business": ["business.*"],
+    "brand": ["business.id", "confirm_business.ok"],
 }
 MAX_RETURNS = 2  # for each agent and job, not counting what the owner asks for
 

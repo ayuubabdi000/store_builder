@@ -30,6 +30,31 @@ PLAN: dict[str, Any] = {
     "questions": [],
 }
 
+BRAND: dict[str, Any] = {
+    "name": "Golden Hive",
+    "tagline": "Light from the hive",
+    "description": "Beeswax candles, poured by hand in Nairobi.",
+    "voice": {"tone": "warm and calm", "use": ["glow"], "avoid": ["cheap"]},
+    "look": {
+        "colors": {
+            "background": "#FFFFFF",
+            "surface": "#fff8e7",
+            "text": "#2b1d14",
+            "primary": "#7a4a00",
+            "accent": "#f2b84b",
+        },
+        "font": "Lora",
+        "style_words": ["natural"],
+    },
+    "reason": "Calm colors suit people who like natural homes.",
+}
+
+
+def look(font: str = "Lora", **colors: str) -> dict[str, Any]:
+    """The brand's look with other colors or another font."""
+    old = BRAND["look"]
+    return {**old, "font": font, "colors": {**old["colors"], **colors}}
+
 
 def plan(**changes: Any) -> dict[str, Any]:
     return {**PLAN, **changes}

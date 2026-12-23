@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI, Request, Response
 
 from store_builder.auth.routes import router as auth_router
+from store_builder.commerce.brand import router as brand_router
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import AccountData, connect, is_ready, require_replica_set
 from store_builder.core.errors import AppError, error_response, install_error_handlers
@@ -81,7 +82,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "ok"}
 
     workspace_api = APIRouter(prefix=WORKSPACE_API)
-    for router in (auth_router, workspace_router, brief_router, summary_router, job_router):
+    for router in (
+        auth_router,
+        workspace_router,
+        brief_router,
+        summary_router,
+        brand_router,
+        job_router,
+    ):
         workspace_api.include_router(router)
     app.include_router(workspace_api)
     return app

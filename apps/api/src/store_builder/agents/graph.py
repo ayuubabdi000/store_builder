@@ -1,10 +1,13 @@
-"""The workflow that creates a store. Every step returns to the supervisor, which picks the next.
+"""The workflow that creates a store, or part of one.
+
+Every step returns to the supervisor, which picks the next.
 
 Progress is saved after each step, so a restarted worker continues where the last one stopped.
 A step can therefore run twice, and saving its result twice must leave one result.
 """
 
 from collections.abc import Awaitable, Callable
+from functools import partial
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
 
@@ -13,24 +16,31 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
 from store_builder.agents import supervisor
+from store_builder.agents.brand import read_business_spec, run_brand
 from store_builder.agents.business import run_business
 from store_builder.agents.schemas import Answer, BusinessSpec, Handoff, Plan
 from store_builder.agents.supervisor import State
+from store_builder.commerce.brand import latest_brand, save_generated, to_profile
 from store_builder.core.database import Record, StoreData
 from store_builder.core.errors import AppError
 from store_builder.jobs.kinds import JobKind, Waiting
-from store_builder.jobs.queue import ClaimedJob, JobFailed
+from store_builder.jobs.queue import FAILURES, ClaimedJob, JobFailed
 
 # Increase whenever a waiting job could not continue in the new workflow.
 VERSION = 1
-PLAN = Plan(
+NEW_STORE = Plan(
     request="create_store",
-    artifacts=["business_spec"],
-    reason="A new store starts with a plan that its owner confirms.",
+    artifacts=["business_spec", "brand"],
+    reason="A new store starts with a plan that its owner confirms, and then gets a brand.",
+)
+NEW_BRAND = Plan(
+    request="revise",
+    artifacts=["brand"],
+    reason="The owner wants a brand for the plan they confirmed. Nothing else changes.",
 )
 
 
-async def _check(store: StoreData) -> None:
+async def _check_brief(store: StoreData) -> None:
     brief = await store.find_one("briefs", {})
     if brief is None or not brief.get("submitted_at"):
         raise AppError(
@@ -42,15 +52,41 @@ async def _check(store: StoreData) -> None:
         )
 
 
-async def _run(job: ClaimedJob) -> Waiting | None:
+async def _check_plan(store: StoreData) -> None:
+    try:
+        await read_business_spec(store)
+    except JobFailed as failure:
+        message, next_action = FAILURES[failure.code]
+        raise AppError(409, failure.code, message, next_action, work_saved=True) from None
+
+
+async def _from_brief(job: ClaimedJob) -> State:
+    return supervisor.start()
+
+
+async def _from_plan(job: ClaimedJob) -> State:
+    """Starts after the confirmed plan, so that only the brand is out of date."""
+    spec = await read_business_spec(job.store)
+    state = supervisor.start()
+    for step, value in (("business", {"id": str(spec["id"])}), ("confirm_business", {"ok": True})):
+        state["results"].update(_finished(state, step, value)["results"])
+    if job.answer:
+        change = {"target": "brand", "rev": 0, "by": "owner", "why": job.answer["change"]}
+        state["requests"].append(change)
+    return state
+
+
+async def _run(
+    plan: Plan, begin: Callable[[ClaimedJob], Awaitable[State]], job: ClaimedJob
+) -> Waiting | None:
     graph = _build(job)
     config: RunnableConfig = {"configurable": {"thread_id": str(job.id)}, "recursion_limit": 100}
     state = await graph.aget_state(config)
     pause = _pause(state)
     value: Any = None  # continue after a restart
     if not state.values:
-        await job.set_plan(PLAN.model_dump())
-        value = supervisor.start()
+        await job.set_plan(plan.model_dump())
+        value = await begin(job)
     elif pause:
         if not job.answer or job.answer.get("key") != pause.key:
             return pause
@@ -63,7 +99,10 @@ async def _run(job: ClaimedJob) -> Waiting | None:
     return _pause(state)
 
 
-CREATE_STORE = JobKind(run=_run, check=_check, version=VERSION)
+CREATE_STORE = JobKind(partial(_run, NEW_STORE, _from_brief), _check_brief, VERSION)
+CREATE_BRAND = JobKind(
+    partial(_run, NEW_BRAND, _from_plan), _check_plan, VERSION, takes_request=True
+)
 
 
 def _pause(state: Any) -> Waiting | None:
@@ -85,6 +124,7 @@ def _build(job: ClaimedJob) -> Any:
         "ask_owner": _ask_owner,
         "business": _agent_step(job, "business", _business),
         "confirm_business": _confirm_business,
+        "brand": _agent_step(job, "brand", _brand),
     }
     for name, step in steps.items():
         graph.add_node(name, step)
@@ -196,3 +236,29 @@ async def _save_spec(job: ClaimedJob, spec_id: UUID, spec: BusinessSpec, brief: 
     changes = {"$set": {"summary": summary, "summary_confirmed_at": None}}
     if await job.save("briefs", same, changes) is None:
         raise JobFailed("brief_changed")
+
+
+async def _brand(job: ClaimedJob, state: State) -> Update:
+    rev = supervisor.next_rev(state, "brand")
+    changes = [r["why"] for r in supervisor.open_requests(state, "brand")]
+    old = await latest_brand(job.store) if job.kind == "create_brand" else None
+    profile, spec = await run_brand(
+        job, to_profile(old) if old else None, changes[-1] if changes and old else None
+    )
+
+    brand_id = uuid5(NAMESPACE_URL, f"{job.id}/brand/{rev}")
+    await save_generated(job, brand_id, profile)
+    handoff = Handoff(
+        handoff_id=str(brand_id),
+        job_id=str(job.id),
+        artifact="brand",
+        revision=rev,
+        sender="brand",
+        to=["supervisor"],
+        status="complete",
+        read={"business.identity": spec["revision"]},
+        assumptions=[],
+        content_ref=f"brand/{brand_id}",
+    )
+    await job.add_handoff(handoff.model_dump(by_alias=True))
+    return _finished(state, "brand", {"id": str(brand_id)})

@@ -25,6 +25,7 @@ class NewJob(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     kind: str = Field(max_length=40)
+    request: Annotated[Text, Field(max_length=500)] = ""  # what to change, for some kinds
 
 
 class Answers(BaseModel):
@@ -93,8 +94,12 @@ async def start(body: NewJob, workspace: Workspace, user: CurrentUser) -> JobVie
         raise AppError(
             422, "unknown_job", "Store Builder cannot do that yet.", "Choose something else."
         )
+    if body.request and not kind.takes_request:
+        raise AppError(
+            422, "request_not_used", "This work takes no instructions.", "Start it without them."
+        )
     await kind.check(workspace.store)
-    job = await enqueue(workspace.store, body.kind, kind.version, user.id)
+    job = await enqueue(workspace.store, body.kind, kind.version, user.id, body.request or None)
     logger.info(
         "job queued",
         extra={"job_id": job["_id"], "store_id": workspace.store.store_id, "user_id": user.id},

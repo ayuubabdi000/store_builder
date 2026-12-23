@@ -3,6 +3,7 @@
 import asyncio
 import os
 from collections.abc import AsyncIterator, Iterator
+from typing import Any
 
 import pytest
 from fastapi import FastAPI
@@ -11,9 +12,9 @@ from fastapi.testclient import TestClient
 from migrations.run import migrate
 from store_builder.app import create_app
 from store_builder.core.config import Settings
-from store_builder.core.database import Database, connect
+from store_builder.core.database import Database, connect, open_checkpoints
+from tests.shop import NAME, Shop
 
-NAME = "store_builder_test"
 HOST = "127.0.0.1:27018/?directConnection=true"
 APP_URI = os.environ.get("TEST_MONGODB_URI", f"mongodb://sb_app:local-only@{HOST}")
 ADMIN_URI = os.environ.get("TEST_MONGODB_ADMIN_URI", f"mongodb://sb_migrate:local-only@{HOST}")
@@ -65,3 +66,16 @@ def app() -> FastAPI:
 def client(app: FastAPI) -> Iterator[TestClient]:
     with TestClient(app, headers={"Origin": ORIGIN}) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def checkpoints() -> Iterator[Any]:
+    with open_checkpoints(APP_URI, NAME) as opened:
+        yield opened
+
+
+@pytest.fixture
+def shop(app: FastAPI, client: TestClient, checkpoints: Any) -> Shop:
+    shop = Shop(app, client, checkpoints, "owner@example.com")
+    shop.submit()
+    return shop

@@ -1,0 +1,94 @@
+"""An owner with a brief, and a worker, for tests of the whole workflow."""
+
+from collections.abc import Callable
+from typing import Any
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from store_builder.core.database import JobQueueData
+from store_builder.jobs.services import Services
+from store_builder.jobs.worker import Worker
+from tests.fakes.coding_model import BRAND, FakeModel, plan
+
+NAME = "store_builder_test"
+API = "/api/v1"
+BRIEF = {
+    "description": "Hand-poured candles made from local beeswax.",
+    "category": "Candles",
+    "target_customers": "People who like natural homes",
+    "business_name": "Bee & Co",
+    "currency": "KES",
+}
+
+
+class Shop:
+    """One signed-in owner with a submitted brief, and a worker that runs when told to."""
+
+    def __init__(self, app: FastAPI, client: TestClient, checkpoints: Any, email: str) -> None:
+        self.app, self.client, self.checkpoints = app, client, checkpoints
+        account = {"email": email, "password": "a long test password"}
+        assert client.post(f"{API}/auth/register", json=account).status_code == 201
+        workspace = client.post(f"{API}/workspaces", json={"name": "Shop"}).json()
+        self.path = f"{API}/workspaces/{workspace['id']}"
+        assert client.put(f"{self.path}/brief", json=BRIEF).status_code == 200
+        self.usage_limit = 60_000
+
+    @property
+    def db(self) -> Any:
+        return self.app.state.mongo[NAME]
+
+    def submit(self) -> None:
+        assert self.client.post(f"{self.path}/brief/submit").status_code == 200
+
+    def start(self) -> dict:
+        response = self.client.post(f"{self.path}/jobs", json={"kind": "create_store"})
+        assert response.status_code == 202, response.text
+        return response.json()
+
+    def services(self, model: Any) -> Services:
+        return Services(model, self.checkpoints, self.usage_limit, retry_delay=lambda _: 0)
+
+    def work(self, model: Any) -> dict:
+        """Lets a new worker, which remembers nothing, take one job as far as it can."""
+        self.call(Worker(JobQueueData(self.db), services=self.services(model)).run_next)
+        return self.job()
+
+    def call(self, function: Callable[..., Any], *args: Any) -> Any:
+        assert self.client.portal
+        return self.client.portal.call(function, *args)
+
+    def job(self) -> dict:
+        return self.client.get(f"{self.path}/jobs").json()[0]
+
+    def post(self, path: str, body: Any = None) -> Any:
+        return self.client.post(f"{self.path}/{path}", json=body)
+
+    def summary(self) -> dict | None:
+        return self.client.get(f"{self.path}/brief/summary").json()
+
+    def records(self, collection: str, query: dict | None = None) -> list[dict]:
+        async def read() -> list[dict]:
+            return await self.db[collection].find(query or {}).to_list()
+
+        return self.call(read)
+
+    def attempts(self) -> list[str]:
+        return [e["details"]["result"] for e in self.records("events", {"type": "agent.attempt"})]
+
+    def confirm_plan(self) -> None:
+        """Leaves a confirmed plan, and a job that is about to make the brand."""
+        self.start()
+        assert self.work(FakeModel(plan()))["waiting_for"] == "confirm_business"
+        summary = self.summary()
+        assert summary
+        body = {"revision": summary["revision"]}
+        assert self.post("brief/summary/confirm", body).status_code == 200
+
+    def make_brand(self, **changes: Any) -> dict:
+        self.confirm_plan()
+        assert self.work(FakeModel({**BRAND, **changes}))["status"] == "succeeded"
+        return self.brand()
+
+    def brand(self) -> Any:
+        return self.client.get(f"{self.path}/brand").json()

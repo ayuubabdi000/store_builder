@@ -4,7 +4,6 @@ import os
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -15,95 +14,18 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from store_builder.agents.tools import Toolbox, ToolDenied
-from store_builder.core.database import JobQueueData, open_checkpoints
+from store_builder.core.database import JobQueueData
 from store_builder.jobs.queue import claim_next
-from store_builder.jobs.services import Services
 from store_builder.jobs.worker import Worker
 from store_builder.models_gateway.coding import ModelRefused, ModelUnavailable
 from store_builder.models_gateway.stand_in import StandInModel
 from tests.conftest import APP_URI, NAME, ORIGIN
-from tests.fakes.coding_model import PLAN, QUESTIONS, FakeModel, category, plan
-
-API = "/api/v1"
-BRIEF = {
-    "description": "Hand-poured candles made from local beeswax.",
-    "category": "Candles",
-    "target_customers": "People who like natural homes",
-    "business_name": "Bee & Co",
-    "currency": "KES",
-}
-
-
-class Shop:
-    """One signed-in owner with a submitted brief, and a worker that runs when told to."""
-
-    def __init__(self, app: FastAPI, client: TestClient, checkpoints: Any, email: str) -> None:
-        self.app, self.client, self.checkpoints = app, client, checkpoints
-        account = {"email": email, "password": "a long test password"}
-        assert client.post(f"{API}/auth/register", json=account).status_code == 201
-        workspace = client.post(f"{API}/workspaces", json={"name": "Shop"}).json()
-        self.path = f"{API}/workspaces/{workspace['id']}"
-        assert client.put(f"{self.path}/brief", json=BRIEF).status_code == 200
-        self.usage_limit = 60_000
-
-    @property
-    def db(self) -> Any:
-        return self.app.state.mongo[NAME]
-
-    def submit(self) -> None:
-        assert self.client.post(f"{self.path}/brief/submit").status_code == 200
-
-    def start(self) -> dict:
-        response = self.client.post(f"{self.path}/jobs", json={"kind": "create_store"})
-        assert response.status_code == 202, response.text
-        return response.json()
-
-    def services(self, model: Any) -> Services:
-        return Services(model, self.checkpoints, self.usage_limit, retry_delay=lambda _: 0)
-
-    def work(self, model: Any) -> dict:
-        """Lets a new worker, which remembers nothing, take one job as far as it can."""
-        self.call(Worker(JobQueueData(self.db), services=self.services(model)).run_next)
-        return self.job()
-
-    def call(self, function: Callable[..., Any], *args: Any) -> Any:
-        assert self.client.portal
-        return self.client.portal.call(function, *args)
-
-    def job(self) -> dict:
-        return self.client.get(f"{self.path}/jobs").json()[0]
-
-    def post(self, path: str, body: Any = None) -> Any:
-        return self.client.post(f"{self.path}/{path}", json=body)
-
-    def summary(self) -> dict | None:
-        return self.client.get(f"{self.path}/brief/summary").json()
-
-    def records(self, collection: str, query: dict | None = None) -> list[dict]:
-        async def read() -> list[dict]:
-            return await self.db[collection].find(query or {}).to_list()
-
-        return self.call(read)
-
-    def attempts(self) -> list[str]:
-        return [e["details"]["result"] for e in self.records("events", {"type": "agent.attempt"})]
-
-
-@pytest.fixture
-def checkpoints() -> Iterator[Any]:
-    with open_checkpoints(APP_URI, NAME) as opened:
-        yield opened
-
-
-@pytest.fixture
-def shop(app: FastAPI, client: TestClient, checkpoints: Any) -> Shop:
-    shop = Shop(app, client, checkpoints, "owner@example.com")
-    shop.submit()
-    return shop
+from tests.fakes.coding_model import BRAND, PLAN, QUESTIONS, FakeModel, category, plan
+from tests.shop import BRIEF, Shop
 
 
 def test_from_brief_to_confirmed_plan(shop: Shop) -> None:
-    model = FakeModel(QUESTIONS, plan(), plan(market="Uganda"))
+    model = FakeModel(QUESTIONS, plan(), plan(market="Uganda"), BRAND)
     assert shop.summary() is None
     job_id = shop.start()["id"]
 
@@ -142,23 +64,24 @@ def test_from_brief_to_confirmed_plan(shop: Shop) -> None:
     assert shop.post("brief/summary/confirm", {"revision": 2}).json()["confirmed_at"]
     done = shop.work(model)
     assert done["status"] == "succeeded"
-    assert len(model.requests) == 3
+    assert len(model.requests) == 4
     assert shop.post("brief/summary/confirm", {"revision": 2}).status_code == 200  # again
 
     job = shop.records("jobs")[0]
     assert job["usage"] == {
         "model": "fake",
-        "calls": 3,
-        "input_tokens": 2100,
-        "output_tokens": 900,
+        "calls": 4,
+        "input_tokens": 2800,
+        "output_tokens": 1200,
     }
     assert job["plan"]["request"] == "create_store"
     assert [(h["revision"], h["status"]) for h in job["handoffs"]] == [
         (1, "needs_information"),
         (2, "complete"),
         (3, "complete"),
+        (1, "complete"),
     ]
-    assert {h["from"] for h in job["handoffs"]} == {"business"}
+    assert [h["from"] for h in job["handoffs"]] == ["business"] * 3 + ["brand"]
     [approval] = shop.records("approvals")
     assert approval["subject_id"] == shop.records("briefs")[0]["summary"]["id"]
     assert shop.records("checkpoints") == shop.records("checkpoint_writes") == []
@@ -389,7 +312,7 @@ def test_an_old_answer_is_never_used_for_a_later_pause(shop: Shop) -> None:
     assert shop.work(FakeModel("not used"))["waiting_for"] == "confirm_business"
 
 
-@pytest.mark.parametrize("moment", ["saved", "answered", "noted"])
+@pytest.mark.parametrize("moment", ["saved", "answered", "noted", "branded"])
 def test_a_killed_worker_loses_nothing(shop: Shop, moment: str) -> None:
     job_id = shop.start()["id"]
 
@@ -412,8 +335,9 @@ def test_a_killed_worker_loses_nothing(shop: Shop, moment: str) -> None:
     if moment == "saved":  # reach the step that writes the plan
         recover()
         assert shop.post(f"jobs/{job_id}/answers", {"answers": ["Kenya", "20"]}).status_code == 200
-    assert die() == 42
-    assert shop.job()["status"] == "running"
+    if moment != "branded":
+        assert die() == 42
+        assert shop.job()["status"] == "running"
     recover()
     job = shop.job()
     assert job["status"] == "waiting_for_approval"
@@ -428,6 +352,11 @@ def test_a_killed_worker_loses_nothing(shop: Shop, moment: str) -> None:
     revisions = [h["revision"] for h in shop.records("jobs")[0]["handoffs"]]
     assert revisions == [1, 2]
     assert shop.post("brief/summary/confirm", {"revision": 1}).status_code == 200
+    if moment == "branded":  # the brand is saved, but the workflow does not know it yet
+        assert die() == 42
+        assert len(shop.records("brand_profiles")) == 1
     recover()
     assert shop.job()["status"] == "succeeded"
+    [brand] = shop.records("brand_profiles")
+    assert (brand["revision"], brand["status"]) == (1, "draft")
     assert datetime.fromisoformat(shop.job()["finished_at"]) <= datetime.now(UTC)

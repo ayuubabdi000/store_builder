@@ -25,3 +25,5 @@ class JobKind:
     check: Callable[[StoreData], Awaitable[None]]
     # Increase when a waiting job from the old version could no longer continue.
     version: int = 1
+    # Whether the owner may say what they want when starting it.
+    takes_request: bool = False
