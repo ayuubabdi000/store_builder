@@ -107,7 +107,7 @@ the repository folder in Claude Code and type `/speckit` to see the commands.
 
 ### Running the application
 
-You can create an account, create stores, and submit a business brief for each. The AI features are not built yet. You need Python 3.13,
+You can create an account, create stores, and submit a business brief for each. The background job system works, but no job uses it yet, because the AI features are not built. You need Python 3.13,
 [uv](https://docs.astral.sh/uv/), Node.js 24 or later, and Docker. Run these from the repository root.
 
 Start the database:
@@ -134,7 +134,14 @@ Start the API, then open <http://localhost:8000/health>:
 uv run --directory apps/api uvicorn store_builder.app:create_app --factory --port 8000
 ```
 
-In a second terminal, install and start the workspace, then open <http://localhost:3000>:
+The worker runs background jobs. It has nothing to do until the AI features are added. Start it in another terminal, and
+press Ctrl+C to stop it:
+
+```powershell
+uv run --directory apps/api python -m store_builder.jobs.worker
+```
+
+In a separate terminal, install and start the workspace, then open <http://localhost:3000>:
 
 ```powershell
 npm --prefix apps/workspace ci
@@ -166,7 +173,8 @@ npm --prefix tests/e2e test
 
 **Never put real values in this file, in code, or in any commit.** Copy `.env.example` to `.env`, which Git
 ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
-`MONGODB_DATABASE`, `MONGODB_ADMIN_URI`, `WORKSPACE_ORIGIN`, and `API_URL`. The rest are the proposed names for later features.
+`MONGODB_DATABASE`, `MONGODB_ADMIN_URI`, `WORKSPACE_ORIGIN`,
+`WORKER_CONCURRENCY`, and `API_URL`. The rest are the proposed names for later features.
 
 | Name | Used by | Secret | Purpose |
 |------|---------|--------|---------|
@@ -187,6 +195,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `MARKETPLACE_URL` | Worker | No | Address of the marketplace search service |
 | `MARKETPLACE_TOKEN` | Worker | Yes | Access to the marketplace search service |
 | `MODEL_CONFIG_PATH` | Worker | No | File that sets the model and limits for each agent and image kind |
+| `WORKER_CONCURRENCY` | Worker | No | How many jobs run at once. Uses 2 if not set. |
 | `JOB_USAGE_LIMIT` | Worker | No | Maximum model usage for one job |
 | `SANDBOX_PROVIDER` | Worker | No | Which sandbox implementation to use |
 | `VERCEL_TOKEN` | Worker, deployer only | Yes | Deployment access |

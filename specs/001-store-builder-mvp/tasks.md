@@ -119,15 +119,15 @@ Setup and everything after it waits for sign-off.
   - BE · about 9 min · after T017 · FR-002, FR-012, NFR-003
 - [x] T019 Write the two-store isolation tests, and the checks for unprotected collections and direct database use, in `apps/api/tests/security/test_store_isolation.py` and `apps/api/tests/conftest.py`
   - PL · about 9 min · after T018 · NFR-002, NFR-003, AX-05
-- [ ] T020 Record jobs, approvals, denials, and deployments in `apps/api/src/store_builder/core/events.py`
+- [x] T020 Record jobs, approvals, denials, and deployments in `apps/api/src/store_builder/core/events.py`
   - BE · about 3 min · after T018 · NFR-006
 - [x] T021 Implement registration, sign-in, sign-out, and sessions in `apps/api/src/store_builder/auth/`, with tests in `apps/api/tests/integration/test_auth.py`
   - BE · about 12 min · after T018, T016 · FR-001, NFR-001
 - [x] T022 Implement the workspace ownership check used by every route in `apps/api/src/store_builder/workspaces/access.py`
   - BE · about 6 min · after T021 · NFR-002
-- [ ] T023 Implement job claiming, expiry, and one job per store in `apps/api/src/store_builder/jobs/queue.py` and `apps/api/src/store_builder/jobs/worker.py`
+- [x] T023 Implement job claiming, expiry, and one job per store in `apps/api/src/store_builder/jobs/queue.py` and `apps/api/src/store_builder/jobs/worker.py`
   - BE · about 12 min · after T018, T020 · FR-012, NFR-007
-- [ ] T024 Add routes to start jobs and read their status in `apps/api/src/store_builder/jobs/routes.py`
+- [x] T024 Add routes to start jobs and read their status in `apps/api/src/store_builder/jobs/routes.py`
   - BE · about 3 min · after T023, T022 · FR-011, FR-012
 - [ ] T025 [P] Create a fake model with good, invalid, and hostile responses, and a fake deployment provider, in `apps/api/tests/fakes/`
   - AI · about 6 min · after T010
@@ -173,7 +173,7 @@ invalid model output and confirm none of it is saved as content.
 
 - [ ] T033 [P] [US2] Write tests for valid, invalid, and always-failing model output in `apps/api/tests/integration/test_generation.py`
   - AI · about 6 min · after T025, T024 · AX-02, AX-03
-- [ ] T034 [P] [US2] Create the brand profile, product, product source, search result, and approval collections with the rules in `platform.md` in `apps/api/migrations/0003_content.py`
+- [ ] T034 [P] [US2] Create the brand profile, product, product source, search result, and approval collections with the rules in `platform.md` in `apps/api/migrations/0004_content.py`
   - BE · about 6 min · after T018 · FR-014, FR-017, FR-046, FR-047
 - [ ] T035 [P] [US2] Implement the `CodingModel` interface, its Kaggle adapter, usage limits, and contract tests, with no hidden retries, in `apps/api/src/store_builder/models_gateway/`
   - AI · about 12 min · after T006, T015, T025 · FR-008, FR-009, NFR-014
@@ -183,7 +183,7 @@ invalid model output and confirm none of it is saved as content.
   - AI · about 12 min · after T006, T104 · NFR-005, NFR-014
 - [ ] T106 [US2] Implement the `ImageModel` interface, its Kaggle adapter, a fake, and contract tests in `apps/api/src/store_builder/models_gateway/images.py`
   - AI · about 6 min · after T035 · FR-042, FR-043, NFR-014
-- [ ] T107 [US2] Create the store image collection with the rules in `platform.md` in `apps/api/migrations/0004_images.py`
+- [ ] T107 [US2] Create the store image collection with the rules in `platform.md` in `apps/api/migrations/0005_images.py`
   - BE · about 3 min · after T034 · FR-042, NFR-003
 - [ ] T108 [US2] Implement image jobs, file checks, storage, keeping, discarding, and the public route in `apps/api/src/store_builder/images/`, with tests in `apps/api/tests/integration/test_images.py`
   - BE · about 12 min · after T106, T107, T023, T022 · FR-042, FR-043, NFR-004
@@ -244,7 +244,7 @@ invalid model output and confirm none of it is saved as content.
 
 - [ ] T050 [P] [US3] Write tests for provisioning, interruption, retry, and two-store separation in `apps/api/tests/integration/test_provisioning.py`
   - BE · about 6 min · after T044, T043, T019 · AX-04, AX-05
-- [ ] T051 [P] [US3] Create the store configuration and store version collections in `apps/api/migrations/0005_versions.py`
+- [ ] T051 [P] [US3] Create the store configuration and store version collections in `apps/api/migrations/0006_versions.py`
   - BE · about 6 min · after T034 · NFR-008
 - [ ] T052 [US3] Define and check the store configuration in `storefront/config.schema.json` and `apps/api/src/store_builder/commerce/store_config.py`
   - BE · about 6 min · after T051 · FR-020
@@ -292,7 +292,7 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
 
 - [ ] T067 [P] [US5] Write tests for approval, unknown status, failure, and keeping the old version live in `apps/api/tests/integration/test_deployments.py`
   - PL · about 6 min · after T025, T062 · AX-07, AX-09
-- [ ] T068 [P] [US5] Create the deployment collection in `apps/api/migrations/0006_deployments.py`
+- [ ] T068 [P] [US5] Create the deployment collection in `apps/api/migrations/0007_deployments.py`
   - BE · about 3 min · after T051 · FR-034
 - [ ] T069 [US5] Implement the Vercel client and deployment provider interface in `apps/api/src/store_builder/deployments/vercel.py`
   - PL · about 12 min · after T005, T067 · FR-034, NFR-005
@@ -319,7 +319,7 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
 
 - [ ] T075 [P] [US4] Write tests for every protected path, path tricks, and sandbox escape in `apps/api/tests/security/test_file_policy.py` and `apps/api/tests/security/test_sandbox_escape.py`
   - PL · about 9 min · after T059, T025 · AX-06, AX-10, NFR-004
-- [ ] T076 [P] [US4] Create the change request collection in `apps/api/migrations/0007_changes.py`
+- [ ] T076 [P] [US4] Create the change request collection in `apps/api/migrations/0008_changes.py`
   - BE · about 3 min · after T051 · FR-027
 - [ ] T077 [US4] Implement the file allowlist, checked before writing and on the final diff, in `apps/api/src/store_builder/sandbox/file_policy.py`
   - PL · about 9 min · after T075 · FR-026, AX-10
@@ -356,7 +356,7 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
 
 - [ ] T087 [P] [US6] Write tests for totals, changed prices, duplicate submission, and store separation in `apps/api/tests/integration/test_orders.py`
   - BE · about 6 min · after T053 · AX-11
-- [ ] T088 [P] [US6] Create the cart and order collections with the rules in `platform.md` in `apps/api/migrations/0008_orders.py`
+- [ ] T088 [P] [US6] Create the cart and order collections with the rules in `platform.md` in `apps/api/migrations/0009_orders.py`
   - BE · about 3 min · after T034 · FR-040
 - [ ] T089 [US6] Implement carts, including product variants, and their routes in `apps/api/src/store_builder/commerce/carts.py`
   - BE · about 9 min · after T087, T088 · FR-037, FR-038

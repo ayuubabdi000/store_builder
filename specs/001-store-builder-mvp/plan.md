@@ -465,7 +465,7 @@ The snapshot is used only to rebuild or inspect a past version.
 | Image service off, or unusable image | Up to three attempts, then keep the placeholder | The image was not created, with a retry button |
 | Marketplace search off, or too few results | Up to three attempts, then ask the owner | Choices: widen the plan, continue with fewer, or use samples |
 | Initial design or code fails | Up to three attempts, then keep the standard design | The store works, and its own design was not applied |
-| Worker stops mid-job | The job's claim expires, and it resumes from its last checkpoint | Status continues, or a clean failure |
+| Worker stops mid-job | Its claim ends within 30 seconds (proposed), and another worker resumes from the last checkpoint. After three such stops, the job fails. | Status continues, or a clean failure |
 | Provisioning interrupted | Repeat uses the same store and records | One working store |
 | Check or build fails | Up to three attempts, then discard the draft | Failed check and a readable error |
 | Protected change requested | Refused, and blocked again at the path check | Why it is not allowed |

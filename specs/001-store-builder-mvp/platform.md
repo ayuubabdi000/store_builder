@@ -99,7 +99,7 @@ catalog data.
 
 | Entity | Main fields | Rules |
 |--------|-------------|-------|
-| **Job** | `id`, `store_id`, `kind`, `status`, `workflow_version`, `steps`, `attempts`, `usage`, `error_code`, `claimed_until` | At most one unfinished job per store, enforced by a unique index that covers only unfinished jobs (FR-012) |
+| **Job** | `id`, `store_id`, `requested_by`, `kind`, `status`, `workflow_version`, `steps`, `attempts`, `usage`, `waiting_for`, `answer`, `error_code`, `claim_id`, `claimed_until`, `created_at`, `finished_at` | At most one unfinished job per store, enforced by a unique index that covers only unfinished jobs (FR-012) |
 | **Change request** | `id`, `store_id`, `job_id`, `base_version_id`, `request`, `summary`, `patch`, `check_results`, `status` | Can be accepted only if its checks passed and its base is still the store's current version |
 | **Store version** | `id`, `store_id`, `number`, `storefront_commit`, `config_id`, `patch`, `catalog_snapshot`, `checksum`, `created_at` | Never changed after creation |
 | **Approval** | `id`, `store_id`, `user_id`, `subject_type`, `subject_id`, `decision`, `created_at` | Refers to one exact revision or version, so it cannot carry over to a later one |
@@ -193,7 +193,7 @@ sent to a model, and deleted after 30 days (proposed).
 | Record | States | Key rule |
 |--------|--------|----------|
 | **Store** | `draft` → `provisioned` → `live` | `provisioned` needs an approved brand and catalog. `live` needs a successful deployment. |
-| **Job** | `queued` → `running` ⇄ `waiting_for_approval` → `succeeded` or `failed` | Finished jobs never restart. A retry is a new job. |
+| **Job** | `queued` → `running` → `succeeded` or `failed`; or `running` → `waiting_for_approval` → `queued` | Finished jobs never restart. A retry is a new job. A worker that is told to stop puts its job back to `queued`. |
 | **Change request** | `generating` → `checking` → `ready` → `accepted` or `discarded`; or `failed`, `refused`, `no_change` | Only `ready` can be accepted |
 | **Deployment** | `queued` → `building` → `verifying` → `live` → `replaced`; or `failed` | `status_unknown` is a temporary state that leads back to checking, never straight to success |
 | **Cart** | `open` → `ordered` or `expired` | Only `open` carts can change |
