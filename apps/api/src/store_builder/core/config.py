@@ -2,9 +2,9 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parents[5] / ".env"
@@ -19,6 +19,17 @@ class Settings(BaseSettings):
     mongodb_database: str = "store_builder"
     workspace_origin: str = "http://localhost:3000"
     worker_concurrency: int = Field(2, ge=1, le=20)
+    # The stand-in writes example answers without any AI, for development and tests.
+    coding_model_provider: Literal["stand_in", "kaggle"] = "stand_in"
+    coding_model_url: str = ""
+    coding_model_token: SecretStr = SecretStr("")
+    job_usage_limit: int = Field(60_000, ge=1_000)  # model tokens, in and out
+
+    @model_validator(mode="after")
+    def no_examples_for_customers(self) -> Self:
+        if self.app_env == "production" and self.coding_model_provider == "stand_in":
+            raise ValueError("Choose a real CODING_MODEL_PROVIDER in production.")
+        return self
 
 
 class MigrationSettings(BaseSettings):
