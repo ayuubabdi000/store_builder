@@ -26,6 +26,7 @@ research agents, advanced analytics, and mobile apps. See the [full scope](specs
 
 | Document | Contents |
 |----------|----------|
+| [PHASES.md](PHASES.md) | What is done, what is next, and a prompt for each step |
 | [spec.md](specs/001-store-builder-mvp/spec.md) | Product, users, scope, requirements, and acceptance criteria |
 | [plan.md](specs/001-store-builder-mvp/plan.md) | Architecture, technology, agents, sandbox, deployment, testing, and risks |
 | [agents.md](specs/001-store-builder-mvp/agents.md) | What each of the seven agents does, their handoffs, workflow, and a full example |
