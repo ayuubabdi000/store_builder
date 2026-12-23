@@ -1,0 +1,176 @@
+# Store Builder
+
+Store Builder is an AI-powered workspace for creating online stores. A user describes a business idea, and Store Builder
+helps generate the brand and products, builds a storefront, changes it through plain-language requests, and
+deploys it to Vercel.
+
+> **Status: specification under review.** There is no application code yet. Full implementation starts only
+> after the team agrees on the specification, architecture, MVP boundaries, and acceptance tests.
+
+## How it works
+
+1. The user creates a workspace and submits a business brief.
+2. AI agents propose a brand profile and sample products. The user reviews and approves them.
+3. Store Builder provisions a storefront from one universal codebase and shows a private preview.
+4. The user requests design changes in plain language. Each change is made in an isolated sandbox, checked,
+   and shown as a diff before the user accepts it.
+5. The user approves deployment and receives a live URL.
+
+**Core principle**: Store Builder owns the commerce backend. AI may change only approved storefront frontend files. It
+can never change the backend, database, authentication, or secrets.
+
+The MVP includes a cart and unpaid test orders. It excludes real payments, external commerce platforms, market
+research agents, advanced analytics, and mobile apps. See the [full scope](specs/001-store-builder-mvp/spec.md#mvp-scope).
+
+## Documentation
+
+| Document | Contents |
+|----------|----------|
+| [spec.md](specs/001-store-builder-mvp/spec.md) | Product, users, scope, requirements, and acceptance criteria |
+| [plan.md](specs/001-store-builder-mvp/plan.md) | Architecture, technology, agents, sandbox, deployment, testing, and risks |
+| [platform.md](specs/001-store-builder-mvp/platform.md) | Commerce data, store isolation, APIs, and security boundaries |
+| [tasks.md](specs/001-store-builder-mvp/tasks.md) | Tasks, owners, estimates, milestones, and definition of done |
+| [research.md](specs/001-store-builder-mvp/research.md) | Why each technical choice was made, with sources |
+| [quickstart.md](specs/001-store-builder-mvp/quickstart.md) | How to validate the finished MVP |
+| [Constitution](.specify/memory/constitution.md) | Rules that every document and change must follow |
+
+**Reviewing for the first time?** Read `spec.md`, then `plan.md`. Each lists the decisions that still need the
+team's agreement.
+
+## Technology
+
+Proposed until the review is complete:
+
+| Part | Technology |
+|------|------------|
+| User workspace | Next.js, TypeScript |
+| API and worker | FastAPI, Python |
+| Agents | LangGraph |
+| Model access | Provider-neutral gateway, OpenRouter first |
+| Database | MongoDB |
+| Storefront | One universal Next.js codebase |
+| Sandbox | Isolated containers |
+| Deployment | Vercel |
+
+## Repository layout
+
+**Available now**
+
+```text
+README.md
+specs/001-store-builder-mvp/     # Specification, plan, platform, tasks, and supporting documents
+.specify/                # Spec Kit templates, scripts, and the constitution
+.claude/skills/          # Spec Kit commands for Claude Code
+```
+
+**Planned**, created by task T009 after sign-off
+
+```text
+apps/api/                # API, commerce backend, agents, and worker
+apps/workspace/          # User workspace
+storefront/              # Universal storefront
+sandbox/                 # Sandbox image and checks
+infra/                   # Local development services
+tests/                   # End-to-end tests and model evaluation
+experiments/             # Temporary risk checks (may start before sign-off)
+docs/                    # Measurements and acceptance record
+```
+
+[plan.md](specs/001-store-builder-mvp/plan.md#project-structure) has the detailed layout.
+
+## Setup
+
+### Working on the specification
+
+The documents are Markdown and need no setup to read or edit. To use the Spec Kit commands, install:
+
+- [Git](https://git-scm.com/)
+- [uv](https://docs.astral.sh/uv/)
+- [Claude Code](https://claude.com/claude-code)
+- PowerShell. Version 5.1 works with Spec Kit 1.5.1, but later releases will require version 7.
+
+Then install the Spec Kit command-line tool and check it:
+
+```powershell
+uv tool install specify-cli --from git+https://github.com/github/spec-kit.git
+```
+
+```powershell
+specify check
+```
+
+This project was set up with Spec Kit 1.5.1. It is already initialized, so do not run `specify init` again. Open
+the repository folder in Claude Code and type `/speckit` to see the commands.
+
+### Running the application
+
+The application cannot be run yet. These tools are expected to be needed:
+
+- Python 3.13
+- Node.js 24
+- Docker, for MongoDB (as a replica set) and the local sandbox
+- Accounts with a model provider and Vercel
+
+Tested setup, run, and test commands will replace this section in task T102.
+
+## Environment variables
+
+These are the proposed names. **Never put real values in this file, in code, or in any commit.** Task T009 adds a
+`.env.example` file with names only. Copy it to `.env`, which Git ignores, and add your own values there.
+
+| Name | Used by | Secret | Purpose |
+|------|---------|--------|---------|
+| `APP_ENV` | API, worker | No | `development`, `test`, or `production` |
+| `MONGODB_URI` | API, worker | Yes | Database access with limited permissions |
+| `MONGODB_DATABASE` | API, worker, migrations | No | Database name |
+| `MONGODB_ADMIN_URI` | Migrations only | Yes | Database access that can change collections, validators, and indexes |
+| `SESSION_SECRET` | API | Yes | Protects sign-in sessions |
+| `PREVIEW_SIGNING_SECRET` | API, worker | Yes | Protects private preview links |
+| `WORKSPACE_ORIGIN` | API | No | Address of the user workspace |
+| `PREVIEW_ORIGIN` | API, worker | No | Separate address for previews |
+| `OPENROUTER_API_KEY` | Worker | Yes | Model provider access |
+| `MODEL_CONFIG_PATH` | Worker | No | File that sets the model for each agent |
+| `JOB_USAGE_LIMIT` | Worker | No | Maximum model usage for one job |
+| `SANDBOX_PROVIDER` | Worker | No | Which sandbox implementation to use |
+| `VERCEL_TOKEN` | Worker, deployer only | Yes | Deployment access |
+| `VERCEL_TEAM_ID` | Worker, deployer only | No | Vercel account that holds the stores |
+| `NEXT_PUBLIC_API_URL` | Workspace, storefront | No | Public address of the API |
+| `NEXT_PUBLIC_STORE_ID` | Storefront | No | Public ID of the store |
+
+Anything that starts with `NEXT_PUBLIC_` is visible in the browser and must never hold a secret. Sandboxes and
+model prompts never receive any secret in this table.
+
+If a secret is committed by mistake, replace it with the provider immediately. Deleting the commit is not enough.
+
+## Development workflow
+
+### Before implementation
+
+1. Read the documents and raise questions or changes in a pull request.
+2. Settle the open decisions, and name an owner for each role in
+   [tasks.md](specs/001-store-builder-mvp/tasks.md#owners).
+3. Run the five risk experiments (T004 to T008) and record the results in `research.md`.
+4. Hold the team and mentor review, and record the sign-off (T003).
+
+### For each task
+
+1. Choose a task in `tasks.md` whose prerequisites are done.
+2. Create a branch that includes the task ID, for example `t028-workspaces`.
+3. Write the tests first, then the change.
+4. Open a pull request that names the task and requirement IDs.
+5. Have someone else review it. Automated checks must pass before merging.
+6. Tick the task in `tasks.md`.
+
+If a change affects the product or architecture, update `spec.md`, `plan.md`, or `platform.md` in the same pull
+request. The [definition of done](specs/001-store-builder-mvp/tasks.md#definition-of-done) applies to every task.
+
+### Spec Kit commands
+
+| Command | Use it to |
+|---------|-----------|
+| `/speckit-clarify` | Find and settle unclear points in the spec |
+| `/speckit-analyze` | Check that the spec, plan, and tasks agree |
+| `/speckit-implement` | Carry out tasks, **only after sign-off** |
+
+`/speckit-specify`, `/speckit-plan`, and `/speckit-tasks` create documents. They have already been used here, and
+running them again could replace reviewed work.
