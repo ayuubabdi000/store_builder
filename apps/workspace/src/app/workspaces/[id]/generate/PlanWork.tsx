@@ -1,18 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ExampleNote } from "@/components/ExampleNote";
 import { Notice } from "@/components/Notice";
-import { callApi, isUnfinished, type ApiError, type BusinessPlan, type Job } from "@/lib/api";
+import { Progress } from "@/components/Progress";
+import { isUnfinished, type ApiError, type BusinessPlan, type Job } from "@/lib/api";
+import { useStoreWork } from "@/lib/useStoreWork";
 import { PlanForm } from "./PlanForm";
 import { Questions } from "./Questions";
-
-const CHECK_EVERY = 1500;
-const WORKER_IS_LATE = 15_000;
-
-const stepNames: Record<string, string> = {
-  business: "Reading your brief and planning the store",
-};
 
 type Props = {
   path: string;
@@ -23,49 +19,20 @@ type Props = {
 
 /** Shows where the work is, and whatever the owner has to do next. */
 export function PlanWork({ path, submitted, firstJob, firstPlan }: Props) {
-  const [job, setJob] = useState(firstJob);
-  const [plan, setPlan] = useState(firstPlan);
-  const [error, setError] = useState<ApiError | null>(null);
-  const [busy, setBusy] = useState(false);
+  const router = useRouter();
+  const { job, content: plan, error, busy, working, act } = useStoreWork(
+    path,
+    "/brief/summary",
+    firstJob,
+    firstPlan,
+  );
+  const brandPage = `${path}/brand`;
 
-  const refresh = useCallback(async () => {
-    const [jobs, latest] = await Promise.all([
-      callApi<Job[]>("GET", `${path}/jobs`),
-      callApi<BusinessPlan | null>("GET", `${path}/brief/summary`),
-    ]);
-    if (!jobs.ok) return setError(jobs.error);
-    if (!latest.ok) return setError(latest.error);
-    setError(null);
-    setPlan(latest.data);
-    setJob(jobs.data[0]);
-  }, [path]);
-
-  const working = job?.status === "queued" || job?.status === "running";
-  useEffect(() => {
-    if (!working) return;
-    let timer: ReturnType<typeof setTimeout>;
-    let stopped = false;
-    // One check at a time, so that a slow connection never builds up a queue.
-    const check = async () => {
-      await refresh();
-      if (!stopped) timer = setTimeout(check, CHECK_EVERY);
-    };
-    timer = setTimeout(check, CHECK_EVERY);
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
-  }, [working, refresh]);
-
-  /** Sends one action, then shows the new state. Returns the problem, if any. */
-  async function act(method: string, address: string, body?: unknown): Promise<ApiError | null> {
-    setBusy(true);
-    setError(null);
-    const result = await callApi(method, `${path}${address}`, body);
-    if (result.ok) await refresh();
-    else if (!result.error.fields) setError(result.error);
-    setBusy(false);
-    return result.ok ? null : result.error;
+  /** Confirming starts the brand, so the owner goes there. */
+  async function confirm(revision: number): Promise<ApiError | null> {
+    const failed = await act("POST", "/brief/summary/confirm", { revision });
+    if (!failed) router.push(brandPage);
+    return failed;
   }
 
   const start = () => act("POST", "/jobs", { kind: "create_store" });
@@ -75,19 +42,19 @@ export function PlanWork({ path, submitted, firstJob, firstPlan }: Props) {
 
   return (
     <>
-      {example && (
-        <p className="example">
-          <strong>Example only.</strong> No AI model is connected yet, so a stand-in writes these
-          texts. They show how the page works and are not advice.
-        </p>
-      )}
+      {example && <ExampleNote />}
       {error && <Notice error={error} />}
       {job?.status === "failed" && job.error && <Notice error={job.error} />}
 
       {working && (
         <section className="card" aria-labelledby="progress">
-          <h2 id="progress">Working on your plan</h2>
-          <Progress job={job} />
+          <h2 id="progress">{plan?.confirmed_at ? "Working on your brand" : "Working on your plan"}</h2>
+          <Progress job={working} />
+          {plan?.confirmed_at && (
+            <p>
+              Your plan is confirmed. <Link href={brandPage}>Go to your brand</Link>.
+            </p>
+          )}
         </section>
       )}
       {waitingFor === "answer_questions" && job && (
@@ -105,7 +72,8 @@ export function PlanWork({ path, submitted, firstJob, firstPlan }: Props) {
           busy={busy}
           canAskForChange={waitingFor === "confirm_business"}
           save={(body) => act("PUT", "/brief/summary", body)}
-          confirm={() => act("POST", "/brief/summary/confirm", { revision: plan.revision })}
+          brandPage={brandPage}
+          confirm={() => confirm(plan.revision)}
           askForChange={(request) =>
             act("POST", "/brief/summary/change", { revision: plan.revision, request })
           }
@@ -137,34 +105,5 @@ export function PlanWork({ path, submitted, firstJob, firstPlan }: Props) {
         </p>
       </div>
     </>
-  );
-}
-
-function Progress({ job }: { job: Job }) {
-  const [late, setLate] = useState(false);
-  const queued = job.status === "queued";
-  useEffect(() => {
-    setLate(false);
-    if (!queued) return;
-    const timer = setTimeout(() => setLate(true), WORKER_IS_LATE);
-    return () => clearTimeout(timer);
-  }, [queued]);
-
-  return (
-    <div role="status">
-      <ul className="progress">
-        {job.steps.length === 0 && <li data-status="running">Getting ready</li>}
-        {job.steps.map((step) => (
-          <li key={step.name} data-status={step.status}>
-            {stepNames[step.name] ?? step.name}
-          </li>
-        ))}
-      </ul>
-      <p className="hint">
-        {late
-          ? "This is taking longer than usual. The background worker may not be running."
-          : "You can close this page. The work continues."}
-      </p>
-    </div>
   );
 }

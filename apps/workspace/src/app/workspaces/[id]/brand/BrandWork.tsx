@@ -1,0 +1,120 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import { ExampleNote } from "@/components/ExampleNote";
+import { Notice } from "@/components/Notice";
+import { Progress } from "@/components/Progress";
+import { isUnfinished, type Brand, type Job } from "@/lib/api";
+import { useStoreWork } from "@/lib/useStoreWork";
+import { BrandForm } from "./BrandForm";
+
+type Props = {
+  path: string;
+  planConfirmed: boolean;
+  firstJob: Job | undefined;
+  firstBrand: Brand | null;
+};
+
+export function BrandWork({ path, planConfirmed, firstJob, firstBrand }: Props) {
+  const { job, content: brand, error, busy, working, act } = useStoreWork(
+    path,
+    "/brand",
+    firstJob,
+    firstBrand,
+  );
+  const [changed, setChanged] = useState(false);
+  const [request, setRequest] = useState("");
+  const unfinished = Boolean(isUnfinished(job));
+  const planNeedsOwner = unfinished && !working;
+
+  async function suggest(event?: FormEvent) {
+    event?.preventDefault();
+    const failed = await act("POST", "/jobs", { kind: "create_brand", request: request.trim() });
+    if (!failed) setRequest("");
+  }
+
+  return (
+    <>
+      {(brand?.is_example || job?.is_example) && <ExampleNote />}
+      {error && <Notice error={error} />}
+      {job?.status === "failed" && job.error && <Notice error={job.error} />}
+
+      {working && (
+        <section className="card" aria-labelledby="progress">
+          <h2 id="progress">Working on your brand</h2>
+          <Progress job={working} />
+          <button
+            type="button"
+            className="quiet"
+            disabled={busy}
+            onClick={() => act("POST", `/jobs/${working.id}/cancel`)}
+          >
+            Cancel this work
+          </button>
+        </section>
+      )}
+      {planNeedsOwner && (
+        <p className="card">
+          <span>
+            Your <Link href={`${path}/generate`}>business plan</Link> needs you first. Your brand can
+            be changed after that.
+          </span>
+        </p>
+      )}
+
+      {brand && !working && !planNeedsOwner && (
+        <BrandForm
+          key={brand.revision}
+          brand={brand}
+          busy={busy}
+          onChange={setChanged}
+          save={(body) => act("PUT", "/brand", body)}
+          approve={() => act("POST", "/brand/approve", { revision: brand.revision })}
+        />
+      )}
+
+      {!unfinished &&
+        (!planConfirmed ? (
+          <p>
+            <Link href={`${path}/generate`}>Confirm your business plan</Link>
+            {brand ? " to get another suggestion." : " first."}
+          </p>
+        ) : !brand ? (
+          <div className="finish">
+            <button type="button" disabled={busy} onClick={() => suggest()}>
+              {job?.status === "failed" ? "Try again" : "Create my brand"}
+            </button>
+            <p className="hint" role="status">
+              {job?.status === "cancelled" && "Cancelled. Your plan is safe."}
+            </p>
+          </div>
+        ) : (
+          !changed && (
+            <form className="card" onSubmit={suggest}>
+              <div className="field">
+                <label htmlFor="request">Suggest a new brand</label>
+                <p id="request-hint" className="hint">
+                  Say what should be different, or leave this empty for a fresh idea.
+                  {(brand.approved || brand.earlier_approved) &&
+                    " Your approved brand stays until you approve another."}
+                </p>
+                <textarea
+                  id="request"
+                  rows={2}
+                  maxLength={500}
+                  placeholder="More playful, with green…"
+                  aria-describedby="request-hint"
+                  value={request}
+                  onChange={(event) => setRequest(event.target.value)}
+                />
+              </div>
+              <button type="submit" className="quiet" disabled={busy}>
+                Suggest a new brand
+              </button>
+            </form>
+          )
+        ))}
+    </>
+  );
+}

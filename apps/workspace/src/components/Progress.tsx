@@ -1,0 +1,40 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { Job } from "@/lib/api";
+
+const WORKER_IS_LATE = 15_000;
+
+const stepNames: Record<string, string> = {
+  business: "Reading your brief and planning the store",
+  brand: "Choosing a name, words, colors, and a font",
+};
+
+export function Progress({ job }: { job: Job }) {
+  const [late, setLate] = useState(false);
+  const queued = job.status === "queued";
+  useEffect(() => {
+    setLate(false);
+    if (!queued) return;
+    const timer = setTimeout(() => setLate(true), WORKER_IS_LATE);
+    return () => clearTimeout(timer);
+  }, [queued]);
+
+  return (
+    <div role="status">
+      <ul className="progress">
+        {job.steps.length === 0 && <li data-status="running">Getting ready</li>}
+        {job.steps.map((step) => (
+          <li key={step.name} data-status={step.status}>
+            {stepNames[step.name] ?? step.name}
+          </li>
+        ))}
+      </ul>
+      <p className="hint">
+        {late
+          ? "This is taking longer than usual. The background worker may not be running."
+          : "You can close this page. The work continues."}
+      </p>
+    </div>
+  );
+}

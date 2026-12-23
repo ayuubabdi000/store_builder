@@ -64,6 +64,30 @@ export type BusinessPlan = {
   questions: { question: string; answer: string }[];
 };
 
+export type BrandColors = {
+  background: string;
+  surface: string;
+  text: string;
+  primary: string;
+  accent: string;
+};
+
+export type Brand = {
+  revision: number;
+  approved: boolean;
+  earlier_approved: boolean;
+  is_example: boolean;
+  name: string;
+  tagline: string;
+  description: string;
+  voice: { tone: string; use: string[]; avoid: string[] };
+  colors: BrandColors;
+  font: string;
+  style_words: string[];
+  reason: string;
+  fonts: string[];
+};
+
 export type ApiError = {
   code: string;
   message: string;

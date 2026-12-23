@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ApiError, BusinessPlan, Category } from "@/lib/api";
 
@@ -7,6 +8,7 @@ type Act = Promise<ApiError | null>;
 type Props = {
   plan: BusinessPlan;
   busy: boolean;
+  brandPage: string;
   canAskForChange: boolean;
   save: (body: unknown) => Act;
   confirm: () => Act;
@@ -37,7 +39,7 @@ function toRow(category: Category, key: number): Row {
   };
 }
 
-export function PlanForm({ plan, busy, canAskForChange, save, confirm, askForChange }: Props) {
+export function PlanForm({ plan, busy, brandPage, canAskForChange, save, confirm, askForChange }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const nextKey = useRef(plan.plan.categories.length);
   const [about, setAbout] = useState({
@@ -261,8 +263,8 @@ export function PlanForm({ plan, busy, canAskForChange, save, confirm, askForCha
       <div role="status">
         {plan.confirmed_at && !changed && (
           <p className="success">
-            <strong>Your plan is confirmed.</strong> Creating your brand and finding products are
-            the next features to be built. If you change the plan, confirm it again.
+            <strong>Your plan is confirmed.</strong> Next, <Link href={brandPage}>review your brand</Link>.
+            If you change the plan, confirm it again.
           </p>
         )}
       </div>
