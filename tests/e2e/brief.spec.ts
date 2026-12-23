@@ -6,11 +6,15 @@ const answers = {
   "Who are your customers?": "People who like natural homes",
 };
 
-async function openNewBrief(page: Page) {
-  await page.goto("/register");
+async function register(page: Page) {
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
+}
+
+async function openNewBrief(page: Page) {
+  await page.goto("/register");
+  await register(page);
   await page.getByLabel("Store name").fill("Candle shop");
   await page.getByRole("button", { name: "Create store" }).click();
   await expect(page.getByRole("heading", { name: "Candle shop" })).toBeVisible();
@@ -77,3 +81,36 @@ test("a failed save says so, then recovers by itself", async ({ page }) => {
   await page.reload();
   await expectAnswers(page);
 });
+
+test("an idea typed on the first page follows the person into their brief", async ({ page }) => {
+  const idea = "A calm little shop for handmade ceramics.";
+  await page.goto("/");
+  await page.getByLabel("Describe your store idea").fill(idea);
+  await page.getByRole("button", { name: "Start building" }).click();
+  await register(page);
+
+  await expect(page.getByLabel("Describe your store idea")).toHaveValue(idea);
+  await page.getByRole("button", { name: "Create store" }).click();
+  await expect(page.getByText("Give your store a name.")).toBeVisible();
+  await page.getByLabel("Store name").fill("Clay corner");
+  await page.getByRole("button", { name: "Create store" }).click();
+  await expect(page.getByLabel("What is your business?")).toHaveValue(idea);
+
+  await page.getByRole("link", { name: "Your stores" }).click();
+  await expect(page.getByLabel("Describe your store idea")).toHaveValue("");
+});
+
+for (const width of [360, 768, 1440]) {
+  test(`pages fit a screen ${width} pixels wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const extra = () =>
+      page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await page.goto("/");
+    expect(await extra()).toBe(0);
+    await openNewBrief(page);
+    expect(await extra()).toBe(0);
+    await page.getByRole("link", { name: "Your stores" }).click();
+    await expect(page.getByText("Brief not finished")).toBeVisible();
+    expect(await extra()).toBe(0);
+  });
+}
