@@ -155,20 +155,36 @@ class StoreData:
         return await cursor.sort(list(sort)).limit(limit).to_list()
 
     async def insert(
-        self, collection: str, record: Mapping[str, Any], *, event: Mapping[str, Any] | None = None
+        self,
+        collection: str,
+        record: Mapping[str, Any],
+        *,
+        event: Mapping[str, Any] | None = None,
+        first: tuple[Mapping[str, Any], Mapping[str, Any]] | None = None,
+        only_with: tuple[str, Mapping[str, Any], Mapping[str, Any]] | None = None,
     ) -> None:
-        """An `event` is saved with the record, or neither is saved."""
+        """An `event` is saved with the record, or neither is saved.
+
+        `first` is a change (query, update) to the other records of the collection, made in the
+        same way. `only_with` works as in update_one.
+        """
+        if first is not None:
+            self._check_update(first[1])
         if record.get("store_id", self._store_id) != self._store_id:
             raise UnsafeQuery("The record belongs to another store.")
         target = self._collection(collection)
 
         async def work(session: AsyncClientSession | None = None) -> None:
+            await self._change_other(only_with, session)
+            if first is not None:
+                await target.update_many(self._only_mine(first[0]), first[1], session=session)
             await target.insert_one({**record, "store_id": self._store_id}, session=session)
             if event is not None:
                 await self._add_event(event, session)
 
         try:
-            await (work() if event is None else _together(self._database, work))
+            alone = event is None and first is None and only_with is None
+            await (work() if alone else _together(self._database, work))
         except DuplicateKeyError as exc:
             raise DuplicateRecord(collection) from exc
 
@@ -190,14 +206,7 @@ class StoreData:
         target = self._collection(collection)
 
         async def work(session: AsyncClientSession | None = None) -> Record | None:
-            if only_with is not None:
-                other, condition, change = only_with
-                self._check_update(change)
-                result = await self._collection(other).update_one(
-                    self._only_mine(condition), change, session=session
-                )
-                if result.matched_count == 0:
-                    raise ConditionFailed(other)
+            await self._change_other(only_with, session)
             found = await target.find_one_and_update(
                 self._only_mine(query),
                 update,
@@ -213,6 +222,21 @@ class StoreData:
             return await (work() if alone else _together(self._database, work))
         except DuplicateKeyError as exc:
             raise DuplicateRecord(collection) from exc
+
+    async def _change_other(
+        self,
+        change: tuple[str, Mapping[str, Any], Mapping[str, Any]] | None,
+        session: AsyncClientSession | None,
+    ) -> None:
+        if change is None:
+            return
+        collection, query, update = change
+        self._check_update(update)
+        result = await self._collection(collection).update_one(
+            self._only_mine(query), update, session=session
+        )
+        if result.matched_count == 0:
+            raise ConditionFailed(collection)
 
     @staticmethod
     def _check_update(update: Mapping[str, Any]) -> None:

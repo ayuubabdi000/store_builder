@@ -52,6 +52,10 @@ FAILURES = {
         "Your brief changed while this was running.",
         "Submit your brief, then start again.",
     ),
+    "plan_not_confirmed": (
+        "Your business plan is not confirmed.",
+        "Confirm your business plan, then try again.",
+    ),
     "model_unavailable": (
         "The AI service is off or too busy.",
         "Your work is saved. Try again in a few minutes.",
@@ -90,8 +94,13 @@ def job_running(job: Record | None) -> AppError:
     )
 
 
-async def enqueue(store: StoreData, kind: str, version: int, user_id: UUID) -> Record:
-    """Adds a job, unless the store already has an unfinished one (FR-012)."""
+async def enqueue(
+    store: StoreData, kind: str, version: int, user_id: UUID, request: str | None = None
+) -> Record:
+    """Adds a job, unless the store already has an unfinished one (FR-012).
+
+    `request` is what the owner wants, in their own words.
+    """
     job: Record = {
         "_id": uuid4(),
         "kind": kind,
@@ -100,6 +109,7 @@ async def enqueue(store: StoreData, kind: str, version: int, user_id: UUID) -> R
         "attempts": 0,
         "steps": [],
         "requested_by": user_id,
+        "answer": {"change": request} if request else None,
         "created_at": datetime.now(UTC),
     }
     event = new_event("job.queued", job_id=job["_id"], user_id=user_id, kind=kind)
@@ -231,6 +241,18 @@ class ClaimedJob:
         try:
             return await self.store.update_one(
                 collection, query, update, event=event, only_with=("jobs", self._mine, held)
+            )
+        except ConditionFailed:
+            raise ClaimLost(str(self.id)) from None
+
+    async def insert(
+        self, collection: str, record: Record, *, first: tuple[Record, Record] | None = None
+    ) -> None:
+        """Adds a store record, but only while this worker still holds the job."""
+        held = {"$set": {"claimed_until": datetime.now(UTC) + self.lease}}
+        try:
+            await self.store.insert(
+                collection, record, first=first, only_with=("jobs", self._mine, held)
             )
         except ConditionFailed:
             raise ClaimLost(str(self.id)) from None
