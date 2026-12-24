@@ -10,7 +10,10 @@ const settings = {
   MONGODB_ADMIN_URI: `mongodb://sb_migrate:local-only@${mongo}`,
   MONGODB_DATABASE: "store_builder_test",
   WORKSPACE_ORIGIN: origin,
+  // Named here so that a test never uses, or pays for, a real service from .env.
   CODING_MODEL_PROVIDER: "stand_in",
+  IMAGE_MODEL_PROVIDER: "stand_in",
+  MARKETPLACE_PROVIDER: "fake",
 };
 
 export default defineConfig({
