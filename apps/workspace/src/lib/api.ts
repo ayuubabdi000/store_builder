@@ -213,6 +213,7 @@ export type StoreVersion = {
 };
 
 export type Deployments = {
+  available: boolean;
   is_example: boolean;
   url: string | null;
   live_version: number | null;

@@ -45,8 +45,8 @@ class Settings(BaseSettings):
     sandbox_image: str = "store-builder-sandbox:dev"
     sandbox_runtime: str = ""  # a stronger container runtime, such as "runsc"
 
-    # The fake publishes nothing, for development and tests.
-    deployment_provider: Literal["fake", "vercel"] = "fake"
+    # The fake publishes nothing, for development and tests. "off" says that it is not set up yet.
+    deployment_provider: Literal["fake", "vercel", "off"] = "fake"
     vercel_token: SecretStr = SecretStr("")
     vercel_team_id: str = ""
 
@@ -67,7 +67,7 @@ class Settings(BaseSettings):
         if self.app_env == "production" and self.image_model_provider == "stand_in":
             raise ValueError("Choose a real IMAGE_MODEL_PROVIDER in production, or off.")
         if self.app_env == "production" and self.deployment_provider == "fake":
-            raise ValueError("Choose a real DEPLOYMENT_PROVIDER in production.")
+            raise ValueError("Choose a real DEPLOYMENT_PROVIDER in production, or off.")
         if self.app_env == "production" and not self.sandbox_runtime:
             raise ValueError("Choose a stronger SANDBOX_RUNTIME in production, such as runsc.")
         return self

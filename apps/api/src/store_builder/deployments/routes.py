@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request
 from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import CurrentUser
 from store_builder.core.config import Settings
-from store_builder.core.errors import not_found
+from store_builder.core.errors import AppError, not_found
 from store_builder.deployments.providers import api_address
 from store_builder.deployments.service import DEPLOYMENTS, approve_and_queue, passed_checks
 from store_builder.jobs.queue import FAILURES
@@ -48,6 +48,7 @@ class DeploymentView(Strict):
 
 
 class DeploymentsView(Strict):
+    available: bool  # a hosting service is connected
     is_example: bool  # nothing really goes online
     url: str | None  # where shoppers find the store now
     live_version: int | None
@@ -85,6 +86,14 @@ async def deploy(
     except ValueError:
         raise not_found() from None
     settings: Settings = request.app.state.settings
+    if settings.deployment_provider == "off":
+        raise AppError(
+            409,
+            "publishing_off",
+            "Publishing is not connected yet.",
+            "Your store is safe. You can publish it once a hosting service is connected.",
+            work_saved=True,
+        )
     job = await approve_and_queue(
         workspace.store, wanted, user.id, settings.deployment_provider, api_address(settings)
     )
@@ -129,6 +138,7 @@ async def deployments(workspace: Workspace, request: Request) -> DeploymentsView
     live = live or await store.find_one(DEPLOYMENTS, {"status": "live"})
     settings: Settings = request.app.state.settings
     return DeploymentsView(
+        available=settings.deployment_provider != "off",
         is_example=(live["provider"] if live else settings.deployment_provider) == "fake",
         url=live["url"] if live else None,
         live_version=numbers[live["version_id"]] if live else None,

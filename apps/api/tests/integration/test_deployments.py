@@ -115,6 +115,7 @@ def shoppers_see(shop: Shop) -> int:
 def test_publishing_an_approved_version(shop: Shop) -> None:
     version = created(shop)
     assert view(shop) == {
+        "available": True,
         "is_example": True,
         "url": None,
         "live_version": None,
@@ -406,3 +407,16 @@ def test_the_store_record_is_protected(shop: Shop) -> None:
     for field in ("workspace_id", "public_id", "_id"):
         with pytest.raises(UnsafeQuery):
             shop.call(store.save_together, StoreChange({field: uuid4()}))
+
+
+def test_publishing_can_be_off(app: FastAPI, shop: Shop) -> None:
+    version = created(shop)
+    app.state.settings.deployment_provider = "off"
+    try:
+        assert view(shop)["available"] is False and view(shop)["is_example"] is False
+        refused = deploy(shop, version)
+    finally:
+        app.state.settings.deployment_provider = "fake"
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "publishing_off"
+    assert not shop.records("deployments")
+    assert not shop.records("approvals", {"subject_type": "store_version"})

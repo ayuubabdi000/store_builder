@@ -104,7 +104,12 @@ export function DeployWork({ path, version, firstJob, firstDeployments }: Props)
           <section className="card" aria-labelledby="version">
             <h2 id="version">Version {version.number}</h2>
             <p>Made on {day(version.created_at)}.</p>
-            {version.checks.length === 0 ? (
+            {!content.available ? (
+              <p>
+                Publishing is not connected yet. Your store is safe, and you can publish it here once a hosting
+                service is connected.
+              </p>
+            ) : version.checks.length === 0 ? (
               <p>This version did not pass its checks, so it cannot be published.</p>
             ) : (
               <>

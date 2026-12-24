@@ -188,7 +188,7 @@ async def main() -> None:
                     "model": model.name,
                     "search": search.name,
                     "images": images.name if images else "off",
-                    "publisher": publisher.name,
+                    "publisher": publisher.name if publisher else "off",
                 }
                 logger.info("worker started", extra=started)
                 worker = Worker(queue, services=services, concurrency=settings.worker_concurrency)

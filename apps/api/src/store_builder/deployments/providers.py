@@ -17,7 +17,10 @@ def api_address(settings: Settings) -> str:
 
 
 @asynccontextmanager
-async def open_publisher(settings: Settings) -> AsyncIterator[Publisher]:
+async def open_publisher(settings: Settings) -> AsyncIterator[Publisher | None]:
+    if settings.deployment_provider == "off":
+        yield None
+        return
     publisher: FakePublisher | VercelPublisher = FakePublisher()
     if settings.deployment_provider == "vercel":
         if not settings.public_api_url.startswith("https://"):
