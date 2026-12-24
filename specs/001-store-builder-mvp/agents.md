@@ -520,6 +520,7 @@ Neither review can say whether the store looks good. The owner decides that from
 | Situation | What happens | Limit |
 |-----------|--------------|-------|
 | Output has the wrong structure or breaks a rule | The same agent tries again with the exact error | 3 attempts per step |
+| A product text still has a claim that its listing does not | Code removes the false part, and checks the text again | After the third attempt |
 | Another agent or a review finds a problem | The supervisor returns it to the agent that owns the decision | 2 returns per agent and job |
 | The same problem is still there | It becomes a warning, and the owner decides | |
 | A fact is missing | The owner is asked once, with all open questions together | |

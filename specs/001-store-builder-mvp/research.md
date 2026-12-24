@@ -273,7 +273,9 @@ time limit. What earlier runs changed:
 - It invented an address in the footer. Numbers and contact details that nobody gave are refused.
 
 In the same session, one of two new stores failed while products were written. The model kept saying "cotton" for a
-listing that does not, through all three attempts. The Product agent needs a fix for this.
+listing that does not, through all three attempts. Code now removes such claims after the third attempt. In a new run the
+model made the same mistake in two groups of products, and the store was still finished. A description with nothing true
+left becomes the product's name and facts, so it can be very short.
 
 Versions used: PyTorch 2.11.0, Transformers 5.27.1, Diffusers 0.43.0, Accelerate 1.16.0, bitsandbytes 0.51.0.
 
