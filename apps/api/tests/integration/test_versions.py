@@ -1,10 +1,12 @@
 """A version is rebuilt exactly, or refused (NFR-008)."""
 
 from datetime import UTC, datetime
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
 
+from store_builder.commerce import versions
 from store_builder.commerce.versions import (
     CONFIG_FILE,
     VersionError,
@@ -103,3 +105,18 @@ async def test_a_saved_version_is_rebuilt_or_refused(app_db: Database) -> None:
     await store.update_one("store_configs", {"_id": config_id}, changed)
     with pytest.raises(VersionError, match="different"):
         await rebuild(store, version_id)
+
+
+async def test_a_kept_storefront_can_be_rebuilt_without_its_history(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A new copy of the server knows only the newest storefront."""
+    monkeypatch.setenv("STOREFRONT_ARCHIVE", str(tmp_path / "kept"))
+    (tmp_path / "kept").mkdir()
+    commit = await latest_commit()
+    before = checksum(await build_source(commit, SETTINGS))
+    monkeypatch.setattr(versions, "REPOSITORY", tmp_path)
+    assert checksum(await build_source(commit, SETTINGS)) == before
+    assert [file.name for file in (tmp_path / "kept").iterdir()] == [f"{commit}.tar"]
+    with pytest.raises(VersionError):
+        await build_source("0" * 40, SETTINGS)

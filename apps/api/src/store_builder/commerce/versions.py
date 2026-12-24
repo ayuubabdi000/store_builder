@@ -52,10 +52,27 @@ def _latest_commit() -> str:
     return commit.decode().strip()
 
 
+def _packed(commit: str) -> bytes:
+    """A server gets each new storefront without the earlier ones, so it keeps every one it used.
+
+    A damaged copy cannot do harm, because a rebuilt version must match its checksum.
+    """
+    folder = os.environ.get("STOREFRONT_ARCHIVE", "")
+    kept = Path(folder) / f"{commit}.tar"
+    if folder and kept.is_file():
+        return kept.read_bytes()
+    packed = _git("archive", "--format=tar", f"{commit}:storefront", folder=REPOSITORY)
+    if folder:
+        with tempfile.NamedTemporaryFile(dir=folder, suffix=".new", delete=False) as new:
+            new.write(packed)
+        os.replace(new.name, kept)  # complete at once, or not at all
+    return packed
+
+
 def _read_commit(commit: str) -> Files:
     if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", commit):
         raise VersionError("not a commit")
-    packed = _git("archive", "--format=tar", f"{commit}:storefront", folder=REPOSITORY)
+    packed = _packed(commit)
     files: Files = {}
     with tarfile.open(fileobj=io.BytesIO(packed)) as archive:
         for entry in archive:
@@ -108,6 +125,11 @@ def checksum(files: Files) -> str:
 
 async def latest_commit() -> str:
     return await asyncio.to_thread(_latest_commit)
+
+
+async def source(commit: str) -> Files:
+    """The shared storefront as it was at this commit."""
+    return await asyncio.to_thread(_read_commit, commit)
 
 
 async def build_source(commit: str, settings: Record, patch: str = "") -> Files:
