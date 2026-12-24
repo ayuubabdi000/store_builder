@@ -128,6 +128,13 @@ Copy the settings file the first time only, because this replaces an existing `.
 Copy-Item .env.example .env
 ```
 
+Build the container that checks and shows stores. Run this again when the packages in `storefront/package.json` or the
+files in `sandbox/` change:
+
+```powershell
+docker build -f sandbox/Dockerfile -t store-builder-sandbox:dev .
+```
+
 Create the database structure. Run this again after each update:
 
 ```powershell
@@ -144,6 +151,12 @@ The worker creates business plans and brands in the background. Start it in anot
 
 ```powershell
 uv run --directory apps/api python -m store_builder.jobs.worker
+```
+
+The preview gateway shows a store to its owner. Start it in another terminal:
+
+```powershell
+uv run --directory apps/api uvicorn store_builder.previews.gateway:create_gateway --factory --port 8001
 ```
 
 In a separate terminal, install and start the workspace, then open <http://localhost:3000>:
@@ -164,7 +177,7 @@ in `store_config.py`, update `storefront/config.schema.json`:
 uv run --directory apps/api python -m store_builder.commerce.store_config
 ```
 
-Run the API tests, with the database started:
+Run the API tests, with the database started and the container built:
 
 ```powershell
 uv run --directory apps/api pytest
@@ -186,7 +199,8 @@ npm --prefix tests/e2e test
 ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 `MONGODB_DATABASE`, `MONGODB_ADMIN_URI`, `WORKSPACE_ORIGIN`,
 `WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `JOB_USAGE_LIMIT`, `IMAGE_MODEL_PROVIDER`,
-`IMAGE_MODEL_URL`, `IMAGE_MODEL_TOKEN`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`, and
+`IMAGE_MODEL_URL`, `IMAGE_MODEL_TOKEN`, `PREVIEW_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `SANDBOX_PROVIDER`, `SANDBOX_IMAGE`,
+`SANDBOX_RUNTIME`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`, and
 `API_URL`. The rest are the proposed names for later features.
 
 | Name | Used by | Secret | Purpose |
@@ -195,9 +209,9 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `MONGODB_URI` | API, worker | Yes | Database access with limited permissions |
 | `MONGODB_DATABASE` | API, worker, migrations | No | Database name |
 | `MONGODB_ADMIN_URI` | Migrations only | Yes | Database access that can change collections, validators, and indexes |
-| `PREVIEW_SIGNING_SECRET` | API, worker | Yes | Protects private preview links |
-| `WORKSPACE_ORIGIN` | API | No | Address of the user workspace |
-| `PREVIEW_ORIGIN` | API, worker | No | Separate address for previews |
+| `PREVIEW_SIGNING_SECRET` | API, preview gateway | Yes | Protects private preview links. Has a local value if not set. Production needs its own, of at least 32 characters. |
+| `WORKSPACE_ORIGIN` | API, preview gateway | No | Address of the user workspace |
+| `PREVIEW_ORIGIN` | API, preview gateway | No | Separate address for previews. Each one gets its own name below it. Uses `http://preview.localhost:8001` if not set. |
 | `STORE_API_URL` | Storefront | No | Address of the API that the store reads |
 | `STORE_PUBLIC_ID` | Storefront | No | Which store to show. It is public. |
 | `CODING_MODEL_PROVIDER` | Worker | No | `stand_in` (example texts, no AI) or `kaggle`. Uses `stand_in` if not set, which production refuses. |
@@ -213,7 +227,9 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `MODEL_CONFIG_PATH` | Worker | No | File that sets the model and limits for each agent and image kind |
 | `WORKER_CONCURRENCY` | Worker | No | How many jobs run at once. Uses 2 if not set. |
 | `JOB_USAGE_LIMIT` | Worker | No | Most model tokens one job may use, in and out. Uses 60,000 if not set. |
-| `SANDBOX_PROVIDER` | Worker | No | Which sandbox implementation to use |
+| `SANDBOX_PROVIDER` | Worker, preview gateway | No | Which sandbox implementation to use. Only `docker` exists. |
+| `SANDBOX_IMAGE` | Worker, preview gateway | No | The container to use. Uses `store-builder-sandbox:dev` if not set. |
+| `SANDBOX_RUNTIME` | Worker, preview gateway | No | A stronger container runtime, such as `runsc`. Production needs one. |
 | `VERCEL_TOKEN` | Worker, deployer only | Yes | Deployment access |
 | `VERCEL_TEAM_ID` | Worker, deployer only | No | Vercel account that holds the stores |
 | `API_URL` | Workspace | No | Address of the API. Uses `http://127.0.0.1:8000` if not set. |

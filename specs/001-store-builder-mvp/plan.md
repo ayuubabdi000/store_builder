@@ -413,8 +413,8 @@ the Store Builder API. The code policy reduces risk but cannot prove code is saf
 | Lifetime | One sandbox per job, for one store, deleted afterwards |
 | Identity | Non-root user, no added privileges, all optional capabilities removed |
 | Filesystem | Read-only base image with dependencies preinstalled, one temporary work folder |
-| Network | All outbound traffic blocked, except public catalog reads through a Store Builder proxy |
-| Credentials | None. The proxy adds the store's preview access, so the sandbox never sees it. |
+| Network | None at all. Files, page requests, and public catalog reads travel through one pipe that Store Builder controls. |
+| Credentials | None. Store Builder reads the catalog for the sandbox, only ever for that one store. |
 | Limits (proposed) | 2 CPU, 2 GB memory, 5 minutes per check run, 30 minutes per preview |
 | Host isolation | gVisor or a microVM outside local development. A plain container shares the host kernel, so it is only acceptable on a developer's own machine. |
 
@@ -423,6 +423,14 @@ the Store Builder API. The code policy reduces risk but cannot prove code is saf
 The preview server runs the built store in the sandbox. The preview gateway checks that the viewer owns
 the workspace, then forwards the page. It uses a separate web origin, so generated code cannot use the
 workspace's session. An expired preview can be rebuilt from its recorded change.
+
+The gateway is its own program, and each store version has its own web address below `PREVIEW_ORIGIN`. The workspace asks
+for a signed link that works once within a minute, and the browser then keeps a cookie for 30 minutes. Every request
+checks the signature, the owner's session, and the ownership again, so signing out closes the preview. Two previews run
+at once, and a new one replaces the one that was used longest ago.
+
+A check result comes from inside the sandbox, so harmful code could fake a pass. The isolation protects the platform, not
+the result.
 
 ## Deployment Flow
 

@@ -242,7 +242,7 @@ invalid model output and confirm none of it is saved as content.
 
 **Independent Test**: Provision two different stores and confirm that each shows only its own content.
 
-- [ ] T050 [P] [US3] Write tests for provisioning, interruption, retry, and two-store separation in `apps/api/tests/integration/test_provisioning.py`
+- [x] T050 [P] [US3] Write tests for provisioning, interruption, retry, and two-store separation in `apps/api/tests/integration/test_provisioning.py`
   - BE · about 6 min · after T044, T043, T019 · AX-04, AX-05
 - [x] T051 [P] [US3] Create the store configuration and store version collections in `apps/api/migrations/0007_versions.py`
   - BE · about 6 min · after T034 · NFR-008
@@ -258,23 +258,23 @@ invalid model output and confirm none of it is saved as content.
   - FE · about 9 min · after T054, T055 · FR-023
 - [x] T057 [US3] Add the content security policy in `storefront/next.config.ts`
   - PL · about 3 min · after T056 · NFR-004
-- [ ] T058 [P] [US3] Build the sandbox image with preinstalled dependencies in `sandbox/Dockerfile`
+- [x] T058 [P] [US3] Build the sandbox image with preinstalled dependencies in `sandbox/Dockerfile`
   - PL · about 9 min · after T004, T012 · NFR-004, NFR-005
-- [ ] T059 [US3] Implement the replaceable sandbox provider with limits, blocked network, and the catalog proxy in `apps/api/src/store_builder/sandbox/provider.py` and `apps/api/src/store_builder/sandbox/proxy.py`
+- [x] T059 [US3] Implement the replaceable sandbox provider with limits, blocked network, and the catalog proxy in `apps/api/src/store_builder/sandbox/provider.py` and `apps/api/src/store_builder/sandbox/proxy.py`
   - PL · about 15 min · after T058, T015 · NFR-004, NFR-005
-- [ ] T060 [US3] Implement type and build checks with readable results in `sandbox/checks/` and `apps/api/src/store_builder/sandbox/checks.py`
+- [x] T060 [US3] Implement type and build checks with readable results in `sandbox/checks/` and `apps/api/src/store_builder/sandbox/checks.py`
   - PL · about 6 min · after T059 · FR-028
 - [x] T061 [US3] Implement the Store Builder agent, covering collections, menus, sections, filters, text, and commerce settings, in `apps/api/src/store_builder/agents/store_builder_agent.py`
   - AI · about 6 min · after T038, T052 · FR-020
 - [x] T062 [US3] Implement building a version from commit, configuration, and patch, with a checksum, in `apps/api/src/store_builder/commerce/versions.py`
   - BE · about 9 min · after T051, T052 · NFR-008
-- [ ] T063 [US3] Implement repeat-safe provisioning in `apps/api/src/store_builder/commerce/provisioning.py`
+- [x] T063 [US3] Implement repeat-safe provisioning in `apps/api/src/store_builder/commerce/provisioning.py`
   - BE · about 9 min · after T050, T062, T060, T061 · FR-020, FR-021, FR-022
-- [ ] T064 [US3] Implement the owner-only preview gateway on a separate origin in `apps/api/src/store_builder/previews/`, with tests in `apps/api/tests/security/test_previews.py`
+- [x] T064 [US3] Implement the owner-only preview gateway on a separate origin in `apps/api/src/store_builder/previews/`, with tests in `apps/api/tests/security/test_previews.py`
   - PL · about 12 min · after T059, T022 · FR-031, AX-08
-- [ ] T065 [US3] Build the provisioning and preview pages in `apps/workspace/src/app/workspaces/[id]/preview/`
+- [x] T065 [US3] Build the provisioning and preview pages in `apps/workspace/src/app/workspaces/[id]/preview/`
   - FE · about 6 min · after T063, T064 · FR-029, FR-036
-- [ ] T066 [US3] Add the two-store provisioning journey to `tests/e2e/provision.spec.ts`
+- [x] T066 [US3] Add the two-store provisioning journey to `tests/e2e/provision.spec.ts`
   - FE · about 3 min · after T065, T056, T057 · AX-04, AX-05, AX-08
 
 **Checkpoint**: AX-04, AX-05, and the preview part of AX-08 pass.

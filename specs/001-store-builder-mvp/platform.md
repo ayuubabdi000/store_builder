@@ -229,7 +229,8 @@ Paths under a workspace start with `/workspaces/{workspace_id}`.
 | Product search | `GET …/product-searches`, `POST …/product-searches` with words, `POST …/product-searches/photo`, `GET …/product-searches/{job_id}`, `POST …/product-searches/{job_id}/add`, `POST …/products/{product_id}/photo-rights`, and `GET /api/v1/search-photos/{token}` for the search service | FR-044 to FR-047 |
 | Store images | `GET …/images`, `POST …/images`, `POST …/images/supplier-photo`, `GET …/images/{image_id}/file`, `POST …/images/{image_id}/change`, `POST …/images/{image_id}/keep`, `POST …/images/{image_id}/discard` | FR-042, FR-043 |
 | Changes | `GET …/changes/{change_id}`, `POST …/changes/{change_id}/accept`, `POST …/changes/{change_id}/discard` | FR-025 to FR-030 |
-| Previews | `POST …/previews` returns a short-lived, owner-only address | FR-029, FR-031 |
+| Store | `GET …/store` says whether the store is created, and what is still missing | FR-021 |
+| Previews | `POST …/previews` returns an owner-only address that works once, within a minute | FR-029, FR-031 |
 | Versions | `GET …/versions` | FR-030, FR-032 |
 | Deployments | `POST …/versions/{version_id}/deploy`, `GET …/deployments` | FR-032 to FR-035 |
 | Test orders | `GET …/orders`, read-only | FR-041 |
@@ -263,7 +264,8 @@ Paths start with `/stores/{public_id}`.
 
 **When the catalog is public**: a store's catalog is private until its owner approves the first deployment.
 Access then opens so that the new deployment can be tested, and it closes again if that first deployment
-fails. Before that, only the preview proxy can read the catalog, using a credential for that single store.
+fails. Before that, a preview gets the catalog only through Store Builder's own proxy, which reads one store and needs
+no credential.
 Previews show products but cannot create carts or orders. The store's `public_access` field records whether it is open.
 
 **How a storefront reads it**: the storefront's own server calls the Storefront API and passes on pictures. A shopper's
