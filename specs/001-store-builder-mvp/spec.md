@@ -56,7 +56,7 @@ People who visit a deployed store are **shoppers**. They do not have Store Build
 | Storefront provisioning from one universal repository | Mobile apps |
 | Store Builder-owned commerce backend | Autonomous backend or database changes |
 | Controlled frontend edits in a sandbox | Custom domains, team roles, and multi-user workspaces |
-| Preview and deployment to Vercel | AI-generated logos |
+| Preview, and publishing on the project's own server | AI-generated logos |
 | Shopping cart and unpaid test orders | |
 | AI-generated store images: brand, product, hero, and banner | |
 
@@ -439,7 +439,7 @@ to cover the agreed cart and order scope.
 | **AX-06** | A natural-language edit changes only approved frontend files; a change summary/diff is available. | FR-012, FR-025 to FR-027, FR-030 |
 | **AX-07** | The sandbox runs validation/build checks and reports errors without deploying a failed build. | FR-028, FR-032, FR-036 |
 | **AX-08** | A user can preview the customized storefront before deployment. | FR-029 to FR-031 |
-| **AX-09** | A successful Vercel deployment returns a working URL and deployment status; failures are surfaced clearly. | FR-033 to FR-036 |
+| **AX-09** | A successful deployment returns a working URL and deployment status; failures are surfaced clearly. (The assignment says "Vercel deployment". See Decisions, 2026-12-24.) | FR-033 to FR-036 |
 | **AX-10** | Protected backend, database, authentication, and secret files cannot be modified by the code agent. | FR-010, FR-026, NFR-004 |
 | **AX-11** | A shopper can add products to a cart and submit an unpaid test order, which is recorded only against the correct store. | FR-037 to FR-041 |
 
@@ -455,8 +455,8 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
   real goods.
 - **Found products**: a listing is a lead, not stock. Buying, shipping, and importing goods are the store owner's job and
   outside the MVP.
-- **Vercel account**: stores deploy to an account managed by Store Builder, so users do not connect their own.
-- **Live stores**: deployed storefronts are public, on a provider-supplied address.
+- **Hosting**: stores are published on Store Builder's own server, so users do not need a hosting account.
+- **Live stores**: deployed storefronts are public, on an address that Store Builder gives them.
 - **Shoppers**: they check out as guests with a name and email address only. No shipping, tax, or
   discounts are calculated, and no stock is reserved.
 - **Scale**: the MVP is a controlled demonstration, not a public launch.
@@ -466,7 +466,6 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 - Kaggle, for GPU sessions that run the two AI models during the MVP. Sessions are temporary and limited each week.
 - The two open models, under their licenses. The coding model's license allows only non-commercial use.
 - API.SH for live Alibaba and 1688 results, with an account and key from the project owner
-- Vercel, including its deployment limits and terms
 - GitHub, for source control
 - A hosting environment that can run isolated sandboxes
 
@@ -490,7 +489,7 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 |---|----------|-----------------|---------------|
 | 1 | Which example store and edit requests will be used for acceptance? | One small store plus a second for isolation tests, and 10 edit requests | Before Story 2 |
 | 2 | Are the proposed performance targets reasonable? | Use as is, then revise after measuring | Before acceptance |
-| 3 | Where will the API and database be hosted? Stores on Vercel cannot reach a backend that runs only on one computer. | **Answered**: the project owner's Hostinger server with Dokploy, at `garaadcommerce.tech`, chosen on 2026-12-24 | Before Story 5 |
+| 3 | Where will the API and database be hosted? Stores need a backend that is always on. | **Answered**: the project owner's Hostinger server with Dokploy, at `garaadcommerce.tech`, chosen on 2026-12-24 | Before Story 5 |
 | 4 | Why was MongoDB chosen over the proposed PostgreSQL? | The owner's own reason, in `research.md` | Before submission |
 | 5 | Does Kaggle allow the backend to reach a model running in a notebook? | Ask Kaggle, and use only short sessions started by hand until then | Before the model services are connected |
 | 6 | Which coding model will replace the MVP one before any commercial use? | A model whose license allows it | Before real customers |
@@ -517,6 +516,7 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 | 2026-12-23 | Creation stops when the drafts are ready, and approvals are saved with the exact version | A job that waits for approval would block other work on the store. Provisioning is a separate step that needs both approvals (FR-021). |
 | 2026-12-24 | A store is created once, with the brand and arrangement approved at that time | Creating again must never make a second store (FR-022). Product changes appear at once (FR-024). How a newly approved brand reaches an existing store is still open, and has to be decided by Phase 7. |
 | 2026-12-24 | Publishing is built first with a pretend hosting service, and the real Vercel account is connected after the server is ready | A store on Vercel needs a public API, so a real run is not possible earlier. Production refuses the pretend service. |
+| 2026-12-24 | The project's own server replaces Vercel for published stores | Project decision. The owner could not open any `*.vercel.app` address, on Wi-Fi or mobile data. The assignment names Vercel, so this is a recorded exception. The reasons are in `plan.md`. |
 | 2026-12-24 | Store Builder uses `store.garaadcommerce.tech` and names below it | The owner's Snapshop already uses `snapshop.` and `api.` on the same domain and server. |
-| 2026-12-24 | On the server, only listed emails can create an account, and publishing stays off until Vercel is connected | The first server is for the owner. Strangers must not be able to use up the owner's AI time and search credits. |
+| 2026-12-24 | On the server, only listed emails can create an account, and publishing stays off until hosting is ready | The first server is for the owner. Strangers must not be able to use up the owner's AI time and search credits. |
 | 2026-12-23 | API.SH supplies marketplace results, replacing the mock marketplace and the plan to compare providers | Project decision. It finds similar products from a photo on Alibaba, not on 1688, so FR-045 changed. |

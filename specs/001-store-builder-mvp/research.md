@@ -99,27 +99,26 @@ This records why the plan chose each approach. Facts from outside sources are li
 ## 8. Previews
 
 - **Decision**: Serve previews from the sandbox through an owner-only gateway on a separate origin.
-- **Rationale**: Users do not have Vercel accounts, and each Vercel preview would use the deployment
-  quota.
-- **Alternatives considered**: Protected Vercel previews with
-  [shareable links](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection)
-  (workable, and the fallback if the gateway proves difficult, but anyone with the link could view it).
+- **Rationale**: Only the owner may see a preview, so our own sign-in has to protect it.
+- **Alternatives considered**: Protected previews at a hosting company with a shareable link (anyone with the link could
+  view it).
 
-## 9. Vercel deployment
+## 9. Publishing
 
-- **Decision**: One Vercel project per store, created through the API from uploaded files. Test the
-  deployment first, then make it live.
-- **Rationale**: The API accepts uploaded files without a Git connection
-  ([create a deployment](https://vercel.com/docs/rest-api/deployments/create-a-new-deployment)). A
-  "ready" status means only that the build finished, so Store Builder must also confirm the live URL.
-- **Limits**: Hobby allows 100 deployments a day, compared with 6,000 on Pro
-  ([limits](https://vercel.com/docs/limits)). Vercel's terms limit Hobby to personal or non-commercial use
-  ([terms](https://vercel.com/legal/terms)). The exact definition of commercial use was not confirmed on
-  an official page.
-- **Checked with a real account (T005)**: the public address can move to a tested build and back, pages open without a
-  sign-in, and one request holds a whole store of about 120 KB. How long Vercel keeps old builds was not checked.
-- **Alternatives considered**: One multi-tenant deployment for all stores (cannot isolate per-store code
-  changes). Git-based deployment (needs a repository or branch per store).
+- **Decision**: The project's own server shows published stores, each in its own sandbox. This replaced Vercel on
+  2026-12-24.
+- **Why Vercel was dropped**: a test with a real account passed (T005, below), but every `*.vercel.app` address timed out
+  on the owner's Wi-Fi and on mobile data. Shoppers near the owner would not be able to open their stores.
+- **Rationale**: the server already ran every preview in a sandbox and gave each one a certificate. Published stores use
+  the same way, without an account, a token, or a paid plan.
+- **Measured on 2026-12-24**: a running store uses 0.4 to 0.55 GB of memory, also while it answers 300 page requests at
+  once, which took 2 seconds. It opens in 6 to 10 seconds. With gVisor, inside a container on a busy computer, it took
+  40 seconds.
+- **Limits**: five stores on one server. If the server stops, all stores stop. After a restart, each store needs up to a
+  minute to open again.
+- **Alternatives considered**: Vercel with addresses on the owner's domain through an older Vercel entry that still
+  worked (it could be blocked later). Sending visitors through the server to Vercel (all the work of hosting, and an
+  account too).
 
 ## 10. Sign-in
 
@@ -224,7 +223,7 @@ These are the stage 0 experiments. Each needs a short written result before the 
 |------|------|--------|
 | T004, sandbox | 2026-12-23 | **Passed with a hardened Docker container.** The sample storefront built in 7 seconds with no network, 1 GB of memory, and only temporary folders writable. All 10 escape checks were blocked, and an endless loop and excessive memory use were both stopped. **gVisor was not tested.** It must be tested on the chosen host before anyone else uses the product. |
 | T004, gVisor | 2026-12-24 | **Passed with gVisor release-20261224.0**, inside a container on the development computer. The storefront was checked and built in 32 seconds, and all 12 escape attempts were blocked. **It also passed on the real server** the same day, with `python -m store_builder.sandbox.selftest`. |
-| T005, Vercel | 2026-12-24 | **Passed on the owner's account, 13 of 13 checks**, with Store Builder's own code and a one-line page (`experiments/vercel/run.py`). Builds took 18 to 27 seconds. A broken build failed with a reason and never replaced the live one. **It found one problem, now fixed**: Vercel showed a project's first build at the project's own address before it was tested. The setting `autoAssignCustomDomains: false` stops that. **Some networks cannot open `*.vercel.app`**: from the owner's internet connection every such address timed out, so the pages were opened through another public Vercel entry, `76.76.21.21`. A full store was not tried yet (T074). |
+| T005, Vercel | 2026-12-24 | **Passed on the owner's account, 13 of 13 checks**, with a one-line page. **Vercel was then dropped**, so its code was removed. It is in the Git history (commit `822f40d`). Builds took 18 to 27 seconds. A broken build failed with a reason and never replaced the live one. **It found one problem, now fixed**: Vercel showed a project's first build at the project's own address before it was tested. The setting `autoAssignCustomDomains: false` stops that. **Some networks cannot open `*.vercel.app`**: from the owner's internet connection every such address timed out, so the pages were opened through another public Vercel entry, `76.76.21.21`. The owner's phone could not open them on mobile data either. |
 | T007, resume | 2026-12-23 | **Passed.** A job was killed at each of four steps and resumed in a new process, with both synchronous and asynchronous use (10 of 10 cases). Finished steps did not run again. The interrupted step did run twice, so **every step must be safe to repeat**. |
 
 | T006, models | 2026-12-23 | **Passed on a Kaggle GPU T4 x2 session.** Both models ran, and all 10 brands and 10 product lists were valid within three attempts. Details are below. **Calling the models from the backend was not tested** (T104). |

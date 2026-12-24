@@ -14,7 +14,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | 3. Workspace and brief | An owner can describe their business | 6 of 6 | **Done** |
 | 4. Brand and products | AI plans the business, brand, and catalog | 30 of 30 | **Done** |
 | 5. Store and preview | A working store that its owner can preview | 17 of 17 | **Done** |
-| 6. Go live | The store is online. **First complete demo.** | 7 of 8 | Publishing works on this computer. Store Builder runs on the server. The real Vercel run is left. |
+| 6. Go live | The store is online. **First complete demo.** | 7 of 8 | Publishing works on this computer. Store Builder runs on the server. The first store published there is left. |
 | 7. Design and editing | Each store gets its own look, and changes in plain words | 0 of 13 | |
 | 8. Cart and test orders | Shoppers can place unpaid test orders | 0 of 9 | |
 | 9. Final checks | The MVP is tested and accepted | 0 of 8 | |
@@ -41,7 +41,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 
 | Needed for | Do this |
 |------------|---------|
-| Step 6C | Put the Vercel token in Dokploy, and turn publishing on |
+| Step 6C | Add the `*.shops` address, turn publishing on in Dokploy, and publish one store. The guide is in [infra/server/README.md](infra/server/README.md). |
 | Final review | Write one or two sentences on why MongoDB was chosen |
 | Before real customers | Replace the current coding model, because its license does not allow commercial use |
 
@@ -142,7 +142,7 @@ It is built in three steps. Hosting is the owner's Hostinger server with Dokploy
 |------|--------|-------|--------|
 | 6A. Publishing, on this computer | Approval, building, testing, and going live with a pretend hosting service, and the Publish page | T067 to T073, and the journey of T074 | **Done** |
 | 6B. The server | Store Builder on the server with HTTPS, backups, rate limits on the public product data, and gVisor tested | None | **Done.** Running since 2026-12-24. The safety check and a first backup passed there. Set up with this [guide](infra/server/README.md). |
-| 6C. First real store | A real store on Vercel, opened and checked | T005, and the real run of T074 | **Half done.** T005 passed on the real Vercel account. Publishing one real store from the server is left. |
+| 6C. First real store | A real store on the owner's server, opened and checked | T005, and the real run of T074 | **Built and rehearsed.** The server replaced Vercel, because the owner could not open Vercel's addresses. Publishing one real store is left. |
 
 ```text
 Follow the "Rules for Every Step" in PHASES.md. Build Phase 6: putting a store online.
@@ -151,7 +151,7 @@ Steps 6A and 6B are done, and the server is running. In Step 6C, T005 is done, a
 
 Hosting for the API and database: my Hostinger server with Dokploy, at store.garaadcommerce.tech
 
-- Test the Vercel deployment steps before building on them.
+- Stores are published on the same server. Vercel is not used.
 - Deploy only a checked version that I approved. Test it before it goes live.
 - If a deployment fails, keep the old version online and tell me why.
 - Tell me which names to fill in inside .env. Never ask me for a token in chat.
@@ -217,7 +217,7 @@ Tasks: T096 to T103.
 - Give me a simple test script for five people, then record what they did.
 - Run every step in quickstart.md, and tell me honestly what does not pass.
 
-Done when: all eleven acceptance criteria pass with the real models and the real Vercel account.
+Done when: all eleven acceptance criteria pass with the real models and the real server.
 ```
 
 ---

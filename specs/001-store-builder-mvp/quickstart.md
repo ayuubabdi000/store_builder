@@ -9,7 +9,7 @@ test commands will be added to `README.md` when the project is created.
 
 - Store Builder API, worker, workspace, MongoDB (as a replica set), and sandbox running
 - A running Kaggle model session, with its addresses and access tokens in the local settings file
-- Test credentials for Vercel, stored outside the repository
+- The server from `infra/server/README.md`, for publishing a real store
 - Two test users: **User A** and **User B**
 - Two example briefs, for example a handmade ceramics store (A) and a running accessories store (B)
 - The 10 agreed example edit requests

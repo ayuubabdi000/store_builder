@@ -42,7 +42,7 @@ One person owns every task and requirement. The AI coding agent carries out the 
 | **Backend** (BE) | API, database, commerce, jobs | FR-001 to FR-006, FR-012, FR-050, FR-014, FR-015, FR-018 to FR-022, FR-024, FR-030, FR-032, FR-033, FR-035, FR-037 to FR-041, FR-047, NFR-001, NFR-002, NFR-006 to NFR-008 | 4.15 hours | ayuubabdi000 |
 | **AI** (AI) | Agents, model gateway, model services, evaluation | FR-007 to FR-011, FR-013, FR-016, FR-017, FR-025, FR-027, FR-042 to FR-046, FR-048, FR-049, NFR-014 | 3.5 hours | ayuubabdi000 |
 | **Frontend** (FE) | Workspace and universal storefront | FR-023, FR-029, FR-036, NFR-009, NFR-010 | 3.05 hours | ayuubabdi000 |
-| **Platform and security** (PL) | Sandbox, previews, Vercel, CI | FR-026, FR-028, FR-031, FR-034, NFR-003 to NFR-005, NFR-011 to NFR-013 | 2.75 hours | ayuubabdi000 |
+| **Platform and security** (PL) | Sandbox, previews, publishing, CI | FR-026, FR-028, FR-031, FR-034, NFR-003 to NFR-005, NFR-011 to NFR-013 | 2.75 hours | ayuubabdi000 |
 | **Project lead** (LD) | Decisions, reviews, acceptance | None directly | 8.25 owner hours | ayuubabdi000 |
 
 ## Milestones
@@ -78,7 +78,7 @@ Setup and everything after it waits for sign-off.
   - LD · owner, about 2 hours · after T001, T002
 - [x] T004 [P] Experiment: build a sample storefront in a hardened container with limits and blocked network in `experiments/sandbox/`, and record the result in `research.md`
   - PL · about 12 min · after nothing · NFR-004
-- [x] T005 [P] Experiment: test a Vercel deployment before making it live, through the API only, in `experiments/vercel/`, and record the result in `research.md`
+- [x] T005 [P] Experiment: test a Vercel deployment before making it live, through the API only, in `experiments/vercel/`, and record the result in `research.md`. It passed, and Vercel was then replaced by our own server.
   - PL · about 9 min · after nothing · AX-09
 - [x] T006 [P] Experiment: run both models on a Kaggle GPU, and get valid brand and product data, in `experiments/models/`, and record the result in `research.md`
   - AI · about 9 min · after nothing · FR-008
@@ -294,7 +294,7 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
   - PL · about 6 min · after T025, T062 · AX-07, AX-09
 - [x] T068 [P] [US5] Create the deployment collection in `apps/api/migrations/0008_deployments.py`
   - BE · about 3 min · after T051 · FR-034
-- [x] T069 [US5] Implement the deployment provider interface, the Vercel client, and a fake for tests in `apps/api/src/store_builder/deployments/`
+- [x] T069 [US5] Implement the deployment provider interface, publishing on our own server, and a fake for tests in `apps/api/src/store_builder/deployments/`
   - PL · about 12 min · after T005, T067 · FR-034, NFR-005
 - [x] T070 [US5] Implement the test of a deployment before it goes live in `apps/api/src/store_builder/deployments/smoke.py`
   - PL · about 6 min · after T069, T056 · FR-034
@@ -304,9 +304,9 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
   - BE · about 3 min · after T071 · FR-032, FR-033
 - [x] T073 [US5] Build the deployment approval and status pages in `apps/workspace/src/app/workspaces/[id]/deploy/`
   - FE · about 6 min · after T072, T065 · FR-033, FR-034, FR-036
-- [ ] T074 [US5] Add the deployment journey to `tests/e2e/deploy.spec.ts`, and run it once against the real Vercel account
+- [ ] T074 [US5] Add the deployment journey to `tests/e2e/deploy.spec.ts`, and run it once on the real server
   - PL · about 6 min · after T073 · AX-09
-  - The journey is built and passes with the pretend hosting service. The run against the real Vercel account is left.
+  - The journey is built and passes with the pretend hosting service. Our own server replaced Vercel on 2026-12-24 (migration `0009_hosting.py`, `server.py`, `gateway.py`), and the whole journey passed in a rehearsal of the server. The run on the real server is left.
 
 **Checkpoint**: AX-09 passes. **First complete demo**: brief to live store, without plain-language edits.
 
@@ -320,7 +320,7 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
 
 - [ ] T075 [P] [US4] Write tests for every protected path, path tricks, and sandbox escape in `apps/api/tests/security/test_file_policy.py` and `apps/api/tests/security/test_sandbox_escape.py`
   - PL · about 9 min · after T059, T025 · AX-06, AX-10, NFR-004
-- [ ] T076 [P] [US4] Create the change request collection in `apps/api/migrations/0009_changes.py`
+- [ ] T076 [P] [US4] Create the change request collection in `apps/api/migrations/0010_changes.py`
   - BE · about 3 min · after T051 · FR-027
 - [ ] T077 [US4] Implement the file allowlist, checked before writing and on the final diff, in `apps/api/src/store_builder/sandbox/file_policy.py`
   - PL · about 9 min · after T075 · FR-026, AX-10
@@ -357,7 +357,7 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
 
 - [ ] T087 [P] [US6] Write tests for totals, changed prices, duplicate submission, and store separation in `apps/api/tests/integration/test_orders.py`
   - BE · about 6 min · after T053 · AX-11
-- [ ] T088 [P] [US6] Create the cart and order collections with the rules in `platform.md` in `apps/api/migrations/0010_orders.py`
+- [ ] T088 [P] [US6] Create the cart and order collections with the rules in `platform.md` in `apps/api/migrations/0011_orders.py`
   - BE · about 3 min · after T034 · FR-040
 - [ ] T089 [US6] Implement carts, including product variants, and their routes in `apps/api/src/store_builder/commerce/carts.py`
   - BE · about 9 min · after T087, T088 · FR-037, FR-038
@@ -474,7 +474,7 @@ step toward the MVP, not a replacement for it.
 
 **The MVP is done when**
 
-- AX-01 to AX-11 pass end to end with the example stores, the real models, and the real Vercel account.
+- AX-01 to AX-11 pass end to end with the example stores, the real models, and the real server.
 - Every proposed performance target has been measured, then kept or revised.
 - No serious security or accessibility problem is open.
 - The final review is recorded in `docs/acceptance.md`.

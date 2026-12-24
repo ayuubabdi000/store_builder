@@ -37,7 +37,7 @@ queue or cache in the MVP.
 
 **Testing**: pytest (API, agents, isolation), Playwright (end-to-end), axe (accessibility)
 
-**Target Platform**: Linux containers for the API, worker, and sandbox. Vercel for storefronts.
+**Target Platform**: Linux containers for the API, worker, sandbox, and published storefronts.
 Current desktop and mobile browsers.
 
 **Project Type**: Web application with two frontends, one API, one worker, and a sandbox
@@ -86,7 +86,8 @@ flowchart TB
         sup["LangGraph supervisor<br/>plan, route, approval gates"]
         agents["Specialist agents<br/>Business, Brand, Product,<br/>Store Builder agent, Design, Code"]
         gw["Model gateway<br/>coding interface, image interface"]
-        dep["Deployer<br/>holds Vercel credential"]
+        dep["Deployer<br/>tests, then moves the address"]
+        shops["Shops gateway<br/>one web address per store"]
         prev["Preview gateway<br/>separate web origin"]
         db[("MongoDB<br/>users, stores, products, orders,<br/>jobs, checkpoints, versions")]
         repo[("Universal storefront<br/>Git repository")]
@@ -94,13 +95,13 @@ flowchart TB
 
     subgraph TB2["2: Sandbox, untrusted"]
         sb["Per-job sandbox<br/>frontend copy, build, preview server"]
+        live["Live store<br/>one sandbox per published store"]
     end
 
     subgraph TB3["3: External providers"]
         market["Marketplace search<br/>Alibaba and 1688"]
         llm["Coding model service<br/>Qwen2.5-Coder-3B on Kaggle"]
         img["Image model service<br/>FLUX.2 klein 4B on Kaggle"]
-        vercel["Vercel<br/>one project per store"]
     end
 
     user -->|"brief, edit request, approval"| ws
@@ -125,10 +126,11 @@ flowchart TB
     ws -->|"owner opens preview"| prev
     prev -->|"proxied pages"| sb
     worker -->|"approved store version"| dep
-    dep -->|"validated source"| vercel
-    vercel -->|"status, URL"| dep
-    shopper -->|"visits live store"| vercel
-    vercel -->|"catalog, cart, test order"| com
+    dep -->|"which version to show"| shops
+    shops -->|"status, URL"| dep
+    shopper -->|"visits live store"| shops
+    shops -->|"approved source, page requests"| live
+    live -->|"catalog, cart, test order"| com
 ```
 
 The three outlined areas are the trust boundaries. The commerce backend is a module inside the Store Builder API, shown separately because it has its own
@@ -148,7 +150,7 @@ process.
 | Image model service → trusted services | One image file | Size limit, full decode, re-encoding without hidden data, owner approval |
 | Trusted services → marketplace search | Search words, or a photo that the owner uploaded for searching | Provider key held only by the worker. The photo is re-encoded without hidden data, and shared through a secret link that expires. No customer or account data. |
 | Marketplace search → trusted services | Listings and photo addresses | Schema check, treated as untrusted text. Photos are downloaded only from approved hosts, with size limits. |
-| Deployer → Vercel | Approved source, public store settings | Credential held only by the deployer |
+| Shopper → shops gateway | Page requests | Only published stores answer. Cookies and addresses are not passed on, and responses get fixed security rules. |
 | Live storefront → commerce backend | Public catalog reads, cart, test orders | Store resolved on the server, public fields only, rate limits |
 
 ### Artifacts passed between components
@@ -188,7 +190,7 @@ process.
 | **Model services** (Kaggle, MVP only) | Running one model each and returning the result | Storing data, retries, deciding what to generate |
 | **Sandbox** | Running builds, checks, and the preview server | Deciding which paths are allowed |
 | **Preview gateway** | Showing a sandbox preview only to its owner | Public access |
-| **Deployer** | Vercel projects, deployments, status, smoke test | Building unapproved versions |
+| **Deployer** | Deployments, status, smoke test, the public address | Building unapproved versions |
 | **Universal storefront** (Next.js) | Home, list, detail, cart, and test-order pages for any store | Holding secrets or authoritative prices |
 
 ## Technology Decisions
@@ -208,7 +210,7 @@ from the baseline.
 | Database | MongoDB (**changed from PostgreSQL**) | Project decision. Briefs, brands, configurations, and orders fit naturally as documents. | Needs a replica set for transactions. Store isolation is enforced in application code. Also serves as the job queue. |
 | Storefront | One Next.js codebase in this repository, under `storefront/` | One review process, and API and storefront change together | Extensions stored as patches per store |
 | Sandbox | Hardened container behind a `SandboxProvider` interface | Works on developer machines and can be replaced | gVisor or a microVM required outside local development |
-| Deployment | Vercel API, one project per store | Separate URL, settings, and status per store | One account held by the project owner |
+| Deployment | The project's own server, one sandbox per store (**changed from Vercel**) | Shoppers can reach it, and it uses the same sandbox as previews | A few stores per server |
 | Sign-in | Email and password with server-side sessions | Simple, no extra provider | Password reset by email is not included |
 
 ## Agent Workflow
@@ -442,7 +444,7 @@ flowchart LR
     check -->|"pass"| accept{{"User accepts change"}}
     accept --> ver[("Store version")]
     ver --> approve{{"User approves<br/>this version"}}
-    approve --> upload["Create Vercel<br/>deployment, not yet live"]
+    approve --> upload["Start it in a sandbox,<br/>not yet public"]
     upload --> smoke{"Status ready and<br/>smoke test passes?"}
     smoke -->|"no"| keep["Report failure<br/>old version stays live"]
     smoke -->|"yes"| promote["Make live"]
@@ -456,8 +458,8 @@ flow at "Store version".
 2. The deployer confirms that the version passed its checks and that the approval matches it.
 3. It rebuilds the source from the recorded commit, configuration, and changes, and confirms its
    checksum matches the accepted version.
-4. It creates the deployment without sending live traffic to it. The Vercel project receives only
-   public settings: the store's public ID and the API address.
+4. The shops gateway starts that version in its own sandbox, without a public address. The sandbox receives only
+   the store's files and its public ID.
 5. It polls for status. If the result is unknown, it shows "unknown, checking" and looks up the existing
    deployment before ever creating another.
 6. A smoke test opens the home, list, and product pages and confirms the store ID and version.
@@ -469,10 +471,9 @@ If the public URL then fails its test, it moves back to the earlier version. A j
 public ID and the version. It is not part of the version's checksum. The smoke test compares it first, so a sign-in page
 or another store can never pass.
 
-**How it stays off the public address on Vercel**: a store is built without Vercel's sign-in page, and the store's public
-address is an alias that moves to it after the test. Vercel treats a project's first build as "production" and would
-show it at the project's own address at once, so `autoAssignCustomDomains` is turned off for every project. This was
-proven with a real account (T005).
+**How it stays off the public address**: the database says which version each address shows. A new version runs beside the
+live one, and answers only the deployer, which proves itself with a signature. After the test, one change in the database
+moves the address. The earlier version keeps running until the new one is confirmed, so moving back takes no time.
 
 **Reproducibility**: a store version records the storefront commit, configuration, accepted patch,
 checksum, and a catalog snapshot. The live store reads current product data from the commerce backend.
@@ -505,7 +506,7 @@ user.
 | Integration | Database, isolation, jobs, retries, resume | Every change |
 | Security | Sandbox escape attempts, cross-store access, secret scan | Every change to those areas, and before release |
 | End-to-end | The complete journey with a fake model and a fake deployment provider | Before merging |
-| Live checks | Real models on Kaggle, and Vercel, with the example store | Before a demo or release |
+| Live checks | Real models on Kaggle, and the real server, with the example store | Before a demo or release |
 | Model evaluation | Example briefs and the 10 agreed edit requests | When a model or prompt changes |
 
 Automated tests use a fake model with recorded good, invalid, and hostile responses. This makes failures
@@ -523,7 +524,7 @@ repeatable and does not use up GPU hours on every change. The same applies to a 
 | **AX-06** | Run a valid edit and compare the diff to the actual changed files |
 | **AX-07** | Submit a change that breaks the build and confirm it cannot be accepted or deployed |
 | **AX-08** | Open a preview as its owner, as another user, and signed out |
-| **AX-09** | Deploy to Vercel and load the URL, then simulate a failure with a store already live |
+| **AX-09** | Publish a store on the server and load the URL, then simulate a failure with a store already live |
 | **AX-10** | Have the fake model write to every protected path, including `..` and symbolic link tricks |
 | **AX-11** | Place a test order with an altered price and a duplicate submission, and confirm one correct order |
 
@@ -537,7 +538,7 @@ Each stage ends with something that can be shown. Estimates and owners belong in
 
 | Stage | Result | Stories |
 |-------|--------|---------|
-| 0. Risk checks | Small experiments prove the sandbox, Vercel, and structured output choices | None |
+| 0. Risk checks | Small experiments prove the sandbox, hosting, and structured output choices | None |
 | 1. Foundation | Sign-in, workspaces, brief, database isolation, job runner | 1 |
 | 2. Content | Brand and catalog generation with approvals | 2 |
 | 3. Storefront | Two different stores provisioned and previewed | 3 |
@@ -559,7 +560,8 @@ sandbox tests are written with their features, not left to stage 7.
 | Edit quality is too low | Medium | High | Small design system, limited file set, model evaluation | Below 8 of 10 example edits |
 | Store data leaks | Medium | High | One data layer that always adds the store filter, a check that blocks direct database use, and two-store tests | Any isolation test failure |
 | MongoDB is not run as a replica set | Medium | Medium | Local setup and startup checks require one, because test orders need transactions | Startup check fails |
-| Vercel plan limits or terms do not fit | Medium | Medium | Confirm the plan before stage 4 | Quota errors or a terms conflict |
+| Published stores use up the server's memory | Medium | High | At most five stores, 1 GB each, and they are the first to end when memory runs out | Stores that restart |
+| The one server stops, and all stores with it | Medium | High | Stores start again by themselves. Backups are made every night. | The stores do not answer |
 | Models return invalid structures | Medium | Medium | Validation, retries, configurable model | Rising retry rate |
 | Weekly GPU hours run out | Medium | Medium | Per-job limits, fake models in tests, sessions stopped after use | Kaggle's quota display |
 | Kaggle does not allow the connection, or changes its rules | Medium | High | Settle it in T104, with batch runs as the last fallback. Replaceable adapters. | A warning from Kaggle |
@@ -579,7 +581,7 @@ The project owner accepted these on 2026-12-23.
 
 | # | Decision | If you decide otherwise |
 |---|--------------------|-------------------------------|
-| 1 | Stores deploy to a Store Builder-managed Vercel account | Users connecting their own accounts adds an account-linking flow and per-user credentials |
+| 1 | Stores run on Store Builder's own server | A hosting company adds an account, a token, and addresses that some shoppers cannot open |
 | 2 | Owners can see test orders in a simple read-only list | Remove FR-041, one screen, and one API operation |
 | 3 | Email and password sign-in without email-based reset | A hosted sign-in provider replaces the session module |
 | 4 | Hardened Docker container on the owner's computer, and gVisor or stronger once hosted | A hosted sandbox service replaces the provider implementation and adds a vendor |
@@ -598,27 +600,35 @@ own adapters with two open models. The reasons and test results are in
 project owner added read-only product discovery on 2026-12-23. Stores still depend only on Store Builder's backend, and
 no agent analyzes markets or trends.
 
-**Hosting**: stores on Vercel cannot reach an API that runs only on one computer. The API and database need a
-public address before stage 4. Photo search needs one too, because API.SH fetches the photo from a link. The project
+**Deployment change**: the assignment names Vercel. The project owner replaced it with their own server on 2026-12-24.
+A test with a real account worked, but the owner could not open any `*.vercel.app` address, on Wi-Fi or on mobile data.
+Shoppers in the same places could not either. The server already ran every preview in a sandbox, so it could show
+published stores in the same way. The cost is that one server holds only a few stores, and stops them all if it stops.
+Details are in [research.md](research.md#9-publishing).
+
+**Hosting**: published stores need a server that is always on. Photo search needs one too, because API.SH fetches the photo from a link. The project
 owner chose their own Hostinger server with Dokploy on 2026-12-24.
 
 **How the server is arranged** (`infra/server/`):
 
 - **Control of Docker**: whoever controls Docker controls the whole server. Only the sandbox runner does. It has no
-  secrets and no internet access, and starts only two fixed kinds of sandbox. The worker and the preview gateway ask it.
+  secrets and no internet access, and starts only three fixed kinds of sandbox. The worker, the preview gateway, and the shops gateway ask it.
 - **Database**: it is on a network without internet access. The programs, the migrations, and the backups each have their
   own user with only the rights they need.
-- **Certificates**: Dokploy's web server gets them for the workspace and the API. Each preview has its own address, so
-  Caddy gets a certificate the first time a real preview is opened. One certificate for all previews would need a key
-  to the owner's whole hosting account. The limit is 50 new previews a week.
+- **Certificates**: Dokploy's web server gets them for the workspace and the API. Each preview and
+  each published store has its own address, so Caddy gets a certificate the first time a real one is opened. One
+  certificate for all would need a key to the owner's whole hosting account. The limit is 50 new addresses a week.
+- **Published stores**: at most five, each with 1 GB of memory. A running store uses about half of that. If the server
+  runs out of memory, sandboxes end first, so that the owner's other apps go on.
 - **Storefront versions**: the server gets the newest storefront only, and keeps a copy of every one it has used, so
   that old store versions can still be rebuilt exactly.
 - **Backups**: made every night, tested by restoring them, and kept for 14 days on the same server. A copy elsewhere is
   up to the owner.
 - **Accounts**: only the emails that the owner lists can create one.
 
-**Vercel plan**: Vercel's terms limit its free Hobby plan to personal or non-commercial use, and it allows
-100 deployments a day. Confirm which plan fits before stage 4.
+**Shared domain**: published stores, previews, and the owner's other apps are all below `garaadcommerce.tech`. Fixed
+security rules keep a store's pages from contacting anything but the store itself. Before real customers, stores should
+move to a domain of their own, because a browser treats names below one domain as related.
 
 ## Project Structure
 
@@ -656,7 +666,7 @@ apps/
 │   │   ├── images/          # Image jobs, checks, storage, and approval
 │   │   ├── sandbox/         # Provider interface, path and code policy
 │   │   ├── previews/        # Preview gateway
-│   │   ├── deployments/     # Vercel integration
+│   │   ├── deployments/     # Publishing, and the shops gateway
 │   │   └── core/            # Configuration, database, logging, errors
 │   ├── migrations/          # Collections, validators, and indexes
 │   └── tests/               # unit/, contract/, integration/, security/

@@ -77,7 +77,7 @@ recorded and justified in `plan.md` before implementation.
 | Database | MongoDB (changed from PostgreSQL on 2026-12-23) |
 | Storefront | One universal modular Next.js repository |
 | AI code sandbox | Isolated workspace or container |
-| Deployment | Vercel |
+| Deployment | The project's own server (changed from Vercel on 2026-12-24) |
 | Version control | Git + GitHub |
 
 Read-only product discovery on marketplaces is allowed, through a replaceable interface (added on 2026-12-23).
@@ -110,4 +110,4 @@ Repository documentation MUST list environment variable names only, never secret
 - **Compliance** MUST be checked in every plan and code review. Any exception MUST be documented
   with its justification in `plan.md`.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
+**Version**: 1.2.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-24

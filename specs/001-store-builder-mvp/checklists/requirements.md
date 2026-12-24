@@ -34,7 +34,7 @@
 - This is the author's self-check, not the final review.
 - **Resolved 2026-12-23**: the MVP includes a cart and unpaid test orders (User Story 6, AX-11).
 - **Requirement owners**: one person owns every requirement. See [tasks.md](../tasks.md#owners).
-- **Accepted exceptions**: Vercel, the universal repository, and the agent roles are named because the
+- **Accepted exceptions**: the universal repository and the agent roles are named because the
   assignment fixes them as product constraints. The rest of the stack is left to `plan.md`.
 - "Feature meets measurable outcomes" means the requirements cover the outcomes. Nothing has been
   built or measured.

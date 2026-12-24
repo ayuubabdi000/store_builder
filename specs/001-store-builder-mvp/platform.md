@@ -377,7 +377,7 @@ normal `.tsx`, `.ts`, and `.css` files in the editable folders. Building needs G
 | **Sandbox** | One store's frontend copy and public catalog fields | Files in its temporary folder | Internal services, credentials, other stores |
 | **Live storefront** | Public catalog, the shopper's cart | Carts and test orders, through the Storefront API | Workspace API, database, deployment credential |
 | **Worker** | The current job's store | That store's records, through backend functions | Other stores during that job |
-| **Deployer** | Approved store versions, deployment credential | Vercel projects and deployment records | User passwords, shopper details |
+| **Deployer** | Approved store versions | Deployment records and the public address | User passwords, shopper details |
 | **Migration process** | Collections, validators, and indexes | Collections, validators, and indexes | Not available to the API, worker, or agents while running |
 
 The worker, agents, and deployer share a process in the MVP, so their separation is enforced in code. The

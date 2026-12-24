@@ -2,7 +2,7 @@
 
 Store Builder is an AI-powered workspace for creating online stores. A user describes a business idea, and Store Builder
 helps generate the brand and products, builds a storefront, changes it through plain-language requests, and
-deploys it to Vercel.
+puts it online on your own server.
 
 > **Status: in development.** This is a solo project built with an AI coding agent. The specification was
 > approved on 2026-12-23. The first target is the smaller demo: from a business brief to a live store.
@@ -54,7 +54,7 @@ Proposed until the review is complete:
 | Database | MongoDB |
 | Storefront | One universal Next.js codebase |
 | Sandbox | Isolated containers |
-| Deployment | Vercel |
+| Deployment | The same server, each store in its own sandbox |
 
 ## Repository layout
 
@@ -202,7 +202,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 `WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `JOB_USAGE_LIMIT`, `IMAGE_MODEL_PROVIDER`,
 `IMAGE_MODEL_URL`, `IMAGE_MODEL_TOKEN`, `PREVIEW_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `SANDBOX_PROVIDER`, `SANDBOX_IMAGE`,
 `SANDBOX_RUNTIME`, `SANDBOX_RUNNER`, `STOREFRONT_ARCHIVE`, `ALLOWED_EMAILS`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`,
-`DEPLOYMENT_PROVIDER`, `VERCEL_TOKEN`, `VERCEL_TEAM_ID`, and `API_URL`. The rest are the proposed names for later features.
+`DEPLOYMENT_PROVIDER`, `SHOPS_ORIGIN`, `SHOPS_ADDRESS`, and `API_URL`. The rest are the proposed names for later features.
 
 | Name | Used by | Secret | Purpose |
 |------|---------|--------|---------|
@@ -210,7 +210,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `MONGODB_URI` | API, worker | Yes | Database access with limited permissions |
 | `MONGODB_DATABASE` | API, worker, migrations | No | Database name |
 | `MONGODB_ADMIN_URI` | Migrations only | Yes | Database access that can change collections, validators, and indexes |
-| `PREVIEW_SIGNING_SECRET` | API, preview gateway | Yes | Protects private preview links. Has a local value if not set. Production needs its own, of at least 32 characters. |
+| `PREVIEW_SIGNING_SECRET` | API, worker, preview gateway, shops | Yes | Protects private preview links and versions that are still being tested. Has a local value if not set. Production needs its own, of at least 32 characters. |
 | `WORKSPACE_ORIGIN` | API, preview gateway | No | Address of the user workspace |
 | `PREVIEW_ORIGIN` | API, preview gateway | No | Separate address for previews. Each one gets its own name below it. Uses `http://preview.localhost:8001` if not set. |
 | `STORE_API_URL` | Storefront | No | Address of the API that the store reads |
@@ -224,7 +224,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `MARKETPLACE_PROVIDER` | Worker | No | `fake` (recorded examples) or `apish`. Uses `fake` if not set, which production refuses. |
 | `MARKETPLACE_URL` | Worker | No | Address of the marketplace search service. Uses API.SH's address if not set. |
 | `MARKETPLACE_TOKEN` | Worker | Yes | Your API.SH key |
-| `PUBLIC_API_URL` | API, worker | No | Public `https` address of the API. Published stores read their products from it. Real photo searches need it too, because the search service fetches the photo from it. |
+| `PUBLIC_API_URL` | API, worker | No | Public `https` address of the API. Real photo searches need it, because the search service fetches the photo from it. |
 | `MODEL_CONFIG_PATH` | Worker | No | File that sets the model and limits for each agent and image kind |
 | `WORKER_CONCURRENCY` | Worker | No | How many jobs run at once. Uses 2 if not set. |
 | `JOB_USAGE_LIMIT` | Worker | No | Most model tokens one job may use, in and out. Uses 60,000 if not set. |
@@ -234,9 +234,9 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `SANDBOX_RUNNER` | Worker, preview gateway | No | Address of the sandbox runner. Uses `127.0.0.1:8002` if not set. |
 | `STOREFRONT_ARCHIVE` | Worker, preview gateway | No | Folder that keeps every storefront version a store was built from. Needed where the project's full Git history is missing, such as on a server. |
 | `ALLOWED_EMAILS` | API | No | Who may create an account, with commas between them. Everyone, if not set. |
-| `DEPLOYMENT_PROVIDER` | API, worker | No | `fake` (nothing goes online), `vercel`, or `off` (not connected yet). Uses `fake` if not set, which production refuses. |
-| `VERCEL_TOKEN` | Worker, deployer only | Yes | Deployment access |
-| `VERCEL_TEAM_ID` | Worker, deployer only | No | Vercel account that holds the stores |
+| `DEPLOYMENT_PROVIDER` | API, worker | No | `fake` (nothing goes online), `server` (this server shows the stores), or `off` (not connected yet). Uses `fake` if not set, which production refuses. |
+| `SHOPS_ORIGIN` | API, worker, preview gateway, shops | No | Public address of published stores. Each one gets its own name below it. Uses `http://shops.localhost:8003` if not set. |
+| `SHOPS_ADDRESS` | Worker | No | The shops program, reached from inside the server. Uses `http://127.0.0.1:8003` if not set. |
 | `API_URL` | Workspace | No | Address of the API. Uses `http://127.0.0.1:8000` if not set. |
 | `NEXT_PUBLIC_API_URL` | Storefront | No | Public address of the API |
 | `NEXT_PUBLIC_STORE_ID` | Storefront | No | Public ID of the store |
