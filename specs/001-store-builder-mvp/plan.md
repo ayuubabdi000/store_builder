@@ -356,6 +356,9 @@ this before the services are connected. The options, in order of preference:
 3. **Batch runs**: the worker submits a notebook run through Kaggle's official API and collects its results. This is
    the fallback. Each request would take minutes, because the models must load every time.
 
+**Decided on 2026-12-23**: the owner chose the tunnel for their own short development sessions, without asking Kaggle
+first. The risk is that Kaggle stops the notebook or limits the account. The notebook is in `model-services/`.
+
 With any option, the interfaces stay the same.
 
 - **Always**: short sessions, started and stopped by the owner, with a new random token each time.
