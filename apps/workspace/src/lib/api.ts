@@ -37,6 +37,10 @@ export type Job = {
 export const isUnfinished = (job: Job | undefined): job is Job =>
   job !== undefined && ["queued", "running", "waiting_for_approval"].includes(job.status);
 
+/** Why the latest work failed, if this page is about that kind of work. */
+export const failureOf = (job: Job | undefined, kinds: string[]): ApiError | null =>
+  job?.status === "failed" && kinds.includes(job.kind) ? job.error : null;
+
 export type Category = {
   name: string;
   count: number;
@@ -88,6 +92,87 @@ export type Brand = {
   fonts: string[];
 };
 
+export type Availability = "available" | "unavailable";
+export type ProductOption = { name: string; values: string[] };
+export type ProductVariant = {
+  choices: Record<string, string>;
+  price_minor: number;
+  availability: Availability;
+};
+
+export type ProductContent = {
+  name: string;
+  description: string;
+  category: string;
+  price_minor: number;
+  availability: Availability;
+  attributes: { name: string; value: string }[];
+  options: ProductOption[];
+  variants: ProductVariant[];
+};
+
+export type Product = ProductContent & {
+  id: string;
+  revision: number;
+  currency: string;
+  approved: boolean;
+  source: "generated" | "found" | "manual";
+  is_example: boolean;
+  needs_size: boolean;
+  notes: string[];
+  private: {
+    marketplace: string;
+    url: string | null;
+    supplier_name: string | null;
+    cost_minor: number;
+    cost_currency: string;
+    min_quantity: number | null;
+    photo_url: string | null;
+    photo_rights_confirmed: boolean;
+  } | null;
+};
+
+export type Catalog = {
+  version: string;
+  currency: string;
+  plan_confirmed: boolean;
+  approved: boolean;
+  waiting: number;
+  retiring: number;
+  categories: { name: string; planned: number; found: number }[];
+  questions: { category: string; products: string[] }[];
+  blocked_by: string[];
+  products: Product[];
+};
+
+export type SearchResult = {
+  marketplace: "alibaba" | "1688";
+  listing_id: string;
+  title: string;
+  cost_minor: number;
+  cost_currency: string;
+  cost_in_store_currency: number | null;
+  suggested_price_minor: number | null;
+  min_quantity: number | null;
+  supplier_name: string | null;
+  url: string | null;
+  photo_url: string | null;
+  added: boolean;
+};
+
+export type ProductSearch = {
+  photo_search: boolean;
+  latest: {
+    id: string;
+    status: Job["status"];
+    words: string;
+    by_photo: boolean;
+    is_example: boolean;
+    currency: string;
+    results: SearchResult[];
+  } | null;
+};
+
 export type ApiError = {
   code: string;
   message: string;
@@ -107,12 +192,14 @@ const unreachable: ApiError = {
 };
 
 export async function callApi<T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> {
+  const file = body instanceof Blob;
   try {
     const response = await fetch(`/api/v1${path}`, {
       method,
-      keepalive: true, // lets a last save finish while the page closes
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      keepalive: !file, // lets a last save finish while the page closes. Too small for a photo.
+      headers:
+        body === undefined || file ? undefined : { "Content-Type": "application/json" },
+      body: file ? body : body === undefined ? undefined : JSON.stringify(body),
     });
     if (response.status === 204) return { ok: true, data: undefined as T };
     const content = await response.json();

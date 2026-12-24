@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ApiError, Brand, BrandColors } from "@/lib/api";
 import { contrast, READABLE } from "@/lib/colors";
@@ -8,6 +9,7 @@ import { BrandPreview } from "./BrandPreview";
 type Act = Promise<ApiError | null>;
 type Props = {
   brand: Brand;
+  productsPage: string;
   busy: boolean;
   onChange: (changed: boolean) => void;
   save: (body: unknown) => Act;
@@ -29,7 +31,7 @@ const pairs: [keyof BrandColors, keyof BrandColors, string][] = [
 ];
 const list = (text: string) => text.split(",").map((part) => part.trim()).filter(Boolean);
 
-export function BrandForm({ brand, busy, onChange, save, approve }: Props) {
+export function BrandForm({ brand, productsPage, busy, onChange, save, approve }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const [text, setText] = useState({
     name: brand.name,
@@ -210,8 +212,8 @@ export function BrandForm({ brand, busy, onChange, save, approve }: Props) {
         <div role="status">
           {brand.approved && !changed && (
             <p className="success">
-              <strong>Your brand is approved.</strong> Finding your products is the next feature to
-              be built.
+              <strong>Your brand is approved.</strong> Next,{" "}
+              <Link href={productsPage}>review your products</Link>.
             </p>
           )}
         </div>

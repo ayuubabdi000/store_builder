@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { ExampleNote } from "@/components/ExampleNote";
 import { Notice } from "@/components/Notice";
 import { Progress } from "@/components/Progress";
-import { isUnfinished, type Brand, type Job } from "@/lib/api";
+import { failureOf, isUnfinished, type Brand, type Job } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
 import { BrandForm } from "./BrandForm";
 
@@ -26,6 +26,7 @@ export function BrandWork({ path, planConfirmed, firstJob, firstBrand }: Props) 
   const [changed, setChanged] = useState(false);
   const [request, setRequest] = useState("");
   const unfinished = Boolean(isUnfinished(job));
+  const failure = failureOf(job, ["create_store", "create_brand"]);
   const planNeedsOwner = unfinished && !working;
 
   async function suggest(event?: FormEvent) {
@@ -38,11 +39,17 @@ export function BrandWork({ path, planConfirmed, firstJob, firstBrand }: Props) 
     <>
       {(brand?.is_example || job?.is_example) && <ExampleNote />}
       {error && <Notice error={error} />}
-      {job?.status === "failed" && job.error && <Notice error={job.error} />}
+      {failure && <Notice error={failure} />}
 
       {working && (
         <section className="card" aria-labelledby="progress">
-          <h2 id="progress">Working on your brand</h2>
+          <h2 id="progress">
+            {working.kind === "create_brand"
+              ? "Working on your brand"
+              : working.kind === "create_store"
+                ? "Working on your brand and products"
+                : "Working on your products"}
+          </h2>
           <Progress job={working} />
           <button
             type="button"
@@ -67,6 +74,7 @@ export function BrandWork({ path, planConfirmed, firstJob, firstBrand }: Props) 
         <BrandForm
           key={brand.revision}
           brand={brand}
+          productsPage={`${path}/products`}
           busy={busy}
           onChange={setChanged}
           save={(body) => act("PUT", "/brand", body)}
@@ -83,7 +91,7 @@ export function BrandWork({ path, planConfirmed, firstJob, firstBrand }: Props) 
         ) : !brand ? (
           <div className="finish">
             <button type="button" disabled={busy} onClick={() => suggest()}>
-              {job?.status === "failed" ? "Try again" : "Create my brand"}
+              {failure ? "Try again" : "Create my brand"}
             </button>
             <p className="hint" role="status">
               {job?.status === "cancelled" && "Cancelled. Your plan is safe."}

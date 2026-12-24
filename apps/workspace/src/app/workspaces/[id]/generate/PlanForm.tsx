@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ApiError, BusinessPlan, Category } from "@/lib/api";
+import { minor, money } from "@/lib/money";
 
 type Act = Promise<ApiError | null>;
 type Props = {
@@ -18,14 +19,8 @@ type Props = {
 /** Numbers and lists are edited as text, and checked when the plan is saved. */
 type Row = { key: number; name: string; count: string; low: string; high: string; features: string; terms: string };
 
-const money = (minor: number) => (minor / 100).toFixed(2).replace(/\.00$/, "");
 const list = (text: string) => text.split(",").map((part) => part.trim()).filter(Boolean);
 const wholeNumber = (text: string) => (/^\d{1,6}$/.test(text.trim()) ? Number(text) : NaN);
-
-function minor(text: string): number {
-  const parts = /^(\d{1,6})(?:\.(\d{1,2}))?$/.exec(text.trim());
-  return parts ? Number(parts[1]) * 100 + Number((parts[2] ?? "").padEnd(2, "0")) : NaN;
-}
 
 function toRow(category: Category, key: number): Row {
   return {

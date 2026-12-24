@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ExampleNote } from "@/components/ExampleNote";
 import { Notice } from "@/components/Notice";
 import { Progress } from "@/components/Progress";
-import { isUnfinished, type ApiError, type BusinessPlan, type Job } from "@/lib/api";
+import { failureOf, isUnfinished, type ApiError, type BusinessPlan, type Job } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
 import { PlanForm } from "./PlanForm";
 import { Questions } from "./Questions";
@@ -38,17 +38,18 @@ export function PlanWork({ path, submitted, firstJob, firstPlan }: Props) {
   const start = () => act("POST", "/jobs", { kind: "create_store" });
   const waitingFor = isUnfinished(job) ? job.waiting_for : null;
   const showPlan = plan && !working && waitingFor !== "answer_questions";
+  const failure = failureOf(job, ["create_store"]);
   const example = job?.is_example || plan?.is_example;
 
   return (
     <>
       {example && <ExampleNote />}
       {error && <Notice error={error} />}
-      {job?.status === "failed" && job.error && <Notice error={job.error} />}
+      {failure && <Notice error={failure} />}
 
       {working && (
         <section className="card" aria-labelledby="progress">
-          <h2 id="progress">{plan?.confirmed_at ? "Working on your brand" : "Working on your plan"}</h2>
+          <h2 id="progress">{plan?.confirmed_at ? "Working on your store" : "Working on your plan"}</h2>
           <Progress job={working} />
           {plan?.confirmed_at && (
             <p>

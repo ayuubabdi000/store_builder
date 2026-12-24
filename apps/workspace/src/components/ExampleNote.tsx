@@ -1,8 +1,8 @@
 export function ExampleNote() {
   return (
     <p className="example">
-      <strong>Example only.</strong> No AI model is connected yet, so a stand-in writes these
-      texts. They show how the page works and are not advice.
+      <strong>Example only.</strong> No AI model or marketplace is connected yet, so a stand-in
+      makes up these texts and products. They show how the page works and are not real offers.
     </p>
   );
 }

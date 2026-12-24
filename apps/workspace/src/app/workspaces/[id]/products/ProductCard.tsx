@@ -1,0 +1,63 @@
+import { Photo } from "@/components/Photo";
+import type { Product } from "@/lib/api";
+import { money } from "@/lib/money";
+
+type Props = {
+  product: Product;
+  replacing: boolean;
+  busy: boolean;
+  edit: () => void;
+  remove: () => void;
+};
+
+const sources = { found: "Marketplace find", generated: "Sample", manual: "Added by you" };
+
+export function ProductCard({ product, replacing, busy, edit, remove }: Props) {
+  const prices = product.variants.map((variant) => variant.price_minor);
+  const lowest = prices.length > 0 ? Math.min(...prices) : product.price_minor;
+  const varies = prices.some((price) => price !== lowest);
+  return (
+    <li className="product">
+      <Photo url={product.private?.photo_url} name={product.name} />
+      <div className="tags">
+        <span className="tag">{sources[product.source]}</span>
+        {product.approved && <span className="tag good">Approved</span>}
+        {!product.approved && replacing && <span className="tag">New</span>}
+        {product.needs_size && <span className="tag warn">Needs an answer</span>}
+      </div>
+      <h3>{product.name}</h3>
+      <p>
+        <strong>
+          {varies && "From "}
+          {money(lowest)} {product.currency}
+        </strong>
+        <span className="hint"> · {product.category}</span>
+      </p>
+      <p className="product-text">{product.description}</p>
+      {product.options.map((option) => (
+        <p key={option.name} className="hint">
+          {option.name}: {option.values.join(", ")}
+        </p>
+      ))}
+      {product.availability === "unavailable" && <p className="hint">Not available to order</p>}
+      {product.notes.map((note) => (
+        <p key={note} className="problem">{note}</p>
+      ))}
+      <div className="actions">
+        <button type="button" className="quiet" disabled={busy} onClick={edit}>
+          Edit<span className="hidden-label"> {product.name}</span>
+        </button>
+        <button
+          type="button"
+          className="quiet"
+          disabled={busy}
+          onClick={() => {
+            if (confirm(`Remove “${product.name}” from your store?`)) remove();
+          }}
+        >
+          Remove<span className="hidden-label"> {product.name}</span>
+        </button>
+      </div>
+    </li>
+  );
+}

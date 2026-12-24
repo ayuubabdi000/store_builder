@@ -1,0 +1,233 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import { ExampleNote } from "@/components/ExampleNote";
+import { Notice } from "@/components/Notice";
+import { Progress } from "@/components/Progress";
+import { failureOf, isUnfinished, type Catalog, type Job, type Product } from "@/lib/api";
+import { useStoreWork } from "@/lib/useStoreWork";
+import { ProductCard } from "./ProductCard";
+import { ProductForm } from "./ProductForm";
+import { SizeQuestion } from "./SizeQuestion";
+
+type Props = { path: string; firstJob: Job | undefined; firstCatalog: Catalog };
+
+const KINDS = ["create_store", "create_products", "create_samples", "add_product"];
+const ATTENTION = "attention";
+const needsAttention = (product: Product) => product.needs_size || product.notes.length > 0;
+const count = (n: number) => (n === 1 ? "1 product" : `${n} products`);
+
+export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
+  const { job, content: catalog, error, busy, working, act } = useStoreWork(
+    path,
+    "/products",
+    firstJob,
+    firstCatalog,
+  );
+  const [editing, setEditing] = useState<string | null>(null); // a product's ID, or "new"
+  const [show, setShow] = useState("");
+  const [request, setRequest] = useState("");
+  const { products } = catalog;
+  const making = working && KINDS.includes(working.kind) ? working : null;
+  const unfinished = Boolean(isUnfinished(job));
+  const failure = failureOf(job, KINDS);
+  const edited = products.find((product) => product.id === editing);
+
+  if (!making && (edited || editing === "new")) {
+    return (
+      <>
+        {error && <Notice error={error} />}
+        <ProductForm
+          key={`${editing}-${edited?.revision}`}
+          product={edited}
+          currency={catalog.currency}
+          categories={catalog.categories.map((category) => category.name)}
+          busy={busy}
+          close={() => setEditing(null)}
+          save={(body) =>
+            edited
+              ? act("PATCH", `/products/${edited.id}`, body)
+              : act("POST", "/products", body)
+          }
+          allowPhoto={(confirmed) =>
+            act("POST", `/products/${editing}/photo-rights`, { confirmed })
+          }
+        />
+      </>
+    );
+  }
+
+  async function suggest(event?: FormEvent) {
+    event?.preventDefault();
+    const failed = await act("POST", "/jobs", { kind: "create_products", request: request.trim() });
+    if (!failed) setRequest("");
+  }
+
+  const groups = [...new Set(products.map((product) => product.category))];
+  const chosen = products.filter((product) =>
+    show === ATTENTION ? needsAttention(product) : !show || product.category === show,
+  );
+  // A filter can run empty when its last product is answered or removed.
+  const shown = chosen.length > 0 ? chosen : products;
+  const missing = catalog.categories.filter((category) => category.found < category.planned);
+
+  return (
+    <>
+      {products.some((product) => product.is_example) && <ExampleNote />}
+      {error && <Notice error={error} />}
+      {failure && <Notice error={failure} />}
+
+      {making && (
+        <section className="card" aria-labelledby="progress">
+          <h2 id="progress">Working on your products</h2>
+          <Progress job={making} />
+          <button
+            type="button"
+            className="quiet"
+            disabled={busy}
+            onClick={() => act("POST", `/jobs/${making.id}/cancel`)}
+          >
+            Cancel this work
+          </button>
+        </section>
+      )}
+
+      {!catalog.plan_confirmed && (
+        <p>
+          <Link href={`${path}/generate`}>Confirm your business plan</Link>
+          {products.length > 0 ? " to change your products." : " first."}
+        </p>
+      )}
+
+      {catalog.plan_confirmed && !making && products.length === 0 && (
+        <div className="finish">
+          <button type="button" disabled={busy || unfinished} onClick={() => suggest()}>
+            {failure ? "Try again" : "Find my products"}
+          </button>
+          <Link className="pill light" href={`${path}/products/search`}>Search myself</Link>
+          <button type="button" className="quiet" disabled={busy} onClick={() => setEditing("new")}>
+            Add a product
+          </button>
+        </div>
+      )}
+
+      {products.length > 0 && !making && (
+        <>
+          {catalog.questions.map((question) => (
+            <SizeQuestion
+              key={question.category}
+              question={question}
+              busy={busy}
+              send={(body) => act("POST", "/products/sizes", body)}
+            />
+          ))}
+
+          <div className="products-bar">
+            <h2>{count(products.length)}</h2>
+            <div className="field">
+              <label htmlFor="show">Show</label>
+              <select id="show" value={show} onChange={(event) => setShow(event.target.value)}>
+                <option value="">All products</option>
+                {products.some(needsAttention) && <option value={ATTENTION}>Needs attention</option>}
+                {groups.map((group) => (
+                  <option key={group}>{group}</option>
+                ))}
+              </select>
+            </div>
+            <Link className="pill light" href={`${path}/products/search`}>Find more products</Link>
+            <button type="button" className="quiet" disabled={busy} onClick={() => setEditing("new")}>
+              Add a product
+            </button>
+          </div>
+          <p className="hint">
+            Prices are suggestions. They leave out shipping, customs, and returns.
+          </p>
+          <ul className="products">
+            {shown.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                replacing={catalog.retiring > 0}
+                busy={busy}
+                edit={() => setEditing(product.id)}
+                remove={() => act("DELETE", `/products/${product.id}`)}
+              />
+            ))}
+          </ul>
+        </>
+      )}
+
+      {catalog.plan_confirmed && !making && missing.length > 0 && (
+        <section className="card" aria-labelledby="missing">
+          <h2 id="missing">Still missing</h2>
+          <ul className="plain">
+            {missing.map(({ name, planned, found }) => (
+              <li key={name}>{name}: {found} of {planned}</li>
+            ))}
+          </ul>
+          <p className="hint">
+            You can go on without them, search again, or fill the gaps with samples to replace later.
+          </p>
+          <button
+            type="button"
+            className="quiet"
+            disabled={busy || unfinished}
+            onClick={() => act("POST", "/jobs", { kind: "create_samples" })}
+          >
+            Fill the gaps with samples
+          </button>
+        </section>
+      )}
+
+      {products.length > 0 && !making && !catalog.approved && (
+        <div className="finish">
+          <button
+            type="button"
+            disabled={busy || catalog.blocked_by.length > 0}
+            aria-describedby="approve-hint"
+            onClick={() => act("POST", "/catalog/approve", { version: catalog.version })}
+          >
+            {busy ? "One moment…" : `Approve ${count(catalog.waiting)}`}
+          </button>
+          <p id="approve-hint" className="hint">
+            {catalog.blocked_by.join(" ") ||
+              (catalog.retiring > 0
+                ? `Approving replaces ${count(catalog.retiring)} from your earlier set.`
+                : "You can still change them after this.")}
+          </p>
+        </div>
+      )}
+      <div role="status">
+        {catalog.approved && !making && (
+          <p className="success">
+            <strong>Your products are approved.</strong> Pictures for your store are the next feature
+            to be built.
+          </p>
+        )}
+      </div>
+
+      {catalog.plan_confirmed && products.length > 0 && !unfinished && (
+        <form className="card suggest" onSubmit={suggest}>
+          <div className="field">
+            <label htmlFor="request">Suggest other products</label>
+            <p id="request-hint" className="hint">
+              Say what should be different, or leave this empty. Suggestions that you have not
+              approved are replaced. Approved products stay until you approve the new ones.
+            </p>
+            <textarea
+              id="request"
+              rows={2}
+              maxLength={500}
+              placeholder="Smaller gifts, in natural colors…"
+              aria-describedby="request-hint"
+              value={request}
+              onChange={(event) => setRequest(event.target.value)}
+            />
+          </div>
+          <button type="submit" className="quiet" disabled={busy}>Suggest other products</button>
+        </form>
+      )}
+    </>
+  );
+}

@@ -8,6 +8,11 @@ const WORKER_IS_LATE = 15_000;
 const stepNames: Record<string, string> = {
   business: "Reading your brief and planning the store",
   brand: "Choosing a name, words, colors, and a font",
+  product: "Finding products and writing about them",
+  review_content: "Checking that everything fits together",
+  samples: "Writing example products",
+  search: "Searching the marketplaces",
+  add_product: "Preparing this product",
 };
 
 export function Progress({ job }: { job: Job }) {
