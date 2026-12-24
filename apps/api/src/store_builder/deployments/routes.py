@@ -1,0 +1,136 @@
+"""Approving a version for publishing, and what became of it (FR-032 to FR-034)."""
+
+import logging
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Request
+
+from store_builder.agents.schemas import Strict
+from store_builder.auth.routes import CurrentUser
+from store_builder.core.config import Settings
+from store_builder.core.errors import not_found
+from store_builder.deployments.providers import api_address
+from store_builder.deployments.service import DEPLOYMENTS, approve_and_queue, passed_checks
+from store_builder.jobs.queue import FAILURES
+from store_builder.workspaces.access import Workspace
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["publishing"])
+MOST = 50
+UNFINISHED = ("queued", "building", "status_unknown", "verifying")
+
+
+class VersionView(Strict):
+    id: UUID
+    number: int
+    created_at: datetime
+    products: int  # how many it was checked with
+    checks: list[str]  # the ones that it passed, or empty if it cannot be published
+
+
+class DeploymentView(Strict):
+    id: UUID
+    version: int
+    status: Literal[
+        "queued",
+        "building",
+        "status_unknown",
+        "verifying",
+        "live",
+        "replaced",
+        "failed",
+        "cancelled",
+    ]
+    problem: str | None
+    created_at: datetime
+
+
+class DeploymentsView(Strict):
+    is_example: bool  # nothing really goes online
+    url: str | None  # where shoppers find the store now
+    live_version: int | None
+    deployments: list[DeploymentView]  # newest first
+
+
+class Started(Strict):
+    job_id: UUID
+
+
+@router.get("/versions")
+async def versions(workspace: Workspace) -> list[VersionView]:
+    """Newest first."""
+    store = workspace.store
+    found = await store.find("store_versions", {}, sort=[("number", -1)], limit=MOST)
+    return [
+        VersionView(
+            id=version["_id"],
+            number=version["number"],
+            created_at=version["created_at"],
+            products=len(version["catalog_snapshot"]),
+            checks=await passed_checks(store, version),
+        )
+        for version in found
+    ]
+
+
+@router.post("/versions/{version_id}/deploy", status_code=202)
+async def deploy(
+    version_id: str, workspace: Workspace, user: CurrentUser, request: Request
+) -> Started:
+    """Calling this is the owner's approval of exactly this version."""
+    try:
+        wanted = UUID(version_id)
+    except ValueError:
+        raise not_found() from None
+    settings: Settings = request.app.state.settings
+    job = await approve_and_queue(
+        workspace.store, wanted, user.id, settings.deployment_provider, api_address(settings)
+    )
+    logger.info(
+        "publishing approved",
+        extra={"job_id": job["_id"], "store_id": workspace.store.store_id, "user_id": user.id},
+    )
+    return Started(job_id=job["_id"])
+
+
+@router.get("/deployments")
+async def deployments(workspace: Workspace, request: Request) -> DeploymentsView:
+    store = workspace.store
+    found = await store.find(DEPLOYMENTS, {}, sort=[("created_at", -1), ("_id", 1)], limit=MOST)
+    numbers = {
+        version["_id"]: version["number"]
+        for version in await store.find("store_versions", {}, limit=1000)
+    }
+    jobs = {
+        job["_id"]: job
+        for job in await store.find(
+            "jobs", {"_id": {"$in": [one["job_id"] for one in found]}}, limit=MOST
+        )
+    }
+    views = []
+    for one in found:
+        status, code = one["status"], one["error_code"]
+        job = jobs.get(one["job_id"], {})
+        # A cancelled or abandoned job cannot write its own last word.
+        if status in UNFINISHED and job.get("status") in ("failed", "cancelled"):
+            status, code = job["status"], job.get("error_code")
+        views.append(
+            DeploymentView(
+                id=one["_id"],
+                version=numbers[one["version_id"]],
+                status=status,
+                problem=FAILURES.get(code, FAILURES["unexpected"])[0] if code else None,
+                created_at=one["created_at"],
+            )
+        )
+    live = next((one for one in found if one["status"] == "live"), None)
+    live = live or await store.find_one(DEPLOYMENTS, {"status": "live"})
+    settings: Settings = request.app.state.settings
+    return DeploymentsView(
+        is_example=(live["provider"] if live else settings.deployment_provider) == "fake",
+        url=live["url"] if live else None,
+        live_version=numbers[live["version_id"]] if live else None,
+        deployments=views,
+    )

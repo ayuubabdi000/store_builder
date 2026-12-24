@@ -15,6 +15,7 @@ from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import AccountData, connect, is_ready, require_replica_set
 from store_builder.core.errors import AppError, error_response, install_error_handlers
 from store_builder.core.logging import configure_logging
+from store_builder.deployments.routes import router as deployment_router
 from store_builder.images.routes import public_router as public_image_router
 from store_builder.images.routes import router as image_router
 from store_builder.jobs.routes import router as job_router
@@ -103,6 +104,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         image_router,
         store_router,
         preview_router,
+        deployment_router,
         job_router,
     ):
         workspace_api.include_router(router)
