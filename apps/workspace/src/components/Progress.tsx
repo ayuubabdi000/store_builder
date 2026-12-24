@@ -19,6 +19,10 @@ const stepNames: Record<string, string> = {
   arrange_store: "Organizing your store",
   check_store: "Building and checking it. This can take a minute.",
   save_store: "Saving it",
+  prepare_publish: "Confirming that this is the version you approved",
+  upload_store: "Building it where nobody can see it",
+  test_store: "Opening its pages to test them",
+  go_live: "Putting it online and testing it again",
 };
 
 export function Progress({ job }: { job: Job }) {

@@ -1003,3 +1003,29 @@ legend {
   border-radius: 16px;
   background: var(--card);
 }
+
+/* Publish */
+
+.address {
+  overflow-wrap: anywhere;
+}
+
+.history {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.history .hint {
+  flex-basis: 100%;
+  margin: 0;
+}

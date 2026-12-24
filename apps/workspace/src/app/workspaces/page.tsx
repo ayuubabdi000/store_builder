@@ -13,6 +13,7 @@ const nextPage = (store: WorkspaceListItem) => {
 };
 
 const progress = (store: WorkspaceListItem) => {
+  if (store.store_status === "live") return "Online";
   if (store.store_status !== "draft") return "Store created";
   return store.brief_submitted ? "Brief submitted" : "Brief not finished";
 };

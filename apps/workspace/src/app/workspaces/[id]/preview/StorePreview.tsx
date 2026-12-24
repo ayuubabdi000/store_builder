@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError } from "@/lib/api";
@@ -53,6 +54,9 @@ export function StorePreview({ path }: { path: string }) {
         <button type="button" className="quiet" onClick={() => void open()}>
           Open again
         </button>
+        <Link className="pill" href={`${path}/deploy`}>
+          Publish
+        </Link>
       </div>
       {address && (
         // The store may run its own scripts, but it cannot leave the frame or open windows.

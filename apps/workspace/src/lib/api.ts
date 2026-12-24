@@ -204,6 +204,35 @@ export type StoreState = {
   needs: ("brand" | "products")[];
 };
 
+export type StoreVersion = {
+  id: string;
+  number: number;
+  created_at: string;
+  products: number;
+  checks: string[]; // the ones that it passed, or empty if it cannot be published
+};
+
+export type Deployments = {
+  is_example: boolean;
+  url: string | null;
+  live_version: number | null;
+  deployments: {
+    id: string;
+    version: number;
+    status:
+      | "queued"
+      | "building"
+      | "status_unknown"
+      | "verifying"
+      | "live"
+      | "replaced"
+      | "failed"
+      | "cancelled";
+    problem: string | null;
+    created_at: string;
+  }[];
+};
+
 export type ApiError = {
   code: string;
   message: string;
