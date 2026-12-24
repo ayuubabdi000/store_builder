@@ -8,9 +8,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from store_builder.core.database import JobQueueData
+from store_builder.images.download import PhotoUnavailable
 from store_builder.jobs.services import Services
 from store_builder.jobs.worker import Worker
 from store_builder.marketplace.fake import FakeSearch
+from store_builder.models_gateway.images import StandInImageModel
 from tests.fakes.coding_model import BRAND, FakeModel, plan
 
 # Another name lets groups of tests run side by side.
@@ -37,6 +39,8 @@ class Shop:
         assert client.put(f"{self.path}/brief", json=BRIEF).status_code == 200
         self.usage_limit = 60_000
         self.search: Any = FakeSearch()
+        self.images: Any = StandInImageModel()
+        self.supplier_photo: Any = PhotoUnavailable("none in tests")
 
     @property
     def db(self) -> Any:
@@ -52,8 +56,19 @@ class Shop:
 
     def services(self, model: Any) -> Services:
         return Services(
-            model, self.checkpoints, self.search, self.usage_limit, retry_delay=lambda _: 0
+            model,
+            self.checkpoints,
+            self.search,
+            self.usage_limit,
+            images=self.images,
+            fetch_photo=self.fetch_photo,
+            retry_delay=lambda _: 0,
         )
+
+    async def fetch_photo(self, address: str) -> bytes:
+        if isinstance(self.supplier_photo, Exception):
+            raise self.supplier_photo
+        return bytes(self.supplier_photo)
 
     def work(self, model: Any) -> dict:
         """Lets a new worker, which remembers nothing, take one job as far as it can."""

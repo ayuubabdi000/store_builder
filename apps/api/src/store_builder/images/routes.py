@@ -1,0 +1,322 @@
+"""Creating, changing, keeping, and discarding store pictures (FR-042, FR-043)."""
+
+from datetime import UTC, datetime
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Request, Response
+from pydantic import Field
+
+from store_builder.agents.schemas import Strict, Text
+from store_builder.auth.routes import CurrentUser
+from store_builder.commerce.brand import latest_brand
+from store_builder.commerce.products import ACTIVE, active_products
+from store_builder.commerce.products import MOST as MOST_PRODUCTS
+from store_builder.core.config import Settings
+from store_builder.core.database import (
+    Change,
+    ConditionFailed,
+    DuplicateRecord,
+    Insert,
+    PublicData,
+    Record,
+    StoreData,
+)
+from store_builder.core.errors import AppError, not_found
+from store_builder.core.events import new_event
+from store_builder.images.jobs import CHANGE_IMAGE, CREATE_IMAGE, USE_SUPPLIER_PHOTO
+from store_builder.images.storage import DROP, HELD, IMAGES, MOST, SIZES, place, show_on_product
+from store_builder.jobs.queue import FAILURES, enqueue
+from store_builder.workspaces.access import Workspace
+
+router = APIRouter(prefix="/workspaces/{workspace_id}/images", tags=["store images"])
+public_router = APIRouter(prefix="/stores/{public_id}/images", tags=["storefront"])
+Kind = Literal["brand", "hero", "banner", "product"]
+LABELS: dict[str, str] = {"brand": "Brand", "hero": "Main picture", "banner": "Banner"}
+Wish = Annotated[Text, Field(max_length=500)]
+
+
+class NewImage(Strict):
+    kind: Kind
+    product_id: UUID | None = None
+    request: Wish = ""
+
+
+class ImageChange(Strict):
+    request: Annotated[Wish, Field(min_length=3)]
+
+
+class SupplierPhoto(Strict):
+    product_id: UUID
+
+
+class ImageView(Strict):
+    id: UUID
+    alt: str
+    width: int
+    height: int
+    is_example: bool
+    from_supplier: bool
+
+
+class PlaceView(Strict):
+    kind: Kind
+    product_id: UUID | None
+    label: str
+    width: int
+    height: int
+    current: ImageView | None
+    draft: ImageView | None
+    earlier: list[ImageView]  # kept before, newest first. They can be used again.
+    supplier_photo: bool  # one is there, and the owner confirmed that they may use it
+
+
+class ImagesView(Strict):
+    available: bool  # whether pictures can be made at all
+    ready: bool  # a brand is needed first
+    places: list[PlaceView]
+
+
+async def _view(store: StoreData, settings: Settings) -> ImagesView:
+    products = await active_products(store)
+    ids = [product["_id"] for product in products]
+    images = await store.aggregate(
+        IMAGES, [{"$match": HELD}, {"$unset": "data"}, {"$sort": {"kept_at": -1, "_id": 1}}]
+    )
+    sources = await store.find(
+        "product_sources",
+        {
+            "product_id": {"$in": ids},
+            "photo_url": {"$type": "string"},
+            "photo_rights_confirmed_at": {"$type": "date"},
+        },
+        limit=MOST_PRODUCTS * 3,
+    )
+    usable = {source["product_id"] for source in sources}
+
+    def one(kind: Kind, product: Record | None) -> PlaceView:
+        product_id = product["_id"] if product else None
+        here = [i for i in images if (i["kind"], i["product_id"]) == (kind, product_id)]
+        width, height = SIZES[kind]
+        return PlaceView(
+            kind=kind,
+            product_id=product_id,
+            label=product["name"] if product else LABELS[kind],
+            width=width,
+            height=height,
+            current=next((_image_view(i) for i in here if i["current"]), None),
+            draft=next((_image_view(i) for i in here if i["status"] == "draft"), None),
+            earlier=[_image_view(i) for i in here if i["status"] == "kept" and not i["current"]],
+            supplier_photo=product_id in usable,
+        )
+
+    return ImagesView(
+        available=settings.image_model_provider != "off",
+        ready=await latest_brand(store) is not None,
+        places=[
+            one("brand", None),
+            one("hero", None),
+            one("banner", None),
+            *(one("product", product) for product in products),
+        ],
+    )
+
+
+def _image_view(image: Record) -> ImageView:
+    same = ("alt", "width", "height", "is_example", "from_supplier")
+    return ImageView(id=image["_id"], **{key: image[key] for key in same})
+
+
+def _settings(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+def _refuse(code: str) -> AppError:
+    message, next_action = FAILURES[code]
+    return AppError(409, code, message, next_action, work_saved=True)
+
+
+async def _find(store: StoreData, image_id: str) -> Record:
+    try:
+        image = await store.find_one(IMAGES, {"_id": UUID(image_id), **HELD})
+    except ValueError:
+        image = None
+    if image is None:
+        raise not_found()
+    return image
+
+
+async def _product(store: StoreData, product_id: UUID | None) -> Record:
+    product = await store.find_one("products", {"_id": product_id, **ACTIVE})
+    if product is None:
+        raise not_found()
+    return product
+
+
+async def _check_room(store: StoreData) -> None:
+    if len(await store.aggregate(IMAGES, [{"$match": HELD}, {"$project": {"_id": 1}}])) >= MOST:
+        raise AppError(
+            409,
+            "too_many_images",
+            f"A store can hold at most {MOST} pictures.",
+            "Discard a picture that you do not use.",
+            work_saved=True,
+        )
+
+
+async def _start(
+    store: StoreData, settings: Settings, user: Any, job: str, request: str, details: Record
+) -> None:
+    kinds = {
+        "create_image": CREATE_IMAGE,
+        "change_image": CHANGE_IMAGE,
+        "use_supplier_photo": USE_SUPPLIER_PHOTO,
+    }
+    if job != "use_supplier_photo" and settings.image_model_provider == "off":
+        raise _refuse("images_off")
+    await _check_room(store)
+    await enqueue(store, job, kinds[job].version, user.id, request or None, details)
+
+
+@router.get("")
+async def read(workspace: Workspace, request: Request) -> ImagesView:
+    return await _view(workspace.store, _settings(request))
+
+
+@router.post("", status_code=202)
+async def create(body: NewImage, workspace: Workspace, user: CurrentUser, request: Request) -> None:
+    store = workspace.store
+    if (body.kind == "product") != (body.product_id is not None):
+        raise AppError(
+            422,
+            "image_place_unclear",
+            "It is not clear what this picture is for.",
+            "Choose a product, or one of the store's own pictures.",
+        )
+    if body.product_id:
+        await _product(store, body.product_id)
+    elif await latest_brand(store) is None:
+        raise _refuse("brand_missing")
+    details = place(body.kind, body.product_id)
+    await _start(store, _settings(request), user, "create_image", body.request, details)
+
+
+@router.post("/supplier-photo", status_code=202)
+async def use_supplier_photo(
+    body: SupplierPhoto, workspace: Workspace, user: CurrentUser, request: Request
+) -> None:
+    """Copies the photo as a draft, once the owner has confirmed that they may use it."""
+    store = workspace.store
+    product = await _product(store, body.product_id)
+    source = await store.find_one(
+        "product_sources", {"product_id": product["_id"], "photo_url": {"$type": "string"}}
+    )
+    if source is None:
+        raise not_found()
+    if not source.get("photo_rights_confirmed_at"):
+        raise _refuse("photo_rights")
+    details = place("product", product["_id"])
+    await _start(store, _settings(request), user, "use_supplier_photo", "", details)
+
+
+@router.post("/{image_id}/change", status_code=202)
+async def change(
+    image_id: str, body: ImageChange, workspace: Workspace, user: CurrentUser, request: Request
+) -> None:
+    """Makes a changed copy as a new draft. The picture in use stays as it is."""
+    image = await _find(workspace.store, image_id)
+    details = {**place(image["kind"], image["product_id"]), "source_id": image["_id"]}
+    await _start(workspace.store, _settings(request), user, "change_image", body.request, details)
+
+
+@router.post("/{image_id}/keep")
+async def keep(
+    image_id: str, workspace: Workspace, user: CurrentUser, request: Request
+) -> ImagesView:
+    """Uses a draft, or an earlier picture, in its place. This is the owner's approval."""
+    store = workspace.store
+    image = await _find(store, image_id)
+    if image["current"]:
+        return await _view(store, _settings(request))  # an earlier click
+    here = place(image["kind"], image["product_id"])
+    parts: list[Insert | Change] = [
+        Change(IMAGES, {**here, "current": True}, {"$set": {"current": False}}),
+        Change(
+            IMAGES,
+            {"_id": image["_id"], **HELD},
+            {"$set": {"status": "kept", "current": True, "kept_at": datetime.now(UTC)}},
+            required=True,
+        ),
+        Insert(
+            "events",
+            [
+                new_event(
+                    "approval.recorded",
+                    user_id=user.id,
+                    subject_type="image",
+                    subject_id=image["_id"],
+                )
+            ],
+        ),
+    ]
+    if image["product_id"]:
+        parts.append(show_on_product(await _product(store, image["product_id"]), image))
+    await _save(store, parts)
+    return await _view(store, _settings(request))
+
+
+@router.post("/{image_id}/discard")
+async def discard(image_id: str, workspace: Workspace, request: Request) -> ImagesView:
+    """Deletes a picture. If it was in use, its place shows a placeholder again."""
+    store = workspace.store
+    image = await _find(store, image_id)
+    seen = {"_id": image["_id"], "current": image["current"], **HELD}
+    parts: list[Insert | Change] = [Change(IMAGES, seen, DROP, required=True)]
+    if image["current"] and image["product_id"]:
+        product = await store.find_one("products", {"_id": image["product_id"], **ACTIVE})
+        if product:
+            parts.append(show_on_product(product, None))
+    await _save(store, parts)
+    return await _view(store, _settings(request))
+
+
+async def _save(store: StoreData, parts: list[Insert | Change]) -> None:
+    try:
+        await store.save_together(*parts)
+    except (ConditionFailed, DuplicateRecord):
+        raise AppError(
+            409,
+            "image_changed",
+            "This picture changed since you opened it.",
+            "Refresh the page and check it again.",
+            work_saved=True,
+        ) from None
+
+
+def _file(image: Record, cache: str) -> Response:
+    headers = {"Cache-Control": cache, "X-Content-Type-Options": "nosniff"}
+    return Response(image["data"], media_type="image/webp", headers=headers)
+
+
+@router.get("/{image_id}/file")
+async def private_file(image_id: str, workspace: Workspace) -> Response:
+    """Drafts too, but for the owner only."""
+    return _file(await _find(workspace.store, image_id), "no-store")
+
+
+@public_router.get("/{image_id}")
+async def public_file(public_id: str, image_id: str, request: Request) -> Response:
+    """Kept pictures of a live store. A product's picture follows its product."""
+    settings = _settings(request)
+    store = await PublicData(request.app.state.mongo[settings.mongodb_database]).open(public_id)
+    if store is None:
+        raise not_found()
+    image = await _find(store, image_id)
+    if image["status"] != "kept":
+        raise not_found()
+    if image["product_id"] and not await store.find_one(
+        "products", {"_id": image["product_id"], "status": "approved"}
+    ):
+        raise not_found()
+    return _file(image, "public, max-age=300")

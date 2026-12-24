@@ -1,0 +1,61 @@
+"""Store pictures as records (FR-042).
+
+A place is one spot in a store that shows a picture: the brand, the main picture, the banner, or
+one product. It has at most one draft and one picture in use. A kept picture that another one
+follows stays, because a published version of the store may still show it.
+"""
+
+from collections.abc import Mapping
+from typing import Any
+from uuid import UUID
+
+from store_builder.core.database import Change, Record, StoreData
+from store_builder.marketplace.catalog import placeholder_for
+
+IMAGES = "store_images"
+SIZES = {
+    "brand": (1024, 1024),
+    "product": (1024, 1024),
+    "hero": (1344, 768),
+    "banner": (1536, 512),
+}
+MOST = 200  # pictures that one store can hold
+DROP: Mapping[str, Any] = {"$set": {"status": "discarded", "current": False}, "$unset": {"data": 1}}
+HELD: Record = {"status": {"$in": ["draft", "kept"]}}
+
+
+def place(kind: str, product_id: UUID | None) -> Record:
+    return {"kind": kind, "product_id": product_id}
+
+
+def placeholder(product: Record) -> Record:
+    return {
+        "kind": "placeholder",
+        "ref": placeholder_for(product["category"], product["name"]),
+        "alt": product["name"],
+    }
+
+
+def show_on_product(product: Record, image: Record | None) -> Change:
+    """Makes the product refer to this picture, or to a placeholder."""
+    reference = (
+        {"kind": "image", "ref": str(image["_id"]), "alt": product["name"]}
+        if image
+        else placeholder(product)
+    )
+    return Change(
+        "products",
+        {"_id": product["_id"], "revision": product["revision"], "status": {"$ne": "archived"}},
+        {"$set": {"image": reference}, "$inc": {"revision": 1}},
+        required=True,
+    )
+
+
+async def supplier_photo_withdrawn(store: StoreData, product: Record) -> list[Change]:
+    """Stops every use of a supplier's photo, and of pictures made from it (FR-047)."""
+    mine: Record = {"product_id": product["_id"], "from_supplier": True}
+    used = await store.find_one(IMAGES, {**mine, "current": True})
+    changes = [Change(IMAGES, {**mine, **HELD}, DROP)]
+    if used:
+        changes.append(show_on_product(product, None))
+    return changes

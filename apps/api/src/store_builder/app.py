@@ -13,6 +13,8 @@ from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import AccountData, connect, is_ready, require_replica_set
 from store_builder.core.errors import AppError, error_response, install_error_handlers
 from store_builder.core.logging import configure_logging
+from store_builder.images.routes import public_router as public_image_router
+from store_builder.images.routes import router as image_router
 from store_builder.jobs.routes import router as job_router
 from store_builder.marketplace.routes import photo_router
 from store_builder.marketplace.routes import router as search_router
@@ -22,6 +24,7 @@ from store_builder.workspaces.summary import router as summary_router
 
 logger = logging.getLogger(__name__)
 WORKSPACE_API = "/api/v1"
+STOREFRONT_API = "/storefront/v1"
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -94,8 +97,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         product_router,
         search_router,
         photo_router,
+        image_router,
         job_router,
     ):
         workspace_api.include_router(router)
     app.include_router(workspace_api)
+    app.include_router(public_image_router, prefix=STOREFRONT_API)
     return app

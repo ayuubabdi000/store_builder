@@ -21,6 +21,7 @@ from store_builder.jobs.queue import ClaimedJob, ClaimLost, JobFailed, claim_nex
 from store_builder.jobs.registry import KINDS
 from store_builder.jobs.services import Services
 from store_builder.marketplace.providers import open_marketplace
+from store_builder.models_gateway.images import open_image_model
 from store_builder.models_gateway.providers import open_coding_model
 
 logger = logging.getLogger(__name__)
@@ -164,15 +165,25 @@ async def main() -> None:
         queue = JobQueueData(client[settings.mongodb_database])
         uri, name = settings.mongodb_uri.get_secret_value(), settings.mongodb_database
         with open_checkpoints(uri, name) as checkpoints:
-            async with open_coding_model(settings) as model, open_marketplace(settings) as search:
+            async with (
+                open_coding_model(settings) as model,
+                open_marketplace(settings) as search,
+                open_image_model(settings) as images,
+            ):
                 services = Services(
                     model,
                     checkpoints,
                     search,
                     settings.job_usage_limit,
                     public_api_url=settings.public_api_url,
+                    images=images,
                 )
-                started = {"kinds": sorted(KINDS), "model": model.name, "search": search.name}
+                started = {
+                    "kinds": sorted(KINDS),
+                    "model": model.name,
+                    "search": search.name,
+                    "images": images.name if images else "off",
+                }
                 logger.info("worker started", extra=started)
                 worker = Worker(queue, services=services, concurrency=settings.worker_concurrency)
                 await worker.run(stop)

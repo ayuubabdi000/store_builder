@@ -94,6 +94,42 @@ FAILURES = {
         "That product is no longer offered.",
         "Choose another one.",
     ),
+    "images_off": (
+        "Pictures are not available right now.",
+        "Your store can still go ahead with placeholders.",
+    ),
+    "image_unavailable": (
+        "The picture service is off or too busy.",
+        "Try again in a few minutes. Your store can still go ahead with placeholders.",
+    ),
+    "image_access": (
+        "The picture service did not let Store Builder in.",
+        "Check the address and token of the picture service, then try again.",
+    ),
+    "image_refused": (
+        "The picture service would not work on this request.",
+        "Describe the picture in another way, then try again.",
+    ),
+    "image_unusable": (
+        "No usable picture came back after three tries.",
+        "Try again, or describe the picture in another way.",
+    ),
+    "image_place_gone": (
+        "What this picture was for is no longer there.",
+        "Refresh the page and choose again.",
+    ),
+    "brand_missing": (
+        "Your store has no brand yet.",
+        "Create your brand first, then add pictures.",
+    ),
+    "photo_rights": (
+        "You have not confirmed that you may use this photo.",
+        "Confirm it on the product's page first.",
+    ),
+    "photo_gone": (
+        "The supplier's photo could not be copied.",
+        "Try again, or create a picture instead.",
+    ),
     "usage_limit": (
         "This work reached its limit for AI use.",
         "Start again with a shorter brief or fewer changes.",
@@ -322,6 +358,18 @@ class ClaimedJob:
             await self._change({"usage": usage})
             self.usage = usage
             return True
+
+    async def add_image(self, model: str, seconds: float) -> None:
+        async with self._saving:
+            old = self.usage
+            usage = {
+                **old,
+                "image_model": model,
+                "images": old.get("images", 0) + 1,
+                "image_seconds": round(old.get("image_seconds", 0) + seconds, 1),
+            }
+            await self._change({"usage": usage})
+            self.usage = usage
 
     async def add_handoff(self, handoff: Record) -> None:
         """Safe to repeat: a handoff with the same ID is saved once."""

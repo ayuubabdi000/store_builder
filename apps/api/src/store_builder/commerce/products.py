@@ -27,6 +27,7 @@ from store_builder.core.database import (
 )
 from store_builder.core.errors import AppError, not_found
 from store_builder.core.events import new_event
+from store_builder.images.storage import placeholder, supplier_photo_withdrawn
 from store_builder.jobs.queue import FAILURES, job_running, unfinished_job
 from store_builder.marketplace.catalog import (
     MAX_OPTIONS,
@@ -34,7 +35,6 @@ from store_builder.marketplace.catalog import (
     SIZE,
     combine,
     has_size,
-    placeholder_for,
     read_sizes,
 )
 from store_builder.workspaces.access import Workspace
@@ -151,7 +151,7 @@ class ProductView(Strict):
     is_example: bool
     needs_size: bool
     notes: list[str]
-    placeholder: str
+    image_id: UUID | None  # a picture that the owner kept
     private: SourceView | None
 
 
@@ -210,7 +210,7 @@ def new_product(
     now = datetime.now(UTC)
     return {
         "_id": product_id,
-        **_fields(content, []),
+        **_fields(content),
         "currency": currency,
         "status": "draft",
         "source": "manual",
@@ -227,9 +227,12 @@ def new_product(
     }
 
 
-def _fields(content: Content, old_variants: Sequence[Record]) -> Record:
+def _fields(content: Content, old: Record | None = None) -> Record:
     """A version keeps its ID while its choices stay the same, so that carts keep working."""
-    ids = [(v["choices"], v["id"]) for v in old_variants]
+    ids = [(v["choices"], v["id"]) for v in (old or {}).get("variants", [])]
+    picture = (old or {}).get("image", {})
+    if picture.get("kind") != "image":  # one that the owner kept stays
+        picture = placeholder(content.model_dump())
     variants = [
         {
             "id": next((i for choices, i in ids if choices == v.choices), None) or uuid4(),
@@ -240,11 +243,7 @@ def _fields(content: Content, old_variants: Sequence[Record]) -> Record:
     return {
         **content.model_dump(include=set(Content.model_fields) - {"variants"}),
         "variants": variants,
-        "image": {
-            "kind": "placeholder",
-            "ref": placeholder_for(content.category, content.name),
-            "alt": content.name,
-        },
+        "image": {**picture, "alt": content.name},
     }
 
 
@@ -303,7 +302,7 @@ def _product_view(product: Record, source: Record | None) -> ProductView:
         approved=product["status"] == "approved",
         is_example=product.get("is_example", False),
         needs_size="size" in product.get("needs", []),
-        placeholder=product["image"].get("ref", "general"),
+        image_id=product["image"]["ref"] if product["image"].get("kind") == "image" else None,
         private=_source_view(source) if source else None,
     )
 
@@ -415,7 +414,7 @@ async def edit(product_id: str, body: Edit, workspace: Workspace) -> CatalogView
     plan = await confirmed_plan(store)
     needs = [] if body.no_sizes or has_size(o.model_dump() for o in body.options) else old["needs"]
     changes = {
-        **_fields(body, old.get("variants", [])),
+        **_fields(body, old),
         "currency": plan["currency"],
         "needs": needs,
         "notes": [],
@@ -488,14 +487,17 @@ async def confirm_photo(product_id: str, body: PhotoRights, workspace: Workspace
     """A supplier's photo may be used only after the owner says that they may use it."""
     store = workspace.store
     product = await _find(store, product_id)
-    when = datetime.now(UTC) if body.confirmed else None
-    saved = await store.update_one(
-        "product_sources",
-        {"product_id": product["_id"], "photo_url": {"$type": "string"}},
-        {"$set": {"photo_rights_confirmed_at": when}},
-    )
-    if saved is None:
+    source = {"product_id": product["_id"], "photo_url": {"$type": "string"}}
+    if await store.find_one("product_sources", source) is None:
         raise not_found()
+    when = datetime.now(UTC) if body.confirmed else None
+    stop = [] if body.confirmed else await supplier_photo_withdrawn(store, product)
+    try:
+        await store.save_together(
+            Change("product_sources", source, {"$set": {"photo_rights_confirmed_at": when}}), *stop
+        )
+    except ConditionFailed:
+        raise _changed() from None
     return await view_catalog(store)
 
 
