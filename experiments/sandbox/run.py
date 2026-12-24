@@ -1,7 +1,7 @@
 """T004: build the sample storefront in a locked-down container, then try to break out.
 
-Needs the image: docker build -f sandbox/Dockerfile -t store-builder-sandbox:dev .
-Run from the repository root: python experiments/sandbox/run.py
+Kept as a record of the first test. The image has changed since then, so this no longer runs.
+apps/api/tests/integration/test_sandbox.py tests the sandbox that Store Builder uses.
 """
 
 import subprocess
