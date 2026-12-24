@@ -6,6 +6,7 @@ The few reads that happen before a store is known are narrow functions on Accoun
 
 from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -17,7 +18,7 @@ from pymongo import AsyncMongoClient, MongoClient, ReturnDocument
 from pymongo.asynchronous.client_session import AsyncClientSession
 from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.asynchronous.database import AsyncDatabase
-from pymongo.errors import ConnectionFailure, DuplicateKeyError
+from pymongo.errors import BulkWriteError, ConnectionFailure, DuplicateKeyError
 
 Record = dict[str, Any]
 Client = AsyncMongoClient[Record]
@@ -116,6 +117,24 @@ async def _together[T](database: Database, work: Callable[[AsyncClientSession], 
     """Runs every write in `work` or none of them, trying again if another change got in the way."""
     async with database.client.start_session() as session:
         return await session.with_transaction(work)
+
+
+@dataclass(frozen=True)
+class Insert:
+    """Records to add, as one part of StoreData.save_together."""
+
+    collection: str
+    records: Sequence[Mapping[str, Any]]
+
+
+@dataclass(frozen=True)
+class Change:
+    """A change to every matching record. If `required`, nothing is saved unless one matches."""
+
+    collection: str
+    query: Mapping[str, Any]
+    update: Mapping[str, Any]
+    required: bool = False
 
 
 class StoreData:
@@ -223,6 +242,34 @@ class StoreData:
         except DuplicateKeyError as exc:
             raise DuplicateRecord(collection) from exc
 
+    async def save_together(self, *parts: Insert | Change) -> None:
+        """Saves every part, in order, or none of them."""
+        for part in parts:
+            if isinstance(part, Change):
+                self._check_update(part.update)
+            elif any(r.get("store_id", self._store_id) != self._store_id for r in part.records):
+                raise UnsafeQuery("The record belongs to another store.")
+
+        async def work(session: AsyncClientSession) -> None:
+            for part in parts:
+                target = self._collection(part.collection)
+                if isinstance(part, Change):
+                    result = await target.update_many(
+                        self._only_mine(part.query), part.update, session=session
+                    )
+                    if part.required and result.matched_count == 0:
+                        raise ConditionFailed(part.collection)
+                elif part.records:
+                    mine = [{**record, "store_id": self._store_id} for record in part.records]
+                    await target.insert_many(mine, session=session)
+
+        try:
+            await _together(self._database, work)
+        except (DuplicateKeyError, BulkWriteError) as exc:
+            if isinstance(exc, BulkWriteError) and not _only_duplicates(exc):
+                raise
+            raise DuplicateRecord("save_together") from exc
+
     async def _change_other(
         self,
         change: tuple[str, Mapping[str, Any], Mapping[str, Any]] | None,
@@ -274,6 +321,11 @@ class StoreData:
             [{"$match": {"store_id": self._store_id}}, *pipeline]
         )
         return await cursor.to_list()
+
+
+def _only_duplicates(error: BulkWriteError) -> bool:
+    problems = (error.details or {}).get("writeErrors", [])
+    return bool(problems) and all(problem.get("code") == 11000 for problem in problems)
 
 
 _WITH_STORE: list[Record] = [
@@ -376,6 +428,20 @@ class AccountData:
             except DuplicateKeyError:
                 continue  # another request created it first
         raise RuntimeError("could not count the attempt")
+
+
+class PhotoLinkData:
+    """Finds a search photo by its secret link. The search service has no other identity."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def find(self, token_hash: bytes, now: datetime) -> bytes | None:
+        photo = await self._database["search_photos"].find_one(
+            {"token_hash": token_hash, "link_expires_at": {"$gt": now}, "expires_at": {"$gt": now}},
+            {"data": 1},
+        )
+        return photo["data"] if photo else None
 
 
 class JobQueueData:
