@@ -1,0 +1,35 @@
+{
+  "license": "Drawn for this project. No outside source.",
+  "images": [
+    {
+      "ref": "general",
+      "file": "general.svg",
+      "alt": "A plain box"
+    },
+    {
+      "ref": "shoes",
+      "file": "shoes.svg",
+      "alt": "A pair of shoes"
+    },
+    {
+      "ref": "bags",
+      "file": "bags.svg",
+      "alt": "A bag"
+    },
+    {
+      "ref": "clothing",
+      "file": "clothing.svg",
+      "alt": "A folded top"
+    },
+    {
+      "ref": "home",
+      "file": "home.svg",
+      "alt": "A vase and a candle"
+    },
+    {
+      "ref": "beauty",
+      "file": "beauty.svg",
+      "alt": "A bottle and a jar"
+    }
+  ]
+}

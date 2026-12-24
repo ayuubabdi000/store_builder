@@ -25,10 +25,23 @@ class Settings(BaseSettings):
     coding_model_token: SecretStr = SecretStr("")
     job_usage_limit: int = Field(60_000, ge=1_000)  # model tokens, in and out
 
+    # The fake gives invented search results, for development and tests.
+    marketplace_provider: Literal["fake", "apish"] = "fake"
+    marketplace_url: str = ""
+    marketplace_token: SecretStr = SecretStr("")
+    # Where the internet can reach this API. A search service fetches the owner's photo from it.
+    public_api_url: str = ""
+
+    @property
+    def photo_search(self) -> bool:
+        return self.marketplace_provider == "fake" or self.public_api_url.startswith("https://")
+
     @model_validator(mode="after")
     def no_examples_for_customers(self) -> Self:
         if self.app_env == "production" and self.coding_model_provider == "stand_in":
             raise ValueError("Choose a real CODING_MODEL_PROVIDER in production.")
+        if self.app_env == "production" and self.marketplace_provider == "fake":
+            raise ValueError("Choose a real MARKETPLACE_PROVIDER in production.")
         return self
 
 

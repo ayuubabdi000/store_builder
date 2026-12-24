@@ -1,0 +1,327 @@
+"""Fixed rules that turn marketplace listings into products (FR-046, FR-047).
+
+Code does the arithmetic and checks every claim. No model is used here.
+"""
+
+import re
+from collections.abc import Iterable, Mapping, Sequence
+from decimal import ROUND_HALF_UP, Decimal
+from itertools import product as combinations
+from typing import Any
+
+from store_builder.marketplace.base import Candidate, Listing
+
+MULTIPLIER = 3  # selling price for each unit of supplier price
+MAX_VARIANTS, MAX_OPTIONS, MAX_ATTRIBUTES = 50, 3, 20
+SIZE = "Size"
+
+# Units for one US dollar. Good enough for a suggestion that the owner checks.
+RATES_DATE = "2026-12-23"
+RATES = {
+    "USD": Decimal(1),
+    "EUR": Decimal("0.936"),
+    "GBP": Decimal("0.784"),
+    "CAD": Decimal("1.437"),
+    "AUD": Decimal("1.539"),
+    "INR": Decimal("92.9"),
+    "AED": Decimal("3.6725"),
+    "KES": Decimal("130.2"),
+    "NGN": Decimal("1399"),
+    "ZAR": Decimal("17.79"),
+    "CNY": Decimal("6.711"),
+}
+
+# Prices
+
+
+def exchange_rate(source: str, target: str) -> Decimal | None:
+    if source not in RATES or target not in RATES:
+        return None
+    return (RATES[target] / RATES[source]).quantize(Decimal("0.000001"))
+
+
+def convert(minor: int, source: str, target: str) -> int | None:
+    rate = exchange_rate(source, target)
+    return None if rate is None else _whole(minor * rate)
+
+
+def suggest_price(cost_minor: int, source: str, target: str, lowest_minor: int = 1) -> int | None:
+    """The supplier's price x the multiplier, raised to the bottom of the planned range."""
+    rate = exchange_rate(source, target)
+    return None if rate is None else max(_whole(cost_minor * rate * MULTIPLIER), lowest_minor, 1)
+
+
+def _whole(amount: Decimal) -> int:
+    return int(amount.quantize(Decimal(1), ROUND_HALF_UP))
+
+
+# Choosing
+
+
+def suitable(
+    candidates: Iterable[Candidate],
+    currency: str,
+    highest_minor: int | None = None,
+    max_quantity: int | None = None,
+) -> list[Candidate]:
+    """Leaves out duplicates and everything that breaks the owner's limits."""
+    kept: list[Candidate] = []
+    seen: set[tuple[str, ...]] = set()
+    for item in candidates:
+        same = (item.title.casefold(), (item.supplier_name or item.listing_id).casefold())
+        listing = (item.marketplace, item.listing_id)
+        if (
+            same in seen
+            or listing in seen
+            or not within_limits(item, currency, highest_minor, max_quantity)
+        ):
+            continue
+        seen |= {same, listing}
+        kept.append(item)
+    return kept
+
+
+def within_limits(
+    item: Candidate, currency: str, highest_minor: int | None, max_quantity: int | None
+) -> bool:
+    if item.price_minor is None:
+        return False
+    price = suggest_price(item.price_minor, item.currency, currency)
+    if price is None or (highest_minor is not None and price > highest_minor):
+        return False
+    return max_quantity is None or (item.min_quantity or 1) <= max_quantity
+
+
+# Names of facts
+
+NAMES = {
+    "Material": ("material", "fabric", "fabric type", "main material", "材质", "面料", "主要材质"),
+    "Color": ("color", "colour", "colors", "颜色"),
+    SIZE: ("size", "sizes", "shoe size", "clothing size", "尺码", "尺寸", "鞋码"),
+    "Weight": ("weight", "net weight", "重量", "克重"),
+    "Fit": ("fit", "fit type", "版型"),
+    "Style": ("style", "风格"),
+    "Pattern": ("pattern", "pattern type", "图案"),
+    "Scent": ("scent", "fragrance", "香味"),
+    "Capacity": ("capacity", "容量"),
+    "Height": ("height", "高度"),
+}
+_STANDARD = {name: standard for standard, names in NAMES.items() for name in names}
+# Facts about the supplier or the trade. Shoppers never see these.
+_PRIVATE = re.compile(
+    r"\b(brand|model|supplier|manufacturer|moq|min(imum)? order|origin|oem|odm|sample|"
+    r"customi[sz]ed|logo|supply|packaging|port|payment|lead time|certificat\w*|item no\w*)\b",
+    re.IGNORECASE,
+)
+
+
+def is_foreign(text: str) -> bool:
+    """Whether shoppers would see letters that are not Latin, such as Chinese."""
+    return any(char.isalpha() and ord(char) > 0x24F for char in text)
+
+
+def standard_name(name: str) -> str:
+    return _STANDARD.get(name.casefold().strip(), name.strip()[:1].upper() + name.strip()[1:])
+
+
+def untranslated(listing: Listing) -> list[str]:
+    """Words in the listing's facts and options that need a translation."""
+    words = [a.name for a in listing.attributes] + [a.value for a in listing.attributes]
+    for option in listing.options:
+        words += [option.name, *option.values]
+    return list(dict.fromkeys(w for w in words if is_foreign(w) and w not in _STANDARD))
+
+
+def attributes_of(listing: Listing, translations: Mapping[str, str]) -> list[dict[str, str]]:
+    """Facts for shoppers, under standard names. What cannot be read is left out."""
+    facts: dict[str, str] = {}
+    for item in listing.attributes:
+        name = standard_name(translations.get(item.name, item.name))[:60]
+        value = translations.get(item.value, item.value)
+        if is_foreign(name + value) or _PRIVATE.search(name) or name in facts:
+            continue
+        facts[name] = value
+    return [{"name": n, "value": v} for n, v in list(facts.items())[:MAX_ATTRIBUTES]]
+
+
+# Options and variants
+
+Option = dict[str, Any]  # name, values
+Variant = dict[str, Any]  # choices, price_minor
+
+
+def options_of(
+    listing: Listing, translations: Mapping[str, str]
+) -> tuple[list[Option], list[Variant]]:
+    """Only what the listing says. Each variant has the supplier's price, or None."""
+    options: list[Option] = []
+    for option in listing.options[:MAX_OPTIONS]:
+        name = standard_name(translations.get(option.name, option.name))[:60]
+        values = list(dict.fromkeys(translations.get(v, v)[:60] for v in option.values))
+        if name.casefold() not in {o["name"].casefold() for o in options}:
+            options.append({"name": name, "values": values})
+    if not options:
+        return [], []
+    names = [option["name"] for option in options]
+    variants: list[Variant] = []
+    if len(options) == len(listing.options):
+        for item in listing.variants:
+            if len(item.choices) != len(names):
+                continue
+            chosen = [translations.get(v, v)[:60] for v in item.choices]
+            choices = dict(zip(names, chosen, strict=True))
+            fits = all(choices[o["name"]] in o["values"] for o in options)
+            if fits and choices not in [v["choices"] for v in variants]:
+                variants.append({"choices": choices, "price_minor": item.price_minor})
+    if not variants:
+        options, everything = combine(options)
+        return options, [{"choices": c, "price_minor": None} for c in everything]
+    variants = variants[:MAX_VARIANTS]
+    for offered in options:  # nothing that cannot be ordered
+        used = {variant["choices"][offered["name"]] for variant in variants}
+        offered["values"] = [value for value in offered["values"] if value in used]
+    return options, variants
+
+
+def combine(options: Sequence[Option]) -> tuple[list[Option], list[dict[str, str]]]:
+    """Every combination. Drops the last values of the longest option while there are too many."""
+    kept = [{"name": o["name"], "values": list(o["values"])} for o in options]
+    while _total(kept) > MAX_VARIANTS:
+        max(kept, key=lambda o: (o["name"] != SIZE, len(o["values"])))["values"].pop()
+    names = [option["name"] for option in kept]
+    every = combinations(*(option["values"] for option in kept))
+    return kept, [dict(zip(names, values, strict=True)) for values in every]
+
+
+def _total(options: Sequence[Option]) -> int:
+    total = 1
+    for option in options:
+        total *= len(option["values"])
+    return total
+
+
+# Sizes
+
+_WORN = re.compile(
+    r"\b(t-?shirt|shirt|blouse|top|hoodie|sweater|jumper|cardigan|dress|skirt|jean|trouser|pant|"
+    r"legging|short|jacket|coat|suit|blazer|abaya|shoe|sneaker|boot|sandal|heel|loafer|slipper|"
+    r"swimsuit|bikini|bra|underwear|pajama|pyjama|uniform)(e?s)?\b|[衣裤鞋裙衫靴]",
+    re.IGNORECASE,
+)
+_LETTERS = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"]
+
+
+def is_worn(*texts: str) -> bool:
+    """Whether a shopper needs a size to buy it."""
+    return any(_WORN.search(text) for text in texts)
+
+
+def has_size(options: Iterable[Mapping[str, Any]]) -> bool:
+    return any(standard_name(option["name"]) == SIZE for option in options)
+
+
+def read_sizes(answer: str) -> list[str]:
+    """Reads "S, M, L", "S to XL", or "38 to 45". An unclear answer gives no sizes."""
+    sizes: list[str] = []
+    for part in re.split(r"[,;/\n]|\band\b", answer):
+        part = part.strip(" .")
+        ends = [p.strip().upper() for p in re.split(r"\bto\b|[-\u2013]", part, flags=re.IGNORECASE)]
+        if len(ends) == 2 and all(end in _LETTERS for end in ends):
+            first, last = (_LETTERS.index(end) for end in ends)
+            sizes += _LETTERS[first : last + 1]
+        elif len(ends) == 2 and all(re.fullmatch(r"\d{1,3}", end) for end in ends):
+            low, high = int(ends[0]), int(ends[1])
+            # Clothing in even sizes would be wrong as 8, 9, 10, but the owner sees the result.
+            sizes += [str(n) for n in range(low, high + 1)] if high - low < 30 else []
+        elif part and len(part) <= 20 and len(part.split()) <= 2:
+            sizes.append(part.upper() if part.upper() in _LETTERS else part)
+    return list(dict.fromkeys(sizes))[:20]
+
+
+# Claims. Each may be used only if the listing says it, in English or Chinese.
+
+CLAIMS: dict[str, tuple[str, ...]] = {
+    "organic": ("有机",),
+    "cotton": ("棉",),
+    "linen": ("亚麻", "麻"),
+    "silk": ("丝",),
+    "wool": ("羊毛",),
+    "cashmere": ("羊绒",),
+    "leather": ("皮",),
+    "bamboo": ("竹",),
+    "beeswax": ("蜂蜡",),
+    "soy": ("大豆",),
+    "gold": ("金",),
+    "silver": ("银",),
+    "waterproof": ("防水",),
+    "recycled": ("再生",),
+    "eco-friendly": ("环保", "eco friendly"),
+    "sustainable": ("可持续",),
+    "biodegradable": ("降解",),
+    "handmade": ("手工", "hand-made", "hand made"),
+    "hand-poured": ("手工",),
+    "vegan": (),
+    "natural": ("天然", "自然"),
+    "non-toxic": ("无毒",),
+    "hypoallergenic": ("抗过敏",),
+    "antibacterial": ("抗菌",),
+    "certified": ("认证",),
+    "patented": ("专利",),
+    "fireproof": ("防火",),
+    "locally made": (),
+    "award-winning": (),
+    "best-selling": (),
+    "guaranteed": (),
+    "warranty": ("保修",),
+    "free shipping": (),
+    "free delivery": (),
+    "discount": (),
+}
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def _mentions(text: str, phrase: str) -> bool:
+    return re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text, re.IGNORECASE) is not None
+
+
+def listing_text(listing: Listing) -> str:
+    parts = [listing.title]
+    parts += [f"{a.name} {a.value}" for a in listing.attributes]
+    parts += [f"{o.name} {' '.join(o.values)}" for o in listing.options]
+    return " \n ".join(parts)
+
+
+def unsupported_claims(text: str, listing: Listing) -> list[str]:
+    """Facts in the text that the listing does not contain."""
+    source = listing_text(listing)
+    claims = [
+        claim
+        for claim, other in CLAIMS.items()
+        if _mentions(text, claim)
+        and not _mentions(source, claim)
+        and not any(word in source.casefold() for word in other)
+    ]
+    known = set(_NUMBER.findall(source))
+    return claims + [n for n in dict.fromkeys(_NUMBER.findall(text)) if n not in known]
+
+
+def avoided_words(text: str, avoid: Iterable[str]) -> list[str]:
+    return [word for word in avoid if _mentions(text, word)]
+
+
+# Placeholder pictures, listed in storefront/public/products/manifest.json
+
+PLACEHOLDERS = {
+    "shoes": r"shoe|sneaker|boot|sandal|heel|loafer|slipper|鞋|靴",
+    "bags": r"\bbag|backpack|tote|purse|wallet|suitcase|包",
+    "clothing": _WORN.pattern + r"|cloth|fashion|scarf|hijab",
+    "home": r"candle|lamp|vase|mug|cup|pillow|blanket|home|kitchen|decor|pot|蜡烛|杯",
+    "beauty": r"soap|cream|cosmetic|perfume|beauty|skin|hair|shampoo|makeup",
+}
+
+
+def placeholder_for(*texts: str) -> str:
+    for name, pattern in PLACEHOLDERS.items():
+        if any(re.search(pattern, text, re.IGNORECASE) for text in texts):
+            return name
+    return "general"
