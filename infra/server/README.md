@@ -7,25 +7,25 @@ What you get:
 
 | Address | What it is |
 |---------|------------|
-| `https://garaadcommerce.tech` | The workspace, where you make stores |
-| `https://api.garaadcommerce.tech` | Product data for stores that are online |
-| `https://….preview.garaadcommerce.tech` | Private previews, one address for each store version |
+| `https://store.garaadcommerce.tech` | The workspace, where you make stores |
+| `https://api.store.garaadcommerce.tech` | Product data for stores that are online |
+| `https://….preview.store.garaadcommerce.tech` | Private previews, one address for each store version |
 
 Stores cannot be published yet. That needs a Vercel account and is the next step (6C).
 
 ## 1. Point the domain to the server
 
-In Hostinger, open **Domains**, choose the domain, and open **DNS / Nameservers**. Add these three entries, with your
-server's address (Hostinger shows it on the VPS page) as the value. If an **A** entry for `@` already exists, change it
-instead of adding another. Leave entries for email (MX, TXT) alone.
+In Hostinger, open **Domains**, choose `garaadcommerce.tech`, and open **DNS / Nameservers**. Add these three entries, with
+your server's address (Hostinger shows it on the VPS page) as the value.
 
 | Type | Name | Value |
 |------|------|-------|
-| A | `@` | your server's address |
-| A | `api` | your server's address |
-| A | `*.preview` | your server's address |
+| A | `store` | your server's address |
+| A | `api.store` | your server's address |
+| A | `*.preview.store` | your server's address |
 
-It can take from a few minutes to a few hours. If there is an **AAAA** entry for `@`, delete it.
+**Do not change any other entry.** Snapshop uses `snapshop.garaadcommerce.tech` and `api.garaadcommerce.tech` on the same
+domain. It can take from a few minutes to a few hours until the new entries work.
 
 ## 2. Install the stronger wall for building stores
 
@@ -62,7 +62,7 @@ server, including Dokploy, for about a minute.
 In the project folder, with your own email. Only that email will be able to create an account.
 
 ```powershell
-python infra/server/make_settings.py garaadcommerce.tech you@example.com
+python infra/server/make_settings.py store.garaadcommerce.tech you@example.com
 ```
 
 This writes `.env.server` with new random passwords and your AI and marketplace keys. Git ignores it. If the script names
@@ -84,7 +84,7 @@ those passwords, a backup cannot be restored on a new server.
 
 ## 5. Check it
 
-Open `https://api.garaadcommerce.tech/health`. It must say `{"status":"ok"}`. Then open `https://garaadcommerce.tech` and
+Open `https://api.store.garaadcommerce.tech/health`. It must say `{"status":"ok"}`. Then open `https://store.garaadcommerce.tech` and
 create your account.
 
 In Dokploy, open the terminal of the container `store-builder-worker` and run:

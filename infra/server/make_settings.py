@@ -1,7 +1,7 @@
 """Writes the server's settings to .env.server, for pasting into Dokploy.
 
 Run it from the project folder, once, with your domain and email:
-python infra/server/make_settings.py garaadcommerce.tech you@example.com
+python infra/server/make_settings.py store.garaadcommerce.tech you@example.com
 The email is who may create an account. Put commas between several.
 It makes new random passwords, and copies the addresses and keys of the AI and marketplace services
 from your own .env. Nothing is shown on the screen, and Git ignores the file. Delete it afterwards.

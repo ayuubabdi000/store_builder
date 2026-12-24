@@ -137,7 +137,7 @@ duplicates, and nobody except the owner can open a preview.
 
 ## Phase 6: Go Live (first complete demo)
 
-It is built in three steps. Hosting is the owner's Hostinger server with Dokploy, at `garaadcommerce.tech`.
+It is built in three steps. Hosting is the owner's Hostinger server with Dokploy, at `store.garaadcommerce.tech`.
 
 | Step | Result | Tasks | Status |
 |------|--------|-------|--------|
@@ -150,7 +150,7 @@ Follow the "Rules for Every Step" in PHASES.md. Build Phase 6: putting a store o
 
 Steps 6A and 6B are built. Step 6C is next: T005, and the real run of T074. It needs the server to be running first.
 
-Hosting for the API and database: my Hostinger server with Dokploy, at garaadcommerce.tech
+Hosting for the API and database: my Hostinger server with Dokploy, at store.garaadcommerce.tech
 
 - Test the Vercel deployment steps before building on them.
 - Deploy only a checked version that I approved. Test it before it goes live.
