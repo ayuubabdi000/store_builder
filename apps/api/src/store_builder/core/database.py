@@ -387,6 +387,11 @@ class AccountData:
     def __init__(self, database: Database) -> None:
         self._database = database
 
+    async def version_exists(self, version_id: UUID) -> bool:
+        """Whether a preview address belongs to a real store. Says nothing about whose it is."""
+        found = await self._database["store_versions"].find_one({"_id": version_id}, {"_id": 1})
+        return found is not None
+
     async def create_user(self, user: Record) -> None:
         try:
             await self._database["users"].insert_one(user)

@@ -262,3 +262,19 @@ def test_unsafe_settings_are_refused() -> None:
         Settings(**live)
     with pytest.raises(ValidationError, match="https"):
         Settings(**{**live, "preview_origin": "http://previews.test"})
+
+
+def test_only_real_previews_get_a_certificate(shop: Shop, gateway: TestClient) -> None:
+    ready(shop)
+    build(shop)
+    [version] = shop.records("store_versions")
+    base = "preview.localhost:8001"
+    asked = {
+        f"{version['_id'].hex}.{base}": 200,
+        f"{uuid4().hex}.{base}": 404,
+        base: 404,
+        f"x.{version['_id'].hex}.{base}": 404,
+        f"{version['_id'].hex}.example.com": 404,
+    }
+    for domain, status in asked.items():
+        assert gateway.get("/_certificate", params={"domain": domain}).status_code == status, domain

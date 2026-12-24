@@ -123,6 +123,15 @@ def create_gateway(
     async def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.get("/_certificate")
+    async def certificate(domain: str, request: Request) -> Response:
+        """Asked before a preview address gets a certificate. There are only 50 a week, so made-up
+        addresses must not use them."""
+        host = address.fullmatch(domain)
+        accounts: AccountData = request.app.state.accounts
+        real = host is not None and await accounts.version_exists(UUID(host[1]))
+        return Response(status_code=200 if real else 404)
+
     @app.get("/_open/{link}")
     async def open_preview(link: str, request: Request) -> Response:
         visit = await allowed(request, "link", link)
