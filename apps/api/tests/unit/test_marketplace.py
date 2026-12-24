@@ -189,7 +189,11 @@ def test_settings() -> None:
         with pytest.raises(ValueError):
             ApishSearch(**wrong)
     base = {"mongodb_uri": "mongodb://x", "_env_file": None}
-    real = {"app_env": "production", "coding_model_provider": "kaggle"}
+    real = {
+        "app_env": "production",
+        "coding_model_provider": "kaggle",
+        "image_model_provider": "off",
+    }
     with pytest.raises(ValidationError):
         Settings(**base, **real)
     settings = Settings(**base, **real, marketplace_provider="apish")

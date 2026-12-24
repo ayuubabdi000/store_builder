@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     # Where the internet can reach this API. A search service fetches the owner's photo from it.
     public_api_url: str = ""
 
+    # The stand-in draws example pictures. Everything else works with pictures turned off.
+    image_model_provider: Literal["stand_in", "kaggle", "off"] = "stand_in"
+    image_model_url: str = ""
+    image_model_token: SecretStr = SecretStr("")
+
     @property
     def photo_search(self) -> bool:
         return self.marketplace_provider == "fake" or self.public_api_url.startswith("https://")
@@ -42,6 +47,8 @@ class Settings(BaseSettings):
             raise ValueError("Choose a real CODING_MODEL_PROVIDER in production.")
         if self.app_env == "production" and self.marketplace_provider == "fake":
             raise ValueError("Choose a real MARKETPLACE_PROVIDER in production.")
+        if self.app_env == "production" and self.image_model_provider == "stand_in":
+            raise ValueError("Choose a real IMAGE_MODEL_PROVIDER in production, or off.")
         return self
 
 
