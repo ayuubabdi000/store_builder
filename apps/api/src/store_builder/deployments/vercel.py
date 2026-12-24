@@ -1,9 +1,9 @@
 """Publishes stores with Vercel (https://vercel.com/docs/rest-api).
 
-Written from its documentation, read on 2026-12-24, and not yet tried with a real account (T005).
+Tried with a real account on 2026-12-24 (experiments/vercel).
 
-A store is built as a "preview", which gets only an address of its own. A "production" build
-would appear at the project's usual address before it is tested, even when it waits for approval.
+A new build gets only an address of its own. Vercel would also show a project's first build at the
+project's usual address before it is tested, so that is turned off.
 Going live means moving the store's public address to a build that passed its test.
 """
 
@@ -84,6 +84,10 @@ class VercelPublisher:
             "enablePreviewFeedback": False,  # no Vercel toolbar on top of the store
         }
         await self._ask("POST", "/v11/projects", wanted, also=(409,))  # 409: it exists already
+        never = {"autoAssignCustomDomains": False}
+        _, changed = await self._ask("PATCH", f"/v9/projects/{project}", never)
+        if changed.get("autoAssignCustomDomains") is not False:
+            raise PublishRefused("publish_refused", "a new build could become public untested")
         values = [
             {"key": key, "value": value, "type": "plain", "target": ["preview", "production"]}
             for key, value in release.settings.items()

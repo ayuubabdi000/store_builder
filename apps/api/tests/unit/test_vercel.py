@@ -27,6 +27,7 @@ class Vercel:
         self.requests: list[httpx.Request] = []
         self.answers: dict[str, tuple[int, Any]] = {
             "POST /v11/projects": (200, {"id": "prj_1"}),
+            "PATCH /v9/projects/store-1": (200, {"autoAssignCustomDomains": False}),
             "POST /v10/projects/store-1/env": (201, {"created": [], "failed": []}),
             "POST /v13/deployments": (200, QUEUED),
             "GET /v7/deployments": (200, {"deployments": []}),
@@ -47,8 +48,12 @@ async def test_a_new_build_is_not_public() -> None:
     built = await vercel.publisher.create(RELEASE)
     assert (built.id, built.state) == ("dpl_1", "building")
     assert built.address == "https://store-1-abc.vercel.app"
-    project, env, deployment = [json.loads(request.content) for request in vercel.requests]
+    project, addresses, env, deployment = [
+        json.loads(request.content) for request in vercel.requests
+    ]
     assert project["ssoProtection"] is None  # shoppers must not meet a sign-in page
+    # Otherwise Vercel shows the first build at the project's own address before it is tested.
+    assert addresses == {"autoAssignCustomDomains": False}
     assert [(one["key"], one["value"]) for one in env] == [("STORE_PUBLIC_ID", "p")]
     # Without a target, no public address moves to it.
     assert "target" not in deployment
@@ -65,8 +70,16 @@ async def test_an_existing_project_is_used_again() -> None:
     assert (await vercel.publisher.create(RELEASE)).id == "dpl_1"
 
 
-async def test_settings_that_were_not_saved_stop_it() -> None:
-    vercel = Vercel(**{"POST /v10/projects/store-1/env": (201, {"failed": [{"error": {}}]})})
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"POST /v10/projects/store-1/env": (201, {"failed": [{"error": {}}]})},
+        {"PATCH /v9/projects/store-1": (200, {"autoAssignCustomDomains": True})},
+        {"PATCH /v9/projects/store-1": (200, {})},
+    ],
+)
+async def test_settings_that_were_not_saved_stop_it(answer: dict[str, Any]) -> None:
+    vercel = Vercel(**answer)
     with pytest.raises(PublishRefused):
         await vercel.publisher.create(RELEASE)
     assert all(request.url.path != "/v13/deployments" for request in vercel.requests)
