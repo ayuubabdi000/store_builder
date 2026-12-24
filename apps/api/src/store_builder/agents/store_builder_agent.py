@@ -307,6 +307,7 @@ def text_problems(
             *(f"{a['name']} {a['value']}" for p in products for a in p.get("attributes", [])),
         ]
     )
+    approved = [*map(str, asked["brand"].values()), *(p["category"] for p in products)]
     written = {
         "about": f"{plan.about.heading} {plan.about.text}",
         "footer": plan.footer,
@@ -322,7 +323,10 @@ def text_problems(
             text, [w for w in asked["avoid"] if not avoided_words(source, [w])]
         ):
             problems.append(f"{place}: the brand avoids {', '.join(words)}.")
-        claims = [*claims_beyond(text, source), *avoided_words(text, UNTRUE)]
+        new = text  # without whole texts that the owner approved, such as a category's name
+        for phrase in sorted(filter(None, approved), key=len, reverse=True):
+            new = new.replace(phrase, " ")
+        claims = [*claims_beyond(text, source), *avoided_words(new, UNTRUE)]
         claims += [found for found in CONTACT.findall(text) if found not in source]
         if claims:
             problems.append(f"{place}: nothing says {', '.join(claims)}. Leave it out.")

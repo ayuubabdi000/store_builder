@@ -118,3 +118,20 @@ def test_nothing_is_arranged_without_both_approvals(shop: Shop) -> None:
     model = FakeModel(_arrange)
     job, _ = arrange(shop, model)
     assert job["error_code"] == "not_approved" and model.requests == []
+
+
+def test_the_owner_s_own_words_are_not_a_claim(shop: Shop) -> None:
+    """A category can be called "Popular Candles", but nothing else becomes popular by that."""
+    shop.make_products()
+
+    async def rename() -> None:
+        await shop.db["products"].update_many({}, {"$set": {"category": "Popular Candles"}})
+
+    shop.call(rename)
+    approve(shop)
+    model = FakeModel(with_changes(footer="Our most popular candles"), _arrange)
+    job, config = arrange(shop, model)
+    assert job["status"] == "succeeded" and config
+    assert config.collections[0].name == "Popular Candles"
+    sent_back = model.requests[-1].messages[-1]["content"]
+    assert "footer: nothing says popular" in sent_back and "collections." not in sent_back
