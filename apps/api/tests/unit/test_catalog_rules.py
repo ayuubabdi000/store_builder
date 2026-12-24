@@ -81,8 +81,8 @@ def test_filters() -> None:
 def test_facts_get_standard_names_and_private_ones_are_left_out() -> None:
     found = listing(
         attributes=[
-            {"name": "fabric type", "value": "Cotton"},
-            {"name": "Material", "value": "Polyester"},  # a second value does not replace it
+            {"name": "fabric", "value": "Cotton"},
+            {"name": "main material", "value": "Polyester"},  # a second value does not replace it
             {"name": "Brand Name", "value": "Acme"},
             {"name": "Place of Origin", "value": "Guangdong"},
             {"name": "季节", "value": "夏季"},
@@ -97,6 +97,30 @@ def test_facts_get_standard_names_and_private_ones_are_left_out() -> None:
         {"name": "Fit", "value": "Loose"},
         {"name": "Neck line", "value": "Round"},
     ]
+
+
+def test_facts_as_real_suppliers_write_them() -> None:
+    found = listing(
+        attributes=[
+            {"name": "Fabric Type", "value": "Knitted"},  # not what it is made of
+            {"name": "Fabric", "value": "Jersey"},
+            {"name": "Material", "value": "100% Cotton"},
+            {"name": "Printing Methods", "value": "Customization"},
+            {"name": "Size", "value": "Accept Customized Size"},
+            {"name": "Colors", "value": "Black, white"},  # an option says it better
+            {"name": "Needle detection", "value": "Yes"},
+            {"name": "Product name", "value": "Mens T-Shirt"},
+            {"name": "Shipping", "value": "By sea"},
+            {"name": "货号", "value": "B22"},
+            {"name": "主面料成分", "value": "棉"},
+        ],
+        options=[{"name": "颜色", "values": ["灰色"]}],
+    )
+    assert attributes_of(found, {"货号": "Item number", "棉": "Cotton"}) == [
+        {"name": "Fabric Type", "value": "Knitted"},
+        {"name": "Material", "value": "100% Cotton"},
+    ]
+    assert untranslated(found) == ["灰色", "棉"]  # options first, and nothing private
 
 
 def test_options_come_only_from_the_listing() -> None:

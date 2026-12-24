@@ -1,6 +1,6 @@
 """Searches Alibaba and 1688 through API.SH (https://api.sh/alibaba-api, https://api.sh/1688-api).
 
-Written from its published documentation. It has not been checked against live answers (T114).
+Written from its published documentation, and checked against live answers on 2026-12-23 (T114).
 """
 
 import re
@@ -236,6 +236,12 @@ def _alibaba_listing(item: Json) -> Json:
     }
 
 
+def _1688_facts(item: Json) -> Any:
+    """Where live answers have the facts while their own "attributes" is empty."""
+    facts = _dict(_dict(_dict(item.get("raw")).get("data")).get("productAttributes"))
+    return _dict(facts.get("fields")).get("data")
+
+
 def _1688_listing(item: Json) -> Json:
     shop = _dict(item.get("shop"))
     return {
@@ -248,7 +254,7 @@ def _1688_listing(item: Json) -> Json:
         "supplier_name": shop.get("company"),
         "url": _address(item.get("url"), LISTING_HOSTS),
         "photo_url": _photo(_first(item.get("images"))),
-        "attributes": _attributes(item.get("attributes")),
+        "attributes": _attributes(item.get("attributes") or _1688_facts(item)),
         "options": _options(item.get("sku_props")),
         "variants": _variants(item.get("skus"), "attributes"),
     }

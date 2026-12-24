@@ -112,6 +112,22 @@ async def test_apish_reads_the_documented_answers() -> None:
     assert other and (other.price_minor, other.options[0].values) == (599, ["黑色"])
 
 
+async def test_facts_that_1688_lists_elsewhere() -> None:
+    """Live answers can have an empty "attributes", with the facts in "raw" (T114)."""
+    facts = [{"name": "主面料成分", "value": "棉"}, {"name": "x"}, None]
+    answer = {
+        **ANSWERS["/1688/v1/product"],
+        "raw": {"data": {"productAttributes": {"fields": {"data": facts}}}},
+    }
+    found = await apish(lambda _: httpx.Response(200, json=answer)).get_details("1688", "1")
+    assert found and [(a.name, a.value) for a in found.attributes] == [("主面料成分", "棉")]
+    for raw in (None, [], {"data": []}, {"data": {"productAttributes": {"fields": 1}}}):
+        broken = {**answer, "raw": raw}
+        search = apish(lambda _, body=broken: httpx.Response(200, json=body))
+        listing = await search.get_details("1688", "1")
+        assert listing and listing.attributes == []
+
+
 async def test_apish_requests() -> None:
     sent: list[httpx.Request] = []
 

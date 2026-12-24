@@ -95,7 +95,7 @@ def within_limits(
 # Names of facts
 
 NAMES = {
-    "Material": ("material", "fabric", "fabric type", "main material", "材质", "面料", "主要材质"),
+    "Material": ("material", "fabric", "main material", "材质", "面料", "主要材质", "主面料成分"),
     "Color": ("color", "colour", "colors", "颜色"),
     SIZE: ("size", "sizes", "shoe size", "clothing size", "尺码", "尺寸", "鞋码"),
     "Weight": ("weight", "net weight", "重量", "克重"),
@@ -110,9 +110,11 @@ _STANDARD = {name: standard for standard, names in NAMES.items() for name in nam
 # Facts about the supplier or the trade. Shoppers never see these.
 _PRIVATE = re.compile(
     r"\b(brand|model|supplier|manufacturer|moq|min(imum)? order|origin|oem|odm|sample|"
-    r"customi[sz]ed|logo|supply|packaging|port|payment|lead time|certificat\w*|item no\w*)\b",
+    r"customi[sz]ed|logo|supply|packaging|port|payment|lead time|certificat\w*|item n\w*|"
+    r"shipping|delivery|needle detection|product name)\b|品牌|货号|型号|产地|货源|上市",
     re.IGNORECASE,
 )
+_OFFER = re.compile(r"\b(custom\w*|oem|odm|accept)\b", re.IGNORECASE)  # to a buyer, not a fact
 
 
 def is_foreign(text: str) -> bool:
@@ -126,19 +128,27 @@ def standard_name(name: str) -> str:
 
 def untranslated(listing: Listing) -> list[str]:
     """Words in the listing's facts and options that need a translation."""
-    words = [a.name for a in listing.attributes] + [a.value for a in listing.attributes]
-    for option in listing.options:
+    words = []
+    for option in listing.options:  # first, because shoppers choose from these
         words += [option.name, *option.values]
+    for item in listing.attributes:
+        if not _PRIVATE.search(item.name):
+            words += [item.name, item.value]
     return list(dict.fromkeys(w for w in words if is_foreign(w) and w not in _STANDARD))
 
 
 def attributes_of(listing: Listing, translations: Mapping[str, str]) -> list[dict[str, str]]:
     """Facts for shoppers, under standard names. What cannot be read is left out."""
     facts: dict[str, str] = {}
+    chosen = {standard_name(translations.get(o.name, o.name)) for o in listing.options}
+    # The supplier's own "Material" comes before other names for it, such as "Fabric".
+    exact = {a.name.strip().casefold() for a in listing.attributes}
     for item in listing.attributes:
         name = standard_name(translations.get(item.name, item.name))[:60]
         value = translations.get(item.value, item.value)
-        if is_foreign(name + value) or _PRIVATE.search(name) or name in facts:
+        weaker = name.casefold() in exact and item.name.strip().casefold() != name.casefold()
+        private = _PRIVATE.search(item.name) or _PRIVATE.search(name) or _OFFER.search(value)
+        if is_foreign(name + value) or private or weaker or name in facts or name in chosen:
             continue
         facts[name] = value
     return [{"name": n, "value": v} for n, v in list(facts.items())[:MAX_ATTRIBUTES]]
