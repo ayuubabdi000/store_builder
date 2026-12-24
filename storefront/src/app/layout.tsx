@@ -1,28 +1,32 @@
 import type { Metadata } from "next";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
+import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
 import { config } from "@/lib/config";
+import "@/lib/fonts";
+import { tabIcon, theme } from "@/lib/theme";
 import "@/styles/globals.css";
 
-const { brand, footer } = config;
+const { brand } = config;
 
-export const metadata: Metadata = { title: brand.name, description: brand.description };
-
-const colors = {
-  "--background": brand.colors.background,
-  "--text": brand.colors.text,
-  "--accent": brand.colors.accent,
-  "--accent-text": brand.colors.accent_text,
-} as CSSProperties;
+export const dynamic = "force-dynamic"; // products are read on every visit, never while building
+export const metadata: Metadata = {
+  title: { default: brand.name, template: `%s | ${brand.name}` },
+  description: brand.tagline,
+  icons: { icon: tabIcon(brand.name, brand.colors) },
+  robots: { index: false }, // a test store does not belong in search results
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" style={colors}>
+    <html lang="en" style={theme(brand.colors, brand.font)}>
       <body>
-        <header>
-          <strong>{brand.name}</strong>
-        </header>
-        <main>{children}</main>
-        <footer>{footer.text}</footer>
+        <a className="skip" href="#content">
+          Skip to content
+        </a>
+        <Header />
+        <main id="content">{children}</main>
+        <Footer />
       </body>
     </html>
   );
