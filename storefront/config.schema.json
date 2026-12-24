@@ -1,0 +1,441 @@
+{
+  "$defs": {
+    "Brand": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "tagline": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Tagline",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "colors": {
+          "$ref": "#/$defs/Colors"
+        },
+        "font": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Font",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "tagline",
+        "description",
+        "colors",
+        "font"
+      ],
+      "title": "Brand",
+      "type": "object"
+    },
+    "CatalogSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "default_sort": {
+          "default": "featured",
+          "enum": [
+            "featured",
+            "newest",
+            "price_low",
+            "price_high",
+            "name"
+          ],
+          "title": "Default Sort",
+          "type": "string"
+        },
+        "filters": {
+          "items": {
+            "$ref": "#/$defs/Filter"
+          },
+          "maxItems": 6,
+          "title": "Filters",
+          "type": "array"
+        }
+      },
+      "title": "CatalogSettings",
+      "type": "object"
+    },
+    "Collection": {
+      "additionalProperties": false,
+      "description": "Holds a whole category, or chosen products.",
+      "properties": {
+        "slug": {
+          "maxLength": 100,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Slug",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "intro": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Intro",
+          "type": "string"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Category"
+        },
+        "product_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Product Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "slug",
+        "name"
+      ],
+      "title": "Collection",
+      "type": "object"
+    },
+    "Colors": {
+      "additionalProperties": false,
+      "properties": {
+        "background": {
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Background",
+          "type": "string"
+        },
+        "surface": {
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Surface",
+          "type": "string"
+        },
+        "text": {
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Text",
+          "type": "string"
+        },
+        "primary": {
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Primary",
+          "type": "string"
+        },
+        "accent": {
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Accent",
+          "type": "string"
+        }
+      },
+      "required": [
+        "background",
+        "surface",
+        "text",
+        "primary",
+        "accent"
+      ],
+      "title": "Colors",
+      "type": "object"
+    },
+    "Commerce": {
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "delivery_area": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Delivery Area",
+          "type": "string"
+        },
+        "checkout": {
+          "const": "test_orders",
+          "default": "test_orders",
+          "title": "Checkout",
+          "type": "string"
+        }
+      },
+      "required": [
+        "currency"
+      ],
+      "title": "Commerce",
+      "type": "object"
+    },
+    "Filter": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "category",
+            "price",
+            "option",
+            "attribute"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Filter",
+      "type": "object"
+    },
+    "MenuItem": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 30,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "page": {
+          "enum": [
+            "home",
+            "products",
+            "collection",
+            "about"
+          ],
+          "title": "Page",
+          "type": "string"
+        },
+        "collection": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Collection"
+        }
+      },
+      "required": [
+        "label",
+        "page"
+      ],
+      "title": "MenuItem",
+      "type": "object"
+    },
+    "Pages": {
+      "additionalProperties": false,
+      "properties": {
+        "about_heading": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "About Heading",
+          "type": "string"
+        },
+        "about_text": {
+          "maxLength": 1000,
+          "title": "About Text",
+          "type": "string"
+        },
+        "notices": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Notices",
+          "type": "array"
+        }
+      },
+      "required": [
+        "about_heading",
+        "about_text",
+        "notices"
+      ],
+      "title": "Pages",
+      "type": "object"
+    },
+    "Picture": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "alt": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Alt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "alt"
+      ],
+      "title": "Picture",
+      "type": "object"
+    },
+    "Section": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "hero",
+            "featured",
+            "collections",
+            "banner",
+            "about"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "heading": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Heading",
+          "type": "string"
+        },
+        "text": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Text",
+          "type": "string"
+        },
+        "product_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Product Ids",
+          "type": "array"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Picture"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "type",
+        "heading"
+      ],
+      "title": "Section",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "brand": {
+      "$ref": "#/$defs/Brand"
+    },
+    "navigation": {
+      "items": {
+        "$ref": "#/$defs/MenuItem"
+      },
+      "maxItems": 7,
+      "minItems": 1,
+      "title": "Navigation",
+      "type": "array"
+    },
+    "collections": {
+      "items": {
+        "$ref": "#/$defs/Collection"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Collections",
+      "type": "array"
+    },
+    "home": {
+      "items": {
+        "$ref": "#/$defs/Section"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "title": "Home",
+      "type": "array"
+    },
+    "catalog": {
+      "$ref": "#/$defs/CatalogSettings"
+    },
+    "pages": {
+      "$ref": "#/$defs/Pages"
+    },
+    "commerce": {
+      "$ref": "#/$defs/Commerce"
+    },
+    "footer": {
+      "default": "",
+      "maxLength": 300,
+      "title": "Footer",
+      "type": "string"
+    }
+  },
+  "required": [
+    "brand",
+    "navigation",
+    "collections",
+    "home",
+    "catalog",
+    "pages",
+    "commerce"
+  ],
+  "title": "Settings",
+  "type": "object"
+}

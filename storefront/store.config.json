@@ -2,11 +2,39 @@
   "schema_version": 1,
   "brand": {
     "name": "Sample Store",
-    "tagline": "Simple goods, made well",
-    "description": "An example configuration. Each generated store replaces this file.",
-    "colors": { "background": "#faf9f6", "text": "#1f2421", "accent": "#1f5c4a", "accent_text": "#ffffff" },
-    "font": "sans"
+    "tagline": "Everyday things worth keeping",
+    "description": "An example. Each generated store replaces this file.",
+    "colors": {
+      "background": "#faf9f6",
+      "surface": "#f0eee7",
+      "text": "#1f2421",
+      "primary": "#1f5c4a",
+      "accent": "#f2c14e"
+    },
+    "font": "Inter"
   },
-  "home": { "headline": "Everyday things worth keeping" },
-  "footer": { "text": "This is a demonstration store. Nothing is charged or shipped." }
+  "navigation": [
+    { "label": "Shop all", "page": "products", "collection": null },
+    { "label": "About", "page": "about", "collection": null }
+  ],
+  "collections": [
+    { "slug": "everything", "name": "Everything", "intro": "", "category": "General", "product_ids": [] }
+  ],
+  "home": [
+    {
+      "type": "hero",
+      "heading": "Everyday things worth keeping",
+      "text": "An example of the standard design.",
+      "product_ids": [],
+      "image": null
+    }
+  ],
+  "catalog": { "default_sort": "featured", "filters": [{ "kind": "price", "name": null }] },
+  "pages": {
+    "about_heading": "About Sample Store",
+    "about_text": "An example. Each generated store replaces this file.",
+    "notices": ["This is a test store. Orders are not real."]
+  },
+  "commerce": { "currency": "USD", "delivery_area": "", "checkout": "test_orders" },
+  "footer": "Everyday things worth keeping"
 }
