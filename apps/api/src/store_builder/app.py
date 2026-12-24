@@ -4,7 +4,7 @@ import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import APIRouter, FastAPI, Request, Response
+from fastapi import APIRouter, Depends, FastAPI, Request, Response
 
 from store_builder.auth.routes import router as auth_router
 from store_builder.commerce.brand import router as brand_router
@@ -14,6 +14,7 @@ from store_builder.commerce.storefront_routes import router as storefront_router
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import AccountData, connect, is_ready, require_replica_set
 from store_builder.core.errors import AppError, error_response, install_error_handlers
+from store_builder.core.limits import Counter, limit_visits
 from store_builder.core.logging import configure_logging
 from store_builder.deployments.routes import router as deployment_router
 from store_builder.images.routes import public_router as public_image_router
@@ -55,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if public_docs else None,
     )
     app.state.settings = settings
+    app.state.visits = Counter()
     install_error_handlers(app)
 
     @app.middleware("http")
@@ -109,6 +111,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ):
         workspace_api.include_router(router)
     app.include_router(workspace_api)
-    app.include_router(storefront_router, prefix=STOREFRONT_API)
-    app.include_router(public_image_router, prefix=STOREFRONT_API)
+    for public in (storefront_router, public_image_router):
+        app.include_router(public, prefix=STOREFRONT_API, dependencies=[Depends(limit_visits)])
     return app
