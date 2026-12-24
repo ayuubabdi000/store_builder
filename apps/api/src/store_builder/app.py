@@ -20,6 +20,7 @@ from store_builder.images.routes import router as image_router
 from store_builder.jobs.routes import router as job_router
 from store_builder.marketplace.routes import photo_router
 from store_builder.marketplace.routes import router as search_router
+from store_builder.previews.routes import router as preview_router
 from store_builder.workspaces.briefs import router as brief_router
 from store_builder.workspaces.routes import router as workspace_router
 from store_builder.workspaces.summary import router as summary_router
@@ -101,6 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         photo_router,
         image_router,
         store_router,
+        preview_router,
         job_router,
     ):
         workspace_api.include_router(router)

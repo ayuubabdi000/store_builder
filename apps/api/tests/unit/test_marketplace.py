@@ -194,6 +194,8 @@ def test_settings() -> None:
         "coding_model_provider": "kaggle",
         "image_model_provider": "off",
         "sandbox_runtime": "runsc",
+        "preview_origin": "https://previews.test",
+        "preview_signing_secret": "x" * 32,
     }
     with pytest.raises(ValidationError):
         Settings(**base, **real)

@@ -28,7 +28,7 @@ class User(BaseModel):
     email: str
 
 
-def _hash_token(token: str) -> bytes:
+def hash_token(token: str) -> bytes:
     return hashlib.sha256(token.encode()).digest()
 
 
@@ -101,7 +101,7 @@ async def start_session(accounts: AccountData, user: User) -> str:
         {
             "_id": uuid4(),
             "user_id": user.id,
-            "token_hash": _hash_token(token),
+            "token_hash": hash_token(token),
             "created_at": now,
             "expires_at": now + SESSION_LENGTH,
         }
@@ -110,9 +110,9 @@ async def start_session(accounts: AccountData, user: User) -> str:
 
 
 async def find_user(accounts: AccountData, token: str) -> User | None:
-    record = await accounts.find_session_user(_hash_token(token), datetime.now(UTC))
+    record = await accounts.find_session_user(hash_token(token), datetime.now(UTC))
     return User(id=record["_id"], email=record["email"]) if record else None
 
 
 async def end_session(accounts: AccountData, token: str) -> None:
-    await accounts.delete_session(_hash_token(token))
+    await accounts.delete_session(hash_token(token))

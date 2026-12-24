@@ -1,6 +1,7 @@
 """A sandbox that only pretends, for tests of everything around it."""
 
-from collections.abc import AsyncIterator, Mapping
+import asyncio
+from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -35,3 +36,37 @@ class FakeSandboxes:
         if isinstance(message, BaseException):
             raise message
         return message
+
+
+class FakeStore:
+    """Previews that start at once and show whatever `page` returns."""
+
+    def __init__(self, page: Callable[[dict[str, Any]], dict[str, Any]]) -> None:
+        self.page = page
+        self.sent: list[dict[str, Any]] = []
+        self.starts = self.open_now = 0
+
+    @asynccontextmanager
+    async def open(self, program: str) -> AsyncIterator["_FakeStoreBox"]:
+        self.starts += 1
+        self.open_now += 1
+        try:
+            yield _FakeStoreBox(self)
+        finally:
+            self.open_now -= 1
+
+
+class _FakeStoreBox:
+    def __init__(self, store: FakeStore) -> None:
+        self.store = store
+        self.queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+
+    async def send(self, message: Mapping[str, Any]) -> None:
+        self.store.sent.append(dict(message))
+        if "files" in message:
+            await self.queue.put({"ready": True})
+        elif "page" in message:
+            await self.queue.put({"page": message["page"], **self.store.page(dict(message))})
+
+    async def receive(self) -> dict[str, Any] | None:
+        return await self.queue.get()

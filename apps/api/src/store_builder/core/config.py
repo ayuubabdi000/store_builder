@@ -3,10 +3,12 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+LOCAL_SECRET = "local-only-preview-secret"  # noqa: S105 (refused in production)
 ENV_FILE = Path(__file__).resolve().parents[5] / ".env"
 
 
@@ -42,6 +44,10 @@ class Settings(BaseSettings):
     sandbox_image: str = "store-builder-sandbox:dev"
     sandbox_runtime: str = ""  # a stronger container runtime, such as "runsc"
 
+    # Each preview gets its own address below this one, apart from the workspace and its cookies.
+    preview_origin: str = "http://preview.localhost:8001"
+    preview_signing_secret: SecretStr = SecretStr(LOCAL_SECRET)
+
     @property
     def photo_search(self) -> bool:
         return self.marketplace_provider == "fake" or self.public_api_url.startswith("https://")
@@ -56,6 +62,19 @@ class Settings(BaseSettings):
             raise ValueError("Choose a real IMAGE_MODEL_PROVIDER in production, or off.")
         if self.app_env == "production" and not self.sandbox_runtime:
             raise ValueError("Choose a stronger SANDBOX_RUNTIME in production, such as runsc.")
+        return self
+
+    @model_validator(mode="after")
+    def previews_are_apart(self) -> Self:
+        preview, workspace = urlsplit(self.preview_origin), urlsplit(self.workspace_origin)
+        if not preview.hostname or preview.hostname == workspace.hostname:
+            raise ValueError("PREVIEW_ORIGIN needs another host name than WORKSPACE_ORIGIN.")
+        if self.app_env == "production":
+            secret = self.preview_signing_secret.get_secret_value()
+            if preview.scheme != "https":
+                raise ValueError("PREVIEW_ORIGIN must use https in production.")
+            if secret == LOCAL_SECRET or len(secret) < 32:
+                raise ValueError("Set a PREVIEW_SIGNING_SECRET of at least 32 characters.")
         return self
 
 

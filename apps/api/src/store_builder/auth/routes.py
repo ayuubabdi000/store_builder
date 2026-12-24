@@ -49,6 +49,11 @@ def _token(request: Request) -> str | None:
     return request.cookies.get(cookie_name(request.app.state.settings))
 
 
+def session_key(request: Request) -> bytes:
+    """Names the current session without revealing its token."""
+    return service.hash_token(_token(request) or "")
+
+
 async def signed_in_user(request: Request, accounts: Accounts) -> User:
     token = _token(request)
     user = await service.find_user(accounts, token) if token else None
