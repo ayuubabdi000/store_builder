@@ -43,7 +43,9 @@ class Settings(BaseSettings):
     image_model_token: SecretStr = SecretStr("")
 
     # Where stores are built and checked. A plain container is only for a developer's computer.
-    sandbox_provider: Literal["docker"] = "docker"
+    # "runner" asks the program in sandbox/runner.py, so that only that one controls Docker.
+    sandbox_provider: Literal["docker", "runner"] = "docker"
+    sandbox_runner: str = "127.0.0.1:8002"
     sandbox_image: str = "store-builder-sandbox:dev"
     sandbox_runtime: str = ""  # a stronger container runtime, such as "runsc"
 

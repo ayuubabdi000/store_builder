@@ -144,5 +144,60 @@ async def _remove(name: str, process: asyncio.subprocess.Process) -> None:
             process.kill()
 
 
+class _RemoteBox:
+    def __init__(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        self._reader, self._writer = reader, writer
+
+    async def send(self, message: Mapping[str, Any]) -> None:
+        # If the sandbox has ended, receive() says so.
+        with suppress(ConnectionError):
+            self._writer.write(json.dumps(message).encode() + b"\n")
+            await self._writer.drain()
+
+    async def receive(self) -> dict[str, Any] | None:
+        try:
+            line = await self._reader.readline()
+            answer: dict[str, Any] = (
+                json.loads(line) if line else {"unavailable": "the runner stopped"}
+            )
+        except (ValueError, ConnectionError) as problem:
+            raise SandboxBroken("unreadable message") from problem
+        # The runner wraps what the sandbox said, so a store cannot pretend to be the runner.
+        if "message" in answer:
+            message: dict[str, Any] = answer["message"]
+            return message
+        if "unavailable" in answer:
+            raise SandboxUnavailable(answer["unavailable"])
+        if "broken" in answer:
+            raise SandboxBroken(answer["broken"])
+        return None
+
+
+class RemoteSandbox:
+    """Sandboxes that sandbox/runner.py starts for us, because controlling Docker means
+    controlling the whole server."""
+
+    def __init__(self, address: str) -> None:
+        self._host, _, port = address.rpartition(":")
+        self._port = int(port)
+
+    @asynccontextmanager
+    async def open(self, program: Program) -> AsyncIterator[Box]:
+        try:
+            reader, writer = await asyncio.open_connection(
+                self._host, self._port, limit=2 * MOST_LINE
+            )
+        except OSError as problem:
+            raise SandboxUnavailable("the sandbox runner does not answer") from problem
+        box = _RemoteBox(reader, writer)
+        try:
+            await box.send({"program": program})
+            yield box
+        finally:
+            writer.close()  # the runner then removes the sandbox
+
+
 def open_sandboxes(settings: Settings) -> SandboxProvider:
+    if settings.sandbox_provider == "runner":
+        return RemoteSandbox(settings.sandbox_runner)
     return DockerSandbox(settings.sandbox_image, settings.sandbox_runtime)

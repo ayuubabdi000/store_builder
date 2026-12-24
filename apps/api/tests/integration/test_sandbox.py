@@ -1,53 +1,22 @@
 """Real sandboxes. Build the image first, as the README says (NFR-004, NFR-005, FR-028)."""
 
 import asyncio
-import json
 import subprocess
-from pathlib import Path
 
 import pytest
 
-from store_builder.commerce.versions import CONFIG_FILE, Files, build_source, latest_commit
+from store_builder.commerce.versions import Files
 from store_builder.sandbox.checks import check_store, passed
-from store_builder.sandbox.provider import DockerSandbox, SandboxUnavailable
+from store_builder.sandbox.provider import DockerSandbox, RemoteSandbox, SandboxUnavailable
+from store_builder.sandbox.runner import Runner
+from store_builder.sandbox.selftest import example_store, try_to_escape
 
 SANDBOXES = DockerSandbox("store-builder-sandbox:dev")
-EXAMPLE = Path(__file__).resolve().parents[4] / "storefront" / CONFIG_FILE
-# Runs while the store is built, and reports through an error message.
-ATTACK = """
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { lookup } from "node:dns/promises";
-const tried = async (name: string, work: () => unknown) => {
-  try { await work(); return `${name}:ESCAPED`; } catch { return `${name}:blocked`; }
-};
-const reach = (address: string) => fetch(address, { signal: AbortSignal.timeout(2000) });
-export default async () => {
-  const found = await Promise.all([
-    tried("internet", () => reach("http://1.1.1.1")),
-    tried("host", () => reach("http://host.docker.internal:27018")),
-    tried("cloud", () => reach("http://169.254.169.254/latest/meta-data")),
-    tried("names", () => lookup("example.com")),
-    tried("change-image", () => writeFileSync("/app/checks/check.mjs", "")),
-    tried("change-packages", () => writeFileSync("/app/node_modules/next/x", "")),
-    tried("system-files", () => writeFileSync("/etc/x", "")),
-    tried("passwords", () => readFileSync("/etc/shadow")),
-    tried("docker", () => { if (!existsSync("/var/run/docker.sock")) throw 0; }),
-    tried("root", () => { if (process.getuid!() !== 0) throw 0; }),
-    tried("powers", () => {
-      if (/CapEff:\\s+0+\\n/.test(readFileSync("/proc/self/status", "utf8"))) throw 0;
-    }),
-    tried("secrets", () => {
-      if (!/MONGO|TOKEN|SECRET|STORE_/.test(readFileSync("/proc/1/environ", "utf8"))) throw 0;
-    }),
-  ]);
-  throw new Error("error report " + found.join(" "));
-};
-"""
 
 
 @pytest.fixture
 async def files() -> Files:
-    return await build_source(await latest_commit(), json.loads(EXAMPLE.read_text("utf-8")))
+    return await example_store()
 
 
 def left_behind() -> str:
@@ -77,10 +46,8 @@ async def test_a_good_store_passes_and_problems_can_be_read(files: Files) -> Non
 
 
 async def test_a_store_cannot_get_out(files: Files) -> None:
-    [result] = await check_store(SANDBOXES, {**files, "next.config.ts": ATTACK.encode()})
-    report = " ".join(result.problems)
-    assert report.count(":blocked") == 12, report
-    assert "ESCAPED" not in report
+    blocked, report = await try_to_escape(SANDBOXES, files)
+    assert blocked, report
 
 
 async def test_a_slow_or_stopped_check_leaves_nothing(files: Files) -> None:
@@ -100,3 +67,24 @@ async def test_the_image_must_exist_and_fit(files: Files) -> None:
         await check_store(DockerSandbox("store-builder-sandbox:missing"), files)
     with pytest.raises(SandboxUnavailable, match="older"):
         await check_store(SANDBOXES, {**files, "package-lock.json": b"{}"})
+
+
+async def test_the_runner_builds_and_isolates_for_others(files: Files) -> None:
+    """The worker on a server cannot control Docker, and gets the same results without it."""
+    server = await asyncio.start_server(Runner(SANDBOXES).serve, "127.0.0.1", 0, limit=32_000_000)
+    async with server:
+        remote = RemoteSandbox(f"127.0.0.1:{server.sockets[0].getsockname()[1]}")
+        good, (blocked, report) = await asyncio.gather(
+            check_store(remote, files), try_to_escape(remote, files)
+        )
+        assert passed(good), good
+        assert blocked, report
+        # Leaving in the middle removes the sandbox.
+        endless = {**files, "next.config.ts": b"while (true) {}\nexport default {};\n"}
+        [slow] = await check_store(remote, endless, longest=4)
+        assert slow.problems == ["It took longer than 4 seconds."]
+        for _ in range(40):
+            if not left_behind():
+                break
+            await asyncio.sleep(0.5)
+        assert not left_behind()
