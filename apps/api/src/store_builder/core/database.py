@@ -6,8 +6,8 @@ The few reads that happen before a store is known are narrow functions on Accoun
 
 from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -38,6 +38,7 @@ STORE_COLLECTIONS = frozenset(
         "store_images",
         "store_configs",
         "store_versions",
+        "deployments",
         "approvals",
     }
 )
@@ -141,13 +142,18 @@ class Change:
 
 
 @dataclass(frozen=True)
-class FirstVersion:
-    """Gives the store its first version. Nothing is saved if it already has one."""
+class StoreChange:
+    """A change to the store's own record. Nothing is saved unless the store is as in `when`."""
 
-    version_id: UUID
+    fields: Mapping[str, Any]
+    when: Mapping[str, Any] = field(default_factory=dict)
 
 
-Part = Insert | Change | FirstVersion
+Part = Insert | Change | StoreChange
+# Everything else about a store is decided when it is created.
+_STORE_FIELDS = frozenset(
+    {"status", "current_version_id", "live_deployment_id", "public_access", "testing_until"}
+)
 
 
 class StoreData:
@@ -267,6 +273,9 @@ class StoreData:
         for part in parts:
             if isinstance(part, Change):
                 self._check_update(part.update)
+            elif isinstance(part, StoreChange):
+                if not part.fields.keys() | part.when.keys() <= _STORE_FIELDS:
+                    raise UnsafeQuery("This part of a store cannot be changed.")
             elif isinstance(part, Insert) and any(
                 r.get("store_id", self._store_id) != self._store_id for r in part.records
             ):
@@ -274,11 +283,10 @@ class StoreData:
 
         async def work(session: AsyncClientSession) -> None:
             for part in parts:
-                if isinstance(part, FirstVersion):
-                    fields = {"current_version_id": part.version_id, "status": "provisioned"}
+                if isinstance(part, StoreChange):
                     result = await self._database["stores"].update_one(
-                        {"_id": self._store_id, "current_version_id": None},
-                        {"$set": fields},
+                        {**part.when, "_id": self._store_id},
+                        {"$set": dict(part.fields)},
                         session=session,
                     )
                     if result.matched_count == 0:
@@ -477,15 +485,17 @@ class PhotoLinkData:
 
 
 class PublicData:
-    """Finds a store by its public ID, for shoppers. Closed until a deployment opens it."""
+    """Finds a store by its public ID, for shoppers.
+
+    Closed until a deployment opens it, except while that first deployment is tested.
+    """
 
     def __init__(self, database: Database) -> None:
         self._database = database
 
     async def open(self, public_id: str) -> StoreData | None:
-        store = await self._database["stores"].find_one(
-            {"public_id": public_id, "public_access": True}
-        )
+        is_open = [{"public_access": True}, {"testing_until": {"$gt": datetime.now(UTC)}}]
+        store = await self._database["stores"].find_one({"public_id": public_id, "$or": is_open})
         return StoreData(self._database, store["_id"]) if store else None
 
 

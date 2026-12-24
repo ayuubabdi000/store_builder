@@ -98,6 +98,18 @@ EXAMPLES = {
         "checksum": "0" * 64,
         "created_at": NOW,
     },
+    "deployments": {
+        "job_id": uuid4(),
+        "version_id": uuid4(),
+        "approval_id": uuid4(),
+        "status": "queued",
+        "provider": "fake",
+        "provider_id": None,
+        "url": None,
+        "error_code": None,
+        "created_at": NOW,
+        "finished_at": None,
+    },
     "approvals": {
         "user_id": uuid4(),
         "subject_type": "brand",

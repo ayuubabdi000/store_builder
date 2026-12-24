@@ -22,7 +22,7 @@ from store_builder.commerce.store_config import (
 )
 from store_builder.commerce.storefront_routes import APPROVED, approved_products
 from store_builder.commerce.versions import Files, build_source, latest_commit, version_record
-from store_builder.core.database import FirstVersion, Insert, Record, StoreData
+from store_builder.core.database import Insert, Record, StoreChange, StoreData
 from store_builder.core.errors import AppError
 from store_builder.jobs.kinds import JobKind
 from store_builder.jobs.queue import ClaimedJob, JobFailed
@@ -140,7 +140,10 @@ async def _save(job: ClaimedJob, config: Record, commit: str, files: Files) -> N
     version_id = uuid5(NAMESPACE_URL, f"{job.id}/version")
     version = version_record(version_id, 1, commit, config["_id"], "", files, products, job.id)
     await job.save_together(
-        FirstVersion(version_id),
+        StoreChange(
+            {"current_version_id": version_id, "status": "provisioned"},
+            when={"current_version_id": None},
+        ),
         Insert("store_versions", [version]),
         Insert("events", [job.event("store.created", version=1)]),
     )
