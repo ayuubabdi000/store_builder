@@ -99,7 +99,6 @@ def test_from_brief_to_confirmed_plan(shop: Shop) -> None:
         '{"categories": [',
         "[]",
         plan(categories=[]),
-        plan(categories=category(count=3)),
         plan(categories=category(price_low=50)),
         plan(categories=category(price_low=-1)),
         plan(categories=category(price_low="NaN")),

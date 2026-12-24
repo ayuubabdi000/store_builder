@@ -1,9 +1,9 @@
 """The Business Agent: turns a brief into a specification the other agents can work from."""
 
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, Field, model_validator
 
 from store_builder.agents.asking import ask_model
 from store_builder.agents.schemas import (
@@ -24,6 +24,7 @@ from store_builder.jobs.queue import ClaimedJob, JobFailed
 
 FEWEST_PRODUCTS, MOST_PRODUCTS = 6, 12
 MAX_QUESTIONS = 3
+COUNTS_CHANGED = "The number of products in each category was adjusted to fit the store's limit."
 BRIEF_FIELDS = (
     "description",
     "category",
@@ -53,6 +54,7 @@ Turn it into a plan for the store. Reply with one JSON object only, in this shap
 Rules:
 - Use only what the brief says. List every guess in "assumptions".
 - Plan {FEWEST_PRODUCTS} to {MOST_PRODUCTS} products in total: the sum of every "count".
+- "language" is English, unless the brief asks for another language or is written in one.
 - Prices are normal amounts in the brief's currency, such as 12.50.
 - "quantity_limit" is the most the owner wants to buy of one product, or null if they did not say.
 - The store cannot take real payments, deliver, or use other sales platforms.
@@ -71,13 +73,18 @@ CHANGE = """\
 """
 
 
+def _first(most: int) -> BeforeValidator:
+    """Models often list too much. The first items are the ones that matter most."""
+    return BeforeValidator(lambda value: value[:most] if isinstance(value, list) else value)
+
+
 class DraftCategory(BaseModel):
     name: Name
-    count: int = Field(ge=1, le=MOST_PRODUCTS)
+    count: int = Field(ge=1, le=1000)
     price_low: Decimal = Field(gt=0, le=1_000_000, allow_inf_nan=False)
     price_high: Decimal = Field(gt=0, le=1_000_000, allow_inf_nan=False)
-    features: list[Phrase] = Field(default_factory=list, max_length=6)
-    search_terms: list[Name] = Field(min_length=1, max_length=6)
+    features: Annotated[list[Phrase], _first(6)] = Field(default_factory=list)
+    search_terms: Annotated[list[Name], _first(6)] = Field(min_length=1)
 
 
 class Draft(BaseModel):
@@ -90,9 +97,19 @@ class Draft(BaseModel):
     style: Annotated[Text, Field(max_length=300)] = ""
     delivery_area: Phrase
     quantity_limit: int | None = Field(None, ge=1, le=100_000)
-    categories: list[DraftCategory] = Field(min_length=1, max_length=6)
-    assumptions: list[Phrase] = Field(default_factory=list, max_length=10)
-    unsupported: list[Phrase] = Field(default_factory=list, max_length=10)
+    categories: Annotated[list[DraftCategory], _first(6)] = Field(min_length=1)
+    assumptions: Annotated[list[Phrase], _first(10)] = Field(default_factory=list)
+    unsupported: Annotated[list[Phrase], _first(10)] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def fit(self) -> Self:
+        """Small models choose good categories but cannot add up, so code does the sum."""
+        counts = fit_counts([category.count for category in self.categories])
+        if counts != [category.count for category in self.categories]:
+            for category, count in zip(self.categories, counts, strict=True):
+                category.count = count
+            self.assumptions = [*self.assumptions, COUNTS_CHANGED]
+        return self
 
 
 class Reply(BaseModel):
@@ -109,6 +126,16 @@ class Reply(BaseModel):
         questions = value.get("questions") or []
         plan = {k: v for k, v in value.items() if k != "questions"}
         return {"questions": questions, "draft": plan if plan.get("categories") else None}
+
+
+def fit_counts(counts: list[int]) -> list[int]:
+    """The nearest counts whose sum is allowed. Takes from the largest, and adds to the smallest."""
+    fitted = [min(count, MOST_PRODUCTS) for count in counts]
+    while sum(fitted) > MOST_PRODUCTS:
+        fitted[fitted.index(max(fitted))] -= 1
+    while sum(fitted) < FEWEST_PRODUCTS:
+        fitted[fitted.index(min(fitted))] += 1
+    return fitted
 
 
 def plan_problems(categories: list[Category]) -> dict[str, str]:

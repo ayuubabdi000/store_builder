@@ -104,6 +104,12 @@ def _read[T: BaseModel](text: str, output: type[T]) -> tuple[T | None, list[str]
     if start < 0 or end < start:
         return None, ["Reply with one JSON object and nothing else."]
     try:
+        # Some answers go on after the object, so only the first one counts.
+        _, length = json.JSONDecoder().raw_decode(text[start:])
+        end = start + length - 1
+    except json.JSONDecodeError:
+        pass  # the check below says what is wrong
+    try:
         return output.model_validate_json(text[start : end + 1]), []
     except ValidationError as exc:
         return None, [
