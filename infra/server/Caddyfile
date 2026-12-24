@@ -1,0 +1,22 @@
+# Previews have one address each, so their certificates cannot be made in advance. The normal way,
+# one certificate for all of them, would need a key to the owner's whole hosting account.
+{
+	admin off
+	auto_https disable_redirects
+	on_demand_tls {
+		# Only a real preview gets one.
+		ask http://store-builder-previews:8001/_certificate
+	}
+}
+
+https:// {
+	tls {
+		on_demand
+		issuer acme {
+			dir {$ACME_DIRECTORY}
+			# The main web server keeps port 80 for itself.
+			disable_http_challenge
+		}
+	}
+	reverse_proxy store-builder-previews:8001
+}

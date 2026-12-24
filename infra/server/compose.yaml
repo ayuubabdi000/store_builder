@@ -1,0 +1,258 @@
+# Store Builder on a server with Dokploy. The steps are in infra/server/README.md.
+# Every ${NAME} is entered in Dokploy under "Environment".
+name: store-builder-server
+
+x-every: &every
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+x-program: &program
+  <<: *every
+  image: store-builder-api:server
+  build: &build
+    context: ../..
+    dockerfile: infra/server/api.Dockerfile
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-settings: &settings
+  APP_ENV: production
+  MONGODB_URI: mongodb://sb_app:${MONGO_APP_PASSWORD:?}@store-builder-mongo:27017/?directConnection=true
+  MONGODB_DATABASE: store_builder
+  WORKSPACE_ORIGIN: https://${DOMAIN:?}
+  PREVIEW_ORIGIN: https://preview.${DOMAIN}
+  PREVIEW_SIGNING_SECRET: ${PREVIEW_SIGNING_SECRET:?}
+  PUBLIC_API_URL: https://api.${DOMAIN}
+  CODING_MODEL_PROVIDER: kaggle
+  MARKETPLACE_PROVIDER: apish
+  IMAGE_MODEL_PROVIDER: ${IMAGE_MODEL_PROVIDER:-off}
+  DEPLOYMENT_PROVIDER: ${DEPLOYMENT_PROVIDER:-off}
+  SANDBOX_PROVIDER: runner
+  SANDBOX_RUNNER: store-builder-runner:8002
+  SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-runsc}
+  STOREFRONT_ARCHIVE: /data/storefronts
+
+services:
+  store-builder-mongo:
+    <<: *every
+    image: store-builder-mongo:server
+    build: { context: ., dockerfile: mongo.Dockerfile }
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?}
+      MONGO_MIGRATE_PASSWORD: ${MONGO_MIGRATE_PASSWORD:?}
+      MONGO_BACKUP_PASSWORD: ${MONGO_BACKUP_PASSWORD:?}
+    volumes: [mongo-data:/data/db]
+    networks: [database]
+    mem_limit: 1500m
+    healthcheck:
+      test: [CMD, health.sh]
+      interval: 5s
+      timeout: 15s
+      retries: 30
+      start_period: 20s
+
+  # Prepares the database, then ends. The other programs wait for it.
+  store-builder-migrate:
+    <<: *program
+    restart: "no"
+    command: [python, -m, migrations.run]
+    environment:
+      MONGODB_ADMIN_URI: mongodb://sb_migrate:${MONGO_MIGRATE_PASSWORD:?}@store-builder-mongo:27017/?directConnection=true
+      MONGODB_DATABASE: store_builder
+    networks: [database]
+    depends_on:
+      store-builder-mongo: { condition: service_healthy }
+
+  store-builder-api:
+    <<: *program
+    # Dokploy's own web server names the visitor. Nobody outside can.
+    command:
+      - uvicorn
+      - store_builder.app:create_app
+      - --factory
+      - --host=0.0.0.0
+      - --port=8000
+      - --proxy-headers
+      - --forwarded-allow-ips=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      - --no-server-header
+    environment:
+      <<: *settings
+      ALLOWED_EMAILS: ${ALLOWED_EMAILS:?}
+    networks: [database, inside, dokploy-network]
+    mem_limit: 768m
+    depends_on: &after_database
+      store-builder-migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      traefik.http.services.sb-api.loadbalancer.server.port: "8000"
+      # The workspace's own requests, on the same address as the workspace.
+      traefik.http.routers.sb-api.rule: Host(`${DOMAIN}`) && PathPrefix(`/api/v1`)
+      traefik.http.routers.sb-api.entrypoints: websecure
+      traefik.http.routers.sb-api.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.sb-api.service: sb-api
+      # Only what published stores and the photo search need is on the public address.
+      traefik.http.routers.sb-public.rule: >-
+        Host(`api.${DOMAIN}`) && (PathPrefix(`/storefront/v1`) || PathPrefix(`/api/v1/search-photos`) || Path(`/health`))
+      traefik.http.routers.sb-public.entrypoints: websecure
+      traefik.http.routers.sb-public.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.sb-public.service: sb-api
+
+  store-builder-worker:
+    <<: *program
+    command: [python, -m, store_builder.jobs.worker]
+    environment:
+      <<: *settings
+      WORKER_CONCURRENCY: "2"
+      CODING_MODEL_URL: ${CODING_MODEL_URL:?}
+      CODING_MODEL_TOKEN: ${CODING_MODEL_TOKEN:?}
+      IMAGE_MODEL_URL: ${IMAGE_MODEL_URL:-}
+      IMAGE_MODEL_TOKEN: ${IMAGE_MODEL_TOKEN:-}
+      MARKETPLACE_TOKEN: ${MARKETPLACE_TOKEN:?}
+      VERCEL_TOKEN: ${VERCEL_TOKEN:-}
+      VERCEL_TEAM_ID: ${VERCEL_TEAM_ID:-}
+    volumes: [storefronts:/data/storefronts]
+    networks: [database, sandboxes, outside]
+    mem_limit: 1500m
+    stop_grace_period: 30s
+    depends_on:
+      <<: *after_database
+      store-builder-runner: { condition: service_started }
+
+  store-builder-previews:
+    <<: *program
+    command:
+      - uvicorn
+      - store_builder.previews.gateway:create_gateway
+      - --factory
+      - --host=0.0.0.0
+      - --port=8001
+      - --no-server-header
+    environment: *settings
+    volumes: [storefronts:/data/storefronts]
+    networks: [database, sandboxes, inside]
+    mem_limit: 768m
+    depends_on:
+      <<: *after_database
+      store-builder-runner: { condition: service_started }
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/_health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # The only program that controls Docker. It has no secrets and no way to the internet.
+  store-builder-runner:
+    <<: *program
+    image: store-builder-runner:server
+    build: { <<: *build, target: runner }
+    environment:
+      SANDBOX_IMAGE: store-builder-sandbox:server
+      SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-runsc}
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    networks: [sandboxes]
+    mem_limit: 512m
+    depends_on:
+      store-builder-sandbox: { condition: service_completed_successfully }
+
+  # Only builds the container that stores are checked in, then ends.
+  store-builder-sandbox:
+    image: store-builder-sandbox:server
+    build: { context: ../.., dockerfile: sandbox/Dockerfile }
+    command: ["true"]
+    restart: "no"
+    network_mode: none
+
+  store-builder-workspace:
+    <<: *every
+    image: store-builder-workspace:server
+    build:
+      context: ../..
+      dockerfile: infra/server/workspace.Dockerfile
+      args: { API_URL: "http://store-builder-api:8000" }
+    environment: { API_URL: "http://store-builder-api:8000" }
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [inside, dokploy-network]
+    mem_limit: 768m
+    depends_on:
+      store-builder-api: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/sign-in').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      traefik.http.services.sb-workspace.loadbalancer.server.port: "3000"
+      traefik.http.routers.sb-workspace.rule: Host(`${DOMAIN}`)
+      traefik.http.routers.sb-workspace.entrypoints: websecure
+      traefik.http.routers.sb-workspace.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.sb-workspace.service: sb-workspace
+      traefik.http.middlewares.sb-secure.redirectscheme.scheme: https
+      traefik.http.middlewares.sb-secure.redirectscheme.permanent: "true"
+      traefik.http.routers.sb-plain.rule: Host(`${DOMAIN}`) || Host(`api.${DOMAIN}`)
+      traefik.http.routers.sb-plain.entrypoints: web
+      traefik.http.routers.sb-plain.middlewares: sb-secure
+      traefik.http.routers.sb-plain.service: sb-workspace
+
+  store-builder-tls:
+    <<: *every
+    image: store-builder-tls:server
+    build: { context: ., dockerfile: tls.Dockerfile }
+    environment:
+      ACME_DIRECTORY: ${ACME_DIRECTORY:-https://acme-v02.api.letsencrypt.org/directory}
+    volumes: [certificates:/data]
+    networks: [inside, dokploy-network]
+    mem_limit: 256m
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      # Passed on unopened, so that the certificates are made and kept here.
+      traefik.tcp.routers.sb-previews.rule: HostSNIRegexp(`^[0-9a-f]{32}\.preview\.${DOMAIN}$$`)
+      traefik.tcp.routers.sb-previews.entrypoints: websecure
+      traefik.tcp.routers.sb-previews.tls.passthrough: "true"
+      traefik.tcp.routers.sb-previews.service: sb-previews
+      traefik.tcp.services.sb-previews.loadbalancer.server.port: "443"
+
+  store-builder-backup:
+    <<: *every
+    image: store-builder-mongo:server
+    entrypoint: [backup.sh]
+    command: [nightly]
+    user: root
+    environment:
+      BACKUP_URI: mongodb://sb_backup:${MONGO_BACKUP_PASSWORD:?}@store-builder-mongo:27017/?directConnection=true&authSource=admin
+    volumes:
+      - backups:/backups
+      - storefronts:/data/storefronts:ro
+    networks: [database]
+    mem_limit: 768m
+    depends_on:
+      store-builder-mongo: { condition: service_healthy }
+
+networks:
+  database: { internal: true } # nothing in it can reach the internet, or be reached from it
+  sandboxes: { internal: true }
+  inside: {}
+  outside: {}
+  dokploy-network: { external: true }
+
+volumes:
+  mongo-data:
+  storefronts:
+  certificates:
+  backups:

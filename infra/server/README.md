@@ -1,0 +1,135 @@
+# Put Store Builder on Your Server
+
+For a server with [Dokploy](https://dokploy.com), Ubuntu or Debian, 4 cores, and 16 GB of memory. Do the steps in order.
+**Never send a password, token, or settings file in chat or email.**
+
+What you get:
+
+| Address | What it is |
+|---------|------------|
+| `https://garaadcommerce.tech` | The workspace, where you make stores |
+| `https://api.garaadcommerce.tech` | Product data for stores that are online |
+| `https://….preview.garaadcommerce.tech` | Private previews, one address for each store version |
+
+Stores cannot be published yet. That needs a Vercel account and is the next step (6C).
+
+## 1. Point the domain to the server
+
+In Hostinger, open **Domains**, choose the domain, and open **DNS / Nameservers**. Add these three entries, with your
+server's address (Hostinger shows it on the VPS page) as the value. If an **A** entry for `@` already exists, change it
+instead of adding another. Leave entries for email (MX, TXT) alone.
+
+| Type | Name | Value |
+|------|------|-------|
+| A | `@` | your server's address |
+| A | `api` | your server's address |
+| A | `*.preview` | your server's address |
+
+It can take from a few minutes to a few hours. If there is an **AAAA** entry for `@`, delete it.
+
+## 2. Install the stronger wall for building stores
+
+Stores are built from code, so they run behind [gVisor](https://gvisor.dev), which keeps them away from the server's own
+system. In Hostinger, open the VPS and its **Browser terminal**, and run these one after another.
+
+```bash
+apt-get update && apt-get install -y ca-certificates curl gnupg
+```
+
+```bash
+curl -fsSL https://gvisor.dev/archive.key | gpg --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
+```
+
+```bash
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" > /etc/apt/sources.list.d/gvisor.list
+```
+
+```bash
+apt-get update && apt-get install -y runsc && runsc install && systemctl reload docker
+```
+
+Check it. The answer must contain "Hello from Docker!":
+
+```bash
+docker run --rm --runtime=runsc hello-world
+```
+
+If it says that the runtime is unknown, run `systemctl restart docker` and check again. That restarts everything on the
+server, including Dokploy, for about a minute.
+
+## 3. Make the settings on your own computer
+
+In the project folder, with your own email. Only that email will be able to create an account.
+
+```powershell
+python infra/server/make_settings.py garaadcommerce.tech you@example.com
+```
+
+This writes `.env.server` with new random passwords and your AI and marketplace keys. Git ignores it. If the script names
+something to fill in, open the file and fill it in.
+
+## 4. Create it in Dokploy
+
+1. In Dokploy, open **Git** and connect your **GitHub** account. Give it access to the `store_builder` repository only.
+2. Create a **Project** named `store-builder`, and in it a **Compose** service. Choose the type **Docker Compose**.
+3. As the provider, choose **GitHub**, the `store_builder` repository, and the branch `main`.
+4. Set **Compose Path** to `./infra/server/compose.yaml`.
+5. Open the **Environment** tab, paste everything from `.env.server`, and save.
+6. Leave the **Domains** tab empty. The addresses are already in the file.
+7. Turn **Auto Deploy** off, so that nothing changes on the server until you say so.
+8. Press **Deploy**. The first time takes about 10 minutes.
+
+Then put the contents of `.env.server` in your password manager, and delete the file from your computer. Without
+those passwords, a backup cannot be restored on a new server.
+
+## 5. Check it
+
+Open `https://api.garaadcommerce.tech/health`. It must say `{"status":"ok"}`. Then open `https://garaadcommerce.tech` and
+create your account.
+
+In Dokploy, open the terminal of the container `store-builder-worker` and run:
+
+```bash
+python -m store_builder.sandbox.selftest
+```
+
+It must end with "This server can build stores safely." If it does not, do not use the server yet.
+
+In the terminal of the container `store-builder-backup`, make the first backup:
+
+```bash
+backup.sh now
+```
+
+It must say "BACKUP OK".
+
+## Later
+
+- **New version**: press **Deploy** again in Dokploy. The database is updated by itself, and nothing is lost.
+- **New Kaggle session**: its address changes. Put the new `CODING_MODEL_URL`, and `IMAGE_MODEL_URL` if you use pictures, in
+  **Environment**, save, and press **Deploy**.
+- **Credits**: a product search on the server uses real API.SH credits.
+- **More people**: add their emails to `ALLOWED_EMAILS`, with commas between them.
+- **Backups**: made every night at 02:30 UTC, tested by restoring them into a separate database, and kept for 14 days. They
+  are on the same server, so they do not help if the whole server is lost. Turn on Hostinger's own VPS backups too, or
+  use Dokploy's **Volume Backups** to send the `backups` volume somewhere else.
+- **Previews**: each new store version gets its own free certificate, at most 50 a week. If that is ever not enough, one
+  certificate for all previews can replace them.
+
+### Restore a backup
+
+This replaces everything in the database. Stop the `api`, `worker`, and `previews` containers first. In the terminal of the
+`store-builder-backup` container:
+
+```bash
+ls /backups
+```
+
+```bash
+read -rs P && RESTORE_URI="mongodb://root:$P@store-builder-mongo:27017/?directConnection=true&authSource=admin" backup.sh restore /backups/THE-FILE.archive.gz; unset P
+```
+
+It waits silently for the `MONGO_ROOT_PASSWORD` from your password manager. Paste it and press Enter.
+
+The storefront files that old store versions need are in the file with the same name that ends in `.storefronts.tar.gz`.
+They are only needed on a new server.

@@ -1,0 +1,13 @@
+*
+!apps/api/pyproject.toml
+!apps/api/uv.lock
+!apps/api/src
+!apps/api/migrations
+!storefront
+**/__pycache__
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+**/next-env.d.ts
+**/.env*
+storefront/AGENTS.md
