@@ -262,6 +262,19 @@ to prove them. What the runs changed:
 Still weak: texts are plain, some details are invented ("Large Somalian T-Shirt"), and small unreadable labels can appear
 inside collars. The owner's review stays necessary.
 
+**T061: the Store Builder agent with the real model** (2026-12-24)
+
+One test store with ten products was arranged several times. With the final instructions, three of three finished runs
+succeeded, in 42, 43, and 115 seconds. The slow one needed all three attempts. A fourth was cut off by the test's own
+time limit. What earlier runs changed:
+
+- Words that the instructions forbid ("best-selling") made the model use them, so only the check names them now.
+- It forgot categories and repeated the mistake when corrected, so code adds a plain collection for each.
+- It invented an address in the footer. Numbers and contact details that nobody gave are refused.
+
+In the same session, one of two new stores failed while products were written. The model kept saying "cotton" for a
+listing that does not, through all three attempts. The Product agent needs a fix for this.
+
 Versions used: PyTorch 2.11.0, Transformers 5.27.1, Diffusers 0.43.0, Accelerate 1.16.0, bitsandbytes 0.51.0.
 
 The scripts are in `experiments/`.

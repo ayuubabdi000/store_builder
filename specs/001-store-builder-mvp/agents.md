@@ -184,6 +184,9 @@ buy these products.
 4. Writes headings, the About text, and the footer in the brand's voice.
 5. Sets commerce options: currency display, test-order checkout, and the notices shoppers must see.
 
+Code completes and checks its work. A forgotten category gets a plain collection, and useful filters are worked out from the
+catalog. Text is sent back if it has a number, material, contact address, or popularity claim that nobody gave.
+
 Its result is **data**, checked against a schema. The worker then provisions the store from it. At this point a complete,
 working store already exists in the standard design.
 

@@ -264,9 +264,9 @@ invalid model output and confirm none of it is saved as content.
   - PL · about 15 min · after T058, T015 · NFR-004, NFR-005
 - [ ] T060 [US3] Implement type and build checks with readable results in `sandbox/checks/` and `apps/api/src/store_builder/sandbox/checks.py`
   - PL · about 6 min · after T059 · FR-028
-- [ ] T061 [US3] Implement the Store Builder agent, covering collections, menus, sections, filters, text, and commerce settings, in `apps/api/src/store_builder/agents/store_builder_agent.py`
+- [x] T061 [US3] Implement the Store Builder agent, covering collections, menus, sections, filters, text, and commerce settings, in `apps/api/src/store_builder/agents/store_builder_agent.py`
   - AI · about 6 min · after T038, T052 · FR-020
-- [ ] T062 [US3] Implement building a version from commit, configuration, and patch, with a checksum, in `apps/api/src/store_builder/commerce/versions.py`
+- [x] T062 [US3] Implement building a version from commit, configuration, and patch, with a checksum, in `apps/api/src/store_builder/commerce/versions.py`
   - BE · about 9 min · after T051, T052 · NFR-008
 - [ ] T063 [US3] Implement repeat-safe provisioning in `apps/api/src/store_builder/commerce/provisioning.py`
   - BE · about 9 min · after T050, T062, T060, T061 · FR-020, FR-021, FR-022

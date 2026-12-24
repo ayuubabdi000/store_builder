@@ -1,6 +1,6 @@
 # Phases: What Is Done and What Is Next
 
-**Updated**: 2026-12-23 | **Progress**: 68 of 118 tasks | **Next**: Step 5B, the Store Builder agent
+**Updated**: 2026-12-24 | **Progress**: 70 of 118 tasks | **Next**: Step 5C, safe building
 
 To continue the project, copy the prompt for the next step and paste it into the AI coding agent. Do the steps in order.
 The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
@@ -13,7 +13,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | 2. Foundation | Accounts, private data, background jobs | 12 of 12 | **Done** |
 | 3. Workspace and brief | An owner can describe their business | 6 of 6 | **Done** |
 | 4. Brand and products | AI plans the business, brand, and catalog | 30 of 30 | **Done** |
-| 5. Store and preview | A working store that its owner can preview | 7 of 17 | In progress |
+| 5. Store and preview | A working store that its owner can preview | 9 of 17 | In progress |
 | 6. Go live | The store is online. **First complete demo.** | 0 of 8 | |
 | 7. Design and editing | Each store gets its own look, and changes in plain words | 0 of 13 | |
 | 8. Cart and test orders | Shoppers can place unpaid test orders | 0 of 9 | |
@@ -102,13 +102,13 @@ waits for Phase 6.
 
 **You will be able to**: open a private preview of a working store.
 
-It is built in four steps. Continue with "Start Step 5B", and so on.
+It is built in four steps. Continue with "Start Step 5C", and so on.
 
 | Step | Result | Tasks | Status |
 |------|--------|-------|--------|
 | 5A. The shop | Store settings, public product data, and the pages that shoppers see | T051 to T057 | **Done** |
-| 5B. Store Builder agent | AI arranges collections, menus, sections, and filters | T061, T062 | Next |
-| 5C. Safe building | A store is built and checked in a sealed container, and setup can be repeated | T050, T058 to T060, T063 | |
+| 5B. Store Builder agent | AI arranges collections, menus, sections, and filters | T061, T062 | **Done** |
+| 5C. Safe building | A store is built and checked in a sealed container, and setup can be repeated | T050, T058 to T060, T063 | Next |
 | 5D. Private preview | Only the owner can open the store | T064 to T066 | |
 
 "Add to cart" is part of Phase 8, so product pages offer the choices but no button yet.

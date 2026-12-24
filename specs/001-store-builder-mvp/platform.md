@@ -344,6 +344,9 @@ and the API address are supplied as public settings.
 4. Run the path, policy, type, and build checks.
 5. Calculate a checksum of the source and compare it with the recorded one.
 
+The checksum covers every file name and its contents, with the same line endings on every computer. A patch may only touch
+normal `.tsx`, `.ts`, and `.css` files in the editable folders. Building needs Git and the project's history.
+
 ### Rules for change
 
 - A new store starts from the latest reviewed storefront release.
