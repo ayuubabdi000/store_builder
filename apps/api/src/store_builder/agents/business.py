@@ -7,6 +7,7 @@ from pydantic import BaseModel, BeforeValidator, Field, model_validator
 
 from store_builder.agents.asking import ask_model
 from store_builder.agents.schemas import (
+    TEST_NOTICE,
     Answer,
     BusinessSpec,
     Category,
@@ -33,7 +34,6 @@ BRIEF_FIELDS = (
     "style",
     "currency",
 )
-NOTICES = ["This is a demonstration store. Orders are tests, and nothing is charged or shipped."]
 NOT_SUPPORTED = "Real payments and delivery. The store takes test orders only."
 
 INSTRUCTIONS = f"""\
@@ -247,7 +247,7 @@ def _specification(draft: Draft, brief: dict[str, str], answers: list[Answer]) -
         commerce=CommerceNeeds(
             currency=brief["currency"],
             delivery_area=draft.delivery_area,
-            notices=NOTICES,
+            notices=[TEST_NOTICE],
             unsupported=unsupported,
         ),
         assumptions=draft.assumptions,

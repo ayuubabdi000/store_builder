@@ -118,6 +118,10 @@ FAILURES = {
         "What this picture was for is no longer there.",
         "Refresh the page and choose again.",
     ),
+    "not_approved": (
+        "Your brand and products are not both approved.",
+        "Approve your brand and your products, then try again.",
+    ),
     "brand_missing": (
         "Your store has no brand yet.",
         "Create your brand first, then add pictures.",

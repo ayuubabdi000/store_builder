@@ -153,7 +153,39 @@ def _brand(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _arrange(data: dict[str, Any]) -> dict[str, Any]:
+    brand, products = data["brand"], data["products"]
+    categories = list(dict.fromkeys(product["category"] for product in products))
+    collections = [{"name": name, "category": name} for name in categories[:11]]
+    if rest := [p["id"] for p in products if p["category"] in categories[11:]]:
+        collections.append({"name": "More", "products": rest})
+    # One from each category first, so that the home page shows the whole range.
+    first = {product["category"]: product["id"] for product in reversed(products)}
+    order = sorted((product["id"] for product in products), key=lambda i: i not in first.values())
+    blocks = {
+        "hero": {"heading": brand["tagline"][:80], "text": brand["description"][:300]},
+        "featured": {"heading": "Featured", "products": order[:4]},
+        "collections": {"heading": "Shop by category"},
+        "banner": {"heading": brand["name"]},
+        "about": {"heading": "Our story", "text": brand["description"][:300]},
+    }
+    return {
+        "collections": collections,
+        "menu": [
+            {"label": "Shop all", "goes_to": "products"},
+            *({"label": c["name"][:30], "goes_to": c["name"]} for c in collections[:4]),
+            {"label": "About", "goes_to": "about"},
+        ],
+        "home": [{"type": name, **blocks[name]} for name in data["sections"]],
+        "filters": data["filters"][:6],
+        "sort": "featured",
+        "about": {"heading": "Our story", "text": brand["description"]},
+        "footer": brand["tagline"],
+    }
+
+
 _ANSWERS = {
+    "store_builder": _arrange,
     "business": _business,
     "brand": _brand,
     "words": _words,

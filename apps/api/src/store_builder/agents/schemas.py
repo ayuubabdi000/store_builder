@@ -9,6 +9,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 from store_builder.workspaces.text import clean_line, clean_text
 
+TEST_NOTICE = "This is a test store. Orders are not real."  # on every page of every store
 Agent = Literal["supervisor", "business", "brand", "product", "store_builder", "design", "code"]
 Artifact = Literal["business_spec", "brand", "catalog", "store_config", "design", "code"]
 
@@ -153,17 +154,7 @@ class SourceRecord(Strict):
     found_at: str
 
 
-# Store Builder agent, Design, and Code
-
-
-class StoreConfig(Strict):
-    navigation: list[dict[str, Any]]
-    collections: list[dict[str, Any]]
-    home: dict[str, Any]
-    catalog: dict[str, Any]
-    pages: dict[str, Any]
-    footer: str
-    commerce: dict[str, Any]
+# Design and Code. The Store Builder agent's StoreConfig is in commerce/store_config.py.
 
 
 class DesignSpec(Strict):

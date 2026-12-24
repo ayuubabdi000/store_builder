@@ -303,7 +303,10 @@ def listing_text(listing: Listing) -> str:
 
 def unsupported_claims(text: str, listing: Listing) -> list[str]:
     """Facts in the text that the listing does not contain."""
-    source = listing_text(listing)
+    return claims_beyond(text, listing_text(listing))
+
+
+def claims_beyond(text: str, source: str) -> list[str]:
     claims = [
         claim
         for claim, other in CLAIMS.items()

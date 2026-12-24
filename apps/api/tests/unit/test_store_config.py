@@ -1,4 +1,4 @@
-"""A store's settings are data that is checked before it is saved (FR-020)."""
+"""A store's configuration are data that is checked before it is saved (FR-020)."""
 
 import json
 from typing import Any
@@ -7,15 +7,16 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
+from store_builder.agents.store_builder_agent import Arrangement, build_config, question
 from store_builder.commerce.store_config import (
     SCHEMA_FILE,
-    Settings,
+    StoreConfig,
     config_problems,
     schema,
-    standard_settings,
 )
+from store_builder.models_gateway.stand_in import _arrange
 
-BRAND = {
+BRAND: dict[str, Any] = {
     "name": "Golden Hive",
     "tagline": "Light from the hive",
     "description": "Beeswax candles.",
@@ -27,6 +28,11 @@ BRAND = {
         "accent": "#f2b84b",
     },
     "font": "Lora",
+    "tone": {"tone": "warm", "use": ["glow"], "avoid": ["cheap"]},
+}
+SPEC = {
+    "identity": {"language": "English", "customers": "People at home", "positioning": "Local"},
+    "commerce": {"delivery_area": "Nairobi"},
 }
 
 
@@ -34,15 +40,24 @@ def product(name: str, category: str, **more: Any) -> dict[str, Any]:
     options = [{"name": "Size", "values": ["S", "M"]}] if category == "Tops" else []
     facts = [{"name": "Material", "value": "Cotton"}]
     base = {"_id": uuid4(), "name": name, "category": category, "currency": "USD"}
+    base |= {"price_minor": 1000 + len(name)}
     return {**base, "options": options, "attributes": facts, **more}
 
 
 GOODS = [product("Shirt", "Tops"), product("Hoodie", "Tops"), product("Tote", "Bags")]
 
 
-def change(**changes: Any) -> Settings:
-    settings = standard_settings(BRAND, GOODS, []).model_dump()
-    return Settings.model_validate({**settings, **changes})
+def arranged(products: list[dict[str, Any]], *images: dict[str, Any]) -> StoreConfig:
+    """What the stand-in model makes of these products."""
+    plan = Arrangement.model_validate(_arrange(question(SPEC, BRAND, products, images)))
+    config, problems = build_config(plan, SPEC, BRAND, products, images)
+    assert problems == []
+    return config
+
+
+def change(**changes: Any) -> StoreConfig:
+    settings = arranged(GOODS).model_dump()
+    return StoreConfig.model_validate({**settings, **changes})
 
 
 def test_the_schema_file_is_current() -> None:
@@ -51,14 +66,13 @@ def test_the_schema_file_is_current() -> None:
 
 
 def test_the_example_store_is_valid() -> None:
-    Settings.model_validate_json((SCHEMA_FILE.parent / "store.config.json").read_text("utf-8"))
+    StoreConfig.model_validate_json((SCHEMA_FILE.parent / "store.config.json").read_text("utf-8"))
 
 
-def test_the_standard_store_is_complete() -> None:
+def test_a_plain_arrangement_is_complete() -> None:
     hero = {"_id": uuid4(), "kind": "hero", "alt": "Candles", "current": True}
     banner = {**hero, "_id": uuid4(), "kind": "banner"}
-    settings = standard_settings(BRAND, GOODS, [hero, banner])
-    assert config_problems(settings, GOODS) == []
+    settings = arranged(GOODS, hero, banner)
     kinds = [section.type for section in settings.home]
     assert kinds == ["hero", "featured", "collections", "banner", "about"]
     assert settings.home[0].image and settings.home[0].image.id == hero["_id"]
@@ -66,13 +80,26 @@ def test_the_standard_store_is_complete() -> None:
     assert settings.home[1].product_ids == [GOODS[0]["_id"], GOODS[2]["_id"], GOODS[1]["_id"]]
     assert [c.slug for c in settings.collections] == ["tops", "bags"]
     assert any(f.name == "Size" for f in settings.catalog.filters)
-    assert Settings.model_validate_json(settings.model_dump_json()) == settings
+    assert StoreConfig.model_validate_json(settings.model_dump_json()) == settings
 
 
 def test_many_or_strange_categories_still_work() -> None:
     names = [f"Kind {n}" for n in range(14)] + ["靴子", "包"]
     many = [product(f"Thing {n}", name) for n, name in enumerate(names)]
-    assert config_problems(standard_settings(BRAND, many, []), many) == []
+    assert len(arranged(many).collections) == 12
+
+
+def test_a_forgotten_category_gets_its_own_collection() -> None:
+    answer = _arrange(question(SPEC, BRAND, GOODS, []))
+    answer["collections"] = [{"name": "Shirts", "products": ["p1", "p2"]}]
+    answer["menu"] = [{"label": "All", "goes_to": "products"}]
+    config, problems = build_config(Arrangement.model_validate(answer), SPEC, BRAND, GOODS, [])
+    assert problems == []
+    assert [(c.name, c.category) for c in config.collections] == [
+        ("Shirts", "Tops"),
+        ("Bags", "Bags"),
+    ]
+    assert [item.label for item in config.navigation] == ["All", "Bags"]
 
 
 @pytest.mark.parametrize(
@@ -95,7 +122,7 @@ def test_many_or_strange_categories_still_work() -> None:
         ({"catalog": {"filters": [{"kind": "option"}]}}, "wrong name"),
         ({"commerce": {"currency": "KES"}}, "currency"),
         ({"pages": {"about_heading": "A", "about_text": "", "notices": ["Hi"]}}, "test store"),
-        ({"brand": {**BRAND, "font": "Comic Sans"}}, "brand.font"),
+        ({"brand": {**arranged(GOODS).brand.model_dump(), "font": "Comic Sans"}}, "brand.font"),
     ],
 )
 def test_problems_are_named(changes: dict[str, Any], problem: str) -> None:

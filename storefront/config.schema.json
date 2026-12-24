@@ -436,6 +436,6 @@
     "pages",
     "commerce"
   ],
-  "title": "Settings",
+  "title": "StoreConfig",
   "type": "object"
 }
