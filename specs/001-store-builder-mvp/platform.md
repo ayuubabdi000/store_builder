@@ -267,6 +267,8 @@ Access then opens so that the new deployment can be tested, and it closes again 
 fails. Before that, a preview gets the catalog only through Store Builder's own proxy, which reads one store and needs
 no credential.
 Previews show products but cannot create carts or orders. The store's `public_access` field records whether it is open.
+During the test of a first deployment, `testing_until` opens the catalog instead, for at most five minutes. A crash can
+therefore never leave an unpublished store open.
 
 **How a storefront reads it**: the storefront's own server calls the Storefront API and passes on pictures. A shopper's
 browser contacts only the store, so its security policy needs no other address. `STORE_API_URL` and `STORE_PUBLIC_ID`

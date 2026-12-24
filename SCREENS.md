@@ -22,7 +22,7 @@ order in the same chat. The result is a picture of the product, not the product.
 | 10 | Product search | Owner | **Built** | 3 |
 | 11 | Store images | Owner | **Built** | 3 |
 | 12 | Create and preview the store | Owner | **Built** | 4 |
-| 13 | Publish | Owner | Phase 6 | 4 |
+| 13 | Publish | Owner | **Built** | 4 |
 | 14 | Ask for a change | Owner | Phase 7 | 4 |
 | 15 | Review a change | Owner | Phase 7 | 4 |
 | 16 | Test orders | Owner | Phase 8 | 4 |

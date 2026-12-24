@@ -116,6 +116,9 @@ This records why the plan chose each approach. Facts from outside sources are li
   ([limits](https://vercel.com/docs/limits)). Vercel's terms limit Hobby to personal or non-commercial use
   ([terms](https://vercel.com/legal/terms)). The exact definition of commercial use was not confirmed on
   an official page.
+- **Still to check with a real account (T005)**: whether the public address can move to a preview build, whether every page
+  opens without a sign-in, how long Vercel keeps old builds, and how large one request with all files may be. A
+  store is about 40 files and 120 KB.
 - **Alternatives considered**: One multi-tenant deployment for all stores (cannot isolate per-store code
   changes). Git-based deployment (needs a repository or branch per store).
 

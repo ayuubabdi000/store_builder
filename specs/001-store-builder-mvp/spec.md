@@ -490,7 +490,7 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 |---|----------|-----------------|---------------|
 | 1 | Which example store and edit requests will be used for acceptance? | One small store plus a second for isolation tests, and 10 edit requests | Before Story 2 |
 | 2 | Are the proposed performance targets reasonable? | Use as is, then revise after measuring | Before acceptance |
-| 3 | Where will the API and database be hosted? Stores on Vercel cannot reach a backend that runs only on one computer. | None yet | Before Story 5 |
+| 3 | Where will the API and database be hosted? Stores on Vercel cannot reach a backend that runs only on one computer. | **Answered**: the project owner's Hostinger server with Dokploy, at `garaadcommerce.tech`, chosen on 2026-12-24 | Before Story 5 |
 | 4 | Why was MongoDB chosen over the proposed PostgreSQL? | The owner's own reason, in `research.md` | Before submission |
 | 5 | Does Kaggle allow the backend to reach a model running in a notebook? | Ask Kaggle, and use only short sessions started by hand until then | Before the model services are connected |
 | 6 | Which coding model will replace the MVP one before any commercial use? | A model whose license allows it | Before real customers |
@@ -516,4 +516,5 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 | 2026-12-23 | Users can cancel a job | Added as FR-050. Without it, a job waiting for an answer would block its store. |
 | 2026-12-23 | Creation stops when the drafts are ready, and approvals are saved with the exact version | A job that waits for approval would block other work on the store. Provisioning is a separate step that needs both approvals (FR-021). |
 | 2026-12-24 | A store is created once, with the brand and arrangement approved at that time | Creating again must never make a second store (FR-022). Product changes appear at once (FR-024). How a newly approved brand reaches an existing store is still open, and has to be decided by Phase 7. |
+| 2026-12-24 | Publishing is built first with a pretend hosting service, and the real Vercel account is connected after the server is ready | A store on Vercel needs a public API, so a real run is not possible earlier. Production refuses the pretend service. |
 | 2026-12-23 | API.SH supplies marketplace results, replacing the mock marketplace and the plan to compare providers | Project decision. It finds similar products from a photo on Alibaba, not on 1688, so FR-045 changed. |

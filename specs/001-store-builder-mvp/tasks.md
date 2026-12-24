@@ -290,22 +290,23 @@ previous version stays live.
 
 This comes before User Story 4, as in `plan.md`, because it completes a simple end-to-end path early.
 
-- [ ] T067 [P] [US5] Write tests for approval, unknown status, failure, and keeping the old version live in `apps/api/tests/integration/test_deployments.py`
+- [x] T067 [P] [US5] Write tests for approval, unknown status, failure, and keeping the old version live in `apps/api/tests/integration/test_deployments.py`
   - PL · about 6 min · after T025, T062 · AX-07, AX-09
-- [ ] T068 [P] [US5] Create the deployment collection in `apps/api/migrations/0008_deployments.py`
+- [x] T068 [P] [US5] Create the deployment collection in `apps/api/migrations/0008_deployments.py`
   - BE · about 3 min · after T051 · FR-034
-- [ ] T069 [US5] Implement the deployment provider interface, the Vercel client, and a fake for tests in `apps/api/src/store_builder/deployments/`
+- [x] T069 [US5] Implement the deployment provider interface, the Vercel client, and a fake for tests in `apps/api/src/store_builder/deployments/`
   - PL · about 12 min · after T005, T067 · FR-034, NFR-005
-- [ ] T070 [US5] Implement the test of a deployment before it goes live in `apps/api/src/store_builder/deployments/smoke.py`
+- [x] T070 [US5] Implement the test of a deployment before it goes live in `apps/api/src/store_builder/deployments/smoke.py`
   - PL · about 6 min · after T069, T056 · FR-034
-- [ ] T071 [US5] Implement the deployment job, approval check, and opening of the public catalog in `apps/api/src/store_builder/deployments/service.py`
+- [x] T071 [US5] Implement the deployment job, approval check, and opening of the public catalog in `apps/api/src/store_builder/deployments/service.py`
   - BE · about 12 min · after T068, T069, T070, T063 · FR-032, FR-033, FR-034, FR-035
-- [ ] T072 [US5] Add deployment and version routes in `apps/api/src/store_builder/deployments/routes.py`
+- [x] T072 [US5] Add deployment and version routes in `apps/api/src/store_builder/deployments/routes.py`
   - BE · about 3 min · after T071 · FR-032, FR-033
-- [ ] T073 [US5] Build the deployment approval and status pages in `apps/workspace/src/app/workspaces/[id]/deploy/`
+- [x] T073 [US5] Build the deployment approval and status pages in `apps/workspace/src/app/workspaces/[id]/deploy/`
   - FE · about 6 min · after T072, T065 · FR-033, FR-034, FR-036
 - [ ] T074 [US5] Add the deployment journey to `tests/e2e/deploy.spec.ts`, and run it once against the real Vercel account
   - PL · about 6 min · after T073 · AX-09
+  - The journey is built and passes with the pretend hosting service. The run against the real Vercel account is left, together with T005.
 
 **Checkpoint**: AX-09 passes. **First complete demo**: brief to live store, without plain-language edits.
 

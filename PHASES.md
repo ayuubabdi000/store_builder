@@ -1,6 +1,6 @@
 # Phases: What Is Done and What Is Next
 
-**Updated**: 2026-12-24 | **Progress**: 78 of 118 tasks | **Next**: Phase 6, going live
+**Updated**: 2026-12-24 | **Progress**: 85 of 118 tasks | **Next**: Step 6B, your server
 
 To continue the project, copy the prompt for the next step and paste it into the AI coding agent. Do the steps in order.
 The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
@@ -14,7 +14,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | 3. Workspace and brief | An owner can describe their business | 6 of 6 | **Done** |
 | 4. Brand and products | AI plans the business, brand, and catalog | 30 of 30 | **Done** |
 | 5. Store and preview | A working store that its owner can preview | 17 of 17 | **Done** |
-| 6. Go live | The store is online. **First complete demo.** | 0 of 8 | |
+| 6. Go live | The store is online. **First complete demo.** | 7 of 8 | Publishing works on this computer. The server and real Vercel are left. |
 | 7. Design and editing | Each store gets its own look, and changes in plain words | 0 of 13 | |
 | 8. Cart and test orders | Shoppers can place unpaid test orders | 0 of 9 | |
 | 9. Final checks | The MVP is tested and accepted | 0 of 8 | |
@@ -33,13 +33,16 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
   loses nothing.
 - Open a private preview of the store that only its owner can see: home, all products, collections, product, and About
   pages in the store's own brand, at phone, tablet, and computer size
+- Practice publishing a store: approve it, watch it being built and tested, and see its history. Nothing goes on the
+  internet yet.
 - Background jobs that survive a crash
 
 ### What only the project owner can do
 
 | Needed for | Do this |
 |------------|---------|
-| Phase 6 | Create a Vercel account, and choose where the API and database will be hosted |
+| Step 6B | Settings in Dokploy, and address entries for `garaadcommerce.tech`. Wait for the instructions in that step. |
+| Step 6C | Create a Vercel account, and put its token in Dokploy |
 | Final review | Write one or two sentences on why MongoDB was chosen |
 | Before real customers | Replace the current coding model, because its license does not allow commercial use |
 
@@ -134,14 +137,20 @@ duplicates, and nobody except the owner can open a preview.
 
 ## Phase 6: Go Live (first complete demo)
 
-**Needs first**: a Vercel account, and a public address for the API and database.
+It is built in three steps. Hosting is the owner's Hostinger server with Dokploy, at `garaadcommerce.tech`.
+
+| Step | Result | Tasks | Status |
+|------|--------|-------|--------|
+| 6A. Publishing, on this computer | Approval, building, testing, and going live with a pretend hosting service, and the Publish page | T067 to T073, and the journey of T074 | **Done** |
+| 6B. The server | Store Builder on the server with HTTPS, backups, rate limits on the public product data, and gVisor tested | None yet | |
+| 6C. First real store | A real store on Vercel, opened and checked | T005, and the real run of T074 | |
 
 ```text
 Follow the "Rules for Every Step" in PHASES.md. Build Phase 6: putting a store online.
 
-Tasks: T005 first, then T067 to T074.
+Step 6A is done. Build Step 6B, then stop. Step 6C is next: T005, and the real run of T074.
 
-Hosting for the API and database: [write your choice here, or ask for a recommendation first]
+Hosting for the API and database: my Hostinger server with Dokploy, at garaadcommerce.tech
 
 - Test the Vercel deployment steps before building on them.
 - Deploy only a checked version that I approved. Test it before it goes live.
