@@ -3,6 +3,7 @@ import type { Product } from "@/lib/api";
 import { money } from "@/lib/money";
 
 type Props = {
+  path: string;
   product: Product;
   replacing: boolean;
   busy: boolean;
@@ -12,13 +13,20 @@ type Props = {
 
 const sources = { found: "Marketplace find", generated: "Sample", manual: "Added by you" };
 
-export function ProductCard({ product, replacing, busy, edit, remove }: Props) {
+export function ProductCard({ path, product, replacing, busy, edit, remove }: Props) {
   const prices = product.variants.map((variant) => variant.price_minor);
   const lowest = prices.length > 0 ? Math.min(...prices) : product.price_minor;
   const varies = prices.some((price) => price !== lowest);
   return (
     <li className="product">
-      <Photo url={product.private?.photo_url} name={product.name} />
+      <Photo
+        url={
+          product.image_id
+            ? `/api/v1${path}/images/${product.image_id}/file`
+            : product.private?.photo_url
+        }
+        name={product.name}
+      />
       <div className="tags">
         <span className="tag">{sources[product.source]}</span>
         {product.approved && <span className="tag good">Approved</span>}

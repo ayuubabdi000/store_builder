@@ -136,6 +136,7 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
               </select>
             </div>
             <Link className="pill light" href={`${path}/products/search`}>Find more products</Link>
+            <Link className="pill light" href={`${path}/images`}>Pictures</Link>
             <button type="button" className="quiet" disabled={busy} onClick={() => setEditing("new")}>
               Add a product
             </button>
@@ -147,6 +148,7 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
             {shown.map((product) => (
               <ProductCard
                 key={product.id}
+                path={path}
                 product={product}
                 replacing={catalog.retiring > 0}
                 busy={busy}
@@ -201,8 +203,8 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
       <div role="status">
         {catalog.approved && !making && (
           <p className="success">
-            <strong>Your products are approved.</strong> Pictures for your store are the next feature
-            to be built.
+            <strong>Your products are approved.</strong> Next, you can{" "}
+            <Link href={`${path}/images`}>add pictures</Link>.
           </p>
         )}
       </div>

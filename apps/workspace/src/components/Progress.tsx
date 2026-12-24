@@ -13,6 +13,9 @@ const stepNames: Record<string, string> = {
   samples: "Writing example products",
   search: "Searching the marketplaces",
   add_product: "Preparing this product",
+  create_image: "Creating a picture. This can take a minute.",
+  change_image: "Changing the picture. This can take a minute.",
+  use_supplier_photo: "Copying the supplier’s photo",
 };
 
 export function Progress({ job }: { job: Job }) {

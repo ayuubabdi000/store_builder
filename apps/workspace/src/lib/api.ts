@@ -120,6 +120,7 @@ export type Product = ProductContent & {
   is_example: boolean;
   needs_size: boolean;
   notes: string[];
+  image_id: string | null;
   private: {
     marketplace: string;
     url: string | null;
@@ -172,6 +173,29 @@ export type ProductSearch = {
     results: SearchResult[];
   } | null;
 };
+
+export type StoreImage = {
+  id: string;
+  alt: string;
+  width: number;
+  height: number;
+  is_example: boolean;
+  from_supplier: boolean;
+};
+
+export type ImagePlace = {
+  kind: "brand" | "hero" | "banner" | "product";
+  product_id: string | null;
+  label: string;
+  width: number;
+  height: number;
+  current: StoreImage | null;
+  draft: StoreImage | null;
+  earlier: StoreImage[];
+  supplier_photo: boolean;
+};
+
+export type StoreImages = { available: boolean; ready: boolean; places: ImagePlace[] };
 
 export type ApiError = {
   code: string;

@@ -954,3 +954,21 @@ legend {
     grid-column: auto;
   }
 }
+
+/* Pictures */
+
+.place-title {
+  margin: 1.25rem 0 1rem;
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: 1.25rem;
+  max-width: 52rem;
+  margin-bottom: 1.25rem;
+}
+
+.compare .photo {
+  max-width: none;
+}

@@ -388,7 +388,10 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
                 />
                 I confirm that I may use this photo
               </label>
-              <p className="hint">Without this, shoppers never see the photo.</p>
+              <p className="hint">
+                Without this, shoppers never see the photo. With it, you can use the photo on your
+                store’s Pictures page. Taking it back removes the photo from your store.
+              </p>
             </>
           )}
         </section>
