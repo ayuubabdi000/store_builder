@@ -1,0 +1,559 @@
+"""Reading, editing, and approving a store's products (FR-017 to FR-019, FR-047).
+
+A draft is private until its owner approves the catalog. Edits to an approved product apply at
+once. The source of a found product is shown to its owner only.
+"""
+
+import hashlib
+import re
+import unicodedata
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Annotated, Any, Literal
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
+
+from fastapi import APIRouter
+from pydantic import Field, model_validator
+
+from store_builder.agents.schemas import Line, Minor, Name, NameValue, Strict, Text
+from store_builder.auth.routes import CurrentUser
+from store_builder.core.database import (
+    Change,
+    ConditionFailed,
+    DuplicateRecord,
+    Insert,
+    Record,
+    StoreData,
+)
+from store_builder.core.errors import AppError, not_found
+from store_builder.core.events import new_event
+from store_builder.jobs.queue import FAILURES, job_running, unfinished_job
+from store_builder.marketplace.catalog import (
+    MAX_OPTIONS,
+    MAX_VARIANTS,
+    SIZE,
+    combine,
+    has_size,
+    placeholder_for,
+    read_sizes,
+)
+from store_builder.workspaces.access import Workspace
+
+router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["products"])
+MAKES_PRODUCTS = ("create_store", "create_products", "create_samples", "add_product")
+MOST = 100
+ACTIVE: Record = {"status": {"$ne": "archived"}}
+ARCHIVE: Record = {"$set": {"status": "archived"}}
+Availability = Literal["available", "unavailable"]
+
+
+# What an owner sends
+
+
+class Option(Strict):
+    name: Name
+    values: list[Name] = Field(min_length=1, max_length=50)
+
+
+class Variant(Strict):
+    choices: dict[str, str]
+    price_minor: Minor
+    availability: Availability = "available"
+
+
+class Content(Strict):
+    """Everything an owner may edit."""
+
+    name: Annotated[Line, Field(min_length=1, max_length=120)]
+    description: Annotated[Text, Field(min_length=1, max_length=2000)]
+    category: Name
+    price_minor: Minor
+    availability: Availability = "available"
+    attributes: list[NameValue] = Field(default_factory=list, max_length=20)
+    options: list[Option] = Field(default_factory=list, max_length=MAX_OPTIONS)
+    variants: list[Variant] = Field(default_factory=list, max_length=MAX_VARIANTS)
+
+    @model_validator(mode="after")
+    def options_and_variants_agree(self) -> "Content":
+        names = [option.name.casefold() for option in self.options]
+        if len(set(names)) != len(names):
+            raise ValueError("Give each option a different name.")
+        if any(len(set(option.values)) != len(option.values) for option in self.options):
+            raise ValueError("Each option can list a choice only once.")
+        if bool(self.options) != bool(self.variants):
+            raise ValueError("A product with options needs at least one version.")
+        allowed = {option.name: option.values for option in self.options}
+        seen: list[dict[str, str]] = []
+        for variant in self.variants:
+            fits = variant.choices.keys() == allowed.keys() and all(
+                value in allowed[name] for name, value in variant.choices.items()
+            )
+            if not fits or variant.choices in seen:
+                raise ValueError("Each version needs its own mix of the listed choices.")
+            seen.append(variant.choices)
+        return self
+
+
+class Edit(Content):
+    revision: int  # the one on screen, so that a newer change is never overwritten
+    no_sizes: bool = False  # the owner says that no size is needed
+
+
+class Sizes(Strict):
+    category: Name
+    answer: Annotated[Line, Field(max_length=300)] = ""
+    no_sizes: bool = False
+
+
+class PhotoRights(Strict):
+    confirmed: bool
+
+
+class Approval(Strict):
+    version: str = Field(max_length=64)  # what was on screen
+
+
+# What an owner sees
+
+
+class VariantView(Variant):
+    id: UUID
+
+
+class SourceView(Strict):
+    """Private. No public route may return it."""
+
+    marketplace: str
+    listing_id: str
+    url: str | None
+    supplier_name: str | None
+    cost_minor: int
+    cost_currency: str
+    min_quantity: int | None
+    photo_url: str | None
+    photo_rights_confirmed: bool
+
+
+class ProductView(Strict):
+    id: UUID
+    revision: int
+    name: str
+    description: str
+    category: str
+    price_minor: int
+    currency: str
+    availability: Availability
+    attributes: list[NameValue]
+    options: list[Option]
+    variants: list[VariantView]
+    approved: bool
+    source: Literal["generated", "found", "manual"]
+    is_example: bool
+    needs_size: bool
+    notes: list[str]
+    placeholder: str
+    private: SourceView | None
+
+
+class CategoryView(Strict):
+    name: str
+    planned: int
+    found: int
+
+
+class SizeQuestion(Strict):
+    category: str
+    products: list[str]
+
+
+class CatalogView(Strict):
+    version: str
+    currency: str
+    plan_confirmed: bool
+    approved: bool  # everything shown is approved
+    waiting: int  # new products that are not approved yet
+    retiring: int  # approved products that the next approval replaces
+    categories: list[CategoryView]
+    questions: list[SizeQuestion]
+    blocked_by: list[str]  # why the catalog cannot be approved yet
+    products: list[ProductView]
+
+
+# Records
+
+
+async def active_products(store: StoreData) -> list[Record]:
+    order = [("position", 1), ("created_at", 1), ("_id", 1)]
+    return await store.find("products", ACTIVE, sort=order, limit=MOST * 3)
+
+
+def slug_of(name: str) -> str:
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")[:100].strip("-") or "product"
+
+
+async def give_slugs(store: StoreData, records: Sequence[Record]) -> None:
+    """An address from the name, with a part of the ID when the plain one is taken."""
+    used = {r["slug"] for r in await store.find("products", {}, limit=10_000)}
+    for record in records:
+        slug = slug_of(record["name"])
+        if slug in used:
+            slug = f"{slug}-{str(record['_id'])[:8]}"
+        used.add(slug)
+        record["slug"] = slug
+
+
+def new_product(
+    product_id: UUID, content: Content, currency: str, position: int, **more: Any
+) -> Record:
+    """A draft. Its slug is added by give_slugs."""
+    now = datetime.now(UTC)
+    return {
+        "_id": product_id,
+        **_fields(content, []),
+        "currency": currency,
+        "status": "draft",
+        "source": "manual",
+        "position": position,
+        "revision": 1,
+        "suggested": False,
+        "replaces": False,
+        "is_example": False,
+        "needs": [],
+        "notes": [],
+        "created_at": now,
+        "updated_at": now,
+        **more,
+    }
+
+
+def _fields(content: Content, old_variants: Sequence[Record]) -> Record:
+    """A version keeps its ID while its choices stay the same, so that carts keep working."""
+    ids = [(v["choices"], v["id"]) for v in old_variants]
+    variants = [
+        {
+            "id": next((i for choices, i in ids if choices == v.choices), None) or uuid4(),
+            **v.model_dump(),
+        }
+        for v in content.variants
+    ]
+    return {
+        **content.model_dump(include=set(Content.model_fields) - {"variants"}),
+        "variants": variants,
+        "image": {
+            "kind": "placeholder",
+            "ref": placeholder_for(content.category, content.name),
+            "alt": content.name,
+        },
+    }
+
+
+async def confirmed_plan(store: StoreData) -> Record:
+    brief = await store.find_one("briefs", {})
+    if not brief or not brief.get("summary") or not brief.get("summary_confirmed_at"):
+        message, next_action = FAILURES["plan_not_confirmed"]
+        raise AppError(409, "plan_not_confirmed", message, next_action, work_saved=True)
+    plan: Record = brief["summary"]["plan"]
+    return plan
+
+
+async def check_not_making(store: StoreData) -> None:
+    job = await unfinished_job(store)
+    if job and job["kind"] in MAKES_PRODUCTS:
+        raise job_running(job)
+
+
+async def check_room(store: StoreData) -> int:
+    """Returns the position for one more product."""
+    products = await active_products(store)
+    if len(products) >= MOST:
+        raise AppError(
+            409,
+            "too_many_products",
+            f"A store can have at most {MOST} products.",
+            "Remove one first.",
+            work_saved=True,
+        )
+    return max((p["position"] for p in products), default=0) + 1
+
+
+# Views
+
+
+def _version(products: Sequence[Record]) -> str:
+    parts = sorted(f"{p['_id']}:{p.get('revision', 1)}:{p['status']}" for p in products)
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()
+
+
+def _source_view(source: Record) -> SourceView:
+    names = set(SourceView.model_fields) - {"photo_rights_confirmed"}
+    confirmed = source.get("photo_rights_confirmed_at") is not None
+    return SourceView.model_validate(
+        {**{name: source.get(name) for name in names}, "photo_rights_confirmed": confirmed}
+    )
+
+
+def _product_view(product: Record, source: Record | None) -> ProductView:
+    same = ("name", "description", "category", "price_minor", "currency", "availability", "source")
+    return ProductView(
+        **{key: product[key] for key in same},
+        **{key: product.get(key, []) for key in ("attributes", "options", "variants", "notes")},
+        id=product["_id"],
+        revision=product.get("revision", 1),
+        approved=product["status"] == "approved",
+        is_example=product.get("is_example", False),
+        needs_size="size" in product.get("needs", []),
+        placeholder=product["image"].get("ref", "general"),
+        private=_source_view(source) if source else None,
+    )
+
+
+async def view_catalog(store: StoreData) -> CatalogView:
+    brief = await store.find_one("briefs", {}) or {}
+    plan = (brief.get("summary") or {}).get("plan") or {}
+    products = await active_products(store)
+    sources = {
+        s["product_id"]: s
+        for s in await store.find(
+            "product_sources", {"product_id": {"$in": [p["_id"] for p in products]}}, limit=MOST * 3
+        )
+    }
+    drafts = [p for p in products if p["status"] == "draft"]
+    retiring = _retired(products)
+    staying = [p for p in products if p not in retiring]
+    questions: dict[str, list[str]] = {}
+    for product in drafts:
+        if "size" in product.get("needs", []):
+            questions.setdefault(product["category"], []).append(product["name"])
+    currency = plan.get("currency") or brief.get("currency") or "USD"
+    return CatalogView(
+        version=_version(products),
+        currency=currency,
+        plan_confirmed=bool(brief.get("summary_confirmed_at")),
+        approved=bool(products) and not drafts,
+        waiting=len(drafts),
+        retiring=len(retiring),
+        categories=[
+            CategoryView(
+                name=c["name"],
+                planned=c["count"],
+                found=sum(p["category"].casefold() == c["name"].casefold() for p in staying),
+            )
+            for c in plan.get("categories", [])
+        ],
+        questions=[SizeQuestion(category=c, products=names) for c, names in questions.items()],
+        blocked_by=_blockers(staying, bool(questions), currency),
+        products=[_product_view(p, sources.get(p["_id"])) for p in products],
+    )
+
+
+def _retired(products: Sequence[Record]) -> list[Record]:
+    """Approved suggestions that a new full set of suggestions takes the place of."""
+    if not any(p["status"] == "draft" and p.get("replaces") for p in products):
+        return []
+    return [p for p in products if p["status"] == "approved" and p.get("suggested")]
+
+
+def _blockers(products: Sequence[Record], questions: bool, currency: str) -> list[str]:
+    found = []
+    if not products:
+        found.append("Add at least one product.")
+    if questions:
+        found.append("Answer the questions about sizes.")
+    if any(p["currency"] != currency for p in products):
+        found.append(f"Some prices are not in {currency}. Remove those products, or edit them.")
+    return found
+
+
+# Routes
+
+
+def _changed() -> AppError:
+    return AppError(
+        409,
+        "products_changed",
+        "The products changed since you opened them.",
+        "Refresh the page and check them again.",
+        work_saved=True,
+    )
+
+
+async def _find(store: StoreData, product_id: str) -> Record:
+    try:
+        product = await store.find_one("products", {"_id": UUID(product_id), **ACTIVE})
+    except ValueError:
+        product = None
+    if product is None:
+        raise not_found()
+    return product
+
+
+@router.get("/products")
+async def read(workspace: Workspace) -> CatalogView:
+    return await view_catalog(workspace.store)
+
+
+@router.post("/products", status_code=201)
+async def add(body: Content, workspace: Workspace) -> CatalogView:
+    store = workspace.store
+    await check_not_making(store)
+    plan = await confirmed_plan(store)
+    product = new_product(uuid4(), body, plan["currency"], await check_room(store))
+    await give_slugs(store, [product])
+    try:
+        await store.insert("products", product)
+    except DuplicateRecord:
+        raise _changed() from None  # another product took the same address just now
+    return await view_catalog(store)
+
+
+@router.patch("/products/{product_id}")
+async def edit(product_id: str, body: Edit, workspace: Workspace) -> CatalogView:
+    store = workspace.store
+    await check_not_making(store)
+    old = await _find(store, product_id)
+    plan = await confirmed_plan(store)
+    needs = [] if body.no_sizes or has_size(o.model_dump() for o in body.options) else old["needs"]
+    changes = {
+        **_fields(body, old.get("variants", [])),
+        "currency": plan["currency"],
+        "needs": needs,
+        "notes": [],
+        "revision": body.revision + 1,
+        "updated_at": datetime.now(UTC),
+    }
+    saved = await store.update_one(
+        "products", {"_id": old["_id"], "revision": body.revision, **ACTIVE}, {"$set": changes}
+    )
+    if saved is None:
+        raise _changed()
+    return await view_catalog(store)
+
+
+@router.delete("/products/{product_id}")
+async def remove(product_id: str, workspace: Workspace) -> CatalogView:
+    store = workspace.store
+    await check_not_making(store)
+    product = await _find(store, product_id)
+    await store.update_one("products", {"_id": product["_id"]}, ARCHIVE)
+    return await view_catalog(store)
+
+
+@router.post("/products/sizes")
+async def answer_sizes(body: Sizes, workspace: Workspace) -> CatalogView:
+    """Adds the sizes that the owner confirmed to every product of a category that needs them."""
+    store = workspace.store
+    await check_not_making(store)
+    sizes = read_sizes(body.answer)
+    if not sizes and not body.no_sizes:
+        raise AppError(
+            422,
+            "sizes_unclear",
+            "We could not read those sizes.",
+            "Write them like S, M, L or 38 to 45.",
+            fields={"answer": "Write the sizes like S, M, L or 38 to 45."},
+        )
+    for product in await store.find(
+        "products", {"category": body.category, "needs": "size", **ACTIVE}, limit=MOST
+    ):
+        changes: Record = {"needs": [], "revision": product["revision"] + 1}
+        if not body.no_sizes:
+            changes.update(with_sizes(product, sizes))
+        same = {"_id": product["_id"], "revision": product["revision"]}
+        if await store.update_one("products", same, {"$set": changes}) is None:
+            raise _changed()
+    return await view_catalog(store)
+
+
+def with_sizes(product: Record, sizes: list[str]) -> Record:
+    """The product's options and versions once its sizes are known."""
+    others = product["options"][: MAX_OPTIONS - 1]
+    options, choices = combine([{"name": SIZE, "values": sizes}, *others])
+
+    def price(chosen: dict[str, str]) -> int:
+        for variant in product["variants"]:
+            if variant["choices"].items() <= chosen.items():
+                return int(variant["price_minor"])
+        return int(product["price_minor"])
+
+    variants = [
+        {"id": uuid4(), "choices": c, "price_minor": price(c), "availability": "available"}
+        for c in choices
+    ]
+    return {"options": options, "variants": variants}
+
+
+@router.post("/products/{product_id}/photo-rights")
+async def confirm_photo(product_id: str, body: PhotoRights, workspace: Workspace) -> CatalogView:
+    """A supplier's photo may be used only after the owner says that they may use it."""
+    store = workspace.store
+    product = await _find(store, product_id)
+    when = datetime.now(UTC) if body.confirmed else None
+    saved = await store.update_one(
+        "product_sources",
+        {"product_id": product["_id"], "photo_url": {"$type": "string"}},
+        {"$set": {"photo_rights_confirmed_at": when}},
+    )
+    if saved is None:
+        raise not_found()
+    return await view_catalog(store)
+
+
+@router.post("/catalog/approve")
+async def approve(body: Approval, workspace: Workspace, user: CurrentUser) -> CatalogView:
+    """Makes exactly the products on screen part of the store."""
+    store = workspace.store
+    await check_not_making(store)
+    subject = uuid5(NAMESPACE_URL, f"catalog/{body.version}")
+    products = await active_products(store)
+    if _version(products) != body.version:
+        if await store.find_one("approvals", {"subject_type": "catalog", "subject_id": subject}):
+            return await view_catalog(store)  # approved by an earlier click
+        raise _changed()
+    view = await view_catalog(store)
+    if view.blocked_by:
+        raise AppError(
+            409,
+            "catalog_not_ready",
+            "These products cannot be approved yet.",
+            " ".join(view.blocked_by),
+            work_saved=True,
+        )
+    if view.approved:
+        return view
+    now = datetime.now(UTC)
+    approval = {
+        "_id": uuid4(),
+        "user_id": user.id,
+        "subject_type": "catalog",
+        "subject_id": subject,
+        "decision": "approved",
+        "created_at": now,
+    }
+    event = new_event(
+        "approval.recorded", user_id=user.id, subject_type="catalog", subject_id=subject
+    )
+    retired = [p["_id"] for p in _retired(products)]
+    # Each draft names the revision that was seen, so a change made just now stops everything.
+    approved = [
+        Change(
+            "products",
+            {"_id": p["_id"], "revision": p["revision"], "status": "draft"},
+            {"$set": {"status": "approved", "replaces": False}},
+            required=True,
+        )
+        for p in products
+        if p["status"] == "draft"
+    ]
+    try:
+        await store.save_together(
+            Insert("approvals", [approval]),
+            Insert("events", [event]),
+            Change("products", {"_id": {"$in": retired}}, ARCHIVE),
+            *approved,
+        )
+    except DuplicateRecord:
+        pass  # another click did the same thing first
+    except ConditionFailed:
+        raise _changed() from None
+    return await view_catalog(store)

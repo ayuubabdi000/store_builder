@@ -8,11 +8,14 @@ from fastapi import APIRouter, FastAPI, Request, Response
 
 from store_builder.auth.routes import router as auth_router
 from store_builder.commerce.brand import router as brand_router
+from store_builder.commerce.products import router as product_router
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import AccountData, connect, is_ready, require_replica_set
 from store_builder.core.errors import AppError, error_response, install_error_handlers
 from store_builder.core.logging import configure_logging
 from store_builder.jobs.routes import router as job_router
+from store_builder.marketplace.routes import photo_router
+from store_builder.marketplace.routes import router as search_router
 from store_builder.workspaces.briefs import router as brief_router
 from store_builder.workspaces.routes import router as workspace_router
 from store_builder.workspaces.summary import router as summary_router
@@ -88,6 +91,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         brief_router,
         summary_router,
         brand_router,
+        product_router,
+        search_router,
+        photo_router,
         job_router,
     ):
         workspace_api.include_router(router)

@@ -1,6 +1,19 @@
 """The kinds of job that exist. Each feature adds its own here."""
 
-from store_builder.agents.graph import CREATE_BRAND, CREATE_STORE
+from store_builder.agents.graph import (
+    CREATE_BRAND,
+    CREATE_PRODUCTS,
+    CREATE_SAMPLES,
+    CREATE_STORE,
+)
 from store_builder.jobs.kinds import JobKind
+from store_builder.marketplace.jobs import ADD_PRODUCT, SEARCH_PRODUCTS
 
-KINDS: dict[str, JobKind] = {"create_store": CREATE_STORE, "create_brand": CREATE_BRAND}
+KINDS: dict[str, JobKind] = {
+    "create_store": CREATE_STORE,
+    "create_brand": CREATE_BRAND,
+    "create_products": CREATE_PRODUCTS,
+    "create_samples": CREATE_SAMPLES,
+    "search_products": SEARCH_PRODUCTS,
+    "add_product": ADD_PRODUCT,
+}

@@ -12,8 +12,10 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from store_builder.core.database import (
+    Change,
     ConditionFailed,
     DuplicateRecord,
+    Insert,
     JobQueueData,
     Record,
     StoreData,
@@ -72,6 +74,26 @@ FAILURES = {
         "The AI did not give a usable answer after three tries.",
         "Try again. Adding more detail to your brief can help.",
     ),
+    "search_unavailable": (
+        "The product search service is off or too busy.",
+        "Your work is saved. Try again in a few minutes, or use samples.",
+    ),
+    "search_access": (
+        "The product search service did not let Store Builder in.",
+        "Check the search service's key, then try again.",
+    ),
+    "search_credits": (
+        "The product search service has no credits left.",
+        "Add credits to that account, or use samples.",
+    ),
+    "photo_search_off": (
+        "Photo search is not available yet.",
+        "Search with words instead.",
+    ),
+    "listing_gone": (
+        "That product is no longer offered.",
+        "Choose another one.",
+    ),
     "usage_limit": (
         "This work reached its limit for AI use.",
         "Start again with a shorter brief or fewer changes.",
@@ -95,14 +117,21 @@ def job_running(job: Record | None) -> AppError:
 
 
 async def enqueue(
-    store: StoreData, kind: str, version: int, user_id: UUID, request: str | None = None
+    store: StoreData,
+    kind: str,
+    version: int,
+    user_id: UUID,
+    request: str | None = None,
+    details: Record | None = None,
+    job_id: UUID | None = None,
 ) -> Record:
     """Adds a job, unless the store already has an unfinished one (FR-012).
 
-    `request` is what the owner wants, in their own words.
+    `request` is what the owner wants, in their own words. `details` is anything else that
+    this kind of job needs to know.
     """
     job: Record = {
-        "_id": uuid4(),
+        "_id": job_id or uuid4(),
         "kind": kind,
         "status": "queued",
         "workflow_version": version,
@@ -110,6 +139,7 @@ async def enqueue(
         "steps": [],
         "requested_by": user_id,
         "answer": {"change": request} if request else None,
+        "input": details or {},
         "created_at": datetime.now(UTC),
     }
     event = new_event("job.queued", job_id=job["_id"], user_id=user_id, kind=kind)
@@ -202,6 +232,7 @@ class ClaimedJob:
         self.workflow_version: int = record.get("workflow_version", 0)
         self.requested_by: UUID | None = record.get("requested_by")
         self.answer: Record | None = record.get("answer")
+        self.input: Record = record.get("input", {})
         self.lease = lease
         self._services = services
         self.usage: Record = dict(record.get("usage", {}))
@@ -257,6 +288,14 @@ class ClaimedJob:
         except ConditionFailed:
             raise ClaimLost(str(self.id)) from None
 
+    async def save_together(self, *parts: Insert | Change) -> None:
+        """Saves every part or none, but only while this worker still holds the job."""
+        held = {"$set": {"claimed_until": datetime.now(UTC) + self.lease}}
+        try:
+            await self.store.save_together(Change("jobs", self._mine, held, required=True), *parts)
+        except ConditionFailed:
+            raise ClaimLost(str(self.id)) from None
+
     async def set_plan(self, plan: Record) -> None:
         await self._change({"plan": plan})
 
@@ -264,6 +303,7 @@ class ClaimedJob:
         async with self._saving:
             old = self.usage
             usage = {
+                **old,
                 "model": model,
                 "calls": old.get("calls", 0) + 1,
                 "input_tokens": old.get("input_tokens", 0) + input_tokens,
@@ -271,6 +311,17 @@ class ClaimedJob:
             }
             await self._change({"usage": usage})
             self.usage = usage
+
+    async def may_search(self) -> bool:
+        """Counts one marketplace call before it is made. False once the limit is reached."""
+        async with self._saving:
+            done = self.usage.get("searches", 0)
+            if done >= self.services.search_limit:
+                return False
+            usage = {**self.usage, "searches": done + 1}
+            await self._change({"usage": usage})
+            self.usage = usage
+            return True
 
     async def add_handoff(self, handoff: Record) -> None:
         """Safe to repeat: a handoff with the same ID is saved once."""

@@ -7,6 +7,7 @@ A step can therefore run twice, and saving its result twice must leave one resul
 """
 
 from collections.abc import Awaitable, Callable
+from dataclasses import asdict
 from functools import partial
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
@@ -18,6 +19,8 @@ from langgraph.types import Command, interrupt
 from store_builder.agents import supervisor
 from store_builder.agents.brand import read_business_spec, run_brand
 from store_builder.agents.business import run_business
+from store_builder.agents.product import Problem, fix_products, make_samples, suggest_products
+from store_builder.agents.review import find_problems, leave_to_owner
 from store_builder.agents.schemas import Answer, BusinessSpec, Handoff, Plan
 from store_builder.agents.supervisor import State
 from store_builder.commerce.brand import latest_brand, save_generated, to_profile
@@ -30,13 +33,19 @@ from store_builder.jobs.queue import FAILURES, ClaimedJob, JobFailed
 VERSION = 1
 NEW_STORE = Plan(
     request="create_store",
-    artifacts=["business_spec", "brand"],
-    reason="A new store starts with a plan that its owner confirms, and then gets a brand.",
+    artifacts=["business_spec", "brand", "catalog"],
+    reason="The owner confirms a plan first. The brand and the products follow from it.",
 )
 NEW_BRAND = Plan(
     request="revise",
     artifacts=["brand"],
     reason="The owner wants a brand for the plan they confirmed. Nothing else changes.",
+)
+
+NEW_PRODUCTS = Plan(
+    request="revise",
+    artifacts=["catalog"],
+    reason="The owner wants products for the plan they confirmed. The brand stays.",
 )
 
 
@@ -64,14 +73,21 @@ async def _from_brief(job: ClaimedJob) -> State:
     return supervisor.start()
 
 
-async def _from_plan(job: ClaimedJob) -> State:
-    """Starts after the confirmed plan, so that only the brand is out of date."""
+async def _from_plan(target: str, only: list[str], job: ClaimedJob) -> State:
+    """Starts after the confirmed plan, and runs only the steps that make one part of it."""
     spec = await read_business_spec(job.store)
     state = supervisor.start()
-    for step, value in (("business", {"id": str(spec["id"])}), ("confirm_business", {"ok": True})):
+    state["only"] = only
+    done: list[tuple[str, Record]] = [
+        ("business", {"id": str(spec["id"])}),
+        ("confirm_business", {"ok": True}),
+    ]
+    if target != "brand":
+        done.append(("brand", {}))
+    for step, value in done:
         state["results"].update(_finished(state, step, value)["results"])
     if job.answer:
-        change = {"target": "brand", "rev": 0, "by": "owner", "why": job.answer["change"]}
+        change = {"target": target, "rev": 0, "by": "owner", "why": job.answer["change"]}
         state["requests"].append(change)
     return state
 
@@ -101,8 +117,25 @@ async def _run(
 
 CREATE_STORE = JobKind(partial(_run, NEW_STORE, _from_brief), _check_brief, VERSION)
 CREATE_BRAND = JobKind(
-    partial(_run, NEW_BRAND, _from_plan), _check_plan, VERSION, takes_request=True
+    partial(_run, NEW_BRAND, partial(_from_plan, "brand", ["brand"])),
+    _check_plan,
+    VERSION,
+    takes_request=True,
 )
+CREATE_PRODUCTS = JobKind(
+    partial(_run, NEW_PRODUCTS, partial(_from_plan, "product", ["product", "review_content"])),
+    _check_plan,
+    VERSION,
+    takes_request=True,
+)
+
+
+async def _run_samples(job: ClaimedJob) -> None:
+    async with job.step("samples"):
+        await make_samples(job)
+
+
+CREATE_SAMPLES = JobKind(_run_samples, _check_plan)
 
 
 def _pause(state: Any) -> Waiting | None:
@@ -125,6 +158,8 @@ def _build(job: ClaimedJob) -> Any:
         "business": _agent_step(job, "business", _business),
         "confirm_business": _confirm_business,
         "brand": _agent_step(job, "brand", _brand),
+        "product": _agent_step(job, "product", _product),
+        "review_content": _agent_step(job, "review_content", _review_content),
     }
     for name, step in steps.items():
         graph.add_node(name, step)
@@ -262,3 +297,49 @@ async def _brand(job: ClaimedJob, state: State) -> Update:
     )
     await job.add_handoff(handoff.model_dump(by_alias=True))
     return _finished(state, "brand", {"id": str(brand_id)})
+
+
+async def _product(job: ClaimedJob, state: State) -> Update:
+    rev = supervisor.next_rev(state, "product")
+    asked = supervisor.open_requests(state, "product")
+    returned = [Problem(**item) for r in asked for item in r.get("items", [])]
+    if returned:
+        await fix_products(job, returned)
+    else:
+        await suggest_products(job, asked[-1]["why"] if asked else None)
+
+    drafts = await job.store.find("products", {"job_id": job.id, "status": "draft"}, limit=100)
+    spec = await read_business_spec(job.store)
+    planned = sum(category["count"] for category in spec["plan"]["categories"])
+    complete = len(drafts) >= planned and not any(p["needs"] for p in drafts)
+    handoff = Handoff(
+        handoff_id=str(uuid5(NAMESPACE_URL, f"{job.id}/catalog/{rev}")),
+        job_id=str(job.id),
+        artifact="catalog",
+        revision=rev,
+        sender="product",
+        to=["supervisor"],
+        status="complete" if complete else "needs_information",
+        read={"business.plan": spec["revision"]},
+        assumptions=[],
+        content_ref=f"catalog/{job.id}/{rev}" if drafts else None,
+    )
+    await job.add_handoff(handoff.model_dump(by_alias=True))
+    return _finished(state, "product", {"count": len(drafts)})
+
+
+async def _review_content(job: ClaimedJob, state: State) -> Update:
+    """Sends each problem to the Product Agent, or to the owner after two returns (FR-048)."""
+    spec = await read_business_spec(job.store)
+    problems = await find_problems(
+        job, spec["identity"]["customers"], await latest_brand(job.store)
+    )
+    if not problems:
+        return _finished(state, "review_content", {"problems": 0})
+    why = " ".join(problem.text for problem in problems)
+    request = supervisor.send_back(state, "product", "supervisor", why)
+    if request is None:
+        await leave_to_owner(job, problems)
+        return _finished(state, "review_content", {"problems": len(problems)})
+    request["items"] = [asdict(problem) for problem in problems]
+    return _finished(state, "review_content", {"problems": len(problems)}, requests=[request])

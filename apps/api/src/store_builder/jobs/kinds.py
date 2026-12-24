@@ -27,3 +27,5 @@ class JobKind:
     version: int = 1
     # Whether the owner may say what they want when starting it.
     takes_request: bool = False
+    # Whether the owner's page may start it directly. The others have their own route.
+    startable: bool = True

@@ -79,6 +79,16 @@ async def save(body: BriefContent, workspace: Workspace) -> BriefView:
     # Changing the brief now would pull it out from under the work that is using it.
     if job := await unfinished_job(workspace.store):
         raise job_running(job)
+    if body.currency != current.currency and await workspace.store.find_one(
+        "products", {"status": "approved"}
+    ):
+        raise AppError(
+            409,
+            "currency_fixed",
+            "The currency cannot change once products are approved.",
+            f"Keep {current.currency}, or remove your products first.",
+            work_saved=True,
+        )
     # A changed brief must be submitted again, and any summary of the old text no longer applies.
     record = await workspace.store.update_one(
         "briefs",

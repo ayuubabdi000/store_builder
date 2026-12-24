@@ -5,6 +5,7 @@ import json
 from typing import Any
 
 from store_builder.models_gateway.coding import ModelReply, ModelRequest
+from store_builder.models_gateway.stand_in import StandInModel
 
 QUESTIONS = {"questions": ["Men, women, or both?", "How many of each at most?"]}
 PLAN: dict[str, Any] = {
@@ -67,20 +68,39 @@ def category(**changes: Any) -> list[dict[str, Any]]:
 class FakeModel:
     name = "fake"
 
-    def __init__(self, *replies: Any) -> None:
-        """Each reply is a dict, raw text, or an error to raise. The last one is repeated."""
+    def __init__(self, *replies: Any, **tasks: list[Any]) -> None:
+        """Each reply is a dict, raw text, or an error to raise. The last one is repeated.
+
+        `tasks` has replies for the work on products: words, pick, write, samples, and review.
+        The stand-in answers the ones that are not given.
+        """
         self.replies = list(replies)
+        self.tasks = tasks
+        self.product_requests: list[dict[str, Any]] = []  # what was sent, with its task
         self.requests: list[ModelRequest] = []
         self.may_reply = asyncio.Event()
         self.may_reply.set()
 
     async def generate(self, request: ModelRequest) -> ModelReply:
-        self.requests.append(request)
-        await self.may_reply.wait()
-        reply = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+        data = json.loads(request.messages[1]["content"])
+        if "task" in data:
+            self.product_requests.append({**data, "messages": request.messages})
+            if data["task"] not in self.tasks:
+                return await StandInModel().generate(request)
+            replies = self.tasks[data["task"]]
+        else:
+            self.requests.append(request)
+            await self.may_reply.wait()
+            replies = self.replies
+        reply = replies.pop(0) if len(replies) > 1 else replies[0]
+        if callable(reply):
+            reply = reply(data)
         if isinstance(reply, Exception):
             raise reply
         return ModelReply(reply if isinstance(reply, str) else json.dumps(reply), 700, 300)
+
+    def sent(self, task: str) -> list[dict[str, Any]]:
+        return [data for data in self.product_requests if data["task"] == task]
 
     def data(self, index: int = -1) -> dict[str, Any]:
         return json.loads(self.requests[index].messages[1]["content"])

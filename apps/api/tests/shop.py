@@ -1,5 +1,6 @@
 """An owner with a brief, and a worker, for tests of the whole workflow."""
 
+import os
 from collections.abc import Callable
 from typing import Any
 
@@ -9,9 +10,11 @@ from fastapi.testclient import TestClient
 from store_builder.core.database import JobQueueData
 from store_builder.jobs.services import Services
 from store_builder.jobs.worker import Worker
+from store_builder.marketplace.fake import FakeSearch
 from tests.fakes.coding_model import BRAND, FakeModel, plan
 
-NAME = "store_builder_test"
+# Another name lets groups of tests run side by side.
+NAME = os.environ.get("TEST_DATABASE", "store_builder_test")
 API = "/api/v1"
 BRIEF = {
     "description": "Hand-poured candles made from local beeswax.",
@@ -33,6 +36,7 @@ class Shop:
         self.path = f"{API}/workspaces/{workspace['id']}"
         assert client.put(f"{self.path}/brief", json=BRIEF).status_code == 200
         self.usage_limit = 60_000
+        self.search: Any = FakeSearch()
 
     @property
     def db(self) -> Any:
@@ -47,7 +51,9 @@ class Shop:
         return response.json()
 
     def services(self, model: Any) -> Services:
-        return Services(model, self.checkpoints, self.usage_limit, retry_delay=lambda _: 0)
+        return Services(
+            model, self.checkpoints, self.search, self.usage_limit, retry_delay=lambda _: 0
+        )
 
     def work(self, model: Any) -> dict:
         """Lets a new worker, which remembers nothing, take one job as far as it can."""
@@ -92,3 +98,19 @@ class Shop:
 
     def brand(self) -> Any:
         return self.client.get(f"{self.path}/brand").json()
+
+    def catalog(self) -> Any:
+        return self.client.get(f"{self.path}/products").json()
+
+    def make_products(self, model: Any = None, **changes: Any) -> dict:
+        """A store in dollars whose plan is confirmed, with suggested products."""
+        self.client.put(f"{self.path}/brief", json={**BRIEF, "currency": "USD"})
+        self.submit()
+        self.start()
+        self.work(FakeModel(plan(**changes)))
+        summary = self.summary()
+        assert summary
+        self.post("brief/summary/confirm", {"revision": summary["revision"]})
+        done = self.work(model or FakeModel(BRAND))
+        assert done["status"] == "succeeded", done
+        return self.catalog()

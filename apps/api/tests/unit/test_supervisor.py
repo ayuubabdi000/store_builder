@@ -17,7 +17,7 @@ from store_builder.agents.supervisor import (
 
 @pytest.fixture(autouse=True)
 def later_steps(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The routing must also work once Brand and Product run side by side."""
+    """Finer inputs than today's, to show that only what depends on a change runs again."""
     monkeypatch.setitem(supervisor.READS, "brand", ["business.identity", "confirm_business.ok"])
     monkeypatch.setitem(supervisor.READS, "product", ["business.plan", "confirm_business.ok"])
 
@@ -37,7 +37,10 @@ def test_order_parallel_steps_and_partial_reruns() -> None:
     finish(state, "confirm_business", ok=True)
     assert ready_steps(state) == ["brand", "product"]
     finish(state, "brand")
+    assert ready_steps(state) == ["product"]  # the review waits for both
     finish(state, "product")
+    assert ready_steps(state) == ["review_content"]
+    finish(state, "review_content")
     assert supervise(state).goto == "__end__"
 
     state["results"]["business"]["value"] = {"identity": "a", "plan": "b"}
@@ -57,6 +60,16 @@ def test_work_is_sent_back_twice_and_then_left_to_the_owner() -> None:
     finish(state, "product")
     assert send_back(state, "product", "supervisor", "still wrong") is None
     assert send_back(state, "product", "owner", "I want fewer")
+
+
+def test_a_smaller_job_runs_only_its_own_steps() -> None:
+    state = start()
+    state["only"] = ["brand"]
+    finish(state, "business", identity="a", plan="a")
+    finish(state, "confirm_business", ok=True)
+    assert ready_steps(state) == ["brand"]
+    finish(state, "brand")
+    assert supervise(state).goto == "__end__"
 
 
 def test_failures_and_questions_come_first() -> None:

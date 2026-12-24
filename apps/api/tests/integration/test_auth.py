@@ -135,6 +135,7 @@ def test_cookie_is_protected(client: TestClient, app: FastAPI) -> None:
 
 def test_every_other_workspace_operation_needs_sign_in(app: FastAPI, client: TestClient) -> None:
     public = {f"{API}/register", f"{API}/sign-in", f"{API}/sign-out"}
+    public.add("/api/v1/search-photos/{token}")  # the secret in the link is the key
     checked = 0
     for path, operations in app.openapi()["paths"].items():
         if not path.startswith("/api/v1") or path in public:

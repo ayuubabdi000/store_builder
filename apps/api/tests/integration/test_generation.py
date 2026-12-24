@@ -73,15 +73,20 @@ def test_from_brief_to_confirmed_plan(shop: Shop) -> None:
         "calls": 4,
         "input_tokens": 2800,
         "output_tokens": 1200,
+        "searches": 2,
     }
     assert job["plan"]["request"] == "create_store"
-    assert [(h["revision"], h["status"]) for h in job["handoffs"]] == [
-        (1, "needs_information"),
-        (2, "complete"),
-        (3, "complete"),
-        (1, "complete"),
+    handoffs = [(h["from"], h["revision"], h["status"]) for h in job["handoffs"]]
+    assert handoffs[:3] == [
+        ("business", 1, "needs_information"),
+        ("business", 2, "complete"),
+        ("business", 3, "complete"),
     ]
-    assert [h["from"] for h in job["handoffs"]] == ["business"] * 3 + ["brand"]
+    # Side by side, so in any order. This plan's prices are too low for anything on sale.
+    assert sorted(handoffs[3:]) == [
+        ("brand", 1, "complete"),
+        ("product", 1, "needs_information"),
+    ]
     [approval] = shop.records("approvals")
     assert approval["subject_id"] == shop.records("briefs")[0]["summary"]["id"]
     assert shop.records("checkpoints") == shop.records("checkpoint_writes") == []
@@ -312,7 +317,7 @@ def test_an_old_answer_is_never_used_for_a_later_pause(shop: Shop) -> None:
     assert shop.work(FakeModel("not used"))["waiting_for"] == "confirm_business"
 
 
-@pytest.mark.parametrize("moment", ["saved", "answered", "noted", "branded"])
+@pytest.mark.parametrize("moment", ["saved", "answered", "noted", "branded", "stocked"])
 def test_a_killed_worker_loses_nothing(shop: Shop, moment: str) -> None:
     job_id = shop.start()["id"]
 
@@ -335,7 +340,7 @@ def test_a_killed_worker_loses_nothing(shop: Shop, moment: str) -> None:
     if moment == "saved":  # reach the step that writes the plan
         recover()
         assert shop.post(f"jobs/{job_id}/answers", {"answers": ["Kenya", "20"]}).status_code == 200
-    if moment != "branded":
+    if moment not in ("branded", "stocked"):
         assert die() == 42
         assert shop.job()["status"] == "running"
     recover()
@@ -352,11 +357,15 @@ def test_a_killed_worker_loses_nothing(shop: Shop, moment: str) -> None:
     revisions = [h["revision"] for h in shop.records("jobs")[0]["handoffs"]]
     assert revisions == [1, 2]
     assert shop.post("brief/summary/confirm", {"revision": 1}).status_code == 200
-    if moment == "branded":  # the brand is saved, but the workflow does not know it yet
+    if moment in ("branded", "stocked"):  # saved, but the workflow does not know it yet
         assert die() == 42
-        assert len(shop.records("brand_profiles")) == 1
+        made = "brand_profiles" if moment == "branded" else "products"
+        assert shop.records(made)
     recover()
     assert shop.job()["status"] == "succeeded"
     [brand] = shop.records("brand_profiles")
     assert (brand["revision"], brand["status"]) == (1, "draft")
     assert datetime.fromisoformat(shop.job()["finished_at"]) <= datetime.now(UTC)
+    names = [p["name"] for p in shop.records("products", {"status": "draft"})]
+    assert names and len(set(names)) == len(names)
+    assert shop.records("products", {"status": "archived"}) == []

@@ -1,6 +1,6 @@
 """A real worker process that dies at a chosen moment of a store creation job.
 
-Run from apps/api: python -m tests.generation_process <database> <saved|answered|noted|branded>
+Run from apps/api: python -m tests.generation_process <database> <moment>
 """
 
 import asyncio
@@ -14,6 +14,7 @@ from store_builder.core.database import JobQueueData, connect, open_checkpoints
 from store_builder.jobs.queue import ClaimedJob
 from store_builder.jobs.services import Services
 from store_builder.jobs.worker import Worker
+from store_builder.marketplace.fake import FakeSearch
 from store_builder.models_gateway.stand_in import StandInModel
 
 
@@ -32,6 +33,8 @@ async def main(database: str, moment: str) -> None:
         die_after(graph, "_save_spec")
     elif moment == "branded":
         die_after(graph, "save_generated")
+    elif moment == "stocked":  # the products are saved, but the workflow does not know it yet
+        die_after(graph, "suggest_products")
     elif moment == "answered":  # the model has replied, and nothing is saved
         die_after(ClaimedJob, "add_usage")
     elif moment == "noted":  # the workflow is paused, but the job still says "running"
@@ -45,7 +48,7 @@ async def main(database: str, moment: str) -> None:
     uri = os.environ["WORKER_TEST_URI"]
     client = connect(uri)
     with open_checkpoints(uri, database) as checkpoints:
-        services = Services(StandInModel(), checkpoints)
+        services = Services(StandInModel(), checkpoints, FakeSearch())
         queue = JobQueueData(client[database])
         worker = Worker(queue, services=services, lease=timedelta(seconds=1.5))
         async with asyncio.timeout(20):

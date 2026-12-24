@@ -90,7 +90,7 @@ def _view(job: Record) -> JobView:
 @router.post("", status_code=202)
 async def start(body: NewJob, workspace: Workspace, user: CurrentUser) -> JobView:
     kind = KINDS.get(body.kind)
-    if kind is None:
+    if kind is None or not kind.startable:
         raise AppError(
             422, "unknown_job", "Store Builder cannot do that yet.", "Choose something else."
         )

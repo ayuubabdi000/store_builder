@@ -15,6 +15,8 @@ READS: dict[str, list[str]] = {
     "business": ["brief.*", "answers.business"],
     "confirm_business": ["business.*"],
     "brand": ["business.id", "confirm_business.ok"],
+    "product": ["business.id", "confirm_business.ok"],
+    "review_content": ["brand.*", "product.*"],
 }
 MAX_RETURNS = 2  # for each agent and job, not counting what the owner asks for
 
@@ -33,6 +35,7 @@ class State(TypedDict, total=False):
     results: Annotated[dict[str, Result], merge]  # latest result of each step
     requests: Annotated[list[dict[str, Any]], add]  # work sent back: target, rev, by, why
     questions: Annotated[list[dict[str, str]], add]  # facts needed from the owner: by, text
+    only: list[str]  # the steps that this kind of job may run. All of them if absent.
     failure: str
 
 
@@ -80,7 +83,7 @@ def ready_steps(state: State) -> list[str]:
             for ref in refs
         )
         current[step] = inputs_ready and _up_to_date(state, step)
-        if inputs_ready and not current[step]:
+        if inputs_ready and not current[step] and step in state.get("only", READS):
             ready.append(step)
     return ready
 
