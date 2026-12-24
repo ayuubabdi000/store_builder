@@ -104,7 +104,7 @@ catalog data.
 | **Store version** | `id`, `store_id`, `number`, `storefront_commit`, `config_id`, `patch`, `catalog_snapshot`, `checksum`, `created_at` | Never changed after creation |
 | **Approval** | `id`, `store_id`, `user_id`, `subject_type`, `subject_id`, `decision`, `created_at` | Refers to one exact revision or version, so it cannot carry over to a later one |
 | **Deployment** | `id`, `store_id`, `version_id`, `approval_id`, `provider_id`, `status`, `url`, `error_code` | The version, approval, and deployment must all belong to the same store |
-| **Store image** | `id`, `store_id`, `job_id`, `kind`, `product_id`, `status`, `alt`, `width`, `height`, `data`, `source_image_id`, `created_at` | `kind` is `brand`, `product`, `hero`, or `banner`. Status is `draft`, `kept`, or `discarded`. `data` is a re-encoded WebP file of at most 1 MB (proposed). Only `kept` images are public. |
+| **Store image** | `id`, `store_id`, `job_id`, `kind`, `product_id`, `status`, `current`, `alt`, `width`, `height`, `data`, `source_image_id`, `from_supplier`, `is_example`, `kept_at`, `created_at` | `kind` is `brand`, `product`, `hero`, or `banner`. Status is `draft`, `kept`, or `discarded`. `data` is a re-encoded WebP file of at most 1 MB (proposed), and is deleted when the image is discarded. Each place has at most one draft and one `current` image, and earlier `kept` images can be used again. Only `kept` images are public. `from_supplier` marks a supplier's photo and anything made from it. They are discarded if the owner takes back their permission. |
 | **Product source** | `id`, `store_id`, `product_id`, `marketplace`, `provider`, `listing_id`, `url`, `supplier_name`, `cost_minor`, `cost_currency`, `min_quantity`, `exchange_rate`, `photo_rights_confirmed_at`, `found_at` | **Never public.** At most one per product. Kept when the product is archived. |
 | **Product candidate** | `id`, `store_id`, `job_id`, `marketplace`, `listing_id`, `details`, `expires_at` | Search results waiting for a choice. Deleted after 7 days (proposed). |
 | **Search photo** | `id`, `store_id`, `job_id`, `data`, `expires_at` | Re-encoded, with hidden data removed. Deleted after 24 hours (proposed). Never listed publicly. The search service reads it through a secret link that works for 15 minutes (proposed). |
@@ -227,7 +227,7 @@ Paths under a workspace start with `/workspaces/{workspace_id}`.
 | Brand | `GET …/brand`, `PUT …/brand`, `POST …/brand/approve` | FR-013 to FR-015 |
 | Products | `GET …/products`, `POST …/products`, `PATCH …/products/{product_id}`, `DELETE …/products/{product_id}`, `POST …/products/sizes`, `POST …/catalog/approve` | FR-016 to FR-019 |
 | Product search | `GET …/product-searches`, `POST …/product-searches` with words, `POST …/product-searches/photo`, `GET …/product-searches/{job_id}`, `POST …/product-searches/{job_id}/add`, `POST …/products/{product_id}/photo-rights`, and `GET /api/v1/search-photos/{token}` for the search service | FR-044 to FR-047 |
-| Store images | `GET …/images`, `POST …/images/{image_id}/keep`, `POST …/images/{image_id}/discard` | FR-042, FR-043 |
+| Store images | `GET …/images`, `POST …/images`, `POST …/images/supplier-photo`, `GET …/images/{image_id}/file`, `POST …/images/{image_id}/change`, `POST …/images/{image_id}/keep`, `POST …/images/{image_id}/discard` | FR-042, FR-043 |
 | Changes | `GET …/changes/{change_id}`, `POST …/changes/{change_id}/accept`, `POST …/changes/{change_id}/discard` | FR-025 to FR-030 |
 | Previews | `POST …/previews` returns a short-lived, owner-only address | FR-029, FR-031 |
 | Versions | `GET …/versions` | FR-030, FR-032 |
@@ -235,8 +235,9 @@ Paths under a workspace start with `/workspaces/{workspace_id}`.
 | Test orders | `GET …/orders`, read-only | FR-041 |
 
 - An edit or approval names the revision on screen, so a newer one is never overwritten or approved by mistake.
-- `POST …/jobs` starts generation, regeneration of the brand or products, images, provisioning, or an edit. It
-  returns at once with a job ID, and the workspace then checks the job's status.
+- `POST …/jobs` starts generation, regeneration of the brand or products, provisioning, or an edit. It
+  returns at once with a job ID, and the workspace then checks the job's status. Images and product searches
+  start the same way from their own routes.
 - Calling `deploy` is the approval. It records who approved which version before queuing the deployment.
 
 ### Storefront API
@@ -253,7 +254,7 @@ Paths start with `/stores/{public_id}`.
 | `POST …/orders` | Test order confirmation | FR-038 to FR-040 |
 
 - `GET …/images/{image_id}` returns a kept image. It belongs to the image module, not the commerce backend, and
-  follows the same public and private rules as the catalog.
+  follows the same public and private rules as the catalog. A product's image is public only while its product is.
 - The cart token travels in a request header, never in the address, so it does not appear in web logs.
 - There is no operation to list or look up orders.
 - Requests are rate limited by store and by client.

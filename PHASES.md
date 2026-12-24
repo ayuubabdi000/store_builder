@@ -1,6 +1,6 @@
 # Phases: What Is Done and What Is Next
 
-**Updated**: 2026-12-23 | **Progress**: 54 of 118 tasks | **Next**: Step 4D, store images
+**Updated**: 2026-12-23 | **Progress**: 59 of 118 tasks | **Next**: Step 4E, connect the real services
 
 To continue the project, copy the prompt for the next step and paste it into the AI coding agent. Do the steps in order.
 The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
@@ -12,7 +12,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | 1. Setup and risk checks | Plan agreed, risks tested | 13 of 15 | Two checks left, done in Phases 6 and 7 |
 | 2. Foundation | Accounts, private data, background jobs | 12 of 12 | **Done** |
 | 3. Workspace and brief | An owner can describe their business | 6 of 6 | **Done** |
-| 4. Brand and products | AI plans the business, brand, and catalog | 23 of 30 | Steps 4A to 4C done, API.SH checked, **4D next** |
+| 4. Brand and products | AI plans the business, brand, and catalog | 28 of 30 | Steps 4A to 4D done, API.SH checked, **4E next** |
 | 5. Store and preview | A working store that its owner can preview | 0 of 17 | |
 | 6. Go live | The store is online. **First complete demo.** | 0 of 8 | |
 | 7. Design and editing | Each store gets its own look, and changes in plain words | 0 of 13 | |
@@ -81,23 +81,14 @@ After the plan is confirmed, the store gets products beside the brand. The owner
 products, answer questions about sizes, and approve the whole list. API.SH was checked with five live calls. The app
 still shows recorded examples until `MARKETPLACE_PROVIDER=apish` is set in `.env`.
 
-### Step 4D: Store images (next)
+### Step 4D: Store images (done)
 
-**You will be able to**: create, change, keep, or discard pictures.
+The owner can create a brand, product, main, or banner picture, change it with plain words, and keep or discard it. A
+new picture stays a private draft until it is kept. A supplier's photo can be copied once the owner confirms that they
+may use it. Without the picture service, the store keeps its placeholders. The stand-in draws simple shapes until Step
+4E. The Kaggle adapter was tested only against a stand-in server.
 
-```text
-Follow the "Rules for Every Step" in PHASES.md. Build Step 4D: store images.
-
-Tasks: T106, T107, T108, T109, T110.
-
-- Build the replaceable image model interface with a stand-in model and the Kaggle adapter.
-- Support brand, product, hero, and banner pictures, and changing a picture with plain words.
-- Check and re-encode every file. A new picture stays a private draft until I keep it.
-
-Done when: every action works, and a store can still be completed with placeholders when the image service is off.
-```
-
-### Step 4E: Connect the real services
+### Step 4E: Connect the real services (next)
 
 **Needs first**: Kaggle's answer. API.SH was already checked (T112, T114). Uploading a photo to search also needs a hosted API,
 so that part may wait for Phase 6. The two halves can be done separately.

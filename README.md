@@ -111,7 +111,7 @@ the repository folder in Claude Code and type `/speckit` to see the commands.
 
 You can create an account, create stores, submit a business brief for each, and turn it into a business plan that you
 correct and confirm, and then edit and approve a brand and products. Until an AI model and a marketplace are connected, a
-stand-in makes example plans, brands, and products, which the website labels.
+stand-in makes example plans, brands, products, and pictures, which the website labels.
 
 You need Python 3.13, [uv](https://docs.astral.sh/uv/), Node.js 24 or later, and Docker. Run these from the repository
 root.
@@ -179,8 +179,9 @@ npm --prefix tests/e2e test
 **Never put real values in this file, in code, or in any commit.** Copy `.env.example` to `.env`, which Git
 ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 `MONGODB_DATABASE`, `MONGODB_ADMIN_URI`, `WORKSPACE_ORIGIN`,
-`WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `JOB_USAGE_LIMIT`, `MARKETPLACE_PROVIDER`,
-`MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`, and `API_URL`. The rest are the proposed names for later features.
+`WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `JOB_USAGE_LIMIT`, `IMAGE_MODEL_PROVIDER`,
+`IMAGE_MODEL_URL`, `IMAGE_MODEL_TOKEN`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`, and
+`API_URL`. The rest are the proposed names for later features.
 
 | Name | Used by | Secret | Purpose |
 |------|---------|--------|---------|
@@ -194,7 +195,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `CODING_MODEL_PROVIDER` | Worker | No | `stand_in` (example texts, no AI) or `kaggle`. Uses `stand_in` if not set, which production refuses. |
 | `CODING_MODEL_URL` | Worker | No | Address of the coding model service. Changes with each Kaggle session. |
 | `CODING_MODEL_TOKEN` | Worker | Yes | Access to the coding model service |
-| `IMAGE_MODEL_PROVIDER` | Worker | No | Which image model adapter to use |
+| `IMAGE_MODEL_PROVIDER` | API, worker | No | `stand_in` (example shapes, no AI), `kaggle`, or `off`. Uses `stand_in` if not set, which production refuses. |
 | `IMAGE_MODEL_URL` | Worker | No | Address of the image model service. Changes with each Kaggle session. |
 | `IMAGE_MODEL_TOKEN` | Worker | Yes | Access to the image model service |
 | `MARKETPLACE_PROVIDER` | Worker | No | `fake` (recorded examples) or `apish`. Uses `fake` if not set, which production refuses. |

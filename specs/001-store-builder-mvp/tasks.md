@@ -181,11 +181,11 @@ invalid model output and confirm none of it is saved as content.
   - LD · owner, about 0.5 hour · after nothing · NFR-005
 - [ ] T105 [US2] Build the notebook that runs each model as a separate service with its own access token, and its instructions, in `model-services/`
   - AI · about 12 min · after T006, T104 · NFR-005, NFR-014
-- [ ] T106 [US2] Implement the `ImageModel` interface, its Kaggle adapter, a fake, and contract tests in `apps/api/src/store_builder/models_gateway/images.py`
+- [x] T106 [US2] Implement the `ImageModel` interface, its Kaggle adapter, a fake, and contract tests in `apps/api/src/store_builder/models_gateway/images.py`
   - AI · about 6 min · after T035 · FR-042, FR-043, NFR-014
-- [ ] T107 [US2] Create the store image collection with the rules in `platform.md` in `apps/api/migrations/0006_images.py`
+- [x] T107 [US2] Create the store image collection with the rules in `platform.md` in `apps/api/migrations/0006_images.py`
   - BE · about 3 min · after T034 · FR-042, NFR-003
-- [ ] T108 [US2] Implement image jobs, file checks, storage, keeping, discarding, and the public route in `apps/api/src/store_builder/images/`, with tests in `apps/api/tests/integration/test_images.py`
+- [x] T108 [US2] Implement image jobs, file checks, storage, keeping, discarding, and the public route in `apps/api/src/store_builder/images/`, with tests in `apps/api/tests/integration/test_images.py`
   - BE · about 12 min · after T106, T107, T023, T022 · FR-042, FR-043, NFR-004
 - [x] T036 [US2] Define the structured output of every agent, the handoff envelope, and the revision request from `agents.md`, in `apps/api/src/store_builder/agents/schemas.py`
   - AI · about 6 min · after T033 · FR-008, FR-048, FR-013, FR-017
@@ -225,9 +225,9 @@ invalid model output and confirm none of it is saved as content.
   - FE · about 12 min · after T026, T044, T045 · FR-018, FR-019
 - [x] T117 [US2] Build the product search page for words and photos in `apps/workspace/src/app/workspaces/[id]/products/search/`
   - FE · about 9 min · after T048, T116 · FR-044, FR-045, FR-047
-- [ ] T109 [US2] Add creating, changing, keeping, and discarding images to the review pages in `apps/workspace/src/app/workspaces/[id]/images/`
+- [x] T109 [US2] Add creating, changing, keeping, and discarding images to the review pages in `apps/workspace/src/app/workspaces/[id]/images/`
   - FE · about 6 min · after T108, T047, T048 · FR-042, FR-036
-- [ ] T110 [US2] Add the image journey, including an image service that is off, to `tests/e2e/images.spec.ts`
+- [x] T110 [US2] Add the image journey, including an image service that is off, to `tests/e2e/images.spec.ts`
   - AI · about 3 min · after T109 · FR-042, FR-043
 - [x] T049 [US2] Add the generation journey, including both kinds of search, returned work, restarts and hidden instructions in a brief, to `tests/e2e/generate.spec.ts`
   - AI · about 6 min · after T039, T040, T041, T043, T044, T046, T047, T048, T117 · AX-02, AX-03, NFR-007

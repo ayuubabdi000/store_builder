@@ -312,7 +312,7 @@ Each interface has its own address, access token, limits, and adapter, so either
 | Interface | Operations | Adapters |
 |-----------|------------|----------|
 | `CodingModel` | `generate(request)` | `kaggle` for the MVP, `stand_in` for development, and a fake for tests |
-| `ImageModel` | `create(prompt, width, height, seed, limits)`, `edit(image, instruction, seed, limits)` | `kaggle` for the MVP, `fake` for tests |
+| `ImageModel` | `create(prompt, width, height, seed, limits)`, `edit(image, instruction, seed, limits)` | `kaggle` for the MVP, `stand_in` for development and tests, or `off` |
 
 - `CODING_MODEL_PROVIDER` and `IMAGE_MODEL_PROVIDER` select the adapter. Moving to a hosted service later means
   adding an adapter and changing settings. No agent, workflow, or commerce code may mention Kaggle.
