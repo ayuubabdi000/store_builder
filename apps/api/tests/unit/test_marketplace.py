@@ -193,6 +193,7 @@ def test_settings() -> None:
         "app_env": "production",
         "coding_model_provider": "kaggle",
         "image_model_provider": "off",
+        "deployment_provider": "vercel",
         "sandbox_runtime": "runsc",
         "preview_origin": "https://previews.test",
         "preview_signing_secret": "x" * 32,

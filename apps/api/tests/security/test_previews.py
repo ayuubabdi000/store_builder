@@ -254,6 +254,7 @@ def test_unsafe_settings_are_refused() -> None:
         "coding_model_provider": "kaggle",
         "image_model_provider": "off",
         "marketplace_provider": "apish",
+        "deployment_provider": "vercel",
         "sandbox_runtime": "runsc",
         "preview_origin": "https://previews.test",
     }

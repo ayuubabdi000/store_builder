@@ -31,7 +31,8 @@ class Settings(BaseSettings):
     marketplace_provider: Literal["fake", "apish"] = "fake"
     marketplace_url: str = ""
     marketplace_token: SecretStr = SecretStr("")
-    # Where the internet can reach this API. A search service fetches the owner's photo from it.
+    # Where the internet can reach this API. Published stores read their products from it, and a
+    # search service fetches the owner's photo.
     public_api_url: str = ""
 
     # The stand-in draws example pictures. Everything else works with pictures turned off.
@@ -43,6 +44,11 @@ class Settings(BaseSettings):
     sandbox_provider: Literal["docker"] = "docker"
     sandbox_image: str = "store-builder-sandbox:dev"
     sandbox_runtime: str = ""  # a stronger container runtime, such as "runsc"
+
+    # The fake publishes nothing, for development and tests.
+    deployment_provider: Literal["fake", "vercel"] = "fake"
+    vercel_token: SecretStr = SecretStr("")
+    vercel_team_id: str = ""
 
     # Each preview gets its own address below this one, apart from the workspace and its cookies.
     preview_origin: str = "http://preview.localhost:8001"
@@ -60,6 +66,8 @@ class Settings(BaseSettings):
             raise ValueError("Choose a real MARKETPLACE_PROVIDER in production.")
         if self.app_env == "production" and self.image_model_provider == "stand_in":
             raise ValueError("Choose a real IMAGE_MODEL_PROVIDER in production, or off.")
+        if self.app_env == "production" and self.deployment_provider == "fake":
+            raise ValueError("Choose a real DEPLOYMENT_PROVIDER in production.")
         if self.app_env == "production" and not self.sandbox_runtime:
             raise ValueError("Choose a stronger SANDBOX_RUNTIME in production, such as runsc.")
         return self
