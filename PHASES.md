@@ -95,9 +95,9 @@ may use it. Without the picture service, the store keeps its placeholders. The s
 
 ### Step 4E: Connect the real services (done)
 
-The Kaggle notebook in `model-services/` runs both models, and the app uses them through a private address. One real
+Both models ran in a Kaggle notebook, and the app used them through a private address. One real
 brief became a plan, a brand, 12 products, and pictures in under five minutes. The measurements are in `research.md`.
-Kaggle has not confirmed that this way of connecting is allowed. Uploading a photo to search needs a hosted API, so it
+On 2026-12-24, Modal replaced Kaggle, so nothing has to be started by hand. Uploading a photo to search needs a hosted API, so it
 waits for Phase 6.
 
 ---
@@ -142,7 +142,7 @@ It is built in three steps. Hosting is the owner's Hostinger server with Dokploy
 |------|--------|-------|--------|
 | 6A. Publishing, on this computer | Approval, building, testing, and going live with a pretend hosting service, and the Publish page | T067 to T073, and the journey of T074 | **Done** |
 | 6B. The server | Store Builder on the server with HTTPS, backups, rate limits on the public product data, and gVisor tested | None | **Done.** Running since 2026-12-24. The safety check and a first backup passed there. Set up with this [guide](infra/server/README.md). |
-| 6C. First real store | A real store on the owner's server, opened and checked | T005, and the real run of T074 | **Built and rehearsed.** The server replaced Vercel, because the owner could not open Vercel's addresses. Publishing one real store is left. |
+| 6C. First real store | A real store on the owner's server, opened and checked | T005, and the real run of T074 | **Built and rehearsed.** The server replaced Vercel, because the owner could not open Vercel's addresses. Modal replaced Kaggle for the AI models. Putting them online there ([guide](model-services/README.md)) and publishing one real store are left. |
 
 ```text
 Follow the "Rules for Every Step" in PHASES.md. Build Phase 6: putting a store online.

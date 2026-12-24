@@ -73,7 +73,7 @@ recorded and justified in `plan.md` before implementation.
 | Dashboard / workspace | Next.js + TypeScript |
 | Application API | FastAPI |
 | Agent orchestration | LangGraph |
-| Model access | Provider-neutral adapters for text and images. Self-hosted open models on Kaggle for the MVP (changed from OpenRouter on 2026-12-23) |
+| Model access | Provider-neutral adapters for text and images. Open models that the project runs on Modal (changed from OpenRouter to Kaggle on 2026-12-23, and to Modal on 2026-12-24) |
 | Database | MongoDB (changed from PostgreSQL on 2026-12-23) |
 | Storefront | One universal modular Next.js repository |
 | AI code sandbox | Isolated workspace or container |
@@ -110,4 +110,4 @@ Repository documentation MUST list environment variable names only, never secret
 - **Compliance** MUST be checked in every plan and code review. Any exception MUST be documented
   with its justification in `plan.md`.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-24
+**Version**: 1.3.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-24

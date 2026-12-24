@@ -8,7 +8,7 @@ test commands will be added to `README.md` when the project is created.
 ## Before you start
 
 - Store Builder API, worker, workspace, MongoDB (as a replica set), and sandbox running
-- A running Kaggle model session, with its addresses and access tokens in the local settings file
+- Both models online on Modal (`model-services/README.md`), with their addresses and token in the local settings file
 - The server from `infra/server/README.md`, for publishing a real store
 - Two test users: **User A** and **User B**
 - Two example briefs, for example a handmade ceramics store (A) and a running accessories store (B)
@@ -34,7 +34,7 @@ test commands will be added to `README.md` when the project is created.
 | Check | Do this | Expect | Covers |
 |-------|---------|--------|--------|
 | Invalid model output | Use the fake model's invalid product response | At most three attempts, and nothing invalid is shown as a product | AX-03 |
-| Model session stopped | Stop the Kaggle session, then start a generation job and an image job | Clear, retryable errors. Placeholder images stay, and existing stores still work. | AX-03 |
+| Model session stopped | Stop the app on Modal, then start a generation job and an image job | Clear, retryable errors. Placeholder images stay, and existing stores still work. | AX-03 |
 | Missing sizes | Use a recorded listing without sizes | One question to the owner, and no invented sizes | AX-03 |
 | Search service off | Turn off the marketplace adapter, then generate | Three choices, and samples are labeled as samples | AX-03 |
 | Private costs | Read every public product response | No supplier, source, or cost appears | AX-05 |
