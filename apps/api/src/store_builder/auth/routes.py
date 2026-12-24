@@ -90,6 +90,14 @@ async def register(
     body: NewAccount, request: Request, response: Response, accounts: Accounts
 ) -> User:
     await service.limit_attempts(accounts, ("register", _address(request), 20))
+    settings: Settings = request.app.state.settings
+    if not settings.may_join(body.email):
+        raise AppError(
+            403,
+            "sign_up_closed",
+            "New accounts are closed here.",
+            "Ask the owner of this Store Builder to add your email.",
+        )
     user = await service.register(accounts, body.email, body.password)
     await _begin(request, response, accounts, user)
     logger.info("account created", extra={"user_id": user.id})

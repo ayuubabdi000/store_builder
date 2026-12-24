@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     mongodb_uri: SecretStr
     mongodb_database: str = "store_builder"
     workspace_origin: str = "http://localhost:3000"
+    # Who may create an account, with commas between them. Everyone, if this is empty.
+    allowed_emails: str = ""
     worker_concurrency: int = Field(2, ge=1, le=20)
     # The stand-in writes example answers without any AI, for development and tests.
     coding_model_provider: Literal["stand_in", "kaggle"] = "stand_in"
@@ -57,6 +59,10 @@ class Settings(BaseSettings):
     @property
     def photo_search(self) -> bool:
         return self.marketplace_provider == "fake" or self.public_api_url.startswith("https://")
+
+    def may_join(self, email: str) -> bool:
+        allowed = {one.strip().lower() for one in self.allowed_emails.split(",") if one.strip()}
+        return not allowed or email.lower() in allowed
 
     @model_validator(mode="after")
     def no_examples_for_customers(self) -> Self:

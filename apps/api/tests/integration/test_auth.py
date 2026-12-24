@@ -144,3 +144,15 @@ def test_every_other_workspace_operation_needs_sign_in(app: FastAPI, client: Tes
             assert client.request(method, path).status_code == 401, f"{method} {path} is open"
             checked += 1
     assert checked
+
+
+def test_a_server_can_choose_who_joins(
+    app: FastAPI, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    emails = "someone@example.com, Owner@Example.com"
+    monkeypatch.setattr(app.state.settings, "allowed_emails", emails)
+    refused = client.post(f"{API}/register", json={**ACCOUNT, "email": "stranger@example.com"})
+    assert refused.status_code == 403
+    assert refused.json()["error"]["code"] == "sign_up_closed"
+    welcome = client.post(f"{API}/register", json={**ACCOUNT, "email": "owner@example.com"})
+    assert welcome.status_code == 201
