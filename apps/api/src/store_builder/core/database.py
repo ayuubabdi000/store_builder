@@ -140,6 +140,16 @@ class Change:
     required: bool = False
 
 
+@dataclass(frozen=True)
+class FirstVersion:
+    """Gives the store its first version. Nothing is saved if it already has one."""
+
+    version_id: UUID
+
+
+Part = Insert | Change | FirstVersion
+
+
 class StoreData:
     """Reads and writes the records of exactly one store."""
 
@@ -161,6 +171,13 @@ class StoreData:
     def _only_mine(self, query: Mapping[str, Any]) -> Record:
         # $and, so that nothing inside the query can replace the store condition.
         return {"$and": [{"store_id": self._store_id}, dict(query)]}
+
+    async def about(self) -> Record:
+        """The store's own record: its public ID, status, and current version."""
+        store = await self._database["stores"].find_one({"_id": self._store_id})
+        if store is None:
+            raise UnsafeQuery("There is no such store.")
+        return store
 
     async def find_one(self, collection: str, query: Mapping[str, Any]) -> Record | None:
         return await self._collection(collection).find_one(self._only_mine(query))
@@ -245,16 +262,28 @@ class StoreData:
         except DuplicateKeyError as exc:
             raise DuplicateRecord(collection) from exc
 
-    async def save_together(self, *parts: Insert | Change) -> None:
+    async def save_together(self, *parts: Part) -> None:
         """Saves every part, in order, or none of them."""
         for part in parts:
             if isinstance(part, Change):
                 self._check_update(part.update)
-            elif any(r.get("store_id", self._store_id) != self._store_id for r in part.records):
+            elif isinstance(part, Insert) and any(
+                r.get("store_id", self._store_id) != self._store_id for r in part.records
+            ):
                 raise UnsafeQuery("The record belongs to another store.")
 
         async def work(session: AsyncClientSession) -> None:
             for part in parts:
+                if isinstance(part, FirstVersion):
+                    fields = {"current_version_id": part.version_id, "status": "provisioned"}
+                    result = await self._database["stores"].update_one(
+                        {"_id": self._store_id, "current_version_id": None},
+                        {"$set": fields},
+                        session=session,
+                    )
+                    if result.matched_count == 0:
+                        raise ConditionFailed("stores")
+                    continue
                 target = self._collection(part.collection)
                 if isinstance(part, Change):
                     result = await target.update_many(

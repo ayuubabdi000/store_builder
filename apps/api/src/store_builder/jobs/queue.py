@@ -15,8 +15,8 @@ from store_builder.core.database import (
     Change,
     ConditionFailed,
     DuplicateRecord,
-    Insert,
     JobQueueData,
+    Part,
     Record,
     StoreData,
 )
@@ -121,6 +121,18 @@ FAILURES = {
     "not_approved": (
         "Your brand and products are not both approved.",
         "Approve your brand and your products, then try again.",
+    ),
+    "content_changed": (
+        "Your brand or products changed while your store was being created.",
+        "Create your store again.",
+    ),
+    "sandbox_unavailable": (
+        "The service that builds and checks stores is not running.",
+        "Your brand and products are safe. Try again in a few minutes.",
+    ),
+    "checks_failed": (
+        "Your store did not pass its checks, so it was not created.",
+        "Your brand and products are safe. Try again in a moment.",
     ),
     "brand_missing": (
         "Your store has no brand yet.",
@@ -328,7 +340,7 @@ class ClaimedJob:
         except ConditionFailed:
             raise ClaimLost(str(self.id)) from None
 
-    async def save_together(self, *parts: Insert | Change) -> None:
+    async def save_together(self, *parts: Part) -> None:
         """Saves every part or none, but only while this worker still holds the job."""
         held = {"$set": {"claimed_until": datetime.now(UTC) + self.lease}}
         try:

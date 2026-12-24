@@ -23,6 +23,7 @@ from store_builder.jobs.services import Services
 from store_builder.marketplace.providers import open_marketplace
 from store_builder.models_gateway.images import open_image_model
 from store_builder.models_gateway.providers import open_coding_model
+from store_builder.sandbox.provider import open_sandboxes
 
 logger = logging.getLogger(__name__)
 
@@ -177,6 +178,7 @@ async def main() -> None:
                     settings.job_usage_limit,
                     public_api_url=settings.public_api_url,
                     images=images,
+                    sandboxes=open_sandboxes(settings),
                 )
                 started = {
                     "kinds": sorted(KINDS),

@@ -11,6 +11,7 @@ from store_builder.images.download import fetch_photo
 from store_builder.marketplace.base import MarketplaceSearch
 from store_builder.models_gateway.coding import CodingModel
 from store_builder.models_gateway.images import ImageModel
+from store_builder.sandbox.provider import SandboxProvider
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,7 @@ class Services:
     public_api_url: str = ""
     images: ImageModel | None = None  # None while pictures are turned off
     fetch_photo: Callable[[str], Awaitable[bytes]] = fetch_photo
+    sandboxes: SandboxProvider | None = None  # where a store is built and checked
     # Seconds to wait after the first and second service error.
     retry_delay: Callable[[int], float] = lambda attempt: 2.0 * 3 ** (attempt - 1)
     # The model service handles one request at a time.

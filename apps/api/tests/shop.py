@@ -14,6 +14,7 @@ from store_builder.jobs.worker import Worker
 from store_builder.marketplace.fake import FakeSearch
 from store_builder.models_gateway.images import StandInImageModel
 from tests.fakes.coding_model import BRAND, FakeModel, plan
+from tests.fakes.sandbox import FakeSandboxes
 
 # Another name lets groups of tests run side by side.
 NAME = os.environ.get("TEST_DATABASE", "store_builder_test")
@@ -40,6 +41,7 @@ class Shop:
         self.usage_limit = 60_000
         self.search: Any = FakeSearch()
         self.images: Any = StandInImageModel()
+        self.sandboxes: Any = FakeSandboxes()
         self.supplier_photo: Any = PhotoUnavailable("none in tests")
 
     @property
@@ -62,6 +64,7 @@ class Shop:
             self.usage_limit,
             images=self.images,
             fetch_photo=self.fetch_photo,
+            sandboxes=self.sandboxes,
             retry_delay=lambda _: 0,
         )
 

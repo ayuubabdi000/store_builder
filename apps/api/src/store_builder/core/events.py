@@ -23,6 +23,8 @@ EventType = Literal[
     "agent.handoff",
     "approval.recorded",
     "tool.denied",
+    "store.checked",
+    "store.created",
     "deployment.started",
     "deployment.finished",
 ]
