@@ -19,7 +19,7 @@ from store_builder.models_gateway.images import (
     LIMITS,
     ImageLimits,
     ImageModel,
-    KaggleImageModel,
+    RemoteImageModel,
     StandInImageModel,
     open_image_model,
 )
@@ -33,7 +33,7 @@ def picture(kind: str = "PNG", size: tuple[int, int] = SIZE, **options: Any) -> 
     return out.getvalue()
 
 
-def kaggle(answer: Any, seen: list[httpx.Request] | None = None) -> KaggleImageModel:
+def remote(answer: Any, seen: list[httpx.Request] | None = None) -> RemoteImageModel:
     def handle(request: httpx.Request) -> httpx.Response:
         if seen is not None:
             seen.append(request)
@@ -41,14 +41,14 @@ def kaggle(answer: Any, seen: list[httpx.Request] | None = None) -> KaggleImageM
         assert isinstance(result, httpx.Response)
         return result
 
-    return KaggleImageModel("https://images.test/", "test-token", httpx.MockTransport(handle))
+    return RemoteImageModel("https://images.test/", "test-token", httpx.MockTransport(handle))
 
 
 def good() -> httpx.Response:
     return httpx.Response(200, content=picture(), headers={"content-type": "image/png"})
 
 
-@pytest.mark.parametrize("model", [kaggle(lambda _: good()), StandInImageModel()])
+@pytest.mark.parametrize("model", [remote(lambda _: good()), StandInImageModel()])
 async def test_contract(model: ImageModel) -> None:
     made = await model.create("job-1", "A candle", *SIZE, 7, LIMITS)
     stored = check_generated(made, SIZE, LIMITS.most_bytes)
@@ -57,9 +57,9 @@ async def test_contract(model: ImageModel) -> None:
         assert (image.format, image.size) == ("WEBP", SIZE)
 
 
-async def test_kaggle_requests() -> None:
+async def test_remote_requests() -> None:
     seen: list[httpx.Request] = []
-    model = kaggle(lambda _: good(), seen)
+    model = remote(lambda _: good(), seen)
     await model.create("job-1", "A candle", *SIZE, 7, LIMITS)
     await model.edit("job-1", b"old", "Greener", 8, LIMITS)
     create, edit = seen
@@ -95,25 +95,25 @@ def broken(_: httpx.Request) -> httpx.Response:
 async def test_problems_that_may_pass(answer: Any) -> None:
     seen: list[httpx.Request] = []
     with pytest.raises(ModelUnavailable):
-        await kaggle(answer, seen).create("j", "p", *SIZE, 1, ImageLimits(most_bytes=1000))
+        await remote(answer, seen).create("j", "p", *SIZE, 1, ImageLimits(most_bytes=1000))
     assert len(seen) == 1  # the caller counts attempts
 
 
 @pytest.mark.parametrize(("status", "code"), [(401, "model_access"), (422, "model_refused")])
 async def test_problems_that_will_not_pass(status: int, code: str) -> None:
     with pytest.raises(ModelRefused) as refused:
-        await kaggle(httpx.Response(status)).create("j", "p", *SIZE, 1, LIMITS)
+        await remote(httpx.Response(status)).create("j", "p", *SIZE, 1, LIMITS)
     assert refused.value.code == code
 
 
 async def test_settings() -> None:
     for url, token in (("http://images.test", "t"), ("", "t"), ("https://images.test", "")):
         with pytest.raises(ValueError):
-            KaggleImageModel(url, token)
+            RemoteImageModel(url, token)
     base: dict[str, Any] = {"mongodb_uri": "mongodb://x", "_env_file": None}
     real = {
         "app_env": "production",
-        "coding_model_provider": "kaggle",
+        "coding_model_provider": "modal",
         "marketplace_provider": "apish",
         "deployment_provider": "off",
         "sandbox_runtime": "runsc",

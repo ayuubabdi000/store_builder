@@ -191,7 +191,7 @@ def test_settings() -> None:
     base = {"mongodb_uri": "mongodb://x", "_env_file": None}
     real = {
         "app_env": "production",
-        "coding_model_provider": "kaggle",
+        "coding_model_provider": "modal",
         "image_model_provider": "off",
         "deployment_provider": "off",
         "sandbox_runtime": "runsc",

@@ -8,7 +8,7 @@ import pytest
 
 from store_builder.core.config import Settings
 from store_builder.models_gateway.coding import ModelRefused, ModelRequest, ModelUnavailable
-from store_builder.models_gateway.kaggle import KaggleCodingModel
+from store_builder.models_gateway.remote import RemoteCodingModel
 
 GOOD = {"text": "{}", "input_tokens": 5, "output_tokens": 2}
 REQUEST = ModelRequest(
@@ -28,7 +28,7 @@ async def ask(respond: Any) -> tuple[Any, list[httpx.Request]]:
         result = respond(request) if callable(respond) else respond
         return result
 
-    model = KaggleCodingModel("https://model.test/", "test-token", httpx.MockTransport(handle))
+    model = RemoteCodingModel("https://model.test/", "test-token", httpx.MockTransport(handle))
     try:
         return await model.generate(REQUEST), seen
     except (ModelUnavailable, ModelRefused) as error:
@@ -85,7 +85,7 @@ async def test_problems_that_will_not_pass(status: int, code: str) -> None:
 )
 def test_unsafe_or_missing_settings_are_refused(url: str, token: str) -> None:
     with pytest.raises(ValueError):
-        KaggleCodingModel(url, token)
+        RemoteCodingModel(url, token)
 
 
 def test_production_needs_a_real_model() -> None:

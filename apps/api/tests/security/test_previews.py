@@ -251,7 +251,7 @@ def test_unsafe_settings_are_refused() -> None:
     live = {
         **base,
         "app_env": "production",
-        "coding_model_provider": "kaggle",
+        "coding_model_provider": "modal",
         "image_model_provider": "off",
         "marketplace_provider": "apish",
         "deployment_provider": "server",

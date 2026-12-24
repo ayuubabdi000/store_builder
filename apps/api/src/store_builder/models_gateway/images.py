@@ -24,7 +24,7 @@ from store_builder.models_gateway.stand_in import NAME as STAND_IN
 
 @dataclass(frozen=True)
 class ImageLimits:
-    timeout_seconds: float = 180.0
+    timeout_seconds: float = 145.0  # Modal gives up after 150
     most_bytes: int = 20 * 1024 * 1024
 
 
@@ -46,10 +46,10 @@ class ImageModel(Protocol):
         ...
 
 
-class KaggleImageModel:
-    """Calls the image model that the project owner runs in a Kaggle notebook."""
+class RemoteImageModel:
+    """Calls the image model that the project owner runs on Modal."""
 
-    name = "kaggle"
+    name = "modal"
 
     def __init__(
         self, url: str, token: str, transport: httpx.AsyncBaseTransport | None = None
@@ -179,7 +179,7 @@ async def open_image_model(settings: Settings) -> AsyncIterator[ImageModel | Non
     if settings.image_model_provider == "stand_in":
         yield StandInImageModel()
         return
-    model = KaggleImageModel(
+    model = RemoteImageModel(
         settings.image_model_url, settings.image_model_token.get_secret_value()
     )
     try:
