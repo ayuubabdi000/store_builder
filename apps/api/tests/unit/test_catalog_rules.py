@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from store_builder.agents.product import Written, without_claims
 from store_builder.marketplace.base import Candidate, Listing
 from store_builder.marketplace.catalog import (
     MAX_VARIANTS,
@@ -193,6 +194,26 @@ def test_claims_must_be_in_the_listing() -> None:
         "warranty",
         "free delivery",
     ]
+
+
+def test_only_the_false_part_of_a_text_is_removed() -> None:
+    source = listing(title="Linen shirt")
+    texts = [
+        ("Soft Cotton Shirt", "A soft linen shirt. Made of organic cotton. Easy to wear."),
+        ("Shirt of 100% cotton", "Pure cotton."),
+        ("Soft shirt", "A shirt. Two plain sentences."),
+    ]
+    items = [
+        Written(id=f"p{number}", name=name, description=text)
+        for number, (name, text) in enumerate(texts, start=1)
+    ]
+    fixed = without_claims(items, {item.id: source for item in items}).products
+    assert [item.name for item in fixed] == ["Soft Shirt", "Shirt", "Soft shirt B"]
+    assert fixed[0].description == "A soft linen shirt. Easy to wear."
+    assert fixed[1].description.startswith("Shirt.")
+    assert fixed[2].description == "A shirt."
+    for item in fixed:
+        assert unsupported_claims(f"{item.name} {item.description}", source) == []
 
 
 def test_avoided_words_are_whole_words() -> None:

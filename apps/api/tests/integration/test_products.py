@@ -102,7 +102,7 @@ def test_missing_sizes_lead_to_a_question_and_are_never_invented(shop: Shop) -> 
     assert approve(shop).json()["approved"]
 
 
-def test_false_claims_are_corrected_or_given_up(shop: Shop) -> None:
+def test_false_claims_are_corrected_or_removed(shop: Shop) -> None:
     def organic(data: dict) -> dict:
         reply = write(data)
         reply["products"][0]["description"] = "Certified organic."
@@ -114,9 +114,16 @@ def test_false_claims_are_corrected_or_given_up(shop: Shop) -> None:
     assert 'does not say "organic"' in model.sent("write")[1]["messages"][-1]["content"]
 
     shop.post("jobs", {"kind": "create_products"})
-    failed = shop.work(FakeModel(write=[organic]))
+    stubborn = FakeModel(write=[organic])
+    assert shop.work(stubborn)["status"] == "succeeded"
+    assert "repaired" in shop.attempts()
+    assert "certified organic" not in json.dumps(shop.catalog()).casefold()
+
+    before = shop.catalog()
+    shop.post("jobs", {"kind": "create_products"})
+    failed = shop.work(FakeModel(write=[{"products": []}]))  # nothing here can be repaired
     assert failed["error"]["code"] == "model_output_invalid"
-    assert shop.catalog() == catalog  # nothing half-finished is saved
+    assert shop.catalog() == before  # nothing half-finished is saved
 
 
 @pytest.mark.parametrize("bad", [{"picks": ["c99"]}, {"picks": ["c1", "c1"]}, "no"])

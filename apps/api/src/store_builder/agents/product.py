@@ -4,7 +4,8 @@ The model chooses from results and writes. Code searches, takes over facts, and 
 """
 
 import logging
-from collections.abc import Sequence
+import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
@@ -132,6 +133,37 @@ class Sample(BaseModel):
 
 class Samples(BaseModel):
     products: list[Sample] = Field(max_length=12)
+
+
+def without_claims(items: Sequence[Written], listings: Mapping[str, Listing]) -> Texts:
+    """Removes what a listing does not say, for a model that keeps on saying it.
+
+    Whole sentences go, because a sentence without its material often makes no sense.
+    """
+    fixed: list[Written] = []
+    for item in items:
+        listing = listings[item.id]
+        name = item.name
+        for claim in unsupported_claims(name, listing):
+            unit = r"\s*(?:%|[a-z]{1,2}\b)?" if claim[0].isdigit() else r"(?!\w)"
+            name = re.sub(rf"(?<!\w){re.escape(claim)}{unit}", " ", name, flags=re.IGNORECASE)
+        name = re.sub(r"(\s+(of|with|in|and|from|made|for))+\s*$", "", " ".join(name.split()))
+        name = name.strip(" ,-") or item.name
+        used = {other.name.casefold() for other in fixed}
+        if name.casefold() in used:
+            tries = (f"{name[:110]} {letter}" for letter in "BCDEF")  # a number would be a claim
+            name = next(one for one in tries if one.casefold() not in used)
+        kept = [
+            sentence
+            for sentence in re.split(r"(?<=[.!?])\s+", item.description)
+            if not unsupported_claims(sentence, listing) and ECHO not in sentence.casefold()
+        ]
+        if not kept:
+            facts = attributes_of(listing, item.translations)[:3]
+            kept = [f"{name}.", *(f"{fact['name']}: {fact['value']}." for fact in facts)]
+        changes = {"name": name, "description": " ".join(kept)[:1000]}
+        fixed.append(item.model_copy(update=changes))
+    return Texts(products=fixed)
 
 
 @dataclass(frozen=True)
@@ -358,6 +390,10 @@ class Buyer:
             ]
             return found
 
+        def repair(reply: Texts) -> Texts:
+            known = all(item.id in by_id for item in reply.products)
+            return without_claims(reply.products, by_id) if known else reply
+
         reply = await ask_model(
             self.job,
             "product",
@@ -381,6 +417,7 @@ class Buyer:
             Texts,
             problems,
             max_tokens=2000,
+            repair=repair,
         )
         texts = {item.id: item for item in reply.products}
         return [texts[key] for key in by_id]

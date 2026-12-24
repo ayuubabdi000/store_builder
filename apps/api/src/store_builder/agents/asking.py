@@ -33,8 +33,12 @@ async def ask_model[T: BaseModel](
     find_problems: Callable[[T], list[str]],
     *,
     max_tokens: int = 1500,
+    repair: Callable[[T], T] | None = None,
 ) -> T:
-    """`data` is untrusted, so it travels apart from the instructions."""
+    """`data` is untrusted, so it travels apart from the instructions.
+
+    `repair` may correct the last answer when the model cannot. It has to pass the same checks.
+    """
     base: list[Message] = [
         {"role": "system", "content": instructions},
         {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
@@ -59,6 +63,11 @@ async def ask_model[T: BaseModel](
                 if not problems:
                     await _record(job, agent, attempt, "accepted")
                     return result
+                if repair and attempt == ATTEMPTS:
+                    result = repair(result)
+                    if not find_problems(result):
+                        await _record(job, agent, attempt, "repaired", problems)
+                        return result
             messages = [
                 *base,
                 {"role": "assistant", "content": reply.text[:12_000]},
