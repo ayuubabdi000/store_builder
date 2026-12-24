@@ -197,7 +197,7 @@ invalid model output and confirm none of it is saved as content.
   - AI · about 6 min · after T038, T029 · FR-006
 - [x] T040 [US2] Implement the Brand agent in `apps/api/src/store_builder/agents/brand.py`
   - AI · about 6 min · after T038 · FR-013
-- [ ] T112 [P] [US2] Open an API.SH account, and put its key in `.env` as `MARKETPLACE_TOKEN`
+- [x] T112 [P] [US2] Open an API.SH account, and put its key in `.env` as `MARKETPLACE_TOKEN`
   - LD · owner, about 0.5 hour · after nothing · FR-044, FR-045
 - [x] T113 [P] [US2] Implement the `MarketplaceSearch` interface, its API.SH and fake adapters, and contract tests in `apps/api/src/store_builder/marketplace/`
   - AI · about 9 min · after T025, T015 · FR-044, FR-045
@@ -205,7 +205,7 @@ invalid model output and confirm none of it is saved as content.
   - AI · about 12 min · after T113, T034 · FR-046, FR-047
 - [x] T041 [US2] Implement the Product agent, and the supervisor's content review, with its searches, selection, writing, and questions, in `apps/api/src/store_builder/agents/product.py`
   - AI · about 9 min · after T038, T115 · FR-016, FR-017, FR-044, FR-046, FR-048
-- [ ] T114 [US2] Check API.SH text and photo searches against real results, correct `apps/api/src/store_builder/marketplace/apish.py`, and record the results in `research.md`
+- [x] T114 [US2] Check API.SH text and photo searches against real results, correct `apps/api/src/store_builder/marketplace/apish.py`, and record the results in `research.md`
   - AI · about 9 min · after T113, T112 · FR-044, FR-045, NFR-005
 - [x] T116 [US2] Implement search jobs, photo upload checks and deletion, photo rights confirmation, and routes in `apps/api/src/store_builder/marketplace/routes.py`, with tests in `apps/api/tests/integration/test_product_search.py`
   - BE · about 9 min · after T115, T023, T022 · FR-044, FR-045, FR-047, NFR-003

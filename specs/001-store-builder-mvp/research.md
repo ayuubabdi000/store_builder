@@ -145,7 +145,7 @@ This records why the plan chose each approach. Facts from outside sources are li
 ## 12. Marketplace product search
 
 - **Decision**: API.SH, chosen by the project owner on 2026-12-23, behind one replaceable `MarketplaceSearch` interface.
-  It replaces the owner's mock marketplace and the earlier plan to compare providers. The adapter follows the published documentation. **It has not been called with a real key.**
+  It replaces the owner's mock marketplace and the earlier plan to compare providers. It was checked with a real key on 2026-12-23. The results are below.
 - **Why it fits**: one key covers both marketplaces, and every call used here costs the same.
 
 | Need | API.SH call | Notes |
@@ -167,6 +167,19 @@ This records why the plan chose each approach. Facts from outside sources are li
 - **Privacy**: their [privacy policy](https://api.sh/legal/privacy) says that they keep a copy of each answer, also in an
   archive used for their own database. The account owner can ask them to stop. Whether they keep the photo is not stated.
 - **Not used**: supplier reviews, because they contain details about other people.
+- **Live check (T114, 2026-12-23)**: five calls, five credits, all successful.
+
+| Call | Result | Time |
+|------|--------|------|
+| Alibaba text search, "oversized cotton t-shirt", at most 20 pieces | 48 usable results, all within 20 pieces | 5.0 s |
+| 1688 text search, the same words | 60 usable results, without a smallest order | 8.5 s |
+| 1688 details | 2 options, 35 variants. `attributes` was empty, and the facts were under `raw`. | 2.8 s |
+| Alibaba details | 2 options, 30 attributes, and no `skus`, so no price for each version | 3.3 s |
+| Alibaba photo search, with a supplier's public photo | 48 usable results | 5.8 s |
+
+  Corrected after it: `raw` is read when 1688's `attributes` is empty, so `raw=0` must not be sent. A supplier's own
+  "Material" comes before "Fabric", and "Fabric Type" is no longer read as the material. Trade details such as shipping
+  are left out. **Not checked**: a photo uploaded by an owner, which needs a hosted API, and errors such as no credits left.
 - **Alternatives considered**: TMAPI, JustOneAPI, and Daji, which document photo search on 1688. Reading marketplace pages
   directly (fragile, and may break their terms). Samples only (does not find real products, but stays as the fallback).
 

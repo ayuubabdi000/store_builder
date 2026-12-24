@@ -1,6 +1,6 @@
 # Phases: What Is Done and What Is Next
 
-**Updated**: 2026-12-23 | **Progress**: 52 of 118 tasks | **Next**: Step 4D, store images
+**Updated**: 2026-12-23 | **Progress**: 54 of 118 tasks | **Next**: Step 4D, store images
 
 To continue the project, copy the prompt for the next step and paste it into the AI coding agent. Do the steps in order.
 The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
@@ -12,7 +12,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | 1. Setup and risk checks | Plan agreed, risks tested | 13 of 15 | Two checks left, done in Phases 6 and 7 |
 | 2. Foundation | Accounts, private data, background jobs | 12 of 12 | **Done** |
 | 3. Workspace and brief | An owner can describe their business | 6 of 6 | **Done** |
-| 4. Brand and products | AI plans the business, brand, and catalog | 21 of 30 | Steps 4A to 4C done, **4D next** |
+| 4. Brand and products | AI plans the business, brand, and catalog | 23 of 30 | Steps 4A to 4C done, API.SH checked, **4D next** |
 | 5. Store and preview | A working store that its owner can preview | 0 of 17 | |
 | 6. Go live | The store is online. **First complete demo.** | 0 of 8 | |
 | 7. Design and editing | Each store gets its own look, and changes in plain words | 0 of 13 | |
@@ -36,7 +36,6 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | Needed for | Do this |
 |------------|---------|
 | Step 4E | Ask Kaggle support: "May my own app connect to a model running in my notebook during a short session?" |
-| Step 4E | Create an [API.SH](https://app.api.sh/signup) account and key, and put the key in `.env` as `MARKETPLACE_TOKEN` |
 | Phase 6 | Create a Vercel account, and choose where the API and database will be hosted |
 | Final review | Write one or two sentences on why MongoDB was chosen |
 | Before real customers | Replace the current coding model, because its license does not allow commercial use |
@@ -79,8 +78,8 @@ them, ask for another brand, and approve one exact version. Brands are labeled e
 ### Step 4C: Product Agent and marketplace search (done)
 
 After the plan is confirmed, the store gets products beside the brand. The owner can search with words or a photo, edit
-products, answer questions about sizes, and approve the whole list. Results are recorded examples until Step 4E. The
-API.SH adapter follows its documentation, but has not been called.
+products, answer questions about sizes, and approve the whole list. API.SH was checked with five live calls. The app
+still shows recorded examples until `MARKETPLACE_PROVIDER=apish` is set in `.env`.
 
 ### Step 4D: Store images (next)
 
@@ -100,20 +99,20 @@ Done when: every action works, and a store can still be completed with placehold
 
 ### Step 4E: Connect the real services
 
-**Needs first**: Kaggle's answer, and an API.SH key. Uploading a photo to search also needs a hosted API,
+**Needs first**: Kaggle's answer. API.SH was already checked (T112, T114). Uploading a photo to search also needs a hosted API,
 so that part may wait for Phase 6. The two halves can be done separately.
 
 ```text
 Follow the "Rules for Every Step" in PHASES.md. Build Step 4E: connect the real services.
 
-Tasks: T104, T105, T112, T114.
+Tasks: T104, T105.
 
 Kaggle's answer was: [write it here]
-My API.SH key is in .env.
+My API.SH key is in .env. Credits are limited: agree a number with me before spending any.
 
 - Build the Kaggle notebook for both models, using a connection method that Kaggle allows. Tell me how to start and
   stop it.
-- Check text and photo search on API.SH with real results. Never ask me for a key in chat.
+- Never ask me for a key in chat.
 - Test with the example fashion store from agents.md. Compare the results with the targets, and tell me the cost.
 
 Done when: one real brief produces a specification, brand, and catalog from the real services, or you have told me

@@ -296,7 +296,7 @@ The Product agent uses one replaceable interface, `MarketplaceSearch`, in the sa
 - **Photo link**: API.SH fetches the photo from a public address, so uploading a photo works only once the API is hosted.
   On a development computer, photo search uses recorded results.
 
-No live search has been run yet. It needs the owner's API.SH account. Details are in
+Checked with five live calls on 2026-12-23. An uploaded photo still needs a hosted API. Details are in
 [research.md](research.md#12-marketplace-product-search).
 
 This is **read-only product discovery**. Store Builder does not place supplier orders, message suppliers, or sync stock,
