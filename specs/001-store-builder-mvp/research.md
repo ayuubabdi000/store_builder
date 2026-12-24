@@ -116,9 +116,8 @@ This records why the plan chose each approach. Facts from outside sources are li
   ([limits](https://vercel.com/docs/limits)). Vercel's terms limit Hobby to personal or non-commercial use
   ([terms](https://vercel.com/legal/terms)). The exact definition of commercial use was not confirmed on
   an official page.
-- **Still to check with a real account (T005)**: whether the public address can move to a preview build, whether every page
-  opens without a sign-in, how long Vercel keeps old builds, and how large one request with all files may be. A
-  store is about 40 files and 120 KB.
+- **Checked with a real account (T005)**: the public address can move to a tested build and back, pages open without a
+  sign-in, and one request holds a whole store of about 120 KB. How long Vercel keeps old builds was not checked.
 - **Alternatives considered**: One multi-tenant deployment for all stores (cannot isolate per-store code
   changes). Git-based deployment (needs a repository or branch per store).
 
@@ -225,6 +224,7 @@ These are the stage 0 experiments. Each needs a short written result before the 
 |------|------|--------|
 | T004, sandbox | 2026-12-23 | **Passed with a hardened Docker container.** The sample storefront built in 7 seconds with no network, 1 GB of memory, and only temporary folders writable. All 10 escape checks were blocked, and an endless loop and excessive memory use were both stopped. **gVisor was not tested.** It must be tested on the chosen host before anyone else uses the product. |
 | T004, gVisor | 2026-12-24 | **Passed with gVisor release-20261224.0**, inside a container on the development computer. The storefront was checked and built in 32 seconds, and all 12 escape attempts were blocked. **It also passed on the real server** the same day, with `python -m store_builder.sandbox.selftest`. |
+| T005, Vercel | 2026-12-24 | **Passed on the owner's account, 13 of 13 checks**, with Store Builder's own code and a one-line page (`experiments/vercel/run.py`). Builds took 18 to 27 seconds. A broken build failed with a reason and never replaced the live one. **It found one problem, now fixed**: Vercel showed a project's first build at the project's own address before it was tested. The setting `autoAssignCustomDomains: false` stops that. **Some networks cannot open `*.vercel.app`**: from the owner's internet connection every such address timed out, so the pages were opened through another public Vercel entry, `76.76.21.21`. A full store was not tried yet (T074). |
 | T007, resume | 2026-12-23 | **Passed.** A job was killed at each of four steps and resumed in a new process, with both synchronous and asynchronous use (10 of 10 cases). Finished steps did not run again. The interrupted step did run twice, so **every step must be safe to repeat**. |
 
 | T006, models | 2026-12-23 | **Passed on a Kaggle GPU T4 x2 session.** Both models ran, and all 10 brands and 10 product lists were valid within three attempts. Details are below. **Calling the models from the backend was not tested** (T104). |

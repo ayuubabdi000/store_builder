@@ -78,7 +78,7 @@ Setup and everything after it waits for sign-off.
   - LD · owner, about 2 hours · after T001, T002
 - [x] T004 [P] Experiment: build a sample storefront in a hardened container with limits and blocked network in `experiments/sandbox/`, and record the result in `research.md`
   - PL · about 12 min · after nothing · NFR-004
-- [ ] T005 [P] Experiment: test a Vercel deployment before making it live, through the API only, in `experiments/vercel/`, and record the result in `research.md`
+- [x] T005 [P] Experiment: test a Vercel deployment before making it live, through the API only, in `experiments/vercel/`, and record the result in `research.md`
   - PL · about 9 min · after nothing · AX-09
 - [x] T006 [P] Experiment: run both models on a Kaggle GPU, and get valid brand and product data, in `experiments/models/`, and record the result in `research.md`
   - AI · about 9 min · after nothing · FR-008
@@ -306,7 +306,7 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
   - FE · about 6 min · after T072, T065 · FR-033, FR-034, FR-036
 - [ ] T074 [US5] Add the deployment journey to `tests/e2e/deploy.spec.ts`, and run it once against the real Vercel account
   - PL · about 6 min · after T073 · AX-09
-  - The journey is built and passes with the pretend hosting service. The run against the real Vercel account is left, together with T005.
+  - The journey is built and passes with the pretend hosting service. The run against the real Vercel account is left.
 
 **Checkpoint**: AX-09 passes. **First complete demo**: brief to live store, without plain-language edits.
 

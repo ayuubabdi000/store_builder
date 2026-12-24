@@ -469,11 +469,10 @@ If the public URL then fails its test, it moves back to the earlier version. A j
 public ID and the version. It is not part of the version's checksum. The smoke test compares it first, so a sign-in page
 or another store can never pass.
 
-**How it stays off the public address on Vercel**: a store is built as a Vercel "preview", without its sign-in page, and
-the store's public address is an alias that moves to it after the test. Vercel's "production" builds are not used,
-because the project's own address can show them before they are promoted
-([Vercel's documentation](https://vercel.com/docs/deployments/promoting-a-deployment)). This follows the documentation
-and still has to be proven with a real account (T005).
+**How it stays off the public address on Vercel**: a store is built without Vercel's sign-in page, and the store's public
+address is an alias that moves to it after the test. Vercel treats a project's first build as "production" and would
+show it at the project's own address at once, so `autoAssignCustomDomains` is turned off for every project. This was
+proven with a real account (T005).
 
 **Reproducibility**: a store version records the storefront commit, configuration, accepted patch,
 checksum, and a catalog snapshot. The live store reads current product data from the commerce backend.

@@ -1,6 +1,6 @@
 # Phases: What Is Done and What Is Next
 
-**Updated**: 2026-12-24 | **Progress**: 85 of 118 tasks | **Next**: Step 6C
+**Updated**: 2026-12-24 | **Progress**: 86 of 118 tasks | **Next**: Step 6C
 
 To continue the project, copy the prompt for the next step and paste it into the AI coding agent. Do the steps in order.
 The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
@@ -9,7 +9,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 
 | Phase | Result | Tasks done | Status |
 |-------|--------|------------|--------|
-| 1. Setup and risk checks | Plan agreed, risks tested | 13 of 15 | Two checks left, done in Phases 6 and 7 |
+| 1. Setup and risk checks | Plan agreed, risks tested | 14 of 15 | One check left, done in Phase 7 |
 | 2. Foundation | Accounts, private data, background jobs | 12 of 12 | **Done** |
 | 3. Workspace and brief | An owner can describe their business | 6 of 6 | **Done** |
 | 4. Brand and products | AI plans the business, brand, and catalog | 30 of 30 | **Done** |
@@ -41,7 +41,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 
 | Needed for | Do this |
 |------------|---------|
-| Step 6C | Create a Vercel account, and put its token in Dokploy |
+| Step 6C | Put the Vercel token in Dokploy, and turn publishing on |
 | Final review | Write one or two sentences on why MongoDB was chosen |
 | Before real customers | Replace the current coding model, because its license does not allow commercial use |
 
@@ -61,7 +61,7 @@ Each prompt below refers to these rules.
 
 ## Phases 1 to 3: Done
 
-No prompt is needed. The two remaining tasks are included in later steps: T005 in Phase 6, and T008 in Phase 7.
+No prompt is needed. The one remaining task, T008, is included in Phase 7.
 
 ---
 
@@ -142,12 +142,12 @@ It is built in three steps. Hosting is the owner's Hostinger server with Dokploy
 |------|--------|-------|--------|
 | 6A. Publishing, on this computer | Approval, building, testing, and going live with a pretend hosting service, and the Publish page | T067 to T073, and the journey of T074 | **Done** |
 | 6B. The server | Store Builder on the server with HTTPS, backups, rate limits on the public product data, and gVisor tested | None | **Done.** Running since 2026-12-24. The safety check and a first backup passed there. Set up with this [guide](infra/server/README.md). |
-| 6C. First real store | A real store on Vercel, opened and checked | T005, and the real run of T074 | |
+| 6C. First real store | A real store on Vercel, opened and checked | T005, and the real run of T074 | **Half done.** T005 passed on the real Vercel account. Publishing one real store from the server is left. |
 
 ```text
 Follow the "Rules for Every Step" in PHASES.md. Build Phase 6: putting a store online.
 
-Steps 6A and 6B are done, and the server is running. Step 6C is next: T005, and the real run of T074.
+Steps 6A and 6B are done, and the server is running. In Step 6C, T005 is done, and the real run of T074 is left.
 
 Hosting for the API and database: my Hostinger server with Dokploy, at store.garaadcommerce.tech
 
