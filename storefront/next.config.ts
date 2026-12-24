@@ -20,7 +20,8 @@ const policy = [
 const config: NextConfig = {
   poweredByHeader: false,
   distDir: process.env.NEXT_DIST_DIR ?? ".next", // lets tests build beside a running copy
-  turbopack: { root: __dirname },
+  // In the sandbox, the packages are in the folder above the store.
+  turbopack: { root: process.env.NEXT_ROOT ?? __dirname },
   headers: async () => [
     {
       source: "/:path*",
