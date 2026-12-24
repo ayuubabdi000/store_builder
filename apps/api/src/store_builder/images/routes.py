@@ -25,7 +25,17 @@ from store_builder.core.database import (
 from store_builder.core.errors import AppError, not_found
 from store_builder.core.events import new_event
 from store_builder.images.jobs import CHANGE_IMAGE, CREATE_IMAGE, USE_SUPPLIER_PHOTO
-from store_builder.images.storage import DROP, HELD, IMAGES, MOST, SIZES, place, show_on_product
+from store_builder.images.storage import (
+    DROP,
+    HELD,
+    IMAGES,
+    MOST,
+    SIZES,
+    find_image,
+    find_public_image,
+    place,
+    show_on_product,
+)
 from store_builder.jobs.queue import FAILURES, enqueue
 from store_builder.workspaces.access import Workspace
 
@@ -137,16 +147,6 @@ def _refuse(code: str) -> AppError:
     return AppError(409, code, message, next_action, work_saved=True)
 
 
-async def _find(store: StoreData, image_id: str) -> Record:
-    try:
-        image = await store.find_one(IMAGES, {"_id": UUID(image_id), **HELD})
-    except ValueError:
-        image = None
-    if image is None:
-        raise not_found()
-    return image
-
-
 async def _product(store: StoreData, product_id: UUID | None) -> Record:
     product = await store.find_one("products", {"_id": product_id, **ACTIVE})
     if product is None:
@@ -225,7 +225,7 @@ async def change(
     image_id: str, body: ImageChange, workspace: Workspace, user: CurrentUser, request: Request
 ) -> None:
     """Makes a changed copy as a new draft. The picture in use stays as it is."""
-    image = await _find(workspace.store, image_id)
+    image = await find_image(workspace.store, image_id)
     details = {**place(image["kind"], image["product_id"]), "source_id": image["_id"]}
     await _start(workspace.store, _settings(request), user, "change_image", body.request, details)
 
@@ -236,7 +236,7 @@ async def keep(
 ) -> ImagesView:
     """Uses a draft, or an earlier picture, in its place. This is the owner's approval."""
     store = workspace.store
-    image = await _find(store, image_id)
+    image = await find_image(store, image_id)
     if image["current"]:
         return await _view(store, _settings(request))  # an earlier click
     here = place(image["kind"], image["product_id"])
@@ -270,7 +270,7 @@ async def keep(
 async def discard(image_id: str, workspace: Workspace, request: Request) -> ImagesView:
     """Deletes a picture. If it was in use, its place shows a placeholder again."""
     store = workspace.store
-    image = await _find(store, image_id)
+    image = await find_image(store, image_id)
     seen = {"_id": image["_id"], "current": image["current"], **HELD}
     parts: list[Insert | Change] = [Change(IMAGES, seen, DROP, required=True)]
     if image["current"] and image["product_id"]:
@@ -302,18 +302,11 @@ def _file(image: Record, cache: str) -> Response:
 @router.get("/{image_id}/file")
 async def private_file(image_id: str, workspace: Workspace) -> Response:
     """Drafts too, but for the owner only."""
-    return _file(await _find(workspace.store, image_id), "no-store")
+    return _file(await find_image(workspace.store, image_id), "no-store")
 
 
 @public_router.get("/{image_id}")
 async def public_file(public_id: str, image_id: str, request: Request) -> Response:
-    """Kept pictures of an open store. A product's picture follows its product."""
-    store = await open_public_store(public_id, request)
-    image = await _find(store, image_id)
-    if image["status"] != "kept":
-        raise not_found()
-    if image["product_id"] and not await store.find_one(
-        "products", {"_id": image["product_id"], "status": "approved"}
-    ):
-        raise not_found()
+    """Kept pictures of an open store."""
+    image = await find_public_image(await open_public_store(public_id, request), image_id)
     return _file(image, "public, max-age=300")

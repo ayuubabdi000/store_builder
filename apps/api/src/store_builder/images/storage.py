@@ -10,6 +10,7 @@ from typing import Any
 from uuid import UUID
 
 from store_builder.core.database import Change, Record, StoreData
+from store_builder.core.errors import not_found
 from store_builder.marketplace.catalog import placeholder_for
 
 IMAGES = "store_images"
@@ -22,6 +23,28 @@ SIZES = {
 MOST = 200  # pictures that one store can hold
 DROP: Mapping[str, Any] = {"$set": {"status": "discarded", "current": False}, "$unset": {"data": 1}}
 HELD: Record = {"status": {"$in": ["draft", "kept"]}}
+
+
+async def find_image(store: StoreData, image_id: str) -> Record:
+    try:
+        image = await store.find_one(IMAGES, {"_id": UUID(image_id), **HELD})
+    except ValueError:
+        image = None
+    if image is None:
+        raise not_found()
+    return image
+
+
+async def find_public_image(store: StoreData, image_id: str) -> Record:
+    """A kept picture. A product's picture follows its product."""
+    image = await find_image(store, image_id)
+    if image["status"] != "kept":
+        raise not_found()
+    if image["product_id"] and not await store.find_one(
+        "products", {"_id": image["product_id"], "status": "approved"}
+    ):
+        raise not_found()
+    return image
 
 
 def place(kind: str, product_id: UUID | None) -> Record:

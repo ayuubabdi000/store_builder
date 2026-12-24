@@ -193,12 +193,16 @@ def test_settings() -> None:
         "app_env": "production",
         "coding_model_provider": "kaggle",
         "image_model_provider": "off",
+        "sandbox_runtime": "runsc",
     }
     with pytest.raises(ValidationError):
         Settings(**base, **real)
     settings = Settings(**base, **real, marketplace_provider="apish")
     assert not settings.photo_search
     assert Settings(**base).photo_search
+    plain = {**real, "marketplace_provider": "apish", "sandbox_runtime": ""}
+    with pytest.raises(ValidationError, match="SANDBOX_RUNTIME"):
+        Settings(**base, **plain)
 
 
 async def test_the_fake_shows_every_kind_of_result() -> None:

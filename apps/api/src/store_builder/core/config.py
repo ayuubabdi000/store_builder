@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     image_model_url: str = ""
     image_model_token: SecretStr = SecretStr("")
 
+    # Where stores are built and checked. A plain container is only for a developer's computer.
+    sandbox_provider: Literal["docker"] = "docker"
+    sandbox_image: str = "store-builder-sandbox:dev"
+    sandbox_runtime: str = ""  # a stronger container runtime, such as "runsc"
+
     @property
     def photo_search(self) -> bool:
         return self.marketplace_provider == "fake" or self.public_api_url.startswith("https://")
@@ -49,6 +54,8 @@ class Settings(BaseSettings):
             raise ValueError("Choose a real MARKETPLACE_PROVIDER in production.")
         if self.app_env == "production" and self.image_model_provider == "stand_in":
             raise ValueError("Choose a real IMAGE_MODEL_PROVIDER in production, or off.")
+        if self.app_env == "production" and not self.sandbox_runtime:
+            raise ValueError("Choose a stronger SANDBOX_RUNTIME in production, such as runsc.")
         return self
 
 

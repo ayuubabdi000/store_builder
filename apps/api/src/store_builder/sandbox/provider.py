@@ -1,0 +1,148 @@
+"""Runs a store's code where it can do no harm (NFR-004, NFR-005).
+
+A sandbox has no network at all. Files and requests go in as lines of JSON, and results come out
+the same way. Whatever comes out is untrusted, because the store's code may have written it.
+"""
+
+import asyncio
+import json
+import logging
+from collections import deque
+from collections.abc import AsyncIterator, Mapping
+from contextlib import AbstractAsyncContextManager, asynccontextmanager, suppress
+from typing import Any, Literal, Protocol
+from uuid import uuid4
+
+from store_builder.core.config import Settings
+
+logger = logging.getLogger(__name__)
+Program = Literal["check", "preview"]  # the programs in sandbox/checks
+MOST_LINE = 16_000_000  # bytes in one message
+FOLDER = "rw,noexec,nosuid,nodev,uid=1000,gid=1000"
+LIMITS = [
+    "--network=none",
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--user=node",
+    "--pids-limit=256",
+    "--memory=2g",
+    "--memory-swap=2g",
+    "--cpus=2",
+    f"--tmpfs=/app/work:{FOLDER},size=512m",
+    f"--tmpfs=/tmp:{FOLDER},size=64m",
+]
+
+
+class SandboxUnavailable(Exception):
+    """No sandbox can be started. The store itself is not to blame."""
+
+
+class SandboxBroken(Exception):
+    """The sandbox said something that makes no sense, so nothing from it is used."""
+
+
+class Box(Protocol):
+    """One running sandbox."""
+
+    async def send(self, message: Mapping[str, Any]) -> None: ...
+
+    async def receive(self) -> dict[str, Any] | None:
+        """The next message, or None once the sandbox has ended."""
+
+
+class SandboxProvider(Protocol):
+    def open(self, program: Program) -> AbstractAsyncContextManager[Box]:
+        """Starts a new sandbox, and deletes it with everything in it at the end."""
+
+
+class _DockerBox:
+    def __init__(self, process: asyncio.subprocess.Process) -> None:
+        self._process = process
+        self._notes: deque[bytes] = deque(maxlen=5)  # why Docker itself could not start it
+        self._reading_notes = asyncio.create_task(self._read_notes())
+
+    async def _read_notes(self) -> None:
+        assert self._process.stderr  # noqa: S101 (opened with a pipe)
+        while part := await self._process.stderr.read(1000):
+            self._notes.append(part)
+
+    async def send(self, message: Mapping[str, Any]) -> None:
+        assert self._process.stdin  # noqa: S101 (opened with a pipe)
+        # If the sandbox has ended, receive() says so.
+        with suppress(ConnectionError):
+            self._process.stdin.write(json.dumps(message).encode() + b"\n")
+            await self._process.stdin.drain()
+
+    async def receive(self) -> dict[str, Any] | None:
+        assert self._process.stdout  # noqa: S101 (opened with a pipe)
+        try:
+            line = await self._process.stdout.readline()
+            message = json.loads(line) if line else None
+        except ValueError as problem:  # too long, or not JSON
+            raise SandboxBroken("unreadable message") from problem
+        if message is None and not line:
+            # 125 to 127 mean that the container never started.
+            if await self._process.wait() in (125, 126, 127):
+                await self._reading_notes
+                raise SandboxUnavailable(b"".join(self._notes).decode(errors="replace")[:300])
+            return None
+        if not isinstance(message, dict):
+            raise SandboxBroken("not a message")
+        return message
+
+    async def close(self) -> None:
+        self._reading_notes.cancel()
+        if self._process.stdin:
+            self._process.stdin.close()  # the programs end when nothing more can arrive
+
+
+class DockerSandbox:
+    """Containers on this computer.
+
+    A plain container shares the computer's core with everything else on it, so a hosted copy of
+    Store Builder must name a stronger `runtime`, such as gVisor's "runsc".
+    """
+
+    def __init__(self, image: str, runtime: str = "") -> None:
+        self._image = image
+        self._runtime = [f"--runtime={runtime}"] if runtime else []
+
+    @asynccontextmanager
+    async def open(self, program: Program) -> AsyncIterator[Box]:
+        name = f"store-builder-{program}-{uuid4().hex}"
+        # Nothing from our own environment is passed on, and the image is never downloaded.
+        command = ["run", "--rm", "--interactive", "--init", "--pull=never", f"--name={name}"]
+        command += [*LIMITS, *self._runtime, self._image, "node", f"checks/{program}.mjs"]
+        pipe = asyncio.subprocess.PIPE
+        try:
+            process = await asyncio.create_subprocess_exec(
+                "docker", *command, stdin=pipe, stdout=pipe, stderr=pipe, limit=MOST_LINE
+            )
+        except OSError as problem:
+            raise SandboxUnavailable("Docker is not installed") from problem
+        box = _DockerBox(process)
+        try:
+            yield box
+        finally:
+            await box.close()
+            await _remove(name, process)
+
+
+async def _remove(name: str, process: asyncio.subprocess.Process) -> None:
+    nothing = asyncio.subprocess.DEVNULL
+    remover = await asyncio.create_subprocess_exec(
+        "docker", "rm", "--force", name, stdout=nothing, stderr=nothing
+    )
+    try:
+        async with asyncio.timeout(20):
+            await remover.wait()
+            await process.wait()
+    except TimeoutError:
+        logger.warning("a sandbox was slow to stop", extra={"sandbox": name})
+        with suppress(ProcessLookupError):
+            process.kill()
+
+
+def open_sandboxes(settings: Settings) -> SandboxProvider:
+    return DockerSandbox(settings.sandbox_image, settings.sandbox_runtime)

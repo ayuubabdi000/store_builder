@@ -80,6 +80,17 @@ async def approved_products(store: StoreData) -> list[Record]:
     return await store.find("products", APPROVED, sort=order, limit=MOST)
 
 
+async def public_products(store: StoreData) -> list[PublicProduct]:
+    return [public_product(product) for product in await approved_products(store)]
+
+
+async def find_product(store: StoreData, slug: str) -> PublicProduct:
+    product = await store.find_one("products", {**APPROVED, "slug": slug})
+    if product is None:
+        raise not_found()
+    return public_product(product)
+
+
 @router.get("")
 async def read_store(public_id: str, request: Request, response: Response) -> PublicStore:
     store = await open_public_store(public_id, request)
@@ -98,7 +109,7 @@ async def list_products(
     """In the owner's order. Never stored on the way, so a new price is seen at once."""
     store = await open_public_store(public_id, request)
     response.headers["Cache-Control"] = "no-store"
-    return [public_product(product) for product in await approved_products(store)]
+    return await public_products(store)
 
 
 @router.get("/products/{slug}")
@@ -106,8 +117,5 @@ async def read_product(
     public_id: str, slug: str, request: Request, response: Response
 ) -> PublicProduct:
     store = await open_public_store(public_id, request)
-    product = await store.find_one("products", {**APPROVED, "slug": slug})
-    if product is None:
-        raise not_found()
     response.headers["Cache-Control"] = "no-store"
-    return public_product(product)
+    return await find_product(store, slug)

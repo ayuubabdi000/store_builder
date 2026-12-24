@@ -115,6 +115,7 @@ async def test_settings() -> None:
         "app_env": "production",
         "coding_model_provider": "kaggle",
         "marketplace_provider": "apish",
+        "sandbox_runtime": "runsc",
     }
     with pytest.raises(ValidationError, match="IMAGE_MODEL_PROVIDER"):
         Settings(**base, **real)
