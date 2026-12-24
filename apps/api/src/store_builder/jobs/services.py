@@ -7,6 +7,7 @@ from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 
+from store_builder.deployments.base import Publisher
 from store_builder.images.download import fetch_photo
 from store_builder.marketplace.base import MarketplaceSearch
 from store_builder.models_gateway.coding import CodingModel
@@ -25,6 +26,8 @@ class Services:
     images: ImageModel | None = None  # None while pictures are turned off
     fetch_photo: Callable[[str], Awaitable[bytes]] = fetch_photo
     sandboxes: SandboxProvider | None = None  # where a store is built and checked
+    publisher: Publisher | None = None  # the hosting service for finished stores
+    publish_pause: float = 4.0  # seconds between questions about a build
     # Seconds to wait after the first and second service error.
     retry_delay: Callable[[int], float] = lambda attempt: 2.0 * 3 ** (attempt - 1)
     # The model service handles one request at a time.

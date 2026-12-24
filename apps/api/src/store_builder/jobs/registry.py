@@ -7,6 +7,7 @@ from store_builder.agents.graph import (
     CREATE_STORE,
 )
 from store_builder.commerce.provisioning import BUILD_STORE
+from store_builder.deployments.service import PUBLISH_STORE
 from store_builder.images.jobs import CHANGE_IMAGE, CREATE_IMAGE, USE_SUPPLIER_PHOTO
 from store_builder.jobs.kinds import JobKind
 from store_builder.marketplace.jobs import ADD_PRODUCT, SEARCH_PRODUCTS
@@ -22,4 +23,5 @@ KINDS: dict[str, JobKind] = {
     "change_image": CHANGE_IMAGE,
     "use_supplier_photo": USE_SUPPLIER_PHOTO,
     "build_store": BUILD_STORE,
+    "publish_store": PUBLISH_STORE,
 }

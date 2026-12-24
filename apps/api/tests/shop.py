@@ -4,10 +4,12 @@ import os
 from collections.abc import Callable
 from typing import Any
 
+import httpx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from store_builder.core.database import JobQueueData
+from store_builder.deployments.fake import FakePublisher
 from store_builder.images.download import PhotoUnavailable
 from store_builder.jobs.services import Services
 from store_builder.jobs.worker import Worker
@@ -42,6 +44,8 @@ class Shop:
         self.search: Any = FakeSearch()
         self.images: Any = StandInImageModel()
         self.sandboxes: Any = FakeSandboxes()
+        # Its stores read the products from this very API.
+        self.publisher: Any = FakePublisher(httpx.ASGITransport(app=app))
         self.supplier_photo: Any = PhotoUnavailable("none in tests")
 
     @property
@@ -65,6 +69,8 @@ class Shop:
             images=self.images,
             fetch_photo=self.fetch_photo,
             sandboxes=self.sandboxes,
+            publisher=self.publisher,
+            publish_pause=0,
             retry_delay=lambda _: 0,
         )
 

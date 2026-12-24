@@ -5,7 +5,7 @@ makes names its claim, so a worker that lost the job can no longer change it.
 """
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -15,6 +15,7 @@ from store_builder.core.database import (
     Change,
     ConditionFailed,
     DuplicateRecord,
+    Insert,
     JobQueueData,
     Part,
     Record,
@@ -24,6 +25,7 @@ from store_builder.core.errors import AppError
 from store_builder.core.events import EventType, new_event
 from store_builder.jobs.services import Services
 
+POINT_OF_NO_RETURN = "go_live"  # stopping during this step could leave a store half changed
 UNFINISHED = ["queued", "running", "waiting_for_approval"]
 MAX_CLAIMS = 3  # a job that keeps stopping its worker is given up after this many
 
@@ -134,6 +136,38 @@ FAILURES = {
         "Your store did not pass its checks, so it was not created.",
         "Your brand and products are safe. Try again in a moment.",
     ),
+    "version_unusable": (
+        "This version of your store could not be prepared, so nothing was published.",
+        "Your work is safe. Try again, and contact support if it happens again.",
+    ),
+    "publish_unavailable": (
+        "The hosting service is off or too busy.",
+        "Your work is safe. Try again in a few minutes.",
+    ),
+    "publish_access": (
+        "The hosting service did not let Store Builder in.",
+        "Check the token of the hosting service, then try again.",
+    ),
+    "publish_account": (
+        "The hosting account cannot publish more right now.",
+        "Check its limits and payment details, then try again.",
+    ),
+    "publish_refused": (
+        "The hosting service would not accept your store.",
+        "Your work is safe. Try again, and contact support if it happens again.",
+    ),
+    "publish_build": (
+        "The hosting service could not build your store.",
+        "Your work is safe. Try again in a few minutes.",
+    ),
+    "publish_slow": (
+        "We could not find out in time whether your store was built.",
+        "Nothing changed for your shoppers. Try again in a few minutes.",
+    ),
+    "publish_test": (
+        "The new version did not pass its test, so it did not go live.",
+        "Your work is safe. Try again in a few minutes.",
+    ),
     "brand_missing": (
         "Your store has no brand yet.",
         "Create your brand first, then add pictures.",
@@ -176,11 +210,12 @@ async def enqueue(
     request: str | None = None,
     details: Record | None = None,
     job_id: UUID | None = None,
+    together: Sequence[Part] = (),
 ) -> Record:
     """Adds a job, unless the store already has an unfinished one (FR-012).
 
     `request` is what the owner wants, in their own words. `details` is anything else that
-    this kind of job needs to know.
+    this kind of job needs to know. `together` is saved with the job, or nothing is.
     """
     job: Record = {
         "_id": job_id or uuid4(),
@@ -196,7 +231,7 @@ async def enqueue(
     }
     event = new_event("job.queued", job_id=job["_id"], user_id=user_id, kind=kind)
     try:
-        await store.insert("jobs", job, event=event)
+        await store.save_together(Insert("jobs", [job]), Insert("events", [event]), *together)
     except DuplicateRecord:
         raise job_running(await unfinished_job(store)) from None
     return job
@@ -242,7 +277,11 @@ async def cancel(store: StoreData, job_id: UUID, user_id: UUID) -> Record:
     """Stops a job for good. A worker that holds it can save nothing more."""
     job = await store.update_one(
         "jobs",
-        {"_id": job_id, "status": {"$in": UNFINISHED}},
+        {
+            "_id": job_id,
+            "status": {"$in": UNFINISHED},
+            "steps.name": {"$ne": POINT_OF_NO_RETURN},
+        },
         {
             "$set": {
                 "status": "cancelled",
@@ -257,6 +296,14 @@ async def cancel(store: StoreData, job_id: UUID, user_id: UUID) -> Record:
         event=new_event("job.cancelled", job_id=job_id, user_id=user_id),
     )
     if job is None:
+        if await store.find_one("jobs", {"_id": job_id, "status": {"$in": UNFINISHED}}):
+            raise AppError(
+                409,
+                "too_late",
+                "Your store is going live right now, so this can no longer be stopped.",
+                "Wait a moment to see the result.",
+                work_saved=True,
+            )
         raise AppError(
             409,
             "job_finished",

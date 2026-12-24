@@ -16,6 +16,7 @@ from store_builder.core.database import (
     require_replica_set,
 )
 from store_builder.core.logging import configure_logging
+from store_builder.deployments.providers import open_publisher
 from store_builder.jobs.kinds import JobKind, Waiting
 from store_builder.jobs.queue import ClaimedJob, ClaimLost, JobFailed, claim_next
 from store_builder.jobs.registry import KINDS
@@ -170,6 +171,7 @@ async def main() -> None:
                 open_coding_model(settings) as model,
                 open_marketplace(settings) as search,
                 open_image_model(settings) as images,
+                open_publisher(settings) as publisher,
             ):
                 services = Services(
                     model,
@@ -179,12 +181,14 @@ async def main() -> None:
                     public_api_url=settings.public_api_url,
                     images=images,
                     sandboxes=open_sandboxes(settings),
+                    publisher=publisher,
                 )
                 started = {
                     "kinds": sorted(KINDS),
                     "model": model.name,
                     "search": search.name,
                     "images": images.name if images else "off",
+                    "publisher": publisher.name,
                 }
                 logger.info("worker started", extra=started)
                 worker = Worker(queue, services=services, concurrency=settings.worker_concurrency)
