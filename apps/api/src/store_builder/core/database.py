@@ -36,6 +36,8 @@ STORE_COLLECTIONS = frozenset(
         "product_candidates",
         "search_photos",
         "store_images",
+        "store_configs",
+        "store_versions",
         "approvals",
     }
 )
@@ -446,13 +448,15 @@ class PhotoLinkData:
 
 
 class PublicData:
-    """Finds a store by its public ID, for shoppers. Closed until the store is live."""
+    """Finds a store by its public ID, for shoppers. Closed until a deployment opens it."""
 
     def __init__(self, database: Database) -> None:
         self._database = database
 
     async def open(self, public_id: str) -> StoreData | None:
-        store = await self._database["stores"].find_one({"public_id": public_id, "status": "live"})
+        store = await self._database["stores"].find_one(
+            {"public_id": public_id, "public_access": True}
+        )
         return StoreData(self._database, store["_id"]) if store else None
 
 

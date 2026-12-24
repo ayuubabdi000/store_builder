@@ -81,6 +81,23 @@ EXAMPLES = {
         "data": b"x",
         "created_at": NOW,
     },
+    "store_configs": {
+        "job_id": None,
+        "revision": 1,
+        "schema_version": 1,
+        "settings": {},
+        "created_at": NOW,
+    },
+    "store_versions": {
+        "job_id": None,
+        "number": 1,
+        "storefront_commit": "abcdef0",
+        "config_id": uuid4(),
+        "patch": "",
+        "catalog_snapshot": [],
+        "checksum": "0" * 64,
+        "created_at": NOW,
+    },
     "approvals": {
         "user_id": uuid4(),
         "subject_type": "brand",
