@@ -35,6 +35,7 @@ STORE_COLLECTIONS = frozenset(
         "product_sources",
         "product_candidates",
         "search_photos",
+        "store_images",
         "approvals",
     }
 )
@@ -442,6 +443,17 @@ class PhotoLinkData:
             {"data": 1},
         )
         return photo["data"] if photo else None
+
+
+class PublicData:
+    """Finds a store by its public ID, for shoppers. Closed until the store is live."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def open(self, public_id: str) -> StoreData | None:
+        store = await self._database["stores"].find_one({"public_id": public_id, "status": "live"})
+        return StoreData(self._database, store["_id"]) if store else None
 
 
 class JobQueueData:
