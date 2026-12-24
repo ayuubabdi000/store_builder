@@ -224,6 +224,7 @@ These are the stage 0 experiments. Each needs a short written result before the 
 | Task | Date | Result |
 |------|------|--------|
 | T004, sandbox | 2026-12-23 | **Passed with a hardened Docker container.** The sample storefront built in 7 seconds with no network, 1 GB of memory, and only temporary folders writable. All 10 escape checks were blocked, and an endless loop and excessive memory use were both stopped. **gVisor was not tested.** It must be tested on the chosen host before anyone else uses the product. |
+| T004, gVisor | 2026-12-24 | **Passed with gVisor release-20261224.0**, inside a container on the development computer. The storefront was checked and built in 32 seconds, and all 12 escape attempts were blocked. **It was not tested on the real server yet.** `python -m store_builder.sandbox.selftest` repeats this test there. |
 | T007, resume | 2026-12-23 | **Passed.** A job was killed at each of four steps and resumed in a new process, with both synchronous and asynchronous use (10 of 10 cases). Finished steps did not run again. The interrupted step did run twice, so **every step must be safe to repeat**. |
 
 | T006, models | 2026-12-23 | **Passed on a Kaggle GPU T4 x2 session.** Both models ran, and all 10 brands and 10 product lists were valid within three attempts. Details are below. **Calling the models from the backend was not tested** (T104). |

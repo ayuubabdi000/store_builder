@@ -76,6 +76,7 @@ storefront/              # Universal storefront
 model-services/          # Kaggle notebook that runs both AI models, for the MVP only
 sandbox/                 # Sandbox image and checks
 infra/                   # Local development services
+  server/                # Everything for a server with Dokploy, and its step-by-step guide
 tests/                   # End-to-end tests and model evaluation
 experiments/             # Temporary risk checks (may start before sign-off)
 docs/                    # Measurements and acceptance record
@@ -200,7 +201,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 `MONGODB_DATABASE`, `MONGODB_ADMIN_URI`, `WORKSPACE_ORIGIN`,
 `WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `JOB_USAGE_LIMIT`, `IMAGE_MODEL_PROVIDER`,
 `IMAGE_MODEL_URL`, `IMAGE_MODEL_TOKEN`, `PREVIEW_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `SANDBOX_PROVIDER`, `SANDBOX_IMAGE`,
-`SANDBOX_RUNTIME`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`,
+`SANDBOX_RUNTIME`, `SANDBOX_RUNNER`, `STOREFRONT_ARCHIVE`, `ALLOWED_EMAILS`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`,
 `DEPLOYMENT_PROVIDER`, `VERCEL_TOKEN`, `VERCEL_TEAM_ID`, and `API_URL`. The rest are the proposed names for later features.
 
 | Name | Used by | Secret | Purpose |
@@ -227,10 +228,13 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `MODEL_CONFIG_PATH` | Worker | No | File that sets the model and limits for each agent and image kind |
 | `WORKER_CONCURRENCY` | Worker | No | How many jobs run at once. Uses 2 if not set. |
 | `JOB_USAGE_LIMIT` | Worker | No | Most model tokens one job may use, in and out. Uses 60,000 if not set. |
-| `SANDBOX_PROVIDER` | Worker, preview gateway | No | Which sandbox implementation to use. Only `docker` exists. |
+| `SANDBOX_PROVIDER` | Worker, preview gateway | No | `docker` starts sandboxes itself. `runner` asks the sandbox runner, so that only that program controls Docker. Uses `docker` if not set. |
 | `SANDBOX_IMAGE` | Worker, preview gateway | No | The container to use. Uses `store-builder-sandbox:dev` if not set. |
 | `SANDBOX_RUNTIME` | Worker, preview gateway | No | A stronger container runtime, such as `runsc`. Production needs one. |
-| `DEPLOYMENT_PROVIDER` | API, worker | No | `fake` (nothing goes online) or `vercel`. Uses `fake` if not set, which production refuses. |
+| `SANDBOX_RUNNER` | Worker, preview gateway | No | Address of the sandbox runner. Uses `127.0.0.1:8002` if not set. |
+| `STOREFRONT_ARCHIVE` | Worker, preview gateway | No | Folder that keeps every storefront version a store was built from. Needed where the project's full Git history is missing, such as on a server. |
+| `ALLOWED_EMAILS` | API | No | Who may create an account, with commas between them. Everyone, if not set. |
+| `DEPLOYMENT_PROVIDER` | API, worker | No | `fake` (nothing goes online), `vercel`, or `off` (not connected yet). Uses `fake` if not set, which production refuses. |
 | `VERCEL_TOKEN` | Worker, deployer only | Yes | Deployment access |
 | `VERCEL_TEAM_ID` | Worker, deployer only | No | Vercel account that holds the stores |
 | `API_URL` | Workspace | No | Address of the API. Uses `http://127.0.0.1:8000` if not set. |

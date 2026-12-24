@@ -272,7 +272,10 @@ therefore never leave an unpublished store open.
 
 **How a storefront reads it**: the storefront's own server calls the Storefront API and passes on pictures. A shopper's
 browser contacts only the store, so its security policy needs no other address. `STORE_API_URL` and `STORE_PUBLIC_ID`
-say which store it shows. Rate limits are not built yet, and are needed before the first public deployment.
+say which store it shows. One
+address may make 1,500 requests a minute, and one store may receive 3,000. The first number is high because a published
+store reads the catalog from its own server, so one address stands for many shoppers. The counts are kept in the
+memory of the one API program. A second copy of it would need shared counts.
 
 ### Shared API behavior
 

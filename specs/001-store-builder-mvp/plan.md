@@ -603,6 +603,21 @@ no agent analyzes markets or trends.
 public address before stage 4. Photo search needs one too, because API.SH fetches the photo from a link. The project
 owner chose their own Hostinger server with Dokploy on 2026-12-24.
 
+**How the server is arranged** (`infra/server/`):
+
+- **Control of Docker**: whoever controls Docker controls the whole server. Only the sandbox runner does. It has no
+  secrets and no internet access, and starts only two fixed kinds of sandbox. The worker and the preview gateway ask it.
+- **Database**: it is on a network without internet access. The programs, the migrations, and the backups each have their
+  own user with only the rights they need.
+- **Certificates**: Dokploy's web server gets them for the workspace and the API. Each preview has its own address, so
+  Caddy gets a certificate the first time a real preview is opened. One certificate for all previews would need a key
+  to the owner's whole hosting account. The limit is 50 new previews a week.
+- **Storefront versions**: the server gets the newest storefront only, and keeps a copy of every one it has used, so
+  that old store versions can still be rebuilt exactly.
+- **Backups**: made every night, tested by restoring them, and kept for 14 days on the same server. A copy elsewhere is
+  up to the owner.
+- **Accounts**: only the emails that the owner lists can create one.
+
 **Vercel plan**: Vercel's terms limit its free Hobby plan to personal or non-commercial use, and it allows
 100 deployments a day. Confirm which plan fits before stage 4.
 
@@ -659,7 +674,7 @@ storefront/
 └── tests/
 model-services/              # Kaggle notebook that runs both models, for the MVP only
 sandbox/                     # Sandbox image and check runner
-infra/                       # Local development setup
+infra/                       # Local development setup, and server/ for the hosted copy
 experiments/                 # Temporary risk checks, removed before acceptance
 docs/                        # Measurements and acceptance record
 tests/
