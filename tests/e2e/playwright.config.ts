@@ -10,6 +10,7 @@ const settings = {
   MONGODB_ADMIN_URI: `mongodb://sb_migrate:local-only@${mongo}`,
   MONGODB_DATABASE: "store_builder_test",
   WORKSPACE_ORIGIN: origin,
+  PREVIEW_ORIGIN: "http://preview.localhost:8101",
   // Named here so that a test never uses, or pays for, a real service from .env.
   CODING_MODEL_PROVIDER: "stand_in",
   IMAGE_MODEL_PROVIDER: "stand_in",
@@ -34,6 +35,12 @@ export default defineConfig({
       // Started after the API, which prepares the database.
       command: "uv run --directory ../../apps/api python -m store_builder.jobs.worker",
       wait: { stderr: /worker started/ },
+      env: settings,
+    },
+    {
+      command:
+        "uv run --directory ../../apps/api uvicorn store_builder.previews.gateway:create_gateway --factory --port 8101",
+      url: "http://127.0.0.1:8101/_health",
       env: settings,
     },
     {

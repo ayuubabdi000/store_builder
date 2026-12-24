@@ -46,7 +46,7 @@ jobs:
       - run: npm run build
   browser:
     runs-on: ubuntu-latest # includes Chrome
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
     steps:
