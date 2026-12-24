@@ -30,3 +30,26 @@ export async function confirmPlan(page: Page) {
   await page.getByRole("button", { name: "Confirm this plan" }).click();
   await expect(page.getByRole("heading", { name: "Name and words" })).toBeVisible();
 }
+
+/** Approves a brand and products that are easy to tell apart, and goes to the store's page. */
+export async function approveAll(page: Page, brand: string, color: string, product: string) {
+  await confirmPlan(page);
+  await page.getByLabel("Store name").fill(brand);
+  await page.getByLabel("Main color").fill(color);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Approve this brand" }).click();
+  await expect(page.getByText("Your brand is approved.")).toBeVisible();
+  const store = page.url().replace(/brand$/, "preview");
+  await page.goto(store);
+  await expect(page.getByRole("heading", { name: "Approve your brand and products first" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Approve your brand" })).toBeHidden();
+  await page.getByRole("link", { name: "Approve your products" }).click();
+
+  const first = page.locator(".product h3").first();
+  await page.getByRole("button", { name: `Edit ${await first.textContent()}` }).click();
+  await page.getByLabel("Name", { exact: true }).fill(product);
+  await page.getByRole("button", { name: "Save product" }).click();
+  await page.getByRole("button", { name: /^Approve \d+ products$/ }).click();
+  await page.getByRole("link", { name: "create your store" }).click();
+  await expect(page.getByText(`with the look of ${brand}`)).toBeVisible();
+}
