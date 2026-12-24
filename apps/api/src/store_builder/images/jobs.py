@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from uuid import NAMESPACE_URL, uuid5
 
 from store_builder.commerce.brand import latest_brand
-from store_builder.commerce.products import ACTIVE
+from store_builder.commerce.products import ACTIVE, active_products
 from store_builder.core.database import Change, Insert, Record, StoreData
 from store_builder.images.download import MOST_PHOTO, PhotoUnavailable
 from store_builder.images.files import BadPicture, check_generated, fit
@@ -90,7 +90,8 @@ async def _generate(
         raise JobFailed("images_off")
     width, height = SIZES[kind]
     request = (job.answer or {}).get("change", "")
-    prompt = describe(kind, await latest_brand(job.store), product, request)
+    shown = [product] if product else await active_products(job.store)
+    prompt = describe(kind, await latest_brand(job.store), shown, request)
     problem = "image_unavailable"
     for attempt in range(1, ATTEMPTS + 1):
         # The same after a restart, and another one for each attempt.

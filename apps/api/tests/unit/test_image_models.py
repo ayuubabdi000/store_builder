@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from store_builder.core.config import Settings
 from store_builder.images.download import MOST_PHOTO, PhotoUnavailable, fetch_photo
 from store_builder.images.files import MOST_STORED, BadPicture, check_generated, fit, to_webp
-from store_builder.images.prompts import NO_TEXT, describe, instruct
+from store_builder.images.prompts import NO_TEXT, color_word, describe, instruct
 from store_builder.models_gateway.coding import ModelRefused, ModelUnavailable
 from store_builder.models_gateway.images import (
     LIMITS,
@@ -157,10 +157,33 @@ def test_descriptions() -> None:
         "description": "Warm light.",
         "attributes": [{"name": "Wax", "value": "Beeswax"}],
     }
-    text = describe("product", None, product, "On a wooden table")
+    text = describe("product", None, [product], "On a wooden table")
     for part in ("Beeswax candle", "Wax: Beeswax", "On a wooden table", NO_TEXT):
         assert part in text
     assert "Change only what is asked" in instruct("Greener.")
+
+
+@pytest.mark.parametrize("kind", ["brand", "hero", "banner"])
+def test_scenes_never_invite_a_drawn_website(kind: str) -> None:
+    brand = {
+        "name": "Dharaa",
+        "description": "Dharaa is an example.",
+        "colors": {"primary": "#0b5fa5", "accent": "#f2c14e"},
+        "details": {"style_words": ["calm"]},
+    }
+    goods = [("Linen shirt", "Tops"), ("Cotton shirt", "Tops"), ("Canvas shoes", "Shoes")]
+    products = [{"name": name, "category": category} for name, category in goods]
+    text = describe(kind, brand, products, "")
+    assert "Linen shirt, Canvas shoes, Cotton shirt" in text  # one from each category first
+    for scene in (text, describe(kind, brand, [], "")):
+        for word in ("Dharaa", "#", "store", "website"):
+            assert word not in scene
+
+
+def test_colors_in_words() -> None:
+    codes = ("#ffffff", "#111111", "#0b5fa5", "#f2c14e", "#dff5e1", "#808080")
+    words = ["white", "black", "dark blue", "yellow", "light green", "gray"]
+    assert [color_word(code) for code in codes] == words
 
 
 async def test_photos_come_only_from_the_marketplaces_own_servers() -> None:
