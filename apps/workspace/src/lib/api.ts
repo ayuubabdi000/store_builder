@@ -197,6 +197,13 @@ export type ImagePlace = {
 
 export type StoreImages = { available: boolean; ready: boolean; places: ImagePlace[] };
 
+export type StoreState = {
+  created: boolean;
+  name: string;
+  products: number;
+  needs: ("brand" | "products")[];
+};
+
 export type ApiError = {
   code: string;
   message: string;

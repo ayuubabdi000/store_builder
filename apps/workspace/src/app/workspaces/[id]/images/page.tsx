@@ -24,7 +24,8 @@ export default async function ImagesPage({ params }: { params: Promise<{ id: str
         <h1>Pictures</h1>
         <p className="lead">
           Create pictures for your store and choose the ones you like. A new picture stays a draft
-          that only you can see until you keep it.
+          that only you can see until you keep it. When you are ready,{" "}
+          <Link href={`${path}/preview`}>go to your store</Link>.
         </p>
         {images.ready ? (
           <ImagesWork path={path} firstJob={jobs[0]} firstImages={images} />

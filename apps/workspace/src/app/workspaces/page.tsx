@@ -7,6 +7,16 @@ import { load, requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Your stores" };
 
+const nextPage = (store: WorkspaceListItem) => {
+  if (store.store_status !== "draft") return "preview";
+  return store.brief_submitted ? "generate" : "brief";
+};
+
+const progress = (store: WorkspaceListItem) => {
+  if (store.store_status !== "draft") return "Store created";
+  return store.brief_submitted ? "Brief submitted" : "Brief not finished";
+};
+
 export default async function WorkspacesPage() {
   const user = await requireUser();
   const stores = await load<WorkspaceListItem[]>("/workspaces");
@@ -31,9 +41,9 @@ export default async function WorkspacesPage() {
                 <span className="cover" aria-hidden="true">
                   {[...store.name][0]?.toUpperCase()}
                 </span>
-                <Link href={`/workspaces/${store.id}/${store.brief_submitted ? "generate" : "brief"}`}>{store.name}</Link>
+                <Link href={`/workspaces/${store.id}/${nextPage(store)}`}>{store.name}</Link>
                 <span className="hint">
-                  {store.brief_submitted ? "Brief submitted" : "Brief not finished"}
+                  {progress(store)}
                 </span>
               </li>
             ))}

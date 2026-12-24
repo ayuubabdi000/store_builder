@@ -204,7 +204,8 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
         {catalog.approved && !making && (
           <p className="success">
             <strong>Your products are approved.</strong> Next, you can{" "}
-            <Link href={`${path}/images`}>add pictures</Link>.
+            <Link href={`${path}/images`}>add pictures</Link> or{" "}
+            <Link href={`${path}/preview`}>create your store</Link>.
           </p>
         )}
       </div>
