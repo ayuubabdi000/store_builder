@@ -259,10 +259,10 @@ def test_who_can_see_a_picture(shop: Shop, app: FastAPI, checkpoints: Any) -> No
 
     assert file(shop, draft).status_code == 200
     assert visitor.get(f"{shop.path}/images/{hero['id']}/file").status_code == 401
-    assert public(hero).status_code == 404  # the store is not live
+    assert public(hero).status_code == 404  # the store is not open yet
 
     async def open_store() -> None:
-        await shop.db["stores"].update_one({}, {"$set": {"status": "live"}})
+        await shop.db["stores"].update_one({}, {"$set": {"public_access": True}})
 
     shop.call(open_store)
     assert public(hero).status_code == 200

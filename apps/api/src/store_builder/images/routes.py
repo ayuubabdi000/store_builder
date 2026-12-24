@@ -12,13 +12,13 @@ from store_builder.auth.routes import CurrentUser
 from store_builder.commerce.brand import latest_brand
 from store_builder.commerce.products import ACTIVE, active_products
 from store_builder.commerce.products import MOST as MOST_PRODUCTS
+from store_builder.commerce.storefront_routes import open_public_store
 from store_builder.core.config import Settings
 from store_builder.core.database import (
     Change,
     ConditionFailed,
     DuplicateRecord,
     Insert,
-    PublicData,
     Record,
     StoreData,
 )
@@ -307,11 +307,8 @@ async def private_file(image_id: str, workspace: Workspace) -> Response:
 
 @public_router.get("/{image_id}")
 async def public_file(public_id: str, image_id: str, request: Request) -> Response:
-    """Kept pictures of a live store. A product's picture follows its product."""
-    settings = _settings(request)
-    store = await PublicData(request.app.state.mongo[settings.mongodb_database]).open(public_id)
-    if store is None:
-        raise not_found()
+    """Kept pictures of an open store. A product's picture follows its product."""
+    store = await open_public_store(public_id, request)
     image = await _find(store, image_id)
     if image["status"] != "kept":
         raise not_found()

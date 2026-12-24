@@ -9,6 +9,7 @@ from fastapi import APIRouter, FastAPI, Request, Response
 from store_builder.auth.routes import router as auth_router
 from store_builder.commerce.brand import router as brand_router
 from store_builder.commerce.products import router as product_router
+from store_builder.commerce.storefront_routes import router as storefront_router
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import AccountData, connect, is_ready, require_replica_set
 from store_builder.core.errors import AppError, error_response, install_error_handlers
@@ -102,5 +103,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ):
         workspace_api.include_router(router)
     app.include_router(workspace_api)
+    app.include_router(storefront_router, prefix=STOREFRONT_API)
     app.include_router(public_image_router, prefix=STOREFRONT_API)
     return app
