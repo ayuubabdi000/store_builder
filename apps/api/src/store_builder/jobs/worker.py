@@ -10,6 +10,7 @@ from datetime import timedelta
 from store_builder.core.config import get_settings
 from store_builder.core.database import (
     DatabaseUnavailable,
+    HostedData,
     JobQueueData,
     connect,
     open_checkpoints,
@@ -165,13 +166,14 @@ async def main() -> None:
     try:
         await require_replica_set(client)
         queue = JobQueueData(client[settings.mongodb_database])
+        hosted = HostedData(client[settings.mongodb_database])
         uri, name = settings.mongodb_uri.get_secret_value(), settings.mongodb_database
         with open_checkpoints(uri, name) as checkpoints:
             async with (
                 open_coding_model(settings) as model,
                 open_marketplace(settings) as search,
                 open_image_model(settings) as images,
-                open_publisher(settings) as publisher,
+                open_publisher(settings, hosted) as publisher,
             ):
                 services = Services(
                     model,

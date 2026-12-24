@@ -1,8 +1,8 @@
 """Starts sandboxes for the other programs, and does nothing else.
 
 Whoever controls Docker controls the whole server. So only this small program may, and the others
-can ask it for exactly two things: a fresh "check" or "preview" sandbox. They cannot choose the
-image, the limits, or anything else. It must only be reachable from inside the server.
+can ask it for exactly three things: a fresh "check", "preview", or "shop" sandbox. They cannot
+choose the image, the limits, or anything else. It must only be reachable from inside the server.
 
 Start from apps/api: python -m store_builder.sandbox.runner
 """
@@ -17,6 +17,7 @@ from typing import Any, get_args
 from store_builder.core.logging import configure_logging
 from store_builder.sandbox.provider import (
     MOST_LINE,
+    MOST_SHOPS,
     Box,
     DockerSandbox,
     Program,
@@ -26,15 +27,19 @@ from store_builder.sandbox.provider import (
 )
 
 logger = logging.getLogger(__name__)
-MOST = 4  # sandboxes at once, because each may use 2 GB of memory
+MOST = 4  # checks and previews at once, because each may use 2 GB of memory
+MOST_OPEN_SHOPS = MOST_SHOPS + 2  # two more, for new versions that are being tested
 PORT = 8002
 PROGRAMS: tuple[Program, ...] = get_args(Program)
 
 
 class Runner:
-    def __init__(self, sandboxes: SandboxProvider, most: int = MOST) -> None:
+    def __init__(
+        self, sandboxes: SandboxProvider, most: int = MOST, shops: int = MOST_OPEN_SHOPS
+    ) -> None:
         self._sandboxes = sandboxes
-        self._free = most
+        # Counted apart, so that neither can take the places of the other.
+        self._free = {True: shops, False: most}
 
     async def serve(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         """One connection is one sandbox. Closing it removes the sandbox."""
@@ -49,14 +54,15 @@ class Runner:
             program = next((one for one in PROGRAMS if one == named), None)
             if program is None:
                 return
-            if self._free <= 0:
+            kind = program == "shop"
+            if self._free[kind] <= 0:
                 return await say({"unavailable": "too many sandboxes are open"})
-            self._free -= 1
+            self._free[kind] -= 1
             try:
                 async with self._sandboxes.open(program) as box:
                     await _connect(reader, box, say)
             finally:
-                self._free += 1
+                self._free[kind] += 1
         except SandboxUnavailable as problem:
             logger.warning("no sandbox", extra={"reason": str(problem)})
             with suppress(ConnectionError):

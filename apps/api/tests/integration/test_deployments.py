@@ -197,7 +197,7 @@ FAULTS: list[tuple[str, Callable[[], dict[str, list[Any]]]]] = [
     ("publish_test", lambda: {"visit": [(500, "")] * 5}),
     # The page of another store or version must never pass.
     ("publish_test", lambda: {"visit": [(200, '{"store": "other", "version": "x"}')] * 5}),
-    ("publish_account", lambda: {"create": [PublishRefused("publish_account")]}),
+    ("publish_refused", lambda: {"create": [PublishRefused("publish_refused")]}),
     ("publish_unavailable", lambda: {"make_live": [PublishUnavailable("no answer")]}),
     # Four good pages before it goes live, then the public address does not work.
     ("publish_test", lambda: {"visit": [None] * 4 + [(500, "")] * 5}),
@@ -387,7 +387,7 @@ def test_a_changed_version_is_not_published(shop: Shop) -> None:
 
 def test_another_hosting_service_does_not_take_over(shop: Shop) -> None:
     version = created(shop)
-    shop.publisher.name = "vercel"
+    shop.publisher.name = "server"
     done = publish(shop, version)
     assert done["status"] == "failed" and done["error"]["code"] == "publish_unavailable"
     assert view(shop)["deployments"][0]["status"] == "failed"

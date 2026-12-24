@@ -1,6 +1,6 @@
-"""Limits how often anyone may read the public catalog, so that one visitor cannot slow it for all.
+"""Limits visits, so that one visitor or one busy store cannot slow everything for all.
 
-Counted in memory, because the API is one program. A second copy of it would need shared counts.
+Counted in memory, because each program runs once. A second copy would need shared counts.
 """
 
 import time
@@ -12,7 +12,6 @@ from fastapi import Request
 from store_builder.core.errors import AppError
 
 WINDOW = 60  # seconds
-# A published store reads the catalog from its own server, so one address stands for many shoppers.
 MOST_PER_CLIENT = 1_500
 MOST_PER_STORE = 3_000
 

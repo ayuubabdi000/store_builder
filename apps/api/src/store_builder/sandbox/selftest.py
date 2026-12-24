@@ -1,4 +1,4 @@
-"""Builds the example store in a sandbox, then tries to break out of one.
+"""Builds the example store in a sandbox, opens it like a published one, and tries to break out.
 
 Run it on every new server, and after changing its container runtime:
 python -m store_builder.sandbox.selftest
@@ -6,10 +6,11 @@ python -m store_builder.sandbox.selftest
 
 import asyncio
 import json
+import time
 
 from store_builder.commerce.versions import CONFIG_FILE, Files, build_source, latest_commit, source
 from store_builder.core.config import get_settings
-from store_builder.sandbox.checks import check_store, passed
+from store_builder.sandbox.checks import check_store, pack, passed
 from store_builder.sandbox.provider import SandboxProvider, open_sandboxes
 
 # Runs while the store is built, and reports through an error message.
@@ -57,6 +58,17 @@ async def try_to_escape(sandboxes: SandboxProvider, files: Files) -> tuple[bool,
     return report.count(":blocked") == TRIES and "ESCAPED" not in report, report
 
 
+async def try_to_publish(sandboxes: SandboxProvider, files: Files) -> tuple[bool, str]:
+    """Whether a published store starts within its smaller share of memory."""
+    started = time.monotonic()
+    async with asyncio.timeout(180), sandboxes.open("shop") as box:
+        await box.send({"files": pack(files), "store": "example"})
+        message = await box.receive() or {}
+    if message.get("ready") is True:
+        return True, f"passed in {time.monotonic() - started:.1f} s"
+    return False, f"FAILED: {str(message)[-500:]}"
+
+
 async def main() -> None:
     sandboxes = open_sandboxes(get_settings())
     files = await example_store()
@@ -64,10 +76,12 @@ async def main() -> None:
     for result in results:
         print(f"{result.name}: {'passed' if result.passed else 'FAILED'} in {result.seconds} s")
         print(*result.problems, sep="\n", end="\n" if result.problems else "")
+    opened, how = await try_to_publish(sandboxes, files)
+    print(f"published store: {how}")
     blocked, report = await try_to_escape(sandboxes, files)
     print(f"escape attempts: {'all blocked' if blocked else 'NOT ALL BLOCKED: ' + report}")
-    if not (passed(results) and blocked):
-        raise SystemExit("This server is not safe for building stores yet.")
+    if not (passed(results) and opened and blocked):
+        raise SystemExit("This server is not ready for stores yet.")
     print("This server can build stores safely.")
 
 

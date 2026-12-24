@@ -45,13 +45,19 @@ class FakeStore:
         self.page = page
         self.sent: list[dict[str, Any]] = []
         self.starts = self.open_now = 0
+        self.programs: list[str] = []
+        self.problem: dict[str, Any] | None = None  # what new ones say instead of starting
+        self.boxes: list[_FakeStoreBox] = []
 
     @asynccontextmanager
     async def open(self, program: str) -> AsyncIterator["_FakeStoreBox"]:
         self.starts += 1
+        self.programs.append(program)
         self.open_now += 1
+        box = _FakeStoreBox(self)
+        self.boxes.append(box)
         try:
-            yield _FakeStoreBox(self)
+            yield box
         finally:
             self.open_now -= 1
 
@@ -59,14 +65,18 @@ class FakeStore:
 class _FakeStoreBox:
     def __init__(self, store: FakeStore) -> None:
         self.store = store
-        self.queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+        self.queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+        self.files: dict[str, str] = {}
 
     async def send(self, message: Mapping[str, Any]) -> None:
         self.store.sent.append(dict(message))
         if "files" in message:
-            await self.queue.put({"ready": True})
+            self.files = message["files"]
+            await self.queue.put(self.store.problem or {"ready": True})
         elif "page" in message:
-            await self.queue.put({"page": message["page"], **self.store.page(dict(message))})
+            await self.queue.put(
+                {"page": message["page"], **self.store.page({**message, "files": self.files})}
+            )
 
     async def receive(self) -> dict[str, Any] | None:
         return await self.queue.get()

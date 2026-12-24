@@ -254,14 +254,18 @@ def test_unsafe_settings_are_refused() -> None:
         "coding_model_provider": "kaggle",
         "image_model_provider": "off",
         "marketplace_provider": "apish",
-        "deployment_provider": "vercel",
+        "deployment_provider": "server",
         "sandbox_runtime": "runsc",
         "preview_origin": "https://previews.test",
     }
     with pytest.raises(ValidationError, match="PREVIEW_SIGNING_SECRET"):
-        Settings(**live)
+        Settings(**{**live, "shops_origin": "https://shops.test"})
     with pytest.raises(ValidationError, match="https"):
         Settings(**{**live, "preview_origin": "http://previews.test"})
+    with pytest.raises(ValidationError, match="SHOPS_ORIGIN must use https"):
+        Settings(**live)
+    with pytest.raises(ValidationError, match="host name of its own"):
+        Settings(**{**live, "shops_origin": "https://previews.test"})
 
 
 def test_only_real_previews_get_a_certificate(shop: Shop, gateway: TestClient) -> None:

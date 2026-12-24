@@ -115,7 +115,7 @@ async def test_settings() -> None:
         "app_env": "production",
         "coding_model_provider": "kaggle",
         "marketplace_provider": "apish",
-        "deployment_provider": "vercel",
+        "deployment_provider": "off",
         "sandbox_runtime": "runsc",
         "preview_origin": "https://previews.test",
         "preview_signing_secret": "x" * 32,

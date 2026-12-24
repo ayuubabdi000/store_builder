@@ -144,14 +144,6 @@ FAILURES = {
         "The hosting service is off or too busy.",
         "Your work is safe. Try again in a few minutes.",
     ),
-    "publish_access": (
-        "The hosting service did not let Store Builder in.",
-        "Check the token of the hosting service, then try again.",
-    ),
-    "publish_account": (
-        "The hosting account cannot publish more right now.",
-        "Check its limits and payment details, then try again.",
-    ),
     "publish_refused": (
         "The hosting service would not accept your store.",
         "Your work is safe. Try again, and contact support if it happens again.",

@@ -12,7 +12,13 @@ from store_builder.commerce.products import router as product_router
 from store_builder.commerce.provisioning import router as store_router
 from store_builder.commerce.storefront_routes import router as storefront_router
 from store_builder.core.config import Settings, get_settings
-from store_builder.core.database import AccountData, connect, is_ready, require_replica_set
+from store_builder.core.database import (
+    AccountData,
+    HostedData,
+    connect,
+    is_ready,
+    require_replica_set,
+)
 from store_builder.core.errors import AppError, error_response, install_error_handlers
 from store_builder.core.limits import Counter, limit_visits
 from store_builder.core.logging import configure_logging
@@ -43,6 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await require_replica_set(client)
             app.state.mongo = client
             app.state.accounts = AccountData(client[settings.mongodb_database])
+            app.state.hosted = HostedData(client[settings.mongodb_database])
             logger.info("api started", extra={"environment": settings.app_env})
             yield
         finally:

@@ -1,4 +1,4 @@
-"""Stores that run in a sandbox so that their owners can look at them.
+"""Stores that run in a sandbox, so that their owners or shoppers can look at them.
 
 The sandbox has no network. This sends it each page request, and answers what it asks from the
 catalog. Everything that it returns is untrusted.
@@ -51,7 +51,15 @@ class AllBusy(Exception):
 class Preview:
     """One store in one sandbox, from the first request until it ends."""
 
-    def __init__(self, sandboxes: SandboxProvider, store: StoreData, version_id: UUID) -> None:
+    def __init__(
+        self,
+        sandboxes: SandboxProvider,
+        store: StoreData,
+        version_id: UUID,
+        program: Literal["preview", "shop"] = "preview",
+        extra: Mapping[str, bytes] | None = None,  # files that are not part of the version
+    ) -> None:
+        self._program, self._extra = program, extra or {}
         self.state: Literal["starting", "ready", "failed", "ended"] = "starting"
         self.last_used = time.monotonic()
         self._store, self._version_id = store, version_id
@@ -66,9 +74,9 @@ class Preview:
         reason = ""
         try:
             async with asyncio.timeout(LONGEST_START) as clock:
-                files = await rebuild(self._store, self._version_id)
+                files = {**await rebuild(self._store, self._version_id), **self._extra}
                 public_id = (await self._store.about())["public_id"]
-                async with sandboxes.open("preview") as box:
+                async with sandboxes.open(self._program) as box:
                     self._box = box
                     await box.send({"files": pack(files), "store": public_id})
                     while (message := await box.receive()) is not None:
@@ -77,8 +85,10 @@ class Preview:
                             break
                         if message.get("ready") and self.state == "starting":
                             self.state = "ready"
-                            clock.reschedule(asyncio.get_running_loop().time() + LONGEST)
-                            logger.info("preview ready", extra=about)
+                            # A published store stays open. A preview ends after a while.
+                            end = asyncio.get_running_loop().time() + LONGEST
+                            clock.reschedule(end if self._program == "preview" else None)
+                            logger.info(f"{self._program} ready", extra=about)
                         elif "catalog" in message:
                             self._start_answer(box, public_id, message)
                         elif "page" in message:
@@ -91,7 +101,7 @@ class Preview:
             logger.exception("preview stopped by an unexpected error", extra=about)
         finally:
             if self.state == "starting":
-                logger.warning("preview failed", extra={**about, "reason": reason})
+                logger.warning(f"{self._program} failed", extra={**about, "reason": reason})
             self.state = "failed" if self.state == "starting" else "ended"
             for answer in self._answers:
                 answer.cancel()

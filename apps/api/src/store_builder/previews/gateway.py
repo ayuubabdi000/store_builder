@@ -5,7 +5,6 @@ never use the owner's session. Start from apps/api:
 uv run uvicorn store_builder.previews.gateway:create_gateway --factory --port 8001
 """
 
-import html
 import logging
 import re
 from collections.abc import AsyncIterator
@@ -18,37 +17,21 @@ from uuid import UUID
 from fastapi import FastAPI, Request, Response
 
 from store_builder.core.config import Settings, get_settings
-from store_builder.core.database import AccountData, StoreData, connect, require_replica_set
+from store_builder.core.database import (
+    AccountData,
+    HostedData,
+    StoreData,
+    connect,
+    require_replica_set,
+)
 from store_builder.core.logging import configure_logging
+from store_builder.previews import pages
 from store_builder.previews.links import LASTS, Kind, Pass, Signer
-from store_builder.previews.running import AllBusy, PageFailed, Previews
+from store_builder.previews.running import AllBusy, Previews
 from store_builder.sandbox.provider import SandboxProvider, open_sandboxes
 
 logger = logging.getLogger(__name__)
 COOKIE = "__Host-preview"  # browsers accept this name only from this exact address
-# What a store may learn about a visit. Never cookies or addresses.
-ASKED = (
-    "accept",
-    "accept-language",
-    "rsc",
-    "next-router-state-tree",
-    "next-router-prefetch",
-    "next-router-segment-prefetch",
-    "next-url",
-)
-ANSWERED = ("content-type", "vary", "x-nextjs-postponed", "x-nextjs-stale-time")
-STORE_POLICY = (
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
-    "img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; "
-    "base-uri 'none'; form-action 'self'; frame-ancestors "
-)
-OWN_POLICY = "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors "
-NOTE = """<!doctype html><html lang="en"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width"><title>{title}</title>
-<style>body{{margin:0;min-height:100vh;display:grid;place-content:center;gap:.5rem;padding:1.5rem;
-box-sizing:border-box;text-align:center;font:1rem/1.5 system-ui,sans-serif;color:#26302c;
-background:#f6f7f5}}h1{{font-size:1.25rem;margin:0}}p{{margin:0}}</style>
-<h1>{title}</h1><p>{text}</p></html>"""
 
 
 @dataclass(frozen=True)
@@ -64,6 +47,7 @@ def create_gateway(
     previews = Previews(sandboxes or open_sandboxes(settings))
     signer = Signer(settings.preview_signing_secret.get_secret_value())
     address = re.compile(r"([0-9a-f]{32})\." + re.escape(urlsplit(settings.preview_origin).netloc))
+    shop = re.compile(r"([a-z0-9-]{1,63})\." + re.escape(urlsplit(settings.shops_origin).netloc))
     workspace = settings.workspace_origin
     used: dict[UUID, float] = {}  # links that were opened, until they expire
 
@@ -74,6 +58,7 @@ def create_gateway(
         try:
             await require_replica_set(client)
             app.state.accounts = AccountData(client[settings.mongodb_database])
+            app.state.hosted = HostedData(client[settings.mongodb_database])
             logger.info("preview gateway started")
             yield
         finally:
@@ -82,20 +67,12 @@ def create_gateway(
 
     app = FastAPI(lifespan=lifespan, openapi_url=None)
 
-    def protected(response: Response, policy: str) -> Response:
-        response.headers["Content-Security-Policy"] = policy + workspace
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "same-origin"
-        response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
-        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    def private(response: Response) -> Response:
         response.headers["X-Robots-Tag"] = "noindex"
-        response.headers.setdefault("Cache-Control", "no-store")
         return response
 
     def note(status: int, title: str, text: str, *, refresh: bool = False) -> Response:
-        page = NOTE.format(title=html.escape(title), text=html.escape(text))
-        headers = {"Refresh": "2"} if refresh else {}
-        return protected(Response(page, status, headers, "text/html"), OWN_POLICY)
+        return private(pages.note(status, title, text, workspace, refresh=refresh))
 
     async def allowed(request: Request, kind: Kind, text: str) -> Visit | None:
         """Everything is checked on every visit, so nothing stays open by mistake."""
@@ -125,11 +102,16 @@ def create_gateway(
 
     @app.get("/_certificate")
     async def certificate(domain: str, request: Request) -> Response:
-        """Asked before a preview address gets a certificate. There are only 50 a week, so made-up
-        addresses must not use them."""
-        host = address.fullmatch(domain)
+        """Asked before the address of a preview or a store gets a certificate. There are only 50
+        a week, so made-up addresses must not use them."""
         accounts: AccountData = request.app.state.accounts
-        real = host is not None and await accounts.version_exists(UUID(host[1]))
+        hosted: HostedData = request.app.state.hosted
+        if host := address.fullmatch(domain):
+            real = await accounts.version_exists(UUID(host[1]))
+        elif host := shop.fullmatch(domain):
+            real = await hosted.find_shown(host[1]) is not None
+        else:
+            real = False
         return Response(status_code=200 if real else 404)
 
     @app.get("/_open/{link}")
@@ -156,7 +138,8 @@ def create_gateway(
         # The workspace shows this in a frame, which is another site to the browser.
         cookie = f"{COOKIE}={view}; Path=/; Max-Age={LASTS['view']}; HttpOnly; Secure"
         headers = {"Location": "/", "Set-Cookie": f"{cookie}; SameSite=None; Partitioned"}
-        return protected(Response(status_code=303, headers=headers), OWN_POLICY)
+        answer = Response(status_code=303, headers=headers)
+        return private(pages.protected(answer, pages.OWN_POLICY + workspace))
 
     @app.api_route("/{path:path}", methods=["GET", "HEAD"])
     async def show(request: Request) -> Response:
@@ -175,19 +158,6 @@ def create_gateway(
         if preview.state == "failed":
             text = "Your store is safe. Go to your workspace and open the preview again."
             return note(502, "The preview could not be opened", text)
-        target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
-        headers = {name: request.headers[name] for name in ASKED if name in request.headers}
-        try:
-            page = await preview.read(request.method, target, headers)
-        except PageFailed as problem:
-            logger.warning("no preview page", extra={"reason": str(problem)})
-            return note(502, "This page did not load", "Load it again in a moment.")
-        kept = {name: page.headers[name] for name in ANSWERED if name in page.headers}
-        place = page.headers.get("location", "")
-        if 300 <= page.status < 400 and re.match(r"/(?![/\\])", place):
-            kept["location"] = place  # never to another site
-        if page.status == 200 and request.url.path.startswith("/_next/static/"):
-            kept["cache-control"] = "private, max-age=1800"
-        return protected(Response(page.body, page.status, kept), STORE_POLICY)
+        return private(await pages.store_page(preview, request, workspace, "private, max-age=1800"))
 
     return app

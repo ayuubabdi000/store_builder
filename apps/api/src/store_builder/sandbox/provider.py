@@ -16,7 +16,9 @@ from uuid import uuid4
 from store_builder.core.config import Settings
 
 logger = logging.getLogger(__name__)
-Program = Literal["check", "preview"]  # the programs in sandbox/checks
+Program = Literal["check", "preview", "shop"]  # "shop" is a preview that shoppers see
+# Published stores on one server. Each really uses about half of its memory limit.
+MOST_SHOPS = 5
 MOST_LINE = 16_000_000  # bytes in one message
 FOLDER = "rw,noexec,nosuid,nodev,uid=1000,gid=1000"
 LIMITS = [
@@ -26,12 +28,15 @@ LIMITS = [
     "--security-opt=no-new-privileges",
     "--user=node",
     "--pids-limit=256",
-    "--memory=2g",
-    "--memory-swap=2g",
     "--cpus=2",
+    "--cpu-shares=256",  # a quarter of the turn that other programs on the server get
+    "--oom-score-adj=1000",  # if the server runs out of memory, these end first
     f"--tmpfs=/app/work:{FOLDER},size=512m",
     f"--tmpfs=/tmp:{FOLDER},size=64m",
 ]
+
+
+MEMORY: Mapping[Program, str] = {"check": "2g", "preview": "2g", "shop": "1g"}
 
 
 class SandboxUnavailable(Exception):
@@ -113,7 +118,9 @@ class DockerSandbox:
         name = f"store-builder-{program}-{uuid4().hex}"
         # Nothing from our own environment is passed on, and the image is never downloaded.
         command = ["run", "--rm", "--interactive", "--init", "--pull=never", f"--name={name}"]
-        command += [*LIMITS, *self._runtime, self._image, "node", f"checks/{program}.mjs"]
+        memory = [f"--memory={MEMORY[program]}", f"--memory-swap={MEMORY[program]}"]
+        script = "checks/check.mjs" if program == "check" else "checks/preview.mjs"
+        command += [*LIMITS, *memory, *self._runtime, self._image, "node", script]
         pipe = asyncio.subprocess.PIPE
         try:
             process = await asyncio.create_subprocess_exec(

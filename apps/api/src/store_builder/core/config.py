@@ -49,10 +49,13 @@ class Settings(BaseSettings):
     sandbox_image: str = "store-builder-sandbox:dev"
     sandbox_runtime: str = ""  # a stronger container runtime, such as "runsc"
 
-    # The fake publishes nothing, for development and tests. "off" says that it is not set up yet.
-    deployment_provider: Literal["fake", "vercel", "off"] = "fake"
-    vercel_token: SecretStr = SecretStr("")
-    vercel_team_id: str = ""
+    # The fake publishes nothing, for development and tests. "server" shows stores with the program
+    # in deployments/gateway.py. "off" says that it is not set up yet.
+    deployment_provider: Literal["fake", "server", "off"] = "fake"
+    # Each store gets its own address below the first one. The second is the same program, reached
+    # from inside the server.
+    shops_origin: str = "http://shops.localhost:8003"
+    shops_address: str = "http://127.0.0.1:8003"
 
     # Each preview gets its own address below this one, apart from the workspace and its cookies.
     preview_origin: str = "http://preview.localhost:8001"
@@ -83,9 +86,14 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def previews_are_apart(self) -> Self:
         preview, workspace = urlsplit(self.preview_origin), urlsplit(self.workspace_origin)
+        shops = urlsplit(self.shops_origin)
         if not preview.hostname or preview.hostname == workspace.hostname:
             raise ValueError("PREVIEW_ORIGIN needs another host name than WORKSPACE_ORIGIN.")
+        if not shops.hostname or shops.hostname in (preview.hostname, workspace.hostname):
+            raise ValueError("SHOPS_ORIGIN needs a host name of its own.")
         if self.app_env == "production":
+            if self.deployment_provider == "server" and shops.scheme != "https":
+                raise ValueError("SHOPS_ORIGIN must use https in production.")
             secret = self.preview_signing_secret.get_secret_value()
             if preview.scheme != "https":
                 raise ValueError("PREVIEW_ORIGIN must use https in production.")

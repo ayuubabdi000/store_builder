@@ -381,6 +381,9 @@ _WITH_STORE: list[Record] = [
 ]
 
 
+_HOSTED = ("building", "status_unknown", "verifying", "live")
+
+
 class AccountData:
     """Accounts, sessions, and finding a user's own workspaces, before any store is known."""
 
@@ -502,6 +505,89 @@ class PublicData:
         is_open = [{"public_access": True}, {"testing_until": {"$gt": datetime.now(UTC)}}]
         store = await self._database["stores"].find_one({"public_id": public_id, "$or": is_open})
         return StoreData(self._database, store["_id"]) if store else None
+
+
+@dataclass(frozen=True)
+class Hosted:
+    """One version that should be running on this server."""
+
+    deployment_id: UUID
+    version_id: UUID
+    public_id: str
+    live: bool  # shoppers see it. Otherwise it is being tested.
+    store: StoreData
+
+
+class HostedData:
+    """Stores that are published on this server, across all owners. Used only to show them."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def wanted(self) -> list[Hosted]:
+        """Every published version, and those being tested by a job that is not over."""
+        cursor = await self._database["deployments"].aggregate(
+            [
+                {"$match": {"status": {"$in": _HOSTED}, "provider": "server"}},
+                {"$sort": {"created_at": 1, "_id": 1}},
+                *(
+                    {
+                        "$lookup": {
+                            "from": name,
+                            "localField": field,
+                            "foreignField": "_id",
+                            "pipeline": [{"$project": {"status": 1, "public_id": 1}}],
+                            "as": field,
+                        }
+                    }
+                    for name, field in (("jobs", "job_id"), ("stores", "store_id"))
+                ),
+            ]
+        )
+        return [
+            Hosted(
+                one["_id"],
+                one["version_id"],
+                store["public_id"],
+                one["status"] == "live",
+                StoreData(self._database, store["_id"]),
+            )
+            for one in await cursor.to_list()
+            for store in one["store_id"]
+            if one["status"] == "live"
+            or not any(job["status"] in ("failed", "cancelled") for job in one["job_id"])
+        ]
+
+    async def find_shown(self, name: str) -> UUID | None:
+        """What an address shows, unless it failed its first test there."""
+        store = await self._database["stores"].find_one(
+            {"public_name": name}, {"shown_deployment_id": 1}
+        )
+        if store is None:
+            return None
+        query = {"_id": store["shown_deployment_id"], "status": {"$in": _HOSTED}}
+        found = await self._database["deployments"].find_one(query, {"_id": 1})
+        return found["_id"] if found else None
+
+    async def show(self, deployment_id: UUID, name: str) -> bool:
+        """Moves a store's address to this version. Raises DuplicateRecord if it is another's."""
+        found = await self._database["deployments"].find_one({"_id": deployment_id})
+        if found is None:
+            return False
+        shown = {"public_name": name, "shown_deployment_id": deployment_id}
+        try:
+            changed = await self._database["stores"].update_one(
+                {"_id": found["store_id"]}, {"$set": shown}
+            )
+        except DuplicateKeyError as exc:
+            raise DuplicateRecord("stores") from exc
+        return changed.matched_count == 1
+
+    async def count_others(self, store_id: UUID) -> int:
+        """How many other stores are published."""
+        return await self._database["deployments"].count_documents(
+            {"status": "live", "provider": "server", "store_id": {"$ne": store_id}}
+        )
 
 
 class JobQueueData:

@@ -1,0 +1,157 @@
+"""Shows published stores to everybody, each at its own address (FR-034, FR-035).
+
+A program of its own. It keeps every published store running in a sandbox, and also the versions
+that are being tested before they go online. The database says which. Start from apps/api:
+uv run uvicorn store_builder.deployments.gateway:create_shops --factory --port 8003
+"""
+
+import asyncio
+import hmac
+import logging
+import re
+import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, suppress
+from urllib.parse import urlsplit
+from uuid import UUID
+
+from fastapi import FastAPI, Request, Response
+
+from store_builder.core.config import Settings, get_settings
+from store_builder.core.database import HostedData, connect, require_replica_set
+from store_builder.core.limits import MOST_PER_STORE, Counter
+from store_builder.core.logging import configure_logging
+from store_builder.deployments.server import NOT_STARTED, PROOF, proof
+from store_builder.deployments.smoke import STAMP, stamp
+from store_builder.previews.pages import note, store_page
+from store_builder.previews.running import Preview
+from store_builder.sandbox.provider import SandboxProvider, open_sandboxes
+
+logger = logging.getLogger(__name__)
+PAUSE = 2.0  # seconds between looks at what is wanted
+RETRY = 30.0  # seconds before a store is started again
+STARTING = 2  # at once, because building takes the most work
+FRAMES = "'none'"
+KEEP = "public, max-age=31536000, immutable"
+
+
+class Shops:
+    """Runs exactly the stores that the database asks for."""
+
+    def __init__(self, hosted: HostedData, sandboxes: SandboxProvider) -> None:
+        self._hosted, self._sandboxes = hosted, sandboxes
+        self._running: dict[UUID, Preview] = {}
+        self._started: dict[UUID, float] = {}
+        self._leaving: set[asyncio.Task[None]] = set()
+
+    def get(self, deployment_id: UUID) -> Preview | None:
+        return self._running.get(deployment_id)
+
+    async def arrange(self) -> None:
+        wanted = await self._hosted.wanted()
+        for gone in self._running.keys() - {one.deployment_id for one in wanted}:
+            self._leave(self._running.pop(gone))
+            del self._started[gone]
+        starting = sum(one.state == "starting" for one in self._running.values())
+        for one in sorted(wanted, key=lambda one: not one.live):  # published stores first
+            found = self._running.get(one.deployment_id)
+            if found and found.state in ("starting", "ready"):
+                continue
+            if found and found.state == "failed" and not one.live:
+                continue  # its publish job is told, and gives up
+            if found and time.monotonic() - self._started[one.deployment_id] < RETRY:
+                continue
+            if starting >= STARTING:
+                return
+            starting += 1
+            self._started[one.deployment_id] = time.monotonic()
+            mark = stamp(one.public_id, str(one.version_id))
+            self._running[one.deployment_id] = Preview(
+                self._sandboxes, one.store, one.version_id, "shop", {f"public/{STAMP}": mark}
+            )
+
+    def _leave(self, preview: Preview) -> None:
+        preview.task.cancel()
+        self._leaving.add(preview.task)
+        preview.task.add_done_callback(self._leaving.discard)
+
+    async def keep_arranged(self, pause: float) -> None:
+        while True:
+            try:
+                await self.arrange()
+            except Exception:  # stores that run go on, whatever happens
+                logger.exception("could not look for published stores")
+            await asyncio.sleep(pause)
+
+    async def close(self) -> None:
+        for one in self._running.values():
+            self._leave(one)
+        await asyncio.gather(*self._leaving, return_exceptions=True)
+
+
+def create_shops(
+    settings: Settings | None = None,
+    sandboxes: SandboxProvider | None = None,
+    pause: float = PAUSE,
+) -> FastAPI:
+    settings = settings or get_settings()
+    base = re.escape(urlsplit(settings.shops_origin).netloc)
+    address = re.compile(rf"([a-z0-9-]{{1,63}})\.{base}")
+    visits = Counter()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        configure_logging()
+        client = connect(settings.mongodb_uri.get_secret_value())
+        try:
+            await require_replica_set(client)
+            app.state.hosted = HostedData(client[settings.mongodb_database])
+            shops = Shops(app.state.hosted, sandboxes or open_sandboxes(settings))
+            app.state.shops = shops
+            keeping = asyncio.create_task(shops.keep_arranged(pause))
+            logger.info("shops started")
+            try:
+                yield
+            finally:
+                keeping.cancel()
+                with suppress(asyncio.CancelledError):
+                    await keeping
+                await shops.close()
+        finally:
+            await client.close()
+
+    app = FastAPI(lifespan=lifespan, openapi_url=None)
+
+    def nothing_here() -> Response:
+        return note(404, "There is no store here", "Check the address and try again.", FRAMES)
+
+    @app.get("/_health")
+    async def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"])
+    async def show(request: Request) -> Response:
+        host = address.fullmatch(request.headers.get("host", ""))
+        if host is None:
+            return nothing_here()
+        name, testing = host[1], False
+        if re.fullmatch(r"[0-9a-f]{32}", name):
+            given = request.headers.get(PROOF, "").encode(errors="replace")
+            if not hmac.compare_digest(given, proof(settings, name).encode()):
+                return nothing_here()
+            deployment_id, testing = UUID(name), True
+        else:
+            found = await app.state.hosted.find_shown(name)
+            if found is None:
+                return nothing_here()
+            if not visits.allows(name, MOST_PER_STORE):
+                return note(429, "This store is very busy", "Try again in a minute.", FRAMES)
+            deployment_id = found
+        store = app.state.shops.get(deployment_id)
+        if store and store.state == "ready":
+            return await store_page(store, request, FRAMES, KEEP)
+        if testing and store and store.state == "failed":
+            return note(NOT_STARTED, "It could not be started", "", FRAMES)
+        return note(503, "This store is opening", "It takes a moment.", FRAMES, refresh=True)
+
+    return app

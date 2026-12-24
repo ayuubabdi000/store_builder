@@ -10,10 +10,12 @@ from fastapi import APIRouter, Request
 from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import CurrentUser
 from store_builder.core.config import Settings
+from store_builder.core.database import HostedData
 from store_builder.core.errors import AppError, not_found
 from store_builder.deployments.providers import api_address
 from store_builder.deployments.service import DEPLOYMENTS, approve_and_queue, passed_checks
 from store_builder.jobs.queue import FAILURES
+from store_builder.sandbox.provider import MOST_SHOPS
 from store_builder.workspaces.access import Workspace
 
 logger = logging.getLogger(__name__)
@@ -92,6 +94,18 @@ async def deploy(
             "publishing_off",
             "Publishing is not connected yet.",
             "Your store is safe. You can publish it once a hosting service is connected.",
+            work_saved=True,
+        )
+    hosted: HostedData = request.app.state.hosted
+    if (
+        settings.deployment_provider == "server"
+        and await hosted.count_others(workspace.store.store_id) >= MOST_SHOPS
+    ):
+        raise AppError(
+            409,
+            "server_full",
+            f"The server is full. {MOST_SHOPS} other stores are online already.",
+            "Your store is safe, and you can still use its private preview.",
             work_saved=True,
         )
     job = await approve_and_queue(

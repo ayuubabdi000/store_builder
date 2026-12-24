@@ -1,0 +1,70 @@
+"""Passes a page on from a store in a sandbox. Whatever the store says is untrusted."""
+
+import html
+import logging
+import re
+
+from fastapi import Request, Response
+
+from store_builder.previews.running import PageFailed, Preview
+
+logger = logging.getLogger(__name__)
+# What a store may learn about a visit. Never cookies or addresses.
+ASKED = (
+    "accept",
+    "accept-language",
+    "rsc",
+    "next-router-state-tree",
+    "next-router-prefetch",
+    "next-router-segment-prefetch",
+    "next-url",
+)
+ANSWERED = ("content-type", "vary", "x-nextjs-postponed", "x-nextjs-stale-time")
+# The last word says who may show it in a frame, and is added by the program that uses this.
+STORE_POLICY = (
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; "
+    "base-uri 'none'; form-action 'self'; frame-ancestors "
+)
+OWN_POLICY = "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors "
+NOTE = """<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width"><title>{title}</title>
+<style>body{{margin:0;min-height:100vh;display:grid;place-content:center;gap:.5rem;padding:1.5rem;
+box-sizing:border-box;text-align:center;font:1rem/1.5 system-ui,sans-serif;color:#26302c;
+background:#f6f7f5}}h1{{font-size:1.25rem;margin:0}}p{{margin:0}}</style>
+<h1>{title}</h1><p>{text}</p></html>"""
+
+
+def protected(response: Response, policy: str) -> Response:
+    response.headers["Content-Security-Policy"] = policy
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "same-origin"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
+def note(status: int, title: str, text: str, frames: str, *, refresh: bool = False) -> Response:
+    """A page of our own, instead of the store's."""
+    page = NOTE.format(title=html.escape(title), text=html.escape(text))
+    headers = {"Refresh": "2"} if refresh else {}
+    return protected(Response(page, status, headers, "text/html"), OWN_POLICY + frames)
+
+
+async def store_page(preview: Preview, request: Request, frames: str, keep: str) -> Response:
+    """`keep` is how long a browser may keep the files that never change."""
+    target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    headers = {name: request.headers[name] for name in ASKED if name in request.headers}
+    try:
+        page = await preview.read(request.method, target, headers)
+    except PageFailed as problem:
+        logger.warning("no page from a store", extra={"reason": str(problem)})
+        return note(502, "This page did not load", "Load it again in a moment.", frames)
+    kept = {name: page.headers[name] for name in ANSWERED if name in page.headers}
+    place = page.headers.get("location", "")
+    if 300 <= page.status < 400 and re.match(r"/(?![/\\])", place):
+        kept["location"] = place  # never to another site
+    if page.status == 200 and request.url.path.startswith("/_next/static/"):
+        kept["cache-control"] = keep
+    return protected(Response(page.body, page.status, kept), STORE_POLICY + frames)
