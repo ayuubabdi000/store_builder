@@ -145,7 +145,7 @@ This records why the plan chose each approach. Facts from outside sources are li
 ## 12. Marketplace product search
 
 - **Decision**: API.SH, chosen by the project owner on 2026-12-23, behind one replaceable `MarketplaceSearch` interface.
-  It replaces the owner's mock marketplace and the earlier plan to compare providers. **It has not been called or tested.**
+  It replaces the owner's mock marketplace and the earlier plan to compare providers. The adapter follows the published documentation. **It has not been called with a real key.**
 - **Why it fits**: one key covers both marketplaces, and every call used here costs the same.
 
 | Need | API.SH call | Notes |

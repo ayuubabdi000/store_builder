@@ -1,6 +1,6 @@
 # Phases: What Is Done and What Is Next
 
-**Updated**: 2026-12-23 | **Progress**: 43 of 118 tasks | **Next**: Step 4C, the Product Agent and marketplace search
+**Updated**: 2026-12-23 | **Progress**: 52 of 118 tasks | **Next**: Step 4D, store images
 
 To continue the project, copy the prompt for the next step and paste it into the AI coding agent. Do the steps in order.
 The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
@@ -12,7 +12,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | 1. Setup and risk checks | Plan agreed, risks tested | 13 of 15 | Two checks left, done in Phases 6 and 7 |
 | 2. Foundation | Accounts, private data, background jobs | 12 of 12 | **Done** |
 | 3. Workspace and brief | An owner can describe their business | 6 of 6 | **Done** |
-| 4. Brand and products | AI plans the business, brand, and catalog | 12 of 30 | Steps 4A and 4B done, **4C next** |
+| 4. Brand and products | AI plans the business, brand, and catalog | 21 of 30 | Steps 4A to 4C done, **4D next** |
 | 5. Store and preview | A working store that its owner can preview | 0 of 17 | |
 | 6. Go live | The store is online. **First complete demo.** | 0 of 8 | |
 | 7. Design and editing | Each store gets its own look, and changes in plain words | 0 of 13 | |
@@ -27,6 +27,8 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 - Turn a brief into a business plan, answer questions, correct it, and confirm or cancel. The plan is a labeled example
   until an AI model is connected.
 - Get a brand from the confirmed plan, edit it, ask for another, and approve it. Also a labeled example for now.
+- Get 6 to 12 products with the brand, search for more with words or a photo, answer questions about missing sizes, edit
+  them, and approve them. These are recorded examples until the marketplace key is connected.
 - Background jobs that survive a crash
 
 ### What only the project owner can do
@@ -74,27 +76,13 @@ model writes example plans until Step 4E. The Kaggle adapter exists, but was tes
 After the plan is confirmed, the store gets a name, tagline, description, voice, colors, and font. The owner can edit
 them, ask for another brand, and approve one exact version. Brands are labeled examples until Step 4E.
 
-### Step 4C: Product Agent and marketplace search (next)
+### Step 4C: Product Agent and marketplace search (done)
 
-**You will be able to**: find products by words or photo, and approve a catalog.
+After the plan is confirmed, the store gets products beside the brand. The owner can search with words or a photo, edit
+products, answer questions about sizes, and approve the whole list. Results are recorded examples until Step 4E. The
+API.SH adapter follows its documentation, but has not been called.
 
-```text
-Follow the "Rules for Every Step" in PHASES.md. Build Step 4C: the Product Agent and product search.
-
-Tasks: T113, T115, T041, T116, T044, T045, T048, T117, T049.
-
-- Build the replaceable marketplace interface and its API.SH adapter for Alibaba and 1688, as described in agents.md.
-  Use recorded results for tests, and when there is no key.
-- Run the Product Agent in parallel with the Brand Agent, and add the supervisor's content review.
-- Prepare names, descriptions, categories, attributes, options, and variants. Never invent missing facts: ask me.
-- Calculate suggested prices in code. Keep supplier names and costs private.
-- Build the product review, product editor, and search pages.
-
-Done when: a brief gives 6 to 12 products, search works by words and photo, missing sizes lead to a question, and
-nothing reaches the public without approval. The full journey passes in the browser tests.
-```
-
-### Step 4D: Store images
+### Step 4D: Store images (next)
 
 **You will be able to**: create, change, keep, or discard pictures.
 

@@ -225,8 +225,8 @@ Paths under a workspace start with `/workspaces/{workspace_id}`.
 | Brief | `GET …/brief`, `PUT …/brief`, `POST …/brief/submit`, `GET …/brief/summary`, `PUT …/brief/summary`, `POST …/brief/summary/confirm`, `POST …/brief/summary/change` | FR-004 to FR-006 |
 | Jobs | `POST …/jobs`, `GET …/jobs`, `GET …/jobs/{job_id}`, `POST …/jobs/{job_id}/answers`, `POST …/jobs/{job_id}/cancel` | FR-007, FR-011, FR-012, FR-050 |
 | Brand | `GET …/brand`, `PUT …/brand`, `POST …/brand/approve` | FR-013 to FR-015 |
-| Products | `GET …/products`, `POST …/products`, `PATCH …/products/{product_id}`, `DELETE …/products/{product_id}`, `POST …/catalog/approve` | FR-016 to FR-019 |
-| Product search | `POST …/product-searches` with words or a photo, `GET …/product-searches/{job_id}`, `POST …/products/{product_id}/photo-rights`, and `GET /api/v1/search-photos/{token}` for the search service | FR-044 to FR-047 |
+| Products | `GET …/products`, `POST …/products`, `PATCH …/products/{product_id}`, `DELETE …/products/{product_id}`, `POST …/products/sizes`, `POST …/catalog/approve` | FR-016 to FR-019 |
+| Product search | `GET …/product-searches`, `POST …/product-searches` with words, `POST …/product-searches/photo`, `GET …/product-searches/{job_id}`, `POST …/product-searches/{job_id}/add`, `POST …/products/{product_id}/photo-rights`, and `GET /api/v1/search-photos/{token}` for the search service | FR-044 to FR-047 |
 | Store images | `GET …/images`, `POST …/images/{image_id}/keep`, `POST …/images/{image_id}/discard` | FR-042, FR-043 |
 | Changes | `GET …/changes/{change_id}`, `POST …/changes/{change_id}/accept`, `POST …/changes/{change_id}/discard` | FR-025 to FR-030 |
 | Previews | `POST …/previews` returns a short-lived, owner-only address | FR-029, FR-031 |

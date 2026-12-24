@@ -17,9 +17,9 @@ order in the same chat. The result is a picture of the product, not the product.
 | 5 | Business brief | Owner | **Built** | 2 |
 | 6 | Business plan | Owner | **Built** | 2 |
 | 7 | Brand review | Owner | **Built** | 3 |
-| 8 | Product review | Owner | Step 4C | 3 |
-| 9 | Product editor | Owner | Step 4C | 3 |
-| 10 | Product search | Owner | Step 4C | 3 |
+| 8 | Product review | Owner | **Built** | 3 |
+| 9 | Product editor | Owner | **Built** | 3 |
+| 10 | Product search | Owner | **Built** | 3 |
 | 11 | Store images | Owner | Step 4D | 3 |
 | 12 | Create and preview the store | Owner | Phase 5 | 4 |
 | 13 | Publish | Owner | Phase 6 | 4 |

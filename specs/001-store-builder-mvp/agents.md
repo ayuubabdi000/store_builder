@@ -274,9 +274,9 @@ The Product agent uses one replaceable interface, `MarketplaceSearch`, in the sa
 
 | Operation | Returns |
 |-----------|---------|
-| `search_text(marketplace, query, filters, page)` | Short candidates |
-| `search_image(marketplace, image, filters, page)` | Short candidates, or "not supported" |
-| `get_details(marketplace, listing)` | Full listing, including options, price levels, and photos |
+| `search_text(marketplace, words, max_quantity)` | Short candidates |
+| `search_image(marketplace, photo, max_quantity)` | Short candidates, or "not supported" |
+| `get_details(marketplace, listing_id)` | Full listing, including options, price levels, and photos |
 
 | Adapter | Use | Text | Image |
 |---------|-----|------|-------|
@@ -311,12 +311,12 @@ and live stores never call a marketplace.
 | Names and descriptions | Model | Written fresh in plain, neutral wording. Every fact must come from the listing. |
 | Categories | Model, then code | Must be one of the plan's categories |
 | Attributes | Code, then model | Standard names such as Material, Weight, and Fit. The model only maps names it recognizes. |
-| Options and variants | Code | Taken only from the same listing. Missing sizes or colors are **never invented**. The owner is asked. |
-| Suggested price | Code | Supplier's price at its minimum quantity × the owner's multiplier (3 by default, proposed), raised to the bottom of the plan's price range if lower |
+| Options and variants | Code | Taken only from the same listing. Missing sizes or colors are **never invented**. The owner is asked on the products page. The work does not stop for this, but the catalog cannot be approved until it is answered. |
+| Suggested price | Code | Supplier's price at its minimum quantity × 3, raised to the bottom of the plan's price range if lower. The owner can edit every price. |
 | Photos | Worker and owner | See below |
 
 **Prices are suggestions.** They leave out shipping, customs, and returns, and the review page says so. Supplier prices
-use a recorded exchange rate and are never shown to shoppers.
+use fixed exchange rates recorded on 2026-12-23, and are never shown to shoppers.
 
 **Photos**
 

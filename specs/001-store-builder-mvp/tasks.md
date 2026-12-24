@@ -183,7 +183,7 @@ invalid model output and confirm none of it is saved as content.
   - AI · about 12 min · after T006, T104 · NFR-005, NFR-014
 - [ ] T106 [US2] Implement the `ImageModel` interface, its Kaggle adapter, a fake, and contract tests in `apps/api/src/store_builder/models_gateway/images.py`
   - AI · about 6 min · after T035 · FR-042, FR-043, NFR-014
-- [ ] T107 [US2] Create the store image collection with the rules in `platform.md` in `apps/api/migrations/0005_images.py`
+- [ ] T107 [US2] Create the store image collection with the rules in `platform.md` in `apps/api/migrations/0006_images.py`
   - BE · about 3 min · after T034 · FR-042, NFR-003
 - [ ] T108 [US2] Implement image jobs, file checks, storage, keeping, discarding, and the public route in `apps/api/src/store_builder/images/`, with tests in `apps/api/tests/integration/test_images.py`
   - BE · about 12 min · after T106, T107, T023, T022 · FR-042, FR-043, NFR-004
@@ -199,37 +199,37 @@ invalid model output and confirm none of it is saved as content.
   - AI · about 6 min · after T038 · FR-013
 - [ ] T112 [P] [US2] Open an API.SH account, and put its key in `.env` as `MARKETPLACE_TOKEN`
   - LD · owner, about 0.5 hour · after nothing · FR-044, FR-045
-- [ ] T113 [P] [US2] Implement the `MarketplaceSearch` interface, its API.SH and fake adapters, and contract tests in `apps/api/src/store_builder/marketplace/`
+- [x] T113 [P] [US2] Implement the `MarketplaceSearch` interface, its API.SH and fake adapters, and contract tests in `apps/api/src/store_builder/marketplace/`
   - AI · about 9 min · after T025, T015 · FR-044, FR-045
-- [ ] T115 [US2] Implement filtering, duplicate removal, option and currency normalization, price suggestions, and claim checks in `apps/api/src/store_builder/marketplace/catalog.py`, with tests in `apps/api/tests/unit/test_catalog_rules.py`
+- [x] T115 [US2] Implement filtering, duplicate removal, option and currency normalization, price suggestions, and claim checks in `apps/api/src/store_builder/marketplace/catalog.py`, with tests in `apps/api/tests/unit/test_catalog_rules.py`
   - AI · about 12 min · after T113, T034 · FR-046, FR-047
-- [ ] T041 [US2] Implement the Product agent, and the supervisor's content review, with its searches, selection, writing, and questions, in `apps/api/src/store_builder/agents/product.py`
+- [x] T041 [US2] Implement the Product agent, and the supervisor's content review, with its searches, selection, writing, and questions, in `apps/api/src/store_builder/agents/product.py`
   - AI · about 9 min · after T038, T115 · FR-016, FR-017, FR-044, FR-046, FR-048
 - [ ] T114 [US2] Check API.SH text and photo searches against real results, correct `apps/api/src/store_builder/marketplace/apish.py`, and record the results in `research.md`
   - AI · about 9 min · after T113, T112 · FR-044, FR-045, NFR-005
-- [ ] T116 [US2] Implement search jobs, photo upload checks and deletion, photo rights confirmation, and routes in `apps/api/src/store_builder/marketplace/routes.py`, with tests in `apps/api/tests/integration/test_product_search.py`
+- [x] T116 [US2] Implement search jobs, photo upload checks and deletion, photo rights confirmation, and routes in `apps/api/src/store_builder/marketplace/routes.py`, with tests in `apps/api/tests/integration/test_product_search.py`
   - BE · about 9 min · after T115, T023, T022 · FR-044, FR-045, FR-047, NFR-003
 - [x] T042 [US2] Add routes to correct and confirm the business specification in `apps/api/src/store_builder/workspaces/summary.py`
   - BE · about 3 min · after T029, T034 · FR-006
 - [x] T043 [US2] Implement brand revisions, editing, and approval in `apps/api/src/store_builder/commerce/brand.py`
   - BE · about 9 min · after T034, T033 · FR-014, FR-015
-- [ ] T044 [US2] Implement product editing, archiving, and catalog approval in `apps/api/src/store_builder/commerce/products.py`
+- [x] T044 [US2] Implement product editing, archiving, and catalog approval in `apps/api/src/store_builder/commerce/products.py`
   - BE · about 12 min · after T034, T033 · FR-017, FR-018, FR-019
-- [ ] T045 [P] [US2] Choose licensed or placeholder product images and list them in `storefront/public/products/manifest.json`
+- [x] T045 [P] [US2] Choose licensed or placeholder product images and list them in `storefront/public/products/manifest.json`
   - FE · about 3 min · after T012 · FR-017, FR-043
 - [x] T046 [US2] Build the business specification review, question, and job progress pages, with a cancel button, in `apps/workspace/src/app/workspaces/[id]/generate/`
   - FE · about 9 min · after T026, T042, T024 · FR-006, FR-011, FR-036, FR-050
 - [x] T047 [US2] Build the brand review page in `apps/workspace/src/app/workspaces/[id]/brand/`
   - FE · about 9 min · after T026, T043 · FR-015
-- [ ] T048 [US2] Build the product review page and editor, with options, variants, and the review label for samples and finds, in `apps/workspace/src/app/workspaces/[id]/products/`
+- [x] T048 [US2] Build the product review page and editor, with options, variants, and the review label for samples and finds, in `apps/workspace/src/app/workspaces/[id]/products/`
   - FE · about 12 min · after T026, T044, T045 · FR-018, FR-019
-- [ ] T117 [US2] Build the product search page for words and photos in `apps/workspace/src/app/workspaces/[id]/products/search/`
+- [x] T117 [US2] Build the product search page for words and photos in `apps/workspace/src/app/workspaces/[id]/products/search/`
   - FE · about 9 min · after T048, T116 · FR-044, FR-045, FR-047
 - [ ] T109 [US2] Add creating, changing, keeping, and discarding images to the review pages in `apps/workspace/src/app/workspaces/[id]/images/`
   - FE · about 6 min · after T108, T047, T048 · FR-042, FR-036
 - [ ] T110 [US2] Add the image journey, including an image service that is off, to `tests/e2e/images.spec.ts`
   - AI · about 3 min · after T109 · FR-042, FR-043
-- [ ] T049 [US2] Add the generation journey, including both kinds of search, returned work, restarts and hidden instructions in a brief, to `tests/e2e/generate.spec.ts`
+- [x] T049 [US2] Add the generation journey, including both kinds of search, returned work, restarts and hidden instructions in a brief, to `tests/e2e/generate.spec.ts`
   - AI · about 6 min · after T039, T040, T041, T043, T044, T046, T047, T048, T117 · AX-02, AX-03, NFR-007
 
 **Checkpoint**: AX-02 and AX-03 pass.
@@ -244,7 +244,7 @@ invalid model output and confirm none of it is saved as content.
 
 - [ ] T050 [P] [US3] Write tests for provisioning, interruption, retry, and two-store separation in `apps/api/tests/integration/test_provisioning.py`
   - BE · about 6 min · after T044, T043, T019 · AX-04, AX-05
-- [ ] T051 [P] [US3] Create the store configuration and store version collections in `apps/api/migrations/0006_versions.py`
+- [ ] T051 [P] [US3] Create the store configuration and store version collections in `apps/api/migrations/0007_versions.py`
   - BE · about 6 min · after T034 · NFR-008
 - [ ] T052 [US3] Define and check the store configuration in `storefront/config.schema.json` and `apps/api/src/store_builder/commerce/store_config.py`
   - BE · about 6 min · after T051 · FR-020
@@ -292,7 +292,7 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
 
 - [ ] T067 [P] [US5] Write tests for approval, unknown status, failure, and keeping the old version live in `apps/api/tests/integration/test_deployments.py`
   - PL · about 6 min · after T025, T062 · AX-07, AX-09
-- [ ] T068 [P] [US5] Create the deployment collection in `apps/api/migrations/0007_deployments.py`
+- [ ] T068 [P] [US5] Create the deployment collection in `apps/api/migrations/0008_deployments.py`
   - BE · about 3 min · after T051 · FR-034
 - [ ] T069 [US5] Implement the deployment provider interface, the Vercel client, and a fake for tests in `apps/api/src/store_builder/deployments/`
   - PL · about 12 min · after T005, T067 · FR-034, NFR-005
@@ -319,7 +319,7 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
 
 - [ ] T075 [P] [US4] Write tests for every protected path, path tricks, and sandbox escape in `apps/api/tests/security/test_file_policy.py` and `apps/api/tests/security/test_sandbox_escape.py`
   - PL · about 9 min · after T059, T025 · AX-06, AX-10, NFR-004
-- [ ] T076 [P] [US4] Create the change request collection in `apps/api/migrations/0008_changes.py`
+- [ ] T076 [P] [US4] Create the change request collection in `apps/api/migrations/0009_changes.py`
   - BE · about 3 min · after T051 · FR-027
 - [ ] T077 [US4] Implement the file allowlist, checked before writing and on the final diff, in `apps/api/src/store_builder/sandbox/file_policy.py`
   - PL · about 9 min · after T075 · FR-026, AX-10
@@ -356,7 +356,7 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
 
 - [ ] T087 [P] [US6] Write tests for totals, changed prices, duplicate submission, and store separation in `apps/api/tests/integration/test_orders.py`
   - BE · about 6 min · after T053 · AX-11
-- [ ] T088 [P] [US6] Create the cart and order collections with the rules in `platform.md` in `apps/api/migrations/0009_orders.py`
+- [ ] T088 [P] [US6] Create the cart and order collections with the rules in `platform.md` in `apps/api/migrations/0010_orders.py`
   - BE · about 3 min · after T034 · FR-040
 - [ ] T089 [US6] Implement carts, including product variants, and their routes in `apps/api/src/store_builder/commerce/carts.py`
   - BE · about 9 min · after T087, T088 · FR-037, FR-038
