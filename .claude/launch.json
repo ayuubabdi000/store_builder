@@ -14,6 +14,12 @@
       "port": 8001
     },
     {
+      "name": "shops",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "--directory", "apps/api", "uvicorn", "store_builder.deployments.gateway:create_shops", "--factory", "--port", "8003"],
+      "port": 8003
+    },
+    {
       "name": "workspace",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "apps/workspace", "run", "dev"],

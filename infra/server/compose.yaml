@@ -29,6 +29,8 @@ x-settings: &settings
   MARKETPLACE_PROVIDER: apish
   IMAGE_MODEL_PROVIDER: ${IMAGE_MODEL_PROVIDER:-off}
   DEPLOYMENT_PROVIDER: ${DEPLOYMENT_PROVIDER:-off}
+  SHOPS_ORIGIN: https://${SHOPS_DOMAIN:-shops.${DOMAIN}}
+  SHOPS_ADDRESS: http://store-builder-shops:8003
   SANDBOX_PROVIDER: runner
   SANDBOX_RUNNER: store-builder-runner:8002
   SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-runsc}
@@ -101,9 +103,9 @@ services:
       traefik.http.routers.sb-api.entrypoints: websecure
       traefik.http.routers.sb-api.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
       traefik.http.routers.sb-api.service: sb-api
-      # Only what published stores and the photo search need is on the public address.
+      # Only what the photo search needs is on the public address.
       traefik.http.routers.sb-public.rule: >-
-        Host(`api.${DOMAIN}`) && (PathPrefix(`/storefront/v1`) || PathPrefix(`/api/v1/search-photos`) || Path(`/health`))
+        Host(`api.${DOMAIN}`) && (PathPrefix(`/api/v1/search-photos`) || Path(`/health`))
       traefik.http.routers.sb-public.entrypoints: websecure
       traefik.http.routers.sb-public.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
       traefik.http.routers.sb-public.service: sb-api
@@ -119,8 +121,6 @@ services:
       IMAGE_MODEL_URL: ${IMAGE_MODEL_URL:-}
       IMAGE_MODEL_TOKEN: ${IMAGE_MODEL_TOKEN:-}
       MARKETPLACE_TOKEN: ${MARKETPLACE_TOKEN:?}
-      VERCEL_TOKEN: ${VERCEL_TOKEN:-}
-      VERCEL_TEAM_ID: ${VERCEL_TEAM_ID:-}
     volumes: [storefronts:/data/storefronts]
     networks: [database, sandboxes, outside]
     mem_limit: 1500m
@@ -147,6 +147,30 @@ services:
       store-builder-runner: { condition: service_started }
     healthcheck:
       test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/_health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Keeps published stores running, and shows them to everybody.
+  store-builder-shops:
+    <<: *program
+    command:
+      - uvicorn
+      - store_builder.deployments.gateway:create_shops
+      - --factory
+      - --host=0.0.0.0
+      - --port=8003
+      - --no-server-header
+    environment: *settings
+    volumes: [storefronts:/data/storefronts]
+    networks: [database, sandboxes, inside]
+    mem_limit: 768m
+    depends_on:
+      <<: *after_database
+      store-builder-runner: { condition: service_started }
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8003/_health', timeout=5)"]
       interval: 15s
       timeout: 10s
       retries: 5
@@ -208,12 +232,17 @@ services:
       traefik.http.routers.sb-plain.entrypoints: web
       traefik.http.routers.sb-plain.middlewares: sb-secure
       traefik.http.routers.sb-plain.service: sb-workspace
+      traefik.http.routers.sb-plain-shops.rule: HostRegexp(`^[a-z0-9-]+\.${SHOPS_DOMAIN:-shops.${DOMAIN}}$$`)
+      traefik.http.routers.sb-plain-shops.entrypoints: web
+      traefik.http.routers.sb-plain-shops.middlewares: sb-secure
+      traefik.http.routers.sb-plain-shops.service: sb-workspace
 
   store-builder-tls:
     <<: *every
     image: store-builder-tls:server
     build: { context: ., dockerfile: tls.Dockerfile }
     environment:
+      SHOPS_DOMAIN: ${SHOPS_DOMAIN:-shops.${DOMAIN}}
       ACME_DIRECTORY: ${ACME_DIRECTORY:-https://acme-v02.api.letsencrypt.org/directory}
     volumes: [certificates:/data]
     networks: [inside, dokploy-network]
@@ -226,6 +255,10 @@ services:
       traefik.tcp.routers.sb-previews.entrypoints: websecure
       traefik.tcp.routers.sb-previews.tls.passthrough: "true"
       traefik.tcp.routers.sb-previews.service: sb-previews
+      traefik.tcp.routers.sb-shops.rule: HostSNIRegexp(`^[a-z0-9-]+\.${SHOPS_DOMAIN:-shops.${DOMAIN}}$$`)
+      traefik.tcp.routers.sb-shops.entrypoints: websecure
+      traefik.tcp.routers.sb-shops.tls.passthrough: "true"
+      traefik.tcp.routers.sb-shops.service: sb-previews
       traefik.tcp.services.sb-previews.loadbalancer.server.port: "443"
 
   store-builder-backup:

@@ -1,10 +1,10 @@
-# Previews have one address each, so their certificates cannot be made in advance. The normal way,
+# Previews and published stores have one address each, so their certificates cannot be made in advance. The normal way,
 # one certificate for all of them, would need a key to the owner's whole hosting account.
 {
 	admin off
 	auto_https disable_redirects
 	on_demand_tls {
-		# Only a real preview gets one.
+		# Only a real preview or a published store gets one.
 		ask http://store-builder-previews:8001/_certificate
 	}
 }
@@ -18,5 +18,7 @@ https:// {
 			disable_http_challenge
 		}
 	}
+	@shop host *.{$SHOPS_DOMAIN}
+	reverse_proxy @shop store-builder-shops:8003
 	reverse_proxy store-builder-previews:8001
 }

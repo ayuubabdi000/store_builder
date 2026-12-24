@@ -51,7 +51,8 @@ def main() -> None:
     values |= {name: secrets.token_hex(32) for name in PASSWORDS}
     values |= {name: mine.get(name, "") for name in COPIED}
     values["IMAGE_MODEL_PROVIDER"] = "kaggle" if mine.get("IMAGE_MODEL_URL") else "off"
-    values["DEPLOYMENT_PROVIDER"] = "off"
+    values["DEPLOYMENT_PROVIDER"] = "server"
+    values["SHOPS_DOMAIN"] = f"shops.{domain}"  # published stores get their addresses below it
     lines = [f"{name}={value}" for name, value in values.items()]
     RESULT.write_text("\n".join(lines) + "\n", "utf-8", newline="\n")
     print(f"Written: {RESULT.name}. It holds secrets, so do not share it.")

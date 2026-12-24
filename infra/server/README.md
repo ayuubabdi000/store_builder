@@ -8,14 +8,13 @@ What you get:
 | Address | What it is |
 |---------|------------|
 | `https://store.garaadcommerce.tech` | The workspace, where you make stores |
-| `https://api.store.garaadcommerce.tech` | Product data for stores that are online |
+| `https://api.store.garaadcommerce.tech` | Lets the search service fetch a photo that you search with |
 | `https://….preview.store.garaadcommerce.tech` | Private previews, one address for each store version |
-
-Stores cannot be published yet. That needs a Vercel account and is the next step (6C).
+| `https://….shops.garaadcommerce.tech` | Published stores, which everybody can open. At most five at once. |
 
 ## 1. Point the domain to the server
 
-In Hostinger, open **Domains**, choose `garaadcommerce.tech`, and open **DNS / Nameservers**. Add these three entries, with
+In Hostinger, open **Domains**, choose `garaadcommerce.tech`, and open **DNS / Nameservers**. Add these four entries, with
 your server's address (Hostinger shows it on the VPS page) as the value.
 
 | Type | Name | Value |
@@ -23,6 +22,7 @@ your server's address (Hostinger shows it on the VPS page) as the value.
 | A | `store` | your server's address |
 | A | `api.store` | your server's address |
 | A | `*.preview.store` | your server's address |
+| A | `*.shops` | your server's address |
 
 **Do not change any other entry.** Snapshop uses `snapshop.garaadcommerce.tech` and `api.garaadcommerce.tech` on the same
 domain. It can take from a few minutes to a few hours until the new entries work.
@@ -65,7 +65,9 @@ In the project folder, with your own email. Only that email will be able to crea
 python infra/server/make_settings.py store.garaadcommerce.tech you@example.com
 ```
 
-This writes `.env.server` with new random passwords and your AI and marketplace keys. Git ignores it. If the script names
+Open the file it made, and change the line `SHOPS_DOMAIN` to `SHOPS_DOMAIN=shops.garaadcommerce.tech`.
+
+The script writes `.env.server` with new random passwords and your AI and marketplace keys. Git ignores it. If the script names
 something to fill in, open the file and fill it in.
 
 ## 4. Create it in Dokploy
@@ -103,6 +105,23 @@ backup.sh now
 
 It must say "BACKUP OK".
 
+## 6. Publish a store
+
+Create a store in the workspace, look at its preview, and press **Publish**. It takes about a minute, and then the page
+shows the store's address.
+
+If your server was installed before stores could be published on it, do this first:
+
+1. Add the entry `*.shops` from step 1.
+2. In Dokploy, in **Environment**, set these two lines, and remove every line that starts with `VERCEL_`:
+
+   ```text
+   DEPLOYMENT_PROVIDER=server
+   SHOPS_DOMAIN=shops.garaadcommerce.tech
+   ```
+
+3. Save, press **Deploy**, and run the self-test from step 5 again.
+
 ## Later
 
 - **New version**: press **Deploy** again in Dokploy. The database is updated by itself, and nothing is lost.
@@ -113,12 +132,13 @@ It must say "BACKUP OK".
 - **Backups**: made every night at 02:30 UTC, tested by restoring them into a separate database, and kept for 14 days. They
   are on the same server, so they do not help if the whole server is lost. Turn on Hostinger's own VPS backups too, or
   use Dokploy's **Volume Backups** to send the `backups` volume somewhere else.
-- **Previews**: each new store version gets its own free certificate, at most 50 a week. If that is ever not enough, one
-  certificate for all previews can replace them.
+- **Certificates**: each new store version and each published store gets its own free certificate, at most 50 a week
+  together. If that is ever not enough, one certificate for all can replace them.
+- **After a restart**: published stores open again by themselves, within a few minutes.
 
 ### Restore a backup
 
-This replaces everything in the database. Stop the `api`, `worker`, and `previews` containers first. In the terminal of the
+This replaces everything in the database. Stop the `api`, `worker`, `previews`, and `shops` containers first. In the terminal of the
 `store-builder-backup` container:
 
 ```bash
