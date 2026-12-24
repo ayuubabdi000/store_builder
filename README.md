@@ -156,7 +156,13 @@ npm --prefix apps/workspace ci
 npm --prefix apps/workspace run dev
 ```
 
-The storefront works the same way with `--prefix storefront`, at <http://localhost:3001>.
+The storefront works the same way with `--prefix storefront`, at <http://localhost:3001>. It shows one store, so it also
+needs `STORE_API_URL` and `STORE_PUBLIC_ID`, and that store must be open to the public. After changing the store settings
+in `store_config.py`, update `storefront/config.schema.json`:
+
+```powershell
+uv run --directory apps/api python -m store_builder.commerce.store_config
+```
 
 Run the API tests, with the database started:
 
@@ -192,6 +198,8 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `PREVIEW_SIGNING_SECRET` | API, worker | Yes | Protects private preview links |
 | `WORKSPACE_ORIGIN` | API | No | Address of the user workspace |
 | `PREVIEW_ORIGIN` | API, worker | No | Separate address for previews |
+| `STORE_API_URL` | Storefront | No | Address of the API that the store reads |
+| `STORE_PUBLIC_ID` | Storefront | No | Which store to show. It is public. |
 | `CODING_MODEL_PROVIDER` | Worker | No | `stand_in` (example texts, no AI) or `kaggle`. Uses `stand_in` if not set, which production refuses. |
 | `CODING_MODEL_URL` | Worker | No | Address of the coding model service. Changes with each Kaggle session. |
 | `CODING_MODEL_TOKEN` | Worker | Yes | Access to the coding model service |

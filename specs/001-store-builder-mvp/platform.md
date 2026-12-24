@@ -264,7 +264,11 @@ Paths start with `/stores/{public_id}`.
 **When the catalog is public**: a store's catalog is private until its owner approves the first deployment.
 Access then opens so that the new deployment can be tested, and it closes again if that first deployment
 fails. Before that, only the preview proxy can read the catalog, using a credential for that single store.
-Previews show products but cannot create carts or orders.
+Previews show products but cannot create carts or orders. The store's `public_access` field records whether it is open.
+
+**How a storefront reads it**: the storefront's own server calls the Storefront API and passes on pictures. A shopper's
+browser contacts only the store, so its security policy needs no other address. `STORE_API_URL` and `STORE_PUBLIC_ID`
+say which store it shows. Rate limits are not built yet, and are needed before the first public deployment.
 
 ### Shared API behavior
 

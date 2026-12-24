@@ -244,19 +244,19 @@ invalid model output and confirm none of it is saved as content.
 
 - [ ] T050 [P] [US3] Write tests for provisioning, interruption, retry, and two-store separation in `apps/api/tests/integration/test_provisioning.py`
   - BE · about 6 min · after T044, T043, T019 · AX-04, AX-05
-- [ ] T051 [P] [US3] Create the store configuration and store version collections in `apps/api/migrations/0007_versions.py`
+- [x] T051 [P] [US3] Create the store configuration and store version collections in `apps/api/migrations/0007_versions.py`
   - BE · about 6 min · after T034 · NFR-008
-- [ ] T052 [US3] Define and check the store configuration in `storefront/config.schema.json` and `apps/api/src/store_builder/commerce/store_config.py`
+- [x] T052 [US3] Define and check the store configuration in `storefront/config.schema.json` and `apps/api/src/store_builder/commerce/store_config.py`
   - BE · about 6 min · after T051 · FR-020
-- [ ] T053 [P] [US3] Implement the public catalog routes, private until first deployment, in `apps/api/src/store_builder/commerce/storefront_routes.py`
+- [x] T053 [P] [US3] Implement the public catalog routes, private until first deployment, in `apps/api/src/store_builder/commerce/storefront_routes.py`
   - BE · about 9 min · after T044, T019 · FR-023, FR-024
-- [ ] T054 [US3] Build the commerce client and configuration loader in `storefront/src/lib/`
+- [x] T054 [US3] Build the commerce client and configuration loader in `storefront/src/lib/`
   - FE · about 6 min · after T052, T053 · FR-020, FR-024
-- [ ] T055 [P] [US3] Build accessible, responsive components, sections, and styles in `storefront/src/components/`, `storefront/src/sections/`, and `storefront/src/styles/`
+- [x] T055 [P] [US3] Build accessible, responsive components, sections, and styles in `storefront/src/components/`, `storefront/src/sections/`, and `storefront/src/styles/`
   - FE · about 12 min · after T012 · FR-023, NFR-009, NFR-010
-- [ ] T056 [US3] Build the home, collection, product list, and product pages, with a choice of options, in `storefront/src/app/`
+- [x] T056 [US3] Build the home, collection, product list, and product pages, with a choice of options, in `storefront/src/app/`
   - FE · about 9 min · after T054, T055 · FR-023
-- [ ] T057 [US3] Add the content security policy in `storefront/next.config.ts`
+- [x] T057 [US3] Add the content security policy in `storefront/next.config.ts`
   - PL · about 3 min · after T056 · NFR-004
 - [ ] T058 [P] [US3] Build the sandbox image with preinstalled dependencies in `sandbox/Dockerfile`
   - PL · about 9 min · after T004, T012 · NFR-004, NFR-005

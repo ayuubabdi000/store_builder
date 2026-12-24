@@ -1,6 +1,6 @@
 # Phases: What Is Done and What Is Next
 
-**Updated**: 2026-12-23 | **Progress**: 61 of 118 tasks | **Next**: Phase 5, store and preview
+**Updated**: 2026-12-23 | **Progress**: 68 of 118 tasks | **Next**: Step 5B, the Store Builder agent
 
 To continue the project, copy the prompt for the next step and paste it into the AI coding agent. Do the steps in order.
 The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
@@ -13,7 +13,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | 2. Foundation | Accounts, private data, background jobs | 12 of 12 | **Done** |
 | 3. Workspace and brief | An owner can describe their business | 6 of 6 | **Done** |
 | 4. Brand and products | AI plans the business, brand, and catalog | 30 of 30 | **Done** |
-| 5. Store and preview | A working store that its owner can preview | 0 of 17 | |
+| 5. Store and preview | A working store that its owner can preview | 7 of 17 | In progress |
 | 6. Go live | The store is online. **First complete demo.** | 0 of 8 | |
 | 7. Design and editing | Each store gets its own look, and changes in plain words | 0 of 13 | |
 | 8. Cart and test orders | Shoppers can place unpaid test orders | 0 of 9 | |
@@ -25,10 +25,12 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 - Create several store workspaces, each private to its owner
 - Write, save, and submit a business brief
 - Turn a brief into a business plan, answer questions, correct it, and confirm or cancel. The plan is a labeled example
-  until an AI model is connected.
+  unless an AI model is connected.
 - Get a brand from the confirmed plan, edit it, ask for another, and approve it. Also a labeled example for now.
 - Get 6 to 12 products with the brand, search for more with words or a photo, answer questions about missing sizes, edit
   them, and approve them. These are recorded examples until the marketplace key is connected.
+- See a finished store: home, all products, collections, product, and About pages in the store's own brand. For now a
+  developer has to start it. The private preview comes in Step 5D.
 - Background jobs that survive a crash
 
 ### What only the project owner can do
@@ -99,6 +101,17 @@ waits for Phase 6.
 ## Phase 5: Store and Preview
 
 **You will be able to**: open a private preview of a working store.
+
+It is built in four steps. Continue with "Start Step 5B", and so on.
+
+| Step | Result | Tasks | Status |
+|------|--------|-------|--------|
+| 5A. The shop | Store settings, public product data, and the pages that shoppers see | T051 to T057 | **Done** |
+| 5B. Store Builder agent | AI arranges collections, menus, sections, and filters | T061, T062 | Next |
+| 5C. Safe building | A store is built and checked in a sealed container, and setup can be repeated | T050, T058 to T060, T063 | |
+| 5D. Private preview | Only the owner can open the store | T064 to T066 | |
+
+"Add to cart" is part of Phase 8, so product pages offer the choices but no button yet.
 
 ```text
 Follow the "Rules for Every Step" in PHASES.md. Build Phase 5: the store and its preview.
