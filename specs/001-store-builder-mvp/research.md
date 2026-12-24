@@ -239,6 +239,29 @@ These are the stage 0 experiments. Each needs a short written result before the 
 The edit test used one small style file, so it says little about larger React changes. T008 and the model evaluation
 must test those. One person looked at the images, and no quality score was used.
 
+**T104 and T105: the app connected to both models** (2026-12-23)
+
+The notebook in `model-services/` was reached through a tunnel, from the project owner's computer. The owner chose this
+without asking Kaggle first, so whether Kaggle allows it is **not confirmed**. The example fashion store from `agents.md`
+was made with real models and recorded example products. No marketplace credits were used.
+
+| Run | Plan | Brand and products | Result |
+|-----|------|--------------------|--------|
+| 1 | Failed after 143 seconds | Not reached | The model planned 16, then 24 products, although the limit is 12 |
+| 2 | 30 seconds | 118 seconds | 9 of 12 products. Three had the same name, and the review gave no usable answer. |
+| 3 | 32 seconds | 110 seconds | 12 of 12 products, all with their own names, and the review worked |
+
+Pictures took 30 to 36 seconds, and a change 43 to 45. Both are within the proposed targets, but three runs are too few
+to prove them. What the runs changed:
+
+- Code now fits product counts to the limit and tells the owner, because the small model cannot add up.
+- Only the first JSON object of an answer is read, because the model sometimes writes more after it.
+- Picture descriptions no longer say "online store", name the store, or use color codes. Those made the model draw a
+  website with an invented logo. A banner "with empty space" came back blank, and the check refused it.
+
+Still weak: texts are plain, some details are invented ("Large Somalian T-Shirt"), and small unreadable labels can appear
+inside collars. The owner's review stays necessary.
+
 Versions used: PyTorch 2.11.0, Transformers 5.27.1, Diffusers 0.43.0, Accelerate 1.16.0, bitsandbytes 0.51.0.
 
 The scripts are in `experiments/`.
