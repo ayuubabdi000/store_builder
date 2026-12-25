@@ -8,8 +8,8 @@
 **Numbers** start at T201, so that a commit never points to a task of the first specification. `[P]` means that it can be done
 beside others. Every task belongs to the project owner, `ayuubabdi000`.
 
-**Before any task**: the owner approved this folder on 2026-12-25 (Principle VI of the constitution). Building starts after the
-five testers (T101 of the first specification), unless the owner says otherwise.
+**Before any task**: the owner approved this folder on 2026-12-25 (Principle VI of the constitution). On the same day the owner
+decided to start with Story 1 before the five testers, so that they see the new look.
 
 **After every story**: all automatic tests pass, the list of changed words is checked (FR-104), and the owner looks at the
 result before the next story starts.
@@ -18,8 +18,8 @@ result before the next story starts.
 
 ## Phase 1: Setup
 
-- [ ] T201 Save the words of all owner pages as they are today with a small script, `tests/evaluation/page_words.py`, so that later changes can be compared · FR-104
-- [ ] T202 [P] Name the maker, the license, and the changes of the design kit in `README.md` · FR-117
+- [x] T201 Save the words of all owner pages as they are today with a small script, `tests/evaluation/page_words.py`, so that later changes can be compared · FR-104
+- [x] T202 [P] Name the maker, the license, and the changes of the design kit in `README.md` · FR-117
 
 ---
 
@@ -27,10 +27,10 @@ result before the next story starts.
 
 Everything that all stories need.
 
-- [ ] T203 Write the test that finds colors outside the list and pairs that are hard to read, in light and dark, in `apps/workspace/tests/tokens.test.ts`, and add a `test` script to `apps/workspace/package.json` and to `.github/workflows/ci.yml` · FR-101, NFR-101
-- [ ] T204 Create the list of colors, sizes, corners, spaces, and shadows from `HOW-IT-FITS.md`, each color with `light-dark()`, in `apps/workspace/src/app/tokens.css`. Until Story 5, `color-scheme` stays `light`. · FR-101, NFR-105
-- [ ] T205 Replace the font with Geist and Inter, downloaded while building, in `apps/workspace/src/app/layout.tsx` · FR-101, NFR-107
-- [ ] T206 [P] Add the icons as paths, with the license note of Lucide, in `apps/workspace/src/components/Icon.tsx` · NFR-107
+- [x] T203 Write the test that finds colors outside the list and pairs that are hard to read, in light and dark, in `apps/workspace/tests/tokens.test.ts`, and add a `test` script to `apps/workspace/package.json` and to `.github/workflows/ci.yml` · FR-101, NFR-101
+- [x] T204 Create the list of colors, sizes, corners, spaces, and shadows from `HOW-IT-FITS.md`, each color with `light-dark()`, in `apps/workspace/src/app/tokens.css`. Until Story 5, `color-scheme` stays `light`. · FR-101, NFR-105
+- [x] T205 Replace the font with Geist and Inter, downloaded while building, in `apps/workspace/src/app/layout.tsx` · FR-101, NFR-107
+- [x] T206 [P] Add the icons as paths, with the license note of Lucide, in `apps/workspace/src/components/Icon.tsx` · NFR-107
 
 **Checkpoint**: the list exists and is tested. No page looks different yet, except for its font.
 
@@ -42,11 +42,11 @@ Everything that all stories need.
 
 **Independent Test**: the complete journey in the new look, compared with the preview.
 
-- [ ] T207 [US1] Extend `tests/e2e/accessibility.spec.ts`: things to press are at least 44 pixels high, text for reading and in fields at least 16, and everything else at least 13 · NFR-104, NFR-105
-- [ ] T208 [US1] Rewrite the base of `apps/workspace/src/app/globals.css`: page, headings, links, focus, buttons, fields, cards, messages, and labels, with the same class names · FR-101, FR-102
-- [ ] T209 [US1] Rewrite the rest of `apps/workspace/src/app/globals.css`, page by page, until T203 finds no old color · FR-101, FR-102, NFR-103
-- [ ] T210 [P] [US1] Recolor the logo in `apps/workspace/src/components/Logo.tsx` · FR-102
-- [ ] T211 [US1] Run all automatic tests, compare the words, and show the owner every page beside `design-preview.html` · FR-103, FR-104, SC-102, SC-103
+- [x] T207 [US1] Extend `tests/e2e/accessibility.spec.ts`: things to press are at least 44 pixels high, text for reading and in fields at least 16, and everything else at least 13 · NFR-104, NFR-105
+- [x] T208 [US1] Rewrite the base of `apps/workspace/src/app/globals.css`: page, headings, links, focus, buttons, fields, cards, messages, and labels, with the same class names · FR-101, FR-102
+- [x] T209 [US1] Rewrite the rest of `apps/workspace/src/app/globals.css`, page by page, until T203 finds no old color · FR-101, FR-102, NFR-103
+- [x] T210 [P] [US1] Recolor the logo in `apps/workspace/src/components/Logo.tsx` · FR-102
+- [x] T211 [US1] Run all automatic tests, compare the words, and show the owner every page beside `design-preview.html` · FR-103, FR-104, SC-102, SC-103
 
 **Checkpoint**: the new look can go online by itself. **The owner decides here whether they like it in real use.**
 
@@ -139,7 +139,7 @@ Everything that all stories need.
 ## Order
 
 ```text
-Five testers → Setup → Foundation → Story 1 → Story 2 → Story 3 → Story 4 → Story 5 → Final checks
+Setup → Foundation → Story 1 → Story 2 → Story 3 → Story 4 → Story 5 → Final checks
 ```
 
 - Story 1 needs the foundation. All other stories need Story 1.

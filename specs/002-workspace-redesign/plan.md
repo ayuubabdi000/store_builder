@@ -37,7 +37,7 @@ Nothing in the storefront, the agents, or the database changes.
 | III. Generated output is untrusted | The review of a change still shows the summary, the exact changes, the checks, and the preview before the decision. | Pass |
 | IV. Store isolation | The new route reads one store through the shared data layer and the existing ownership check. The existing two-owner test covers it by itself, because it calls every route. | Pass |
 | V. Deterministic by default | The state of each step is calculated by plain code. | Pass |
-| VI. Specification before code | The owner approved this folder on 2026-12-25. Building starts after the five testers. | Pass |
+| VI. Specification before code | The owner approved this folder on 2026-12-25. Building starts with Story 1, before the five testers. | Pass |
 
 **After the design (Phase 1)**: unchanged. There is no violation to justify.
 
