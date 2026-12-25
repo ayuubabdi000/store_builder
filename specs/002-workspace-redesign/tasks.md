@@ -96,15 +96,15 @@ Everything that all stories need.
 
 **Independent Test**: each page beside the preview.
 
-- [ ] T228 [P] [US4] Home, in `apps/workspace/src/app/page.tsx` and `apps/workspace/src/components/IdeaBox.tsx` · FR-113
-- [ ] T229 [P] [US4] Brief, still as one page that saves by itself, in `apps/workspace/src/app/workspaces/[id]/brief/BriefForm.tsx` · FR-103, FR-113
-- [ ] T230 [P] [US4] Plan and questions, in `apps/workspace/src/app/workspaces/[id]/generate/PlanForm.tsx`, `PlanWork.tsx`, and `Questions.tsx` · FR-113
-- [ ] T231 [P] [US4] Brand with its sample, in `apps/workspace/src/app/workspaces/[id]/brand/BrandForm.tsx` and `BrandPreview.tsx` · FR-113
-- [ ] T232 [P] [US4] Product editor and search, in `apps/workspace/src/app/workspaces/[id]/products/ProductForm.tsx` and `search/SearchWork.tsx` · FR-113
-- [ ] T233 [P] [US4] Pictures, in `apps/workspace/src/app/workspaces/[id]/images/ImagesWork.tsx` and `PlaceEditor.tsx` · FR-113
-- [ ] T234 [P] [US4] Preview and publishing, in `apps/workspace/src/app/workspaces/[id]/preview/` and `apps/workspace/src/app/workspaces/[id]/deploy/DeployWork.tsx` · FR-113
-- [ ] T235 [P] [US4] Error and "not found", in `apps/workspace/src/app/error.tsx` and `not-found.tsx` · FR-113
-- [ ] T236 [US4] Run all automatic tests, compare the words, and show the owner these pages beside `design-preview.html` · FR-103, FR-104, SC-102
+- [x] T228 [P] [US4] Home, in `apps/workspace/src/app/page.tsx` and `apps/workspace/src/components/IdeaBox.tsx` · FR-113
+- [x] T229 [P] [US4] Brief, still as one page that saves by itself, in `apps/workspace/src/app/workspaces/[id]/brief/BriefForm.tsx` · FR-103, FR-113
+- [x] T230 [P] [US4] Plan and questions, in `apps/workspace/src/app/workspaces/[id]/generate/PlanForm.tsx`, `PlanWork.tsx`, and `Questions.tsx` · FR-113
+- [x] T231 [P] [US4] Brand with its sample, in `apps/workspace/src/app/workspaces/[id]/brand/BrandForm.tsx` and `BrandPreview.tsx` · FR-113
+- [x] T232 [P] [US4] Product editor and search, in `apps/workspace/src/app/workspaces/[id]/products/ProductForm.tsx` and `search/SearchWork.tsx` · FR-113
+- [x] T233 [P] [US4] Pictures, in `apps/workspace/src/app/workspaces/[id]/images/ImagesWork.tsx` and `PlaceEditor.tsx` · FR-113
+- [x] T234 [P] [US4] Preview and publishing, in `apps/workspace/src/app/workspaces/[id]/preview/` and `apps/workspace/src/app/workspaces/[id]/deploy/DeployWork.tsx` · FR-113
+- [x] T235 [P] [US4] Error and "not found", in `apps/workspace/src/app/error.tsx` and `not-found.tsx` · FR-113
+- [x] T236 [US4] Run all automatic tests, compare the words, and show the owner these pages beside `design-preview.html` · FR-103, FR-104, SC-102
 
 **Checkpoint**: all 22 screens match the preview in light.
 
