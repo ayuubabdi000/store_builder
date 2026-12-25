@@ -28,6 +28,8 @@ The first matching column wins, from left to right.
 | Publish | Store not created | The newest version is not online | It is online | | |
 | Test orders | Never published | | | Otherwise | Orders |
 
+A change that was made for an earlier version can no longer be accepted, so it does not count as ready.
+
 A step can go back from `done` to `waiting`, for example when an approved brand is edited. This is the same moment at which its page
 asks for a new approval.
 

@@ -58,14 +58,14 @@ Everything that all stories need.
 
 **Independent Test**: open a store at each stage, and compare the menu with the rules in `data-model.md`.
 
-- [ ] T212 [P] [US2] Write tests for each rule of `data-model.md` (`Step.id`, `Step.state`, and `Step.count`), for signed-out people, and for another owner, in `apps/api/tests/integration/test_steps.py` · FR-105 to FR-107, FR-109
-- [ ] T213 [P] [US2] Write the browser test for the menu in `tests/e2e/menu.spec.ts`, as described in `contracts/menu-ui.md`: each stage, a locked step, another store, a phone, only a keyboard, and a state that cannot be read. Add it to `tests/e2e/published.config.ts`, where the sign-up limit has room. · FR-105 to FR-110, NFR-102
-- [ ] T214 [US2] Implement `GET /workspaces/{id}/steps` as in `contracts/steps-api.md`, with `data-model.md` `Step.id`, `Step.state`, and `Step.count`, in `apps/api/src/store_builder/workspaces/steps.py`, and register it in `apps/api/src/store_builder/app.py` · FR-105, FR-106
-- [ ] T215 [US2] Add the type of the steps to `apps/workspace/src/lib/api.ts`, and tell the menu about news of a job in `apps/workspace/src/lib/useStoreWork.ts` · FR-106
-- [ ] T216 [US2] Build the menu with its steps, marks, counts, stores, and sign-out, and its phone version with `dialog`, in `apps/workspace/src/components/Menu.tsx` · FR-105 to FR-109
-- [ ] T217 [US2] Build the frame with the menu and the top bar in `apps/workspace/src/components/Frame.tsx`, and use it in `apps/workspace/src/app/workspaces/[id]/layout.tsx` and `apps/workspace/src/app/workspaces/page.tsx` · FR-105, FR-110
-- [ ] T218 [US2] Remove the old top bar from every page below `apps/workspace/src/app/workspaces/`, and keep the links to the page before · FR-103
-- [ ] T219 [US2] Update the ways to pages in the existing browser tests in `tests/e2e/` where the menu makes a name appear twice, without changing what they prove, and run all tests · FR-103
+- [x] T212 [P] [US2] Write tests for each rule of `data-model.md` (`Step.id`, `Step.state`, and `Step.count`), for signed-out people, and for another owner, in `apps/api/tests/integration/test_steps.py` · FR-105 to FR-107, FR-109
+- [x] T213 [P] [US2] Write the browser test for the menu in `tests/e2e/menu.spec.ts`, as described in `contracts/menu-ui.md`: each stage, a locked step, another store, a phone, only a keyboard, and a state that cannot be read. Add it to `tests/e2e/published.config.ts`, where the sign-up limit has room. · FR-105 to FR-110, NFR-102
+- [x] T214 [US2] Implement `GET /workspaces/{id}/steps` as in `contracts/steps-api.md`, with `data-model.md` `Step.id`, `Step.state`, and `Step.count`, in `apps/api/src/store_builder/workspaces/steps.py`, and register it in `apps/api/src/store_builder/app.py` · FR-105, FR-106
+- [x] T215 [US2] Add the type of the steps to `apps/workspace/src/lib/api.ts`, and tell the menu about news of a job in `apps/workspace/src/lib/useStoreWork.ts` · FR-106
+- [x] T216 [US2] Build the menu with its steps, marks, counts, stores, and sign-out, and its phone version with `dialog`, in `apps/workspace/src/components/Menu.tsx` · FR-105 to FR-109
+- [x] T217 [US2] Build the frame with the menu and the top bar in `apps/workspace/src/components/Frame.tsx`, and use it in `apps/workspace/src/app/workspaces/[id]/layout.tsx` and `apps/workspace/src/app/workspaces/page.tsx` · FR-105, FR-110
+- [x] T218 [US2] Remove the old top bar from every page below `apps/workspace/src/app/workspaces/`, and keep the links to the page before · FR-103
+- [x] T219 [US2] Update the ways to pages in the existing browser tests in `tests/e2e/` where the menu makes a name appear twice, without changing what they prove, and run all tests · FR-103
 
 **Checkpoint**: every step of a store can be reached from every page.
 
