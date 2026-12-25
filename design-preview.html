@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store Builder: design preview</title>
+<!--
+  A clickable picture of Store Builder in the new design. No real accounts, AI, or orders, and nothing is saved.
+  Design based on "Thinkery, AI Research Workspace UI Kit" by Mansi Oza, CC BY 4.0. Colors, sizes, and screens were changed.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@500;600&family=Inter:wght@400;500;600&family=Lora:wght@400;600&display=swap">
+<style>
+:root {
+  --canvas: #fbfcfd; --sidebar: #f6f7f9; --surface: #fff; --subtle: #f1f4f7; --tint: #e9f4f2;
+  --line: #e3e7ec; --field: #7c8794; --accent-line: #bfe0da;
+  --ink: #10151c; --second: #3b4552; --body: #4e5865; --muted: #66707c; --link: #15748f;
+  --bad: #b4232b; --bad-bg: #fdf2f2; --bad-line: #f5d5d5; --warn: #8a5a12; --warn-bg: #fdf7ec; --warn-line: #f0dfc0;
+  --card-shadow: 0 2px 8px -1px rgb(15 23 41 / 6%); --high: 0 12px 36px -12px rgb(15 23 41 / 22%);
+  --button: linear-gradient(120deg, #1f66c7, #12758f 55%, #0f7a70);
+  --bright: linear-gradient(120deg, #2c7be5, #1e93b8 55%, #17a398);
+  --glow-a: rgb(120 170 245 / 20%); --glow-b: rgb(120 215 190 / 20%);
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --canvas: #0b0e13; --sidebar: #0a0d13; --surface: #111721; --subtle: #151c26; --tint: #102329;
+  --line: #232b37; --field: #5d6b7d; --accent-line: #1f4a4c;
+  --ink: #e9edf3; --second: #c6cdd8; --body: #a6aebb; --muted: #8b95a3; --link: #63a8d8;
+  --bad: #f19399; --bad-bg: #2a1417; --bad-line: #5a2a2e; --warn: #e8be72; --warn-bg: #2a2214; --warn-line: #574521;
+  --card-shadow: 0 2px 8px -1px rgb(0 0 0 / 35%); --high: 0 12px 36px -12px rgb(0 0 0 / 60%);
+  --glow-a: rgb(44 123 229 / 13%); --glow-b: rgb(23 163 152 / 12%);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; display: flex; flex-direction: column; background: #dfe4ea; font: 16px/1.5 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+[data-theme="dark"] body { background: #000; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid #2c7be5; outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The gray bar on top belongs to this preview, not to the design. */
+#tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px; background: #1b222c; color: #e9edf3; font-size: 14px; }
+#tools strong { font-weight: 600; }
+#tools select, #tools button { min-height: 36px; padding: 0 12px; border: 1px solid #6e7783; border-radius: 8px; background: #111721; color: #e9edf3; }
+#tools [aria-pressed="true"] { background: #e9edf3; color: #10151c; }
+#tools .grow { flex: 1; }
+#tools .set { display: flex; gap: 4px; }
+
+#stage { flex: 1; min-height: 0; width: 100%; margin: 0 auto; background: var(--canvas); color: var(--body); container: app / size; overflow: auto; position: relative; }
+#stage.phone { width: min(390px, 100%); margin-block: 16px; border: 8px solid #10151c; border-radius: 36px; }
+
+h1, h2, h3 { font-family: Geist, Inter, sans-serif; color: var(--ink); font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+h1 { font-size: 28px; } h2 { font-size: 20px; } h3 { font-size: 16px; letter-spacing: -0.01em; }
+h1:focus { outline: none; }
+.muted { color: var(--muted); } .small { font-size: 14px; } .ink { color: var(--ink); }
+.link { color: var(--link); font-weight: 500; background: none; border: 0; padding: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; text-decoration: underline; text-underline-offset: 3px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-weight: 500; text-decoration: none; box-shadow: var(--card-shadow); }
+.btn:hover { background: var(--subtle); }
+.btn.main { border-color: transparent; background: var(--button); color: #fff; box-shadow: 0 3px 14px rgb(34 136 184 / 25%); }
+.btn.main:hover { filter: brightness(1.08); }
+.btn.bad { color: var(--bad); border-color: var(--bad-line); }
+.btn.wide { width: 100%; }
+.btn:disabled { background: var(--subtle); border: 1px dashed var(--field); color: var(--muted); box-shadow: none; cursor: default; filter: none; }
+.icon { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: var(--second); }
+.icon:hover { background: var(--subtle); }
+
+.card { padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--card-shadow); }
+.stack { display: grid; gap: 16px; } .stack.s { gap: 8px; } .stack.l { gap: 28px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .row.end { justify-content: flex-end; } .row.apart { justify-content: space-between; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.two { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+
+.field { display: grid; gap: 6px; }
+.field > label, .label { color: var(--second); font-weight: 500; font-size: 14px; }
+.field input, .field textarea, .field select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--field); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.field textarea { resize: vertical; }
+.field input[type="color"] { padding: 4px; }
+.field .hint { color: var(--muted); font-size: 14px; }
+.field [aria-invalid="true"] { border-color: var(--bad); }
+.wrong { color: var(--bad); font-size: 14px; font-weight: 500; }
+
+.tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 8px; background: var(--subtle); color: var(--second); font-size: 13px; font-weight: 500; }
+.tag.good { background: var(--tint); color: var(--link); } .tag.warn { background: var(--warn-bg); color: var(--warn); } .tag.bad { background: var(--bad-bg); color: var(--bad); }
+.tag.good::before, .tag.warn::before, .tag.bad::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--second); font-weight: 500; font-size: 14px; }
+.chip[aria-pressed="true"] { background: var(--tint); border-color: var(--link); color: var(--link); }
+.note { display: flex; gap: 10px; padding: 14px 16px; border: 1px solid var(--accent-line); border-radius: 12px; background: var(--tint); color: var(--second); }
+.note.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn); } .note.bad { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad); }
+
+/* Logo */
+.logo { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font: 600 17px Geist, Inter, sans-serif; text-decoration: none; background: none; border: 0; padding: 0; min-height: 44px; }
+.mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--bright); color: #fff; }
+
+/* Frame with the menu */
+.frame { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 100cqh; }
+.side { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-right: 1px solid var(--line); background: var(--sidebar); position: sticky; top: 0; height: 100cqh; overflow-y: auto; }
+.over { padding: 0 10px 4px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+.nav button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--second); text-align: left; font-weight: 500; font-size: 15px; }
+.nav button:hover { background: var(--subtle); }
+.nav [aria-current="page"] { position: relative; border-color: var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--card-shadow); }
+.nav [aria-current="page"]::before { content: ""; position: absolute; left: 4px; top: 11px; bottom: 11px; width: 3px; border-radius: 3px; background: var(--bright); }
+.nav .end { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 500; display: flex; }
+.nav .end svg { width: 16px; height: 16px; } .nav .ok { color: var(--link); }
+.nav [data-locked] { color: var(--muted); }
+.side .foot { margin-top: auto; display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #dce3ea; color: #3b4552; font-size: 13px; font-weight: 600; }
+.switch { display: flex; padding: 3px; border-radius: 10px; background: var(--subtle); border: 1px solid var(--line); }
+.switch button { display: grid; place-items: center; width: 44px; height: 38px; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+.switch [aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--card-shadow); }
+.top { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 28px; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 3; background: color-mix(in srgb, var(--canvas) 88%, transparent); backdrop-filter: blur(12px); }
+.top .menu { display: none; }
+.work { min-width: 0; background: radial-gradient(600px 420px at 82% 60px, var(--glow-a), transparent 70%), radial-gradient(700px 520px at 25% 85%, var(--glow-b), transparent 70%); }
+.page { display: grid; gap: 24px; max-width: 1120px; margin: 0 auto; padding: 32px 28px 64px; }
+.page.slim { max-width: 760px; }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.head p { margin-top: 6px; }
+
+/* Colored side */
+.split { display: grid; grid-template-columns: 1fr 1fr; min-height: 100cqh; }
+.color { display: flex; flex-direction: column; gap: 28px; padding: 40px; color: #fff; background: radial-gradient(500px 400px at 20% 5%, #2b6cb0, transparent 70%), radial-gradient(520px 420px at 90% 95%, #14866c, transparent 70%), linear-gradient(150deg, #17528d, #146a72 45%, #0f6e5a); }
+.color h1, .color h2, .color .logo { color: #fff; } .color h2 { font-size: 34px; }
+.color .mark { background: rgb(255 255 255 / 18%); border: 1px solid rgb(255 255 255 / 35%); }
+.form { display: grid; align-content: center; justify-items: center; padding: 40px 28px; }
+.form > * { width: min(400px, 100%); }
+.steps { display: grid; gap: 0; }
+.steps li { position: relative; display: grid; grid-template-columns: 32px 1fr; gap: 0 14px; padding-bottom: 24px; }
+.steps li:not(:last-child)::after { content: ""; position: absolute; left: 15px; top: 34px; bottom: 2px; width: 2px; background: rgb(255 255 255 / 35%); }
+.steps b { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgb(255 255 255 / 20%); font-size: 14px; }
+.steps .now b, .steps .past b { background: #fff; color: #146a72; }
+.steps strong { font-weight: 600; } .steps span { font-size: 14px; }
+
+/* Home */
+.hero { display: grid; justify-items: center; gap: 24px; padding: 32px 24px 96px; min-height: 620px; align-content: start; text-align: center; color: #fff; }
+.hero .bar { display: flex; justify-content: space-between; align-items: center; width: min(1120px, 100%); margin-bottom: 56px; }
+.hero h1 { font-size: clamp(36px, 6cqw, 64px); letter-spacing: -0.035em; }
+.hero .btn:not(.main) { background: rgb(255 255 255 / 14%); border-color: rgb(255 255 255 / 45%); color: #fff; box-shadow: none; }
+
+/* Big text box */
+.composer { display: grid; gap: 10px; width: 100%; padding: 16px; border: 1px solid var(--accent-line); border-radius: 18px; background: var(--surface); box-shadow: var(--high); text-align: left; }
+.composer textarea { width: 100%; min-height: 64px; border: 0; background: none; color: var(--ink); resize: none; outline: none; }
+.composer:focus-within { outline: 3px solid #2c7be5; outline-offset: 2px; }
+.composer textarea::placeholder { color: var(--muted); }
+.pick { display: flex; gap: 14px; align-items: flex-start; width: 100%; min-height: 72px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: left; box-shadow: var(--card-shadow); }
+.pick:hover { border-color: var(--link); }
+.pick[aria-pressed="true"] { background: var(--tint); border-color: var(--link); }
+.sq { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: var(--tint); color: var(--link); }
+.sq.full { background: var(--bright); color: #fff; }
+
+/* The AI at work */
+.job { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--card-shadow); overflow: hidden; }
+.job li { display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
+.job li + li { border-top: 1px solid var(--line); }
+.job .st { margin-left: auto; color: var(--link); font-size: 14px; font-weight: 500; display: flex; }
+.job .later { color: var(--muted); }
+.spin { animation: spin 1.2s linear infinite; } @keyframes spin { to { rotate: 1turn; } }
+.progress { height: 6px; border-radius: 6px; background: var(--subtle); overflow: hidden; } .progress i { display: block; height: 100%; border-radius: 6px; background: var(--bright); transition: width 0.4s; }
+
+/* Cards of products and pictures */
+.pic { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; background: var(--subtle); overflow: hidden; }
+.pic svg { width: 100%; height: 100%; display: block; }
+.pcard { display: grid; gap: 12px; padding: 12px; align-content: start; }
+.table { width: 100%; border-collapse: collapse; }
+.table th { padding: 12px 16px; background: var(--subtle); color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-align: left; text-transform: uppercase; }
+.table td { padding: 14px 16px; border-top: 1px solid var(--line); vertical-align: top; } .table .num { text-align: right; }
+.tablewrap { padding: 0; overflow: hidden; }
+.diff { font: 13px/1.7 ui-monospace, Consolas, monospace; border-radius: 10px; border: 1px solid var(--line); overflow-x: auto; color: var(--second); }
+.diff div { padding: 1px 14px; white-space: pre; min-width: max-content; } .diff .add { background: var(--tint); } .diff .del { background: var(--bad-bg); color: var(--bad); }
+.sheet { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; padding: 20px; background: rgb(8 12 18 / 55%); }
+.sheet > div { width: min(480px, 100%); display: grid; gap: 16px; padding: 24px; border-radius: 18px; background: var(--surface); box-shadow: var(--high); }
+.frameview { margin: 0 auto; width: 100%; border: 1px solid var(--line); border-radius: 12px; overflow: hidden auto; height: 640px; background: #fff; box-shadow: var(--high); transition: width 0.25s; }
+
+/* ---------- The shopper's store. It has its own brand and never follows Store Builder's design. ---------- */
+.shop { container: shop / inline-size; min-height: 100%; display: flex; flex-direction: column; background: var(--sb); color: var(--st); font-family: var(--sf), Georgia, serif; color-scheme: light; }
+.shop h1, .shop h2, .shop h3 { font-family: inherit; color: var(--st); }
+.shop h1 { font-size: 34px; } .shop h2 { font-size: 24px; }
+.shop .notice { padding: 8px 16px; background: var(--sa); color: var(--soa); font-size: 14px; text-align: center; }
+.shop .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; padding: 10px 32px; border-bottom: 1px solid color-mix(in srgb, var(--st) 14%, transparent); }
+.shop .bar .brand { margin-right: auto; font-size: 21px; font-weight: 600; }
+.shop .bar button, .shop footer button, .shop .plain { min-height: 44px; border: 0; padding: 0; background: none; color: var(--st); font-family: inherit; }
+.shop .bar button:hover { text-decoration: underline; }
+.shop .count { display: inline-block; min-width: 24px; margin-left: 6px; padding: 0 6px; border-radius: 20px; background: var(--sp); color: var(--sop); font-size: 14px; text-align: center; }
+.shop main { flex: 1; width: 100%; max-width: 1160px; margin: 0 auto; padding: 32px; display: grid; gap: 40px; align-content: start; }
+.shop .sbtn { min-height: 48px; padding: 0 28px; border: 0; border-radius: var(--sr); background: var(--sp); color: var(--sop); font: 600 16px var(--sf), serif; }
+.shop .sbtn:disabled { background: transparent; color: var(--st); border: 1px dashed var(--st); cursor: default; }
+.shop .shero { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; padding: 40px; border-radius: calc(var(--sr) * 0.8); background: color-mix(in srgb, var(--sa) 22%, var(--sb)); }
+.shop .shero h1 { font-size: clamp(34px, 6cqw, 58px); line-height: 1.05; }
+.shop .goods { display: grid; gap: 24px 20px; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); }
+.shop .good { display: grid; gap: 4px; padding: 0; border: 0; background: none; color: var(--st); font-family: inherit; text-align: left; }
+.shop .good .pic, .shop .big { border-radius: calc(var(--sr) * 0.7); background: color-mix(in srgb, var(--sa) 14%, #fff); aspect-ratio: 1; }
+.shop .good:hover strong { text-decoration: underline; }
+.shop .buy { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+.shop .opt { display: flex; gap: 8px; flex-wrap: wrap; } .shop .opt button { min-width: 48px; min-height: 48px; padding: 0 16px; border: 1px solid var(--st); border-radius: calc(var(--sr) * 0.5); background: none; color: var(--st); font-family: inherit; } .shop .opt [aria-pressed="true"] { background: var(--sp); border-color: var(--sp); color: var(--sop); }
+.shop .field input, .shop .field select { background: #fff; color: #222; border-color: #6b6259; font-family: inherit; border-radius: 8px; } .shop .field > label { color: var(--st); font-size: 16px; }
+.shop .line { display: grid; grid-template-columns: 84px 1fr auto auto; gap: 16px; align-items: center; padding: 16px 0; border-top: 1px solid color-mix(in srgb, var(--st) 18%, transparent); } .shop .line .pic { aspect-ratio: 1; }
+.shop .wrong { color: #a11b22; }
+.shop footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; padding: 28px 32px; background: var(--sfoot); color: var(--sfoott); } .shop footer button { color: inherit; text-decoration: underline; }
+
+@container app (max-width: 860px) {
+  .frame { display: block; } .side { position: absolute; inset: 0 auto 0 0; z-index: 8; width: min(320px, 88cqw); height: auto; display: none; box-shadow: var(--high); } .side.open { display: flex; }
+  .top { padding: 8px 16px; } .top .tag, .top .tag + span { display: none; } .top .small { white-space: nowrap; } .top .menu { display: inline-flex; padding-inline: 14px; }
+  .page { padding: 24px 16px 56px; } .grid, .two { grid-template-columns: minmax(0, 1fr); } .grid.keep { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .split { grid-template-columns: minmax(0, 1fr) !important; min-height: 0; } .color { padding: 24px; gap: 16px; } .color .extra, .color .steps li:not(.now) { display: none; } .color .steps li { padding: 0; } .color .steps li::after { display: none; } .color h2 { font-size: 24px; } .form { padding: 28px 16px 48px; }
+  .hero { padding: 16px 16px 72px; } .hero .bar { margin-bottom: 28px; }
+  .table thead { display: none; } .table tr { display: grid; gap: 4px; padding: 14px 16px; border-top: 1px solid var(--line); } .table td { padding: 0; border: 0; } .table .num { text-align: left; }
+}
+@container shop (max-width: 680px) {
+  .shop .bar { padding: 8px 16px; gap: 0 16px; } .shop .bar .brand { flex-basis: 100%; } .shop main { padding: 20px 16px 40px; gap: 32px; }
+  .shop .shero, .shop .buy { grid-template-columns: 1fr; } .shop .shero { padding: 24px; } .shop .goods { --cols: var(--colsphone, 1) !important; grid-template-columns: repeat(var(--colsphone, 1), minmax(0, 1fr)); }
+  .shop .line { grid-template-columns: 72px 1fr; } .shop footer { padding: 24px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="tools">
+  <strong>Design preview</strong><span>Nothing here is real or saved.</span><span class="grow"></span>
+  <label for="jump">Go to screen</label><select id="jump"></select>
+  <span class="set" role="group" aria-label="Size"><button id="wide" aria-pressed="true">Computer</button><button id="narrow" aria-pressed="false">Phone</button></span>
+  <button id="dark" aria-pressed="false">Dark</button>
+</div>
+<div id="stage"></div>
+<script>
+"use strict";
+const $ = (q, el = document) => el.querySelector(q);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const usd = (n) => "$" + (n % 1 ? n.toFixed(2) : n);
+const ICONS = {
+  plus: "M12 5v14M5 12h14", check: "M20 6 9 17l-5-5", x: "M18 6 6 18M6 6l12 12", right: "m9 18 6-6-6-6", left: "m15 18-6-6 6-6", up: "M12 19V5M5 12l7-7 7 7",
+  search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM21 21l-4.3-4.3", menu: "M4 6h16M4 12h16M4 18h16", lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
+  file: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5", list: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01", palette: "M12 22a10 10 0 1 1 10-10c0 3-2 4-4 4h-2a2 2 0 0 0-1.5 3.3c.8 1 .2 2.7-1.5 2.7ZM7.5 11h.01M10.5 7h.01M15.5 7.5h.01",
+  box: "m21 8-9-5-9 5v8l9 5 9-5zM3.3 8.2 12 13l8.7-4.8M12 13v8", image: "M3 5h18v14H3zM8.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M21 16l-5-5L5 19", eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6",
+  spark: "M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8", globe: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M2 12h20M12 2c3 3 4 6.500 4 10s-1 7-4 10c-3-3-4-6.500-4-10s1-7 4-10", receipt: "M5 2v20l3-2 2 2 2-2 2 2 2-2 3 2V2l-3 2-2-2-2 2-2-2-2 2zM9 9h6M9 14h6",
+  sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400", moon: "M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z", store: "M3 9l2-6h14l2 6M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12v9h14v-9M10 21v-5h4v5",
+  phone: "M7 2h10v20H7zM12 18h.01", tablet: "M4 3h16v18H4zM12 17.500h.01", screen: "M2 4h20v13H2zM8 21h8M12 17v4", edit: "M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4", corners: "M4 14v6h6M20 10V4h-6", columns: "M3 4h8v16H3zM13 4h8v16h-8z", text: "M4 6V4h16v2M12 4v16M9 20h6", out: "M9 21H4V3h5M16 17l5-5-5-5M21 12H9", home: "M3 11l9-8 9 8M5 10v11h14V10",
+};
+const icon = (n, c = "") => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+const logo = (to = "home") => `<button class="logo" data-go="${to}"><span class="mark">${icon("store")}</span>Store Builder</button>`;
+
+/* ---------- Pictures, drawn here so that the file needs no others ---------- */
+const flame = (x, y, s = 1) => `<path d="M${x} ${y - 26 * s}c${9 * s} ${10 * s} ${8 * s} ${26 * s} 0 ${26 * s}s-${9 * s}-${16 * s} 0-${26 * s}" fill="#f6a821"/><path d="M${x} ${y - 13 * s}c${4 * s} ${5 * s} ${4 * s} ${12 * s} 0 ${12 * s}s-${4 * s}-${7 * s} 0-${12 * s}" fill="#fff0b8"/>`;
+const SHAPES = {
+  taper: (c) => [70, 105, 140].map((x, i) => `<rect x="${x - 7}" y="${70 + i * 12}" width="14" height="${110 - i * 12}" rx="4" fill="${c}"/>${flame(x, 66 + i * 12, 0.8)}`).join("") + `<rect x="45" y="178" width="120" height="10" rx="5" fill="#8a6a48"/>`,
+  jar: (c) => `<rect x="62" y="82" width="86" height="104" rx="14" fill="#fff" stroke="#c9bfae" stroke-width="3"/><rect x="68" y="112" width="74" height="68" rx="9" fill="${c}"/><rect x="82" y="128" width="46" height="28" rx="4" fill="#fffaf0"/>${flame(105, 110)}`,
+  spiral: (c) => [80, 130].map((x) => `<rect x="${x - 11}" y="72" width="22" height="112" rx="6" fill="${c}"/>${[0, 1, 2, 3, 4].map((i) => `<path d="M${x - 11} ${96 + i * 20}l22-14" stroke="#0002" stroke-width="5"/>`).join("")}${flame(x, 70, 0.9)}`).join(""),
+  pillar: (c) => `<rect x="50" y="108" width="48" height="78" rx="6" fill="${c}"/><rect x="108" y="78" width="52" height="108" rx="6" fill="${c}"/><path d="M108 100h52M50 128h48" stroke="#0001" stroke-width="6"/>${flame(74, 106)}${flame(134, 76)}`,
+  tea: (c) => [[62, 150], [105, 150], [148, 150], [84, 118], [127, 118]].map(([x, y]) => `<ellipse cx="${x}" cy="${y + 14}" rx="19" ry="8" fill="#b9b3a8"/><rect x="${x - 19}" y="${y}" width="38" height="14" fill="#d8d2c6"/><ellipse cx="${x}" cy="${y}" rx="19" ry="8" fill="${c}"/>${flame(x, y - 1, 0.55)}`).join(""),
+  gift: (c) => `<rect x="45" y="100" width="120" height="86" rx="8" fill="#a9744a"/><rect x="45" y="100" width="120" height="22" rx="8" fill="#8f5f3a"/><rect x="97" y="100" width="16" height="86" fill="${c}"/><path d="M105 100c-30-34-46-4 0 0c46-4 30-34 0 0" fill="none" stroke="${c}" stroke-width="8"/>`,
+};
+const art = (p, tone = 0) => `<svg viewBox="0 0 210 210" role="img" aria-label="${esc(p.name)}" preserveAspectRatio="xMidYMid meet" style="background:${["#f7efe2", "#efe4d2", "#e7eee6", "#f3e3dc"][tone % 4]}"><ellipse cx="105" cy="190" rx="84" ry="9" fill="#0000000f"/>${SHAPES[p.shape](p.color)}</svg>`;
+
+/* ---------- State ---------- */
+const fresh = () => ({
+  route: "home", level: 0, menu: false, sheet: false, work: null, email: "you@example.com", idea: "",
+  brief: { what: "Beeswax candles, rolled by hand in small batches.", kind: "Candles", who: "People who like calm, natural homes", name: "", style: "Warm and simple" }, briefStep: 0, briefWrong: false,
+  plan: "start", brand: { name: "Amber & Wick", tagline: "Slow light for quiet evenings", text: "Beeswax candles, rolled by hand in small batches.", bg: "#fffaf3", ink: "#2b1d14", primary: "#7a4a00", accent: "#f2b84b", font: "Lora" },
+  products: [
+    { id: 1, name: "Hand-rolled taper candles", cat: "Tapers", price: 18, shape: "taper", color: "#e2b04a", need: false, desc: "Three slim candles with a warm honey color, rolled by hand." },
+    { id: 2, name: "Glass jar candle", cat: "Jars", price: 24, shape: "jar", color: "#efc66b", need: true, sizes: [], desc: "Beeswax in a clear glass jar that you can use again." },
+    { id: 3, name: "Spiral twist candles", cat: "Tapers", price: 21, shape: "spiral", color: "#d99a3d", need: false, desc: "A pair of tall candles with a soft twist." },
+    { id: 4, name: "Pillar candle set", cat: "Gift sets", price: 32, shape: "pillar", color: "#e9bd62", need: false, desc: "Two thick candles for a table or a shelf." },
+    { id: 5, name: "Tealights, box of five", cat: "Gift sets", price: 15, shape: "tea", color: "#f0cf86", need: false, desc: "Small lights in metal cups." },
+    { id: 6, name: "Evening gift box", cat: "Gift sets", price: 39.5, shape: "gift", color: "#e2b04a", need: false, desc: "Tapers and tealights in a brown gift box." },
+  ],
+  filter: "All", editing: 1, editWrong: "", query: "beeswax candle", found: false, by: "words", pictures: { 1: 0, hero: 0 }, drafts: {}, picture: "hero",
+  look: {}, ask: "", asked: null, answer: "", size: "100%", live: 0, version: 1,
+  shop: { page: "home", id: 1 }, cart: [], pickSize: "", qty: 1, added: false, buyer: { name: "", email: "" }, buyWrong: {}, orders: [
+    { no: 2, name: "Asha Noor", email: "asha@example.com", when: "Today, 14:20", lines: [["Spiral twist candles", 2, 42]], total: 42 },
+    { no: 1, name: null, email: null, when: "24 Nov", lines: [["Evening gift box", 1, 39.5]], total: 39.5 },
+  ],
+});
+let S = fresh();
+const LEVEL = { stores: 1, brief: 1, plan: 2, brand: 3, products: 4, product: 4, search: 4, pictures: 4, picture: 4, preview: 5, change: 6, review: 6, publish: 6, orders: 6, shop: 7 };
+const STEPS = [["brief", "Brief", "file"], ["plan", "Plan", "list"], ["brand", "Brand", "palette"], ["products", "Products", "box"], ["pictures", "Pictures", "image"], ["preview", "Your store", "eye"], ["change", "Change the look", "spark"], ["publish", "Publish", "globe"], ["orders", "Test orders", "receipt"]];
+const DONE = { brief: 2, plan: 3, brand: 4, products: 5, pictures: 6, preview: 6, publish: 7 };
+
+/* ---------- The AI at work, faster than in reality ---------- */
+let timer;
+function begin(key, title, steps, then) {
+  clearTimeout(timer);
+  S.work = { key, title, steps, at: 0, then };
+  const tick = () => { if (!S.work) return; S.work.at++; if (S.work.at >= steps.length) { const end = S.work.then; S.work = null; end(); } render(); if (S.work) timer = setTimeout(tick, 1100); };
+  render(); timer = setTimeout(tick, 1100);
+}
+const working = () => `<section class="stack" aria-live="polite"><h2>${S.work.title}</h2><div class="progress"><i style="width:${(S.work.at / S.work.steps.length) * 100}%"></i></div>
+  <ul class="job">${S.work.steps.map(([a, b], i) => `<li class="${i > S.work.at ? "later" : ""}">${icon(i < S.work.at ? "check" : i === S.work.at ? "spark" : "file", i === S.work.at ? "spin" : "")}<div><h3>${a}</h3><p class="small muted">${b}</p></div><span class="st">${i < S.work.at ? "Done" : i === S.work.at ? "Working" : ""}</span></li>`).join("")}</ul>
+  <div class="row apart"><p class="small muted">You can close this page. The work continues.</p><button class="btn" data-act="cancel">Cancel this work</button></div></section>`;
+
+/* ---------- The frame around the owner's pages ---------- */
+function frame(route, body, slim) {
+  const here = { product: "products", search: "products", picture: "pictures", review: "change" }[route] || route;
+  const at = STEPS.findIndex((s) => s[0] === here), title = at < 0 ? "Your stores" : STEPS[at][1], inStore = at >= 0;
+  const waiting = S.products.filter((p) => p.need).length;
+  return `<div class="frame"><aside class="side ${S.menu ? "open" : ""}" aria-label="Menu"><div class="row apart">${logo("stores")}<button class="icon menu-x" data-act="menu" aria-label="Close the menu" ${S.menu ? "" : "hidden"}>${icon("x")}</button></div>
+    <button class="btn main wide" data-act="new">${icon("plus")}New store</button>
+    <nav class="nav stack" aria-label="Main">
+      <div><button data-go="stores" ${inStore ? "" : 'aria-current="page"'}>${icon("home")}Your stores<span class="end">3</span></button></div>
+      ${inStore ? `<div><p class="over">${esc(S.brand.name)}</p>${STEPS.map(([id, name, ic]) => {
+        const locked = S.level < LEVEL[id], done = DONE[id] && S.level >= DONE[id];
+        const end = locked ? icon("lock") : id === "products" && waiting ? `${waiting} to answer` : id === "orders" ? S.orders.length : done ? `<span class="ok">${icon("check")}</span><span class="sr">done</span>` : "";
+        return `<button data-go="${id}" ${here === id ? 'aria-current="page"' : ""} ${locked ? "data-locked" : ""}>${icon(ic)}${name}<span class="end">${end}${locked ? '<span class="sr">not possible yet</span>' : ""}</span></button>`;
+      }).join("")}</div>` : ""}
+      <div><p class="over">${inStore ? "Your other stores" : "Open a store"}</p>${inStore ? "" : `<button data-act="open">${icon("store")}${esc(S.brand.name)}</button>`}<button data-act="other">${icon("store")}Northgear</button><button data-act="other">${icon("store")}Pip &amp; Pebble</button></div>
+    </nav>
+    <div class="foot"><div class="row apart"><span class="small">Appearance</span><div class="switch" role="group" aria-label="Appearance"><button data-act="light" aria-pressed="${!isDark()}" aria-label="Light">${icon("sun")}</button><button data-act="dark" aria-pressed="${isDark()}" aria-label="Dark">${icon("moon")}</button></div></div>
+      <div class="row" style="flex-wrap:nowrap"><span class="avatar" aria-hidden="true">${esc(S.email.slice(0, 2).toUpperCase())}</span><span class="small" style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(S.email)}</span><button class="icon" style="margin-left:auto" data-go="home" aria-label="Sign out">${icon("out")}</button></div></div>
+  </aside><div class="work"><header class="top"><button class="btn menu" data-act="menu" aria-expanded="${S.menu}">${icon("menu")}Menu</button>${inStore ? `<span class="tag good" style="flex:none">${esc(S.brand.name)}</span><span class="muted" aria-hidden="true">/</span>` : ""}<strong class="ink">${title}</strong>${inStore ? `<span class="small muted" style="margin-left:auto">Step ${at + 1} of ${STEPS.length}</span>` : ""}</header>
+    <main class="page ${slim ? "slim" : ""}">${body}</main></div></div>${S.sheet ? sheet() : ""}`;
+}
+const head = (t, p, right = "") => `<div class="head"><div><h1 tabindex="-1">${t}</h1><p class="muted">${p}</p></div><div class="row">${right}</div></div>`;
+const field = (id, label, value, o = {}) => `<div class="field"><label for="${id}">${label}</label>${o.area ? `<textarea id="${id}" rows="${o.area}" data-in="${o.in || id}" ${o.wrong ? 'aria-invalid="true"' : ""}>${esc(value)}</textarea>` : `<input id="${id}" type="${o.type || "text"}" value="${esc(value)}" data-in="${o.in || id}" autocomplete="off" ${o.wrong ? 'aria-invalid="true"' : ""}>`}${o.wrong ? `<p class="wrong">${o.wrong}</p>` : ""}${o.hint ? `<p class="hint">${o.hint}</p>` : ""}</div>`;
+
+/* ---------- Pages ---------- */
+const P = {};
+P.home = () => `<div class="color hero"><div class="bar">${logo()}<div class="row"><button class="btn" data-go="signin">Sign in</button><button class="btn" data-go="register">Get started</button></div></div>
+  <h1 tabindex="-1">Your idea,<br>open for business</h1><p style="font-size:18px;max-width:34rem">Describe the store you want. Store Builder helps you make it real.</p>
+  <form class="composer" data-form="idea" style="max-width:680px"><label class="sr" for="idea">Describe your store idea</label><textarea id="idea" data-in="idea" placeholder="A shop for hand-rolled candles made from local beeswax…">${esc(S.idea)}</textarea><div class="row apart"><span class="small muted">Free to try. No card needed.</span><button class="btn main">Start building ${icon("right")}</button></div></form></div>
+  <div class="page"><h2 style="font-size:28px">From a sentence to a store</h2><div class="grid">${[["edit", "Describe it", "Tell us your idea in your own words. A few questions follow."], ["spark", "Shape it", "AI suggests a brand, products, and pictures. You decide about each one."], ["globe", "Publish it", "Look at your store in private, then put it online."]].map(([i, a, b]) => `<div class="card stack s"><span class="sq full">${icon(i)}</span><h3>${a}</h3><p>${b}</p></div>`).join("")}</div></div>`;
+const account = (up) => `<div class="split"><div class="color">${logo()}<div class="stack" style="margin-block:auto"><h2>${up ? "Start with an idea.<br>Finish with a store." : "Welcome back to<br>your stores."}</h2><p class="extra">AI does the work. You make every decision.</p><ul class="card stack extra" style="max-width:420px;color:#4e5865;background:#fff;border:0">${[["You approve everything", "Nothing goes online without you"], ["Private until you publish", "Only you can see your store"], ["Only test orders", "Nobody can be charged"]].map(([a, b]) => `<li class="row" style="flex-wrap:nowrap;align-items:flex-start"><span style="color:#12758f">${icon("check")}</span><span><strong style="color:#10151c">${a}</strong><br><span class="small">${b}</span></span></li>`).join("")}</ul></div></div>
+  <main class="form"><form class="stack" data-form="account"><div><h1 tabindex="-1">${up ? "Create your account" : "Sign in"}</h1><p class="muted">${up ? "It takes one minute." : "Continue where you stopped."}</p></div>${field("email", "Email", S.email, { type: "email" })}${field("pass", "Password", "a long password", { type: "password", hint: up ? "At least 12 letters or numbers." : "" })}<button class="btn main wide">${up ? "Create account" : "Sign in"}</button><p>${up ? "Already have an account?" : "New here?"} <button type="button" class="link" data-go="${up ? "signin" : "register"}">${up ? "Sign in" : "Create an account"}</button></p></form></main></div>`;
+P.register = () => account(true); P.signin = () => account(false);
+
+P.stores = () => frame("stores", head("Your stores", `3 stores, ${S.level >= 7 ? 2 : 1} online`, `<button class="btn main" data-act="new">${icon("plus")}New store</button>`) + `<div class="grid">
+  ${[[S.brand.name, "Beeswax candles", S.level >= 7 ? ["good", "Online"] : S.level >= 6 ? ["", "Ready to publish"] : S.level >= 2 ? ["warn", "Waiting for you"] : ["", "Brief not finished"], "Today", "open"], ["Northgear", "Bags and lights for cycling", ["good", "Online"], "20 Dec", "other"], ["Pip &amp; Pebble", "Wooden toys", ["warn", "Products to review"], "18 Dec", "other"]].map(([n, d, [c, t], w, a], i) => `<button class="pick" data-act="${a}" style="display:grid;gap:14px"><span class="row"><span class="sq ${i ? "" : "full"}">${icon("store")}</span><strong class="ink">${i ? n : esc(n)}</strong></span><span>${d}</span><span class="row apart" style="width:100%"><span class="tag ${c}">${t}</span><span class="small muted">${w}</span></span></button>`).join("")}</div>`);
+
+const BRIEF = [["Your business", "What you want to sell"], ["Your customers", "Who will buy it"], ["Details", "Optional"]];
+P.brief = () => {
+  const n = S.briefStep, b = S.brief, need = S.briefWrong ? "Please answer this one." : "";
+  const parts = [
+    field("b1", "What is your business?", b.what, { area: 4, in: "brief.what", wrong: !b.what.trim() && need, hint: "Two or three sentences are enough." }) + field("b2", "What kind of products?", b.kind, { in: "brief.kind", wrong: !b.kind.trim() && need }),
+    field("b3", "Who are your customers?", b.who, { area: 3, in: "brief.who", wrong: !b.who.trim() && need }),
+    field("b4", "Business name", b.name, { in: "brief.name", hint: "Leave this empty to get a suggestion." }) + field("b5", "Style you like", b.style, { in: "brief.style" }),
+  ];
+  return `<div class="split" style="grid-template-columns:${"minmax(0,300px) minmax(0,1fr)"}"><div class="color">${logo("stores")}<div><h2 style="font-size:28px">Tell us about your store</h2><p style="margin-top:8px" class="extra">Three short steps. You can change everything later.</p></div><ol class="steps">${BRIEF.map(([a, c], i) => `<li class="${i < n ? "past" : i === n ? "now" : ""}"><b>${i < n ? icon("check") : i + 1}</b><div><strong>${a}</strong><br><span>${c}</span></div></li>`).join("")}</ol><p class="row extra small" style="margin-top:auto">${icon("lock")} Do not write anything private.</p></div>
+  <main class="form"><form class="stack l" data-form="brief" style="width:min(560px,100%)"><div><h1 tabindex="-1">${BRIEF[n][0]}</h1><p class="muted">${["Write it as you would tell a friend.", "This decides the look and the words.", "You can skip this step."][n]}</p></div><div class="stack">${parts[n]}</div><div class="row apart"><button type="button" class="btn" data-act="briefBack">${icon("left")}Back</button><span class="row"><span class="small muted">Step ${n + 1} of 3 · Saved</span><button class="btn main">${n === 2 ? "Submit brief" : "Continue"} ${icon("right")}</button></span></div></form></main></div>`;
+};
+
+P.plan = () => {
+  if (S.work) return frame("plan", working(), true);
+  if (S.plan === "start") return frame("plan", head("Your business plan", "AI reads your brief and suggests what to sell, for whom, and at what price.") + `<div class="card stack"><h2>Ready when you are</h2><p>You may get a few questions first. Nothing is final until you confirm it.</p><div><button class="btn main" data-act="makePlan">${icon("spark")}Create my business plan</button></div></div>`, true);
+  if (S.plan === "ask") return frame("plan", head("Two questions first", "Leave one empty to let Store Builder decide.") + `<form class="stack l" data-form="answers"><fieldset style="border:0;margin:0;padding:0" class="stack s"><legend class="label" style="padding-bottom:8px">Where do your customers live?</legend><div class="two">${[["Kenya", "Nairobi, Mombasa, and more"], ["Somalia", "Mogadishu, Hargeisa, and more"], ["All of East Africa", "Several countries"], ["Somewhere else", "You tell us where"]].map(([a, b]) => `<button type="button" class="pick" data-act="where" data-v="${a}" aria-pressed="${S.where === a}"><span class="sq ${S.where === a ? "full" : ""}">${icon("globe")}</span><span><strong class="ink">${a}</strong><br><span class="small muted">${b}</span></span></button>`).join("")}</div></fieldset>${field("most", "What is the most you want to buy of one product at first?", S.most || "20", { in: "most" })}<div class="row end"><button class="btn main">Send answers</button></div></form>`, true);
+  return frame("plan", head("Your business plan", S.level >= 3 ? "You confirmed this plan." : "Check it, change what you like, then confirm.", S.level >= 3 ? `<span class="tag good">Confirmed</span>` : "") + `<div class="two"><div class="card stack"><h2>Your business</h2>${field("p1", "Customers", S.brief.who, { in: "brief.who" })}${field("p2", "What makes it special", "Local beeswax, rolled by hand", { in: "x" })}${field("p3", "Most to buy of one product at first", S.most || "20", { in: "most" })}</div>
+    <div class="card stack"><h2>Products to find</h2><ul class="stack s">${[["Tapers", 2, "$8 to $25"], ["Jars", 1, "$15 to $30"], ["Gift sets", 3, "$12 to $45"]].map(([a, b, c]) => `<li class="row apart" style="padding:12px 14px;border:1px solid var(--line);border-radius:10px"><strong class="ink">${a}</strong><span>${b} ${b === 1 ? "product" : "products"} · ${c}</span></li>`).join("")}</ul><h3>What we assumed</h3><p>All texts are in English, and prices are in US dollars.</p><h3>What your store cannot do yet</h3><p>Real payments and delivery. It takes test orders only.</p></div></div>
+    <div class="row end"><button class="btn" data-act="makePlan">Ask for a different plan</button><button class="btn main" data-act="confirmPlan">${S.level >= 3 ? "Go to your brand" : "Confirm this plan"}</button></div>`);
+};
+
+const lum = (h) => { const f = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+const con = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const on = (c) => (con(c, "#ffffff") >= 4.5 ? "#ffffff" : con(c, S.brand.ink) >= 4.5 ? S.brand.ink : "#000000");
+P.brand = () => {
+  if (S.work) return frame("brand", working(), true);
+  const b = S.brand, pairs = [["Text on the page", b.ink, b.bg], ["Text on buttons", on(b.primary), b.primary], ["Main color on the page", b.primary, b.bg]];
+  return frame("brand", head("Your brand", "The name, words, colors, and font of your store.", S.level >= 4 ? '<span class="tag good">Approved</span>' : '<span class="tag warn">Waiting for your approval</span>') + `<div class="two"><form class="stack" data-form="none"><div class="card stack"><h2>Name and words</h2>${field("n1", "Store name", b.name, { in: "brand.name" })}${field("n2", "Tagline", b.tagline, { in: "brand.tagline" })}${field("n3", "Short description", b.text, { in: "brand.text", area: 3 })}</div>
+    <div class="card stack"><h2>Colors and font</h2><div class="two" style="gap:12px">${[["bg", "Page"], ["ink", "Text"], ["primary", "Main color"], ["accent", "Accent"]].map(([k, l]) => field("c-" + k, l, b[k], { type: "color", in: "brand." + k })).join("")}</div><div class="field"><label for="font">Font</label><select id="font" data-in="brand.font">${["Lora", "Inter", "Geist"].map((f) => `<option ${f === b.font ? "selected" : ""}>${f}</option>`).join("")}</select></div>
+    <ul class="stack s" id="pairs">${pairs.map(([t, x, y]) => `<li class="row apart"><span>${t}</span>${con(x, y) >= 4.5 ? '<span class="tag good">Easy to read</span>' : '<span class="tag bad">Hard to read</span>'}</li>`).join("")}</ul></div></form>
+    <div class="stack" id="sample"><p class="label">How it looks</p><div class="shop" style="${shopVars()};border-radius:12px;border:1px solid var(--line);overflow:hidden;min-height:0"><div style="padding:36px 28px;display:grid;gap:14px"><strong style="font-size:20px">${esc(b.name)}</strong><h1>${esc(b.tagline)}</h1><p>${esc(b.text)}</p><div><button type="button" class="sbtn">Shop now</button></div><div style="width:min(220px,100%);display:grid;gap:6px;margin-top:8px"><span class="pic" style="aspect-ratio:1">${art(S.products[0])}</span><strong>${esc(S.products[0].name)}</strong><span>${usd(S.products[0].price)}</span></div></div></div><p class="small muted">Why this look: calm colors and a soft font suit people who like natural homes.</p></div></div>
+    <div class="row end"><button class="btn" data-act="newBrand">Suggest another brand</button><button class="btn main" data-act="approveBrand">${S.level >= 4 ? "Go to your products" : "Approve this brand"}</button></div>`);
+};
+
+P.products = () => {
+  const cats = ["All", ...new Set(S.products.map((p) => p.cat))], list = S.products.filter((p) => S.filter === "All" || p.cat === S.filter), waiting = S.products.filter((p) => p.need);
+  return frame("products", head("Your products", `${S.products.length} products · ${S.level >= 5 ? "all approved" : "not approved yet"}`, `<button class="btn" data-go="search">${icon("search")}Find more</button><button class="btn main" data-act="approveProducts" ${waiting.length ? "disabled" : ""}>${S.level >= 5 ? "Go to your store" : `Approve ${S.products.length} products`}</button>`) +
+    (waiting.length ? `<form class="card stack" data-form="sizes" style="border-color:var(--warn-line)"><div class="row"><span class="tag warn">1 question</span><h2>Which sizes does “${esc(waiting[0].name)}” have?</h2></div><p>The seller does not say, and we never guess. You can approve your products after this.</p><div class="row" style="align-items:flex-end"><div class="field" style="flex:1 1 240px"><label for="sizes">Sizes, with commas between them</label><input id="sizes" value="Small, Large" data-in="sizes" autocomplete="off"></div><button class="btn main">Save sizes</button><button type="button" class="btn" data-act="noSizes">It needs no size</button></div></form>` : "") +
+    `<div class="chips" role="group" aria-label="Show">${cats.map((c) => `<button class="chip" data-act="filter" data-v="${c}" aria-pressed="${S.filter === c}">${c}</button>`).join("")}</div>
+    <div class="grid">${list.map((p) => `<article class="card pcard"><span class="pic">${art(p, S.pictures[p.id] || 0)}</span><div class="row apart" style="flex-wrap:nowrap;align-items:flex-start"><h3>${esc(p.name)}</h3><strong class="ink">${usd(p.price)}</strong></div><div class="chips"><span class="tag">${p.cat}</span>${p.need ? '<span class="tag warn">Needs an answer</span>' : '<span class="tag">Marketplace find</span>'}</div><div class="row"><button class="btn" style="flex:1" data-act="edit" data-v="${p.id}">${icon("edit")}Edit<span class="sr"> ${esc(p.name)}</span></button><button class="btn bad" data-act="remove" data-v="${p.id}" aria-label="Remove ${esc(p.name)}">${icon("x")}</button></div></article>`).join("")}</div>
+    <p class="small muted">Prices are suggestions. They leave out shipping, customs, and returns.</p>`);
+};
+P.product = () => {
+  const p = S.products.find((x) => x.id === S.editing) || S.products[0];
+  return frame("product", head("Edit product", "Shoppers see this. What you change reaches your store at once.") + `<form class="two" data-form="product"><div class="card stack">${field("e1", "Name", p.name, { in: "x" })}${field("e2", "Description", p.desc, { in: "x", area: 4 })}<div class="two" style="gap:12px">${field("e3", "Price (USD)", p.price, { in: "x", wrong: S.editWrong })}<div class="field"><label for="e4">Can be ordered</label><select id="e4"><option>Yes</option><option>No</option></select></div></div>${p.sizes && p.sizes.length ? `<h3>Sizes</h3><ul class="stack s">${p.sizes.map((s, i) => `<li class="row apart" style="padding:12px 14px;border:1px solid var(--line);border-radius:10px"><span>${esc(s)}</span><strong class="ink">${usd(p.price + i * 6)}</strong></li>`).join("")}</ul>` : ""}</div>
+    <div class="stack"><div class="card stack"><span class="pic">${art(p, S.pictures[p.id] || 0)}</span><button type="button" class="btn" data-act="toPicture" data-v="${p.id}">${icon("image")}Change the picture</button></div><div class="card stack s" style="background:var(--subtle)"><h3 class="row">${icon("lock")}Only you can see this</h3><p>Seller: Example Wax Workshop</p><p>Seller’s price: ${usd(Math.round(p.price * 0.4 * 100) / 100)}</p><p>Smallest order: 10</p></div></div>
+    <div class="row end" style="grid-column:1/-1"><button type="button" class="btn" data-go="products">Cancel</button><button class="btn main">Save product</button></div></form>`);
+};
+const FINDS = [["Beeswax sheets, honeycomb", 6.2, "Alibaba", "taper", "#e7b757"], ["Carved pillar candle", 4.8, "1688", "pillar", "#d8a24a"], ["Small jar candle, set of three", 7.5, "Alibaba", "jar", "#efc66b"], ["Birthday tealights", 1.9, "1688", "tea", "#f3d797"]];
+P.search = () => frame("search", head("Find products", "Search Alibaba and 1688 with words or a photo.", `<button class="btn" data-go="products">${icon("left")}Your products</button>`) + `<div class="chips" role="group" aria-label="Search with"><button class="chip" data-act="by" data-v="words" aria-pressed="${S.by === "words"}">Use words</button><button class="chip" data-act="by" data-v="photo" aria-pressed="${S.by === "photo"}">Use a photo</button></div>
+  ${S.by === "words" ? `<form class="row" data-form="search" style="align-items:flex-end"><div class="field" style="flex:1 1 260px"><label for="q">What are you looking for?</label><input id="q" type="search" value="${esc(S.query)}" data-in="query"></div><button class="btn main">${icon("search")}Search</button></form>` : `<div class="card stack" style="border-style:dashed;justify-items:center;text-align:center;padding:36px 20px"><span class="sq">${icon("image")}</span><h2>Choose a photo</h2><p>Your photo is shared with an outside search service. We delete our copy after 24 hours.</p><button class="btn main" data-act="photo">Choose a photo</button></div>`}
+  ${S.work ? working() : S.found ? `<p class="muted">${FINDS.length} products found</p><div class="stack s">${FINDS.map(([n, c, m, sh, co], i) => { const has = S.products.some((p) => p.name === n); return `<article class="card row" style="padding:12px"><span class="pic" style="width:88px;aspect-ratio:1">${art({ name: n, shape: sh, color: co }, i)}</span><div style="flex:1 1 200px"><h3>${n}</h3><p class="small muted">Seller’s price ${usd(c)} · you could ask ${usd(Math.round(c * 2.5))}</p><span class="tag">${m}</span></div><button class="btn" data-act="addFind" data-v="${i}" ${has ? "disabled" : ""}>${has ? "Added" : icon("plus") + "Add to my products"}</button></article>`; }).join("")}</div>` : ""}`);
+
+const spots = () => [["hero", "Main picture", { name: "Main picture", shape: "taper", color: "#e2b04a" }], ...S.products.map((p) => [String(p.id), p.name, p])];
+P.pictures = () => frame("pictures", head("Your pictures", "Create a picture with AI, then keep it or throw it away.", `<button class="btn main" data-act="allPictures">${icon("spark")}Create all pictures</button>`) + (S.work ? working() : `<div class="grid keep">${spots().map(([id, n, p]) => `<button class="pick" style="display:grid;gap:12px;padding:12px" data-act="toPicture" data-v="${id}"><span class="pic">${art(p, S.pictures[id] || 0)}</span><strong class="ink">${esc(n)}</strong><span>${S.drafts[id] ? '<span class="tag warn">New draft</span>' : S.pictures[id] ? '<span class="tag good">In use</span>' : '<span class="tag">Example picture</span>'}</span></button>`).join("")}</div>`));
+P.picture = () => {
+  const [id, n, p] = spots().find((s) => s[0] === String(S.picture)) || spots()[0], now = S.pictures[id] || 0, draft = S.drafts[id];
+  return frame("picture", head(esc(n), "Compare the picture in use with a new one.", `<button class="btn" data-go="pictures">${icon("left")}All pictures</button>`) + (S.work ? working() : `<div class="two"><section class="card stack"><h2>In use now</h2><span class="pic">${art(p, now)}</span></section><section class="card stack"><h2>New draft</h2>${draft ? `<span class="pic">${art(p, draft)}</span><div class="row"><button class="btn main" data-act="keep">Keep this one</button><button class="btn" data-act="toss">Discard</button></div>` : `<div class="pic" style="display:grid;place-items:center;color:var(--muted)">No draft yet</div>`}</section></div>
+    <form class="card stack" data-form="picture">${field("wish", draft ? "What should change?" : "What should it show? You can leave this empty.", "", { in: "x", hint: "For example: on a wooden table, in evening light." })}<div><button class="btn main">${icon("spark")}${draft ? "Change it" : "Create a new picture"}</button></div></form>`));
+};
+
+const MAKE = [["Organizing your store", "Pages, menus, and collections"], ["Deciding how it should look", "A design that fits your brand"], ["Writing the design", "Only for the look, never for prices"], ["Building it and opening its pages", "Every kind of page is checked"], ["Saving it", "As version 1"]];
+P.preview = () => S.work ? frame("preview", working(), true) : S.level < 6 ? frame("preview", head("Ready to create your store", `${S.products.length} products in the look of ${esc(S.brand.name)}`) + `<div class="card stack"><h2>What happens now</h2><p>Store Builder makes a home page, collections, and menus, gives your store its own design, and checks everything. This can take about 5 minutes.</p><div><button class="btn main" data-act="makeStore">${icon("spark")}Create my store</button></div><p class="small muted">Nobody else can see it.</p></div>`, true)
+  : frame("preview", head("Your store", `Version ${S.version} · only you can see this`, `<button class="btn" data-go="change">${icon("spark")}Change how it looks</button><button class="btn main" data-go="publish">Publish</button>`) + sizes() + `<div class="frameview" style="width:${S.size}">${shop(false)}</div>`);
+const sizes = () => `<div class="chips" role="group" aria-label="Screen size">${[["390px", "Phone", "phone"], ["820px", "Tablet", "tablet"], ["100%", "Computer", "screen"]].map(([w, n, i]) => `<button class="chip row" style="gap:8px" data-act="size" data-v="${w}" aria-pressed="${S.size === w}">${icon(i)}${n}</button>`).join("")}</div>`;
+
+const ASKS = [["square", "Make the buttons and pictures square", "Sharp corners everywhere", "corners"], ["pair", "Show two products next to each other on phones", "Shoppers see more at once", "columns"], ["foot", "Make the footer dark", "A strong end of each page", "palette"], ["big", "Use larger headings on the home page", "A bolder first impression", "text"]];
+P.change = () => S.work ? frame("change", working(), true) : frame("change", `<div class="stack l" style="justify-items:center;text-align:center;padding-top:24px"><span class="sq full" style="width:56px;height:56px;border-radius:16px">${icon("spark")}</span><div><h1 tabindex="-1">What should look different?</h1><p class="muted">Say it in your own words, or start with one of these.</p></div>
+  <div class="two" style="width:100%;gap:12px">${ASKS.map(([k, a, b, i]) => `<button class="pick" data-act="example" data-v="${a}"><span class="sq">${icon(i)}</span><span><strong class="ink">${a}</strong><br><span class="small muted">${S.look[k] ? "Already in your store" : b}</span></span></button>`).join("")}</div>
+  ${S.answer ? `<div class="note warn" role="status" style="text-align:left"><span><strong>This cannot be done here.</strong> ${S.answer}</span></div>` : ""}
+  <form class="composer" data-form="ask"><label class="sr" for="ask">Describe one change</label><textarea id="ask" data-in="ask" placeholder="Put my store name in the middle…">${esc(S.ask)}</textarea><div class="row apart"><span class="small muted">You see the result before anything changes.</span><button class="btn main" aria-label="Make this change">${icon("up")}</button></div></form>
+  <p class="small muted">Prices and texts are on the products page. The name, colors, and font are on the brand page.</p></div>`, true);
+const DIFF = { square: [["del", ".button { border-radius: 999px; }"], ["add", ".button { border-radius: 0; }"], ["add", ".picture { border-radius: 0; }"]], pair: [["", "@media (max-width: 47.99rem) {"], ["add", "  .grid { grid-template-columns: 1fr 1fr; }"], ["", "}"]], foot: [["add", ".footer { background: var(--text); }"], ["add", ".footer { color: var(--background); }"]], big: [["del", ".hero h1 { font-size: 3.6rem; }"], ["add", ".hero h1 { font-size: 5rem; }"]] };
+P.review = () => {
+  const a = S.asked;
+  if (!a) return frame("review", head("No change to look at", "Ask for one first.") + `<div><button class="btn main" data-go="change">Change how it looks</button></div>`, true);
+  const open = a.state === "ready";
+  return frame("review", head(esc(a.text), "Your store stays as it is until you accept.", open ? `<button class="btn" data-act="discard">Discard it</button><button class="btn main" data-act="accept">Accept this change</button>` : "") + (open ? "" : `<div class="note" role="status">${icon("check")}<span><strong>${a.state === "accepted" ? "You accepted this change." : "You discarded this change."}</strong> ${a.state === "accepted" ? "Shoppers see it once you publish it." : "Your store is exactly as it was."} <button class="link" style="min-height:0" data-go="${a.state === "accepted" ? "publish" : "change"}">${a.state === "accepted" ? "Go to publish" : "Ask for another"}</button></span></div>`) +
+    `<div class="two"><section class="card stack"><h2>What changes</h2><p>${esc(a.summary)}</p><h3>Checks</h3><ul class="chips">${["The code has no mistakes", "The store can be built", "Its pages open"].map((c) => `<li class="tag good">${c}</li>`).join("")}</ul></section><section class="card stack"><h2>The exact changes</h2><div class="diff" tabindex="0" aria-label="Changed lines">${DIFF[a.key].map(([c, t]) => `<div class="${c}">${c === "add" ? "+ " : c === "del" ? "− " : "  "}${esc(t)}</div>`).join("")}</div><p class="small muted">Lines with + are new, and lines with − are gone.</p></section></div>${sizes()}<div class="frameview" style="width:${S.size}">${shop(false, open ? { ...S.look, [a.key]: true } : S.look)}</div>`);
+};
+const sheet = () => `<div class="sheet"><div role="dialog" aria-modal="true" aria-labelledby="sure"><div class="row apart"><h2 id="sure">Make this store public?</h2><button class="icon" data-act="closeSheet" aria-label="Close">${icon("x")}</button></div><p>Anyone with the address will see your store, its products, and its prices. We test it first, and it only goes online if everything works.</p><ul class="stack s">${["Your products are approved", "Every order is only a test", "You can publish a new version at any time"].map((t) => `<li class="row" style="flex-wrap:nowrap"><span style="color:var(--link)">${icon("check")}</span>${t}</li>`).join("")}</ul><div class="row end"><button class="btn" data-act="closeSheet">Not yet</button><button class="btn main" id="yes" data-act="goLive">Yes, make it public</button></div></div></div>`;
+P.publish = () => S.work ? frame("publish", working(), true) : frame("publish", head("Publish your store", "Put it at an address that anyone can open.") + (S.live ? `<div class="card stack"><div class="row"><span class="tag good">Online</span><h2>Your store is online</h2></div><p>Version ${S.live} is at <strong class="ink" style="overflow-wrap:anywhere">amber-wick.shops.example</strong></p><div class="row"><button class="btn main" data-act="openShop">${icon("globe")}Open my store</button><button class="btn" data-go="orders">See the test orders</button></div></div>` : "") + (S.live < S.version ? `<div class="card stack"><h2>Version ${S.version}</h2><ul class="chips"><li class="tag good">The code has no mistakes</li><li class="tag good">The store can be built</li><li class="tag good">Its pages open</li></ul><div><button class="btn main" data-act="ask-live">Publish this version</button></div></div>` : "") + (S.live ? `<section class="stack s"><h2>History</h2><div class="card tablewrap"><table class="table"><thead><tr><th>Version</th><th>Status</th><th>When</th></tr></thead><tbody>${Array.from({ length: S.live }, (_, i) => S.live - i).map((v) => `<tr><td><strong class="ink">Version ${v}</strong></td><td>${v === S.live ? '<span class="tag good">Online now</span>' : '<span class="tag">Replaced</span>'}</td><td>Today</td></tr>`).join("")}</tbody></table></div></section>` : ""), true);
+P.orders = () => frame("orders", head("Test orders", `${S.orders.length} orders. You can only read them here.`) + `<div class="note">${icon("receipt")}<span><strong>Every order is a test.</strong> Nobody paid, and nothing needs to be shipped. Names and email addresses are deleted after 30 days.</span></div><div class="card tablewrap"><table class="table"><thead><tr><th>Order</th><th>Shopper</th><th>Products</th><th>When</th><th class="num">Total</th></tr></thead><tbody>${S.orders.map((o) => `<tr><td><strong class="ink">${o.no}</strong> <span class="tag">Test</span></td><td>${o.name ? `<span class="ink">${esc(o.name)}</span><br><span class="small" style="overflow-wrap:anywhere">${esc(o.email)}</span>` : '<span class="muted">Name and email deleted</span>'}</td><td>${o.lines.map((l) => `${l[1]} × ${esc(l[0])}`).join("<br>")}</td><td>${o.when}</td><td class="num"><strong class="ink">${usd(o.total)}</strong></td></tr>`).join("")}</tbody></table></div>`);
+P.missing = () => `<div class="split"><div class="color">${logo()}</div><main class="form"><div class="stack"><h1 tabindex="-1">We could not find that page</h1><p>The address may be wrong, or the store belongs to someone else. Your work is safe.</p><div><button class="btn main" data-go="stores">Go to your stores</button></div></div></main></div>`;
+
+/* ---------- The shopper's store ---------- */
+const shopVars = (look = S.look) => { const b = S.brand; return `--sb:${b.bg};--st:${b.ink};--sp:${b.primary};--sa:${b.accent};--sop:${on(b.primary)};--soa:${on(b.accent)};--sf:${b.font};--sr:${look.square ? "0px" : "30px"};--colsphone:${look.pair ? 2 : 1};--sfoot:${look.foot ? b.ink : `color-mix(in srgb, ${b.accent} 16%, ${b.bg})`};--sfoott:${look.foot ? b.bg : b.ink}`; };
+const count = () => S.cart.reduce((n, l) => n + l.qty, 0), total = () => S.cart.reduce((n, l) => n + l.qty * l.price, 0);
+const good = (p) => `<button class="good" data-shop="product" data-v="${p.id}"><span class="pic">${art(p, S.pictures[p.id] || 0)}</span><strong>${esc(p.name)}</strong><span>${p.sizes && p.sizes.length ? "From " : ""}${usd(p.price)}</span></button>`;
+function shop(real, look = S.look) {
+  const b = S.brand, page = S.shop.page, H = page === "home" ? 1 : 0, cats = [...new Set(S.products.map((p) => p.cat))];
+  const closed = `<p role="status">This is a preview. The cart opens when the store is published.</p>`;
+  const h1 = (t) => `<h1 ${real ? 'tabindex="-1"' : ""}>${t}</h1>`;
+  let body = "";
+  if (page === "home") body = `<section class="shero"><div style="display:grid;gap:18px;justify-items:start"><h1 ${real ? 'tabindex="-1"' : ""} style="${look.big ? "font-size:clamp(42px,8.500cqw,84px)" : ""}">${esc(b.tagline)}</h1><p style="font-size:18px">${esc(b.text)}</p><button class="sbtn" data-shop="products">Shop now</button></div><span class="pic big" style="aspect-ratio:4/3">${art({ name: "Candles on a table", shape: "taper", color: "#e2b04a" }, S.pictures.hero || 0)}</span></section><section style="display:grid;gap:18px"><h2>Favorites</h2><div class="goods">${S.products.slice(0, 4).map(good).join("")}</div></section><section style="display:grid;gap:18px"><h2>Collections</h2><div class="goods" style="--cols:3">${cats.map((c) => { const f = S.products.find((p) => p.cat === c); return `<button class="good" data-shop="collection" data-v="${c}"><span class="pic">${art(f, 2)}</span><strong>${c}</strong></button>`; }).join("")}</div></section>`;
+  if (page === "products") body = h1("All products") + `<p>${S.products.length} products</p><div class="goods">${S.products.map(good).join("")}</div>`;
+  if (page === "collection") { const l = S.products.filter((p) => p.cat === S.shop.id); body = h1(esc(S.shop.id)) + `<div class="goods">${l.map(good).join("")}</div>`; }
+  if (page === "about") body = `<div style="max-width:40rem;display:grid;gap:16px">${h1("About " + esc(b.name))}<p>${esc(b.text)}</p><p>We work in a small room, with wax from local hives.</p></div>`;
+  if (page === "product") {
+    const p = S.products.find((x) => x.id === S.shop.id) || S.products[0], sizes = p.sizes || [], ready = !sizes.length || S.pickSize, price = p.price + Math.max(0, sizes.indexOf(S.pickSize)) * 6;
+    body = `<article class="buy"><span class="pic big">${art(p, S.pictures[p.id] || 0)}</span><div style="display:grid;gap:18px">${h1(esc(p.name))}<p style="font-size:24px">${sizes.length && !S.pickSize ? "From " : ""}${usd(price)}</p>${sizes.length ? `<div style="display:grid;gap:8px"><strong id="sz">Size</strong><div class="opt" role="group" aria-labelledby="sz">${sizes.map((s) => `<button data-act="pickSize" data-v="${esc(s)}" aria-pressed="${S.pickSize === s}">${esc(s)}</button>`).join("")}</div></div>` : ""}<div class="row" style="align-items:flex-end"><div class="field" style="width:96px"><label for="qty">Quantity</label><select id="qty" data-in="qty">${[1, 2, 3, 4, 5].map((n) => `<option ${+S.qty === n ? "selected" : ""}>${n}</option>`).join("")}</select></div><button class="sbtn" data-act="add" data-v="${p.id}" ${real && ready ? "" : "disabled"}>Add to cart</button></div>${!real ? closed : !ready ? '<p role="status">Choose a size.</p>' : S.added ? '<p role="status">Added to your cart. <button class="plain" style="text-decoration:underline" data-shop="cart">View cart</button></p>' : ""}<p>${esc(p.desc)}</p></div></article>`;
+  }
+  if (page === "cart") body = h1("Your cart") + (!real ? closed : !S.cart.length ? `<p>Your cart is empty.</p><div><button class="sbtn" data-shop="products">See all products</button></div>` : `<div>${S.cart.map((l, i) => `<div class="line"><span class="pic">${art(l.p, S.pictures[l.p.id] || 0)}</span><div><strong>${esc(l.p.name)}</strong>${l.size ? `<br>${esc(l.size)}` : ""}<br>${usd(l.price)} each</div><div class="row"><div class="field"><label class="sr" for="l${i}">Quantity of ${esc(l.p.name)}</label><select id="l${i}" data-line="${i}">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option ${l.qty === n ? "selected" : ""}>${n}</option>`).join("")}</select></div><button class="plain" style="text-decoration:underline" data-act="drop" data-v="${i}">Remove<span class="sr"> ${esc(l.p.name)}</span></button></div><strong>${usd(l.qty * l.price)}</strong></div>`).join("")}</div><div style="display:grid;gap:16px;justify-items:start"><p style="font-size:20px">Total <strong>${usd(total())}</strong></p><button class="sbtn" data-shop="checkout">Go to checkout</button></div>`);
+  if (page === "checkout") body = !real || !S.cart.length ? h1("Test order") + (real ? `<p>Your cart is empty.</p>` : closed) : `<form data-form="order" novalidate style="display:grid;gap:18px;max-width:34rem">${h1("Test order")}<p><strong>This is only a test.</strong> Nothing will be charged or shipped, and you never need a card.</p><h2>Your cart</h2>${S.cart.map((l) => `<div class="row apart"><span>${l.qty} × ${esc(l.p.name)}${l.size ? ` (${esc(l.size)})` : ""}</span><span>${usd(l.qty * l.price)}</span></div>`).join("")}<div class="row apart" style="border-top:1px solid;padding-top:10px"><strong>Total</strong><strong>${usd(total())}</strong></div><h2>About you</h2>${field("bn", "Name", S.buyer.name, { in: "buyer.name", wrong: S.buyWrong.name && "Enter your name." })}${field("be", "Email", S.buyer.email, { in: "buyer.email", type: "email", wrong: S.buyWrong.email && "Enter an email address, like name@example.com." })}<p>Only the owner of this store sees your name and email. Both are deleted after 30 days.</p><div><button class="sbtn">Place test order</button></div></form>`;
+  if (page === "done") { const o = S.orders[0]; body = `<div style="display:grid;gap:18px;max-width:34rem">${h1(`Test order ${o.no} is recorded`)}<p><strong>This was only a test.</strong> Nothing will be charged, and nothing will be shipped.</p>${o.lines.map((l) => `<div class="row apart"><span>${l[1]} × ${esc(l[0])}</span><span>${usd(l[2])}</span></div>`).join("")}<div class="row apart" style="border-top:1px solid;padding-top:10px"><strong>Total</strong><strong>${usd(o.total)}</strong></div><div><button class="sbtn" data-shop="home">Back to the store</button></div></div>`; }
+  return `<div class="shop" style="${shopVars(look)}"><div class="notice">This is a test store. Orders are not real.</div><header class="bar"><button class="brand" data-shop="home">${esc(b.name)}</button><button data-shop="products">Shop all</button>${cats.slice(0, 2).map((c) => `<button data-shop="collection" data-v="${c}">${c}</button>`).join("")}<button data-shop="about">About</button><button data-shop="cart">Cart${real && count() ? `<span class="count">${count()}</span>` : ""}</button></header><main>${body}</main><footer><div><strong>${esc(b.name)}</strong><br>${esc(b.tagline)}</div><div class="row"><button data-shop="products">Shop all</button><button data-shop="about">About</button></div></footer></div>`;
+}
+P.shop = () => shop(true);
+
+/* ---------- Going around ---------- */
+const JUMP = [["Everyone", [["home", "Home"], ["register", "Create an account"], ["signin", "Sign in"], ["missing", "Page not found"]]], ["Owner", [["stores", "Your stores"], ["brief", "Business brief"], ["plan:start", "Plan: before"], ["plan:work", "Plan: AI is working"], ["plan:ask", "Plan: questions"], ["plan:review", "Plan: review"], ["brand", "Brand"], ["products", "Products"], ["product", "Edit a product"], ["search", "Find products"], ["pictures", "Pictures"], ["picture", "One picture"], ["preview:before", "Create your store"], ["preview", "Your store (preview)"], ["change", "Change the look"], ["review", "Review a change"], ["publish", "Publish"], ["orders", "Test orders"]]], ["Shopper", [["shop:home", "Store: home"], ["shop:products", "Store: all products"], ["shop:collection", "Store: a collection"], ["shop:product", "Store: a product"], ["shop:cart", "Store: cart"], ["shop:checkout", "Store: test order"], ["shop:done", "Store: confirmation"], ["shop:about", "Store: about"]]]];
+$("#jump").innerHTML = JUMP.map(([g, l]) => `<optgroup label="${g}">${l.map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</optgroup>`).join("");
+const isDark = () => document.documentElement.dataset.theme === "dark";
+const theme = (d) => { document.documentElement.dataset.theme = d ? "dark" : "light"; $("#dark").setAttribute("aria-pressed", d); };
+let last = "";
+function render() {
+  const stage = $("#stage"), key = `${S.route} ${S.route === "shop" ? S.shop.page + S.shop.id : ""} ${S.plan} ${S.briefStep} ${S.work ? "w" : ""}`;
+  const active = document.activeElement, id = active && active.id, at = active && "selectionStart" in active ? safe(() => active.selectionStart) : null, inner = $(".frameview") && $(".frameview").scrollTop, down = stage.scrollTop;
+  stage.innerHTML = P[S.route]();
+  if (key !== last) { stage.scrollTop = 0; const h = $("h1[tabindex]", stage); if (h && last) h.focus({ preventScroll: true }); last = key; }
+  else { stage.scrollTop = down; if ($(".frameview")) $(".frameview").scrollTop = inner || 0; if (id && document.getElementById(id)) { const e = document.getElementById(id); e.focus({ preventScroll: true }); if (at !== null) safe(() => e.setSelectionRange(at, at)); } }
+  if (S.sheet || S.menu) stage.scrollTop = 0;
+  if (S.sheet) $("#yes").focus();
+  const v = S.route === "shop" ? "shop:" + S.shop.page : S.route === "plan" ? "plan:" + (S.work ? "work" : S.plan) : S.route === "preview" && S.level < 6 ? "preview:before" : S.route;
+  $("#jump").value = v;
+}
+const safe = (f) => { try { return f(); } catch { return null; } };
+function go(route) { clearTimeout(timer); S.work = null; S.menu = false; S.sheet = false; S.answer = ""; if ((LEVEL[route] || 0) > S.level) return; S.route = route; render(); }
+function jump(v) {
+  const [r, sub] = v.split(":"); clearTimeout(timer); S.work = null; S.menu = S.sheet = false;
+  const need = v === "preview" ? 6 : v === "preview:before" ? 5 : LEVEL[r] || 0;
+  if (v === "preview:before") S.level = 5; else if (r === "plan" && sub !== "review") S.level = 2; else S.level = Math.max(S.level, need);
+  if (S.level >= 5) S.products.forEach((p) => { if (p.need) { p.need = false; p.sizes = ["Small", "Large"]; } });
+  if (S.level >= 3 && !(r === "plan" && sub !== "review")) S.plan = "review";
+  if (r === "shop") { S.live = Math.max(1, S.live); S.shop = { page: sub, id: sub === "collection" ? "Gift sets" : 2 }; if (["cart", "checkout"].includes(sub) && !S.cart.length) S.cart = [{ p: S.products[0], qty: 2, price: S.products[0].price, size: "" }, { p: S.products[1], qty: 1, price: 30, size: "Large" }]; }
+  if (r === "review" && !S.asked) makeChange(ASKS[0][1]);
+  S.route = r;
+  if (r === "plan") { if (sub === "work") { S.plan = "start"; return act.makePlan(); } S.plan = sub; }
+  render();
+}
+function makeChange(text) {
+  const t = text.toLowerCase(), key = /foot|dark/.test(t) ? "foot" : /two|next to|column|phone/.test(t) ? "pair" : /large|big|head/.test(t) ? "big" : "square";
+  const known = ASKS.some((a) => a[1] === text);
+  S.asked = { text, key, state: "ready", summary: (known ? "" : "This preview has no real AI, so it shows an example change instead: ") + { square: "Buttons and pictures now have sharp corners.", pair: "Phones show two products next to each other.", foot: "The footer is dark now, with light text.", big: "The first heading on the home page is much larger." }[key] };
+}
+const up = (n) => { S.level = Math.max(S.level, n); };
+const act = {
+  menu() { S.menu = !S.menu; render(); }, light() { theme(false); render(); }, dark() { theme(true); render(); }, cancel() { clearTimeout(timer); S.work = null; render(); },
+  new() { S.level = 1; S.live = 0; S.briefStep = 0; S.plan = "start"; go("brief"); },
+  open() { go(S.level >= 6 ? "preview" : S.level >= 4 ? "products" : S.level >= 3 ? "brand" : S.level >= 2 ? "plan" : "brief"); }, other() { S.menu = false; S.route = "missing"; render(); },
+  briefBack() { if (S.briefStep) { S.briefStep--; render(); } else go("stores"); },
+  makePlan() { const first = S.plan === "start"; S.route = "plan"; begin("plan", "Creating your business plan", [["Reading your brief", "What you wrote, and nothing else"], ["Thinking about your customers", "Who they are and what they pay"], ["Choosing product groups", "6 to 12 products in total"]], () => { S.plan = first ? "ask" : "review"; }); },
+  where(v) { S.where = v; render(); },
+  confirmPlan() { if (S.level >= 3) return go("brand"); up(3); S.route = "brand"; begin("brand", "Making your brand and products", [["Choosing a name, colors, and a font", "They must be easy to read"], ["Searching the marketplaces", "Alibaba and 1688"], ["Writing about your products", "Only facts that the seller gives"], ["Checking that everything fits together", "Brand, words, and products"]], () => {}); },
+  newBrand() { begin("brand", "Choosing another brand", [["Looking for another idea", "With the same plan"], ["Checking the colors", "They must be easy to read"]], () => { const o = S.brand.name === "Honey & Hearth"; Object.assign(S.brand, o ? { name: "Amber & Wick", tagline: "Slow light for quiet evenings", bg: "#fffaf3", ink: "#2b1d14", primary: "#7a4a00", accent: "#f2b84b", font: "Lora" } : { name: "Honey & Hearth", tagline: "Light from the hive", bg: "#f7faf6", ink: "#17211c", primary: "#1f6b4a", accent: "#f2c14e", font: "Geist" }); if (S.level === 4) S.level = 3; }); },
+  approveBrand() { up(4); go("products"); },
+  filter(v) { S.filter = v; render(); }, edit(v) { S.editing = +v; S.editWrong = ""; go("product"); }, remove(v) { if (S.products.length > 1) S.products = S.products.filter((p) => p.id !== +v); if (!S.products.some((p) => p.cat === S.filter)) S.filter = "All"; render(); },
+  noSizes() { S.products.forEach((p) => { p.need = false; }); render(); }, approveProducts() { if (S.level >= 6) return go("preview"); up(5); go("preview"); },
+  by(v) { S.by = v; S.found = false; render(); }, photo() { begin("search", "Searching with your photo", [["Looking at your photo", "Shapes and colors"], ["Searching Alibaba", "1688 follows with words"]], () => { S.found = true; }); },
+  addFind(v) { const [n, c, , sh, co] = FINDS[v]; S.products.push({ id: Math.max(...S.products.map((p) => p.id)) + 1, name: n, cat: /jar/i.test(n) ? "Jars" : /tea|set/i.test(n) ? "Gift sets" : "Tapers", price: Math.round(c * 2.5), shape: sh, color: co, need: false, desc: "Found on a marketplace. Read the text before you approve it." }); render(); },
+  toPicture(v) { S.picture = v; go("picture"); }, keep() { S.pictures[S.picture] = S.drafts[S.picture]; delete S.drafts[S.picture]; render(); }, toss() { delete S.drafts[S.picture]; render(); },
+  allPictures() { begin("pictures", "Creating your pictures", S.products.slice(0, 4).map((p) => [esc(p.name), "One picture"]), () => { spots().forEach(([id], i) => { if (!S.pictures[id]) S.drafts[id] = 1 + (i % 3); }); }); },
+  makeStore() { begin("preview", "Creating your store", MAKE, () => { up(6); }); }, size(v) { S.size = v; render(); },
+  example(v) { S.ask = v; S.answer = ""; render(); $("#ask").focus(); }, accept() { S.look[S.asked.key] = true; S.asked.state = "accepted"; S.version++; render(); }, discard() { S.asked.state = "discarded"; render(); },
+  "ask-live"() { S.sheet = true; render(); }, closeSheet() { S.sheet = false; render(); },
+  goLive() { S.sheet = false; begin("publish", `Publishing version ${S.version}`, [["Confirming the version", "The one that you approved"], ["Building it", "Where nobody can see it"], ["Opening its pages", "Home, list, and a product"], ["Putting it online", "And testing it again"]], () => { S.live = S.version; up(7); }); },
+  openShop() { S.shop = { page: "home", id: 1 }; go("shop"); },
+  pickSize(v) { S.pickSize = v; S.added = false; render(); },
+  add(v) { const p = S.products.find((x) => x.id === +v), i = Math.max(0, (p.sizes || []).indexOf(S.pickSize)), old = S.cart.find((l) => l.p.id === p.id && l.size === S.pickSize); if (old) old.qty = Math.min(8, old.qty + +S.qty); else S.cart.push({ p, qty: +S.qty, price: p.price + i * 6, size: S.pickSize }); S.added = true; render(); },
+  drop(v) { S.cart.splice(+v, 1); render(); },
+};
+const forms = {
+  none() {}, idea() { if (S.idea.trim()) S.brief.what = S.idea.trim(); go("register"); }, account() { up(1); S.briefStep = 0; go(S.route === "register" ? "brief" : "stores"); },
+  brief() { const b = S.brief, bad = S.briefStep === 0 ? !b.what.trim() || !b.kind.trim() : S.briefStep === 1 && !b.who.trim(); S.briefWrong = bad; if (bad) { render(); return $('[aria-invalid="true"]').focus(); } if (S.briefStep < 2) { S.briefStep++; return render(); } up(2); if (S.level === 2) S.plan = "start"; go("plan"); },
+  answers() { begin("plan", "Finishing your plan", [["Reading your answers", "Thank you"], ["Calculating prices", "In US dollars"]], () => { S.plan = "review"; }); },
+  sizes(f) { const l = $("#sizes", f).value.split(",").map((x) => x.trim()).filter(Boolean); if (!l.length) return; const p = S.products.find((x) => x.need); p.sizes = l.slice(0, 6); p.need = false; render(); },
+  product(f) { const p = S.products.find((x) => x.id === S.editing) || S.products[0], price = $("#e3", f).value.trim(); if (!/^\d{1,5}(\.\d{1,2})?$/.test(price)) { S.editWrong = "Enter a price, like 12.50."; render(); return $("#e3").focus(); } p.name = $("#e1", f).value.trim() || p.name; p.desc = $("#e2", f).value; p.price = +price; go("products"); },
+  search() { S.found = false; begin("search", "Searching the marketplaces", [["Alibaba", esc(S.query)], ["1688", "With translated words"]], () => { S.found = true; }); },
+  picture() { begin("picture", "Creating your picture", [["Describing the picture", "From facts about the product"], ["Drawing it", "This takes a few seconds"]], () => { S.drafts[S.picture] = (((S.drafts[S.picture] || S.pictures[S.picture] || 0) % 3) + 1); }); },
+  ask() { const t = S.ask.trim(); if (!t) return $("#ask").focus(); if (/test store|password|database|payment|card|secret/i.test(t)) { S.answer = "A design cannot change that. The line about the test store always stays, and secrets never reach a store."; return render(); } if (/price|cheap|discount/i.test(t)) { S.answer = "Prices are changed on the products page."; return render(); } S.answer = ""; begin("change", "Working on your change", [["Deciding how it should look", "Only what you asked for"], ["Writing the change", "Your store stays as it is"], ["Building it and opening its pages", "At most three tries"]], () => { makeChange(t); S.ask = ""; S.route = "review"; }); },
+  order() { const b = S.buyer; S.buyWrong = { name: !b.name.trim(), email: !/^\S+@\S+\.\S+$/.test(b.email) }; if (S.buyWrong.name || S.buyWrong.email) { render(); return $('[aria-invalid="true"]').focus(); } S.orders.unshift({ no: S.orders[0].no + 1, name: b.name.trim(), email: b.email.trim(), when: "Just now", lines: S.cart.map((l) => [l.p.name + (l.size ? ` (${l.size})` : ""), l.qty, l.qty * l.price]), total: total() }); S.cart = []; S.shop = { page: "done", id: 0 }; render(); },
+};
+const stage = $("#stage");
+stage.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-go],[data-act],[data-shop]"); if (!el || el.disabled) return;
+  if (el.dataset.go) { if ((LEVEL[el.dataset.go] || 0) > S.level) return; return go(el.dataset.go); }
+  if (el.dataset.act) return act[el.dataset.act](el.dataset.v);
+  S.shop = { page: el.dataset.shop, id: el.dataset.shop === "product" ? +el.dataset.v : el.dataset.v }; S.pickSize = ""; S.qty = 1; S.added = false; S.buyWrong = {}; render();
+});
+stage.addEventListener("submit", (e) => { e.preventDefault(); forms[e.target.dataset.form](e.target); });
+const set = (e) => {
+  if (e.target.dataset.line) { S.cart[+e.target.dataset.line].qty = +e.target.value; return render(); }
+  const path = e.target.dataset.in; if (!path || path === "x") return; const keys = path.split("."), end = keys.pop(); keys.reduce((o, k) => o[k], S)[end] = e.target.value;
+  if (path.startsWith("brand.") && S.route === "brand") { const t = document.createElement("div"); t.innerHTML = P.brand(); for (const q of ["#sample", "#pairs"]) $(q).replaceWith($(q, t)); }
+};
+stage.addEventListener("input", set); stage.addEventListener("change", (e) => { if (e.target.tagName === "SELECT") set(e); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.sheet || S.menu)) { S.sheet = S.menu = false; render(); } });
+$("#jump").addEventListener("change", (e) => jump(e.target.value));
+$("#dark").addEventListener("click", () => { theme(!isDark()); render(); });
+for (const [id, phone] of [["#wide", false], ["#narrow", true]]) $(id).addEventListener("click", () => { stage.classList.toggle("phone", phone); $("#wide").setAttribute("aria-pressed", !phone); $("#narrow").setAttribute("aria-pressed", phone); });
+render();
+</script>
+</body>
+</html>

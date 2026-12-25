@@ -1,9 +1,10 @@
 # Phases: What Is Done and What Is Next
 
-**Updated**: 2026-12-25 | **Progress**: 116 of 118 tasks | **Next**: the owner's part of Phase 9 (T101, T103)
+**Updated**: 2026-12-25 | **Progress**: 116 of 118 tasks of the MVP | **Next**: the owner's part of Phase 9 (T101, T103)
 
 To continue the project, copy the prompt for the next step and paste it into the AI coding agent. Do the steps in order.
-The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
+The full task lists are in [tasks.md](specs/001-store-builder-mvp/tasks.md), and for the new design in
+[its own tasks.md](specs/002-workspace-redesign/tasks.md).
 
 ## Status
 
@@ -18,6 +19,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | 7. Design and editing | Each store gets its own look, and changes in plain words | 13 of 13 | **Done** |
 | 8. Cart and test orders | Shoppers can place unpaid test orders | 9 of 9 | **Done** |
 | 9. Final checks | The MVP is tested and accepted | 6 of 8 | Waiting for five testers, and for the last walk through the real server |
+| 10. New design | The workspace in a new look, with one menu for all steps | 0 of 46 | Approved. Starts after the five testers. |
 
 ### What works today
 
@@ -224,6 +226,29 @@ Tasks: T096 to T103.
 - Run every step in quickstart.md, and tell me honestly what does not pass.
 
 Done when: all eleven acceptance criteria pass with the real models and the real server.
+```
+
+---
+
+## Phase 10: New Design for the Workspace
+
+**You will be able to**: work in a new look, see every step of a store in one menu, and switch between light and dark.
+
+**Needs first**: the results of the five testers. The specification was approved on 2026-12-25. To see the design, open
+[design-preview.html](design-preview.html).
+
+Do the five parts one after another. Copy this prompt, and write the number of the part into it.
+
+```text
+Follow the "Rules for Every Step" in PHASES.md. Build part [1 to 5] of the new design in specs/002-workspace-redesign.
+
+Part 1: T201 to T211. Part 2: T212 to T219. Part 3: T220 to T227. Part 4: T228 to T236. Part 5: T237 to T246.
+
+- design-preview.html decides how pages look. Today's website decides what they do and say.
+- Do not change the shoppers' stores, the agents, the database, or the safety rules.
+- Show me every changed page beside the preview, and wait for my answer before the next part.
+
+Done when: all tests pass, the changed words are listed, and I like what I see.
 ```
 
 ---
