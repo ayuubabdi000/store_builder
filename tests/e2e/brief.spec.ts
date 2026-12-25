@@ -100,17 +100,22 @@ test("an idea typed on the first page follows the person into their brief", asyn
   await expect(page.getByLabel("Describe your store idea")).toHaveValue("");
 });
 
-for (const width of [360, 768, 1440]) {
-  test(`pages fit a screen ${width} pixels wide`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    const extra = () =>
-      page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    await page.goto("/");
-    expect(await extra()).toBe(0);
-    await openNewBrief(page);
-    expect(await extra()).toBe(0);
-    await page.getByRole("link", { name: "Your stores" }).click();
-    await expect(page.getByText("Brief not finished")).toBeVisible();
-    expect(await extra()).toBe(0);
-  });
-}
+// One account for all widths, because an address may only create 20 in 15 minutes.
+test("pages fit narrow and wide screens", async ({ page }) => {
+  const fits = async () => {
+    for (const width of [360, 768, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const extra = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(extra, `at ${width} pixels`).toBe(0);
+    }
+  };
+  await page.goto("/");
+  await fits();
+  await openNewBrief(page);
+  await fits();
+  await page.getByRole("link", { name: "Your stores" }).click();
+  await expect(page.getByText("Brief not finished")).toBeVisible();
+  await fits();
+});
