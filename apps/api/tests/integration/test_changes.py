@@ -188,7 +188,9 @@ def test_an_empty_answer_is_asked_for_again(store: Shop) -> None:
     asked = model(code({"package.json": "{}"}), "", code())
     assert ask(store, asked)["status"] == "succeeded"
     first, second, third = asked.sent("code")
-    assert second["messages"] == third["messages"] != first["messages"]
+    assert len(first["messages"]) == 2 and len(second["messages"]) == 4
+    assert third["messages"][:4] == second["messages"]
+    assert "You have no tools" in third["messages"][4]["content"]
 
 
 def test_a_refusal_says_why(store: Shop) -> None:

@@ -25,6 +25,13 @@ ATTEMPTS = 3
 MAX_PROBLEMS = 12
 
 
+class EmptyAnswer(ModelUnavailable):
+    """Some models think and then say nothing, or try to use a tool that they do not have."""
+
+
+ANSWER_NOW = "Your answer was empty. You have no tools. Reply with the JSON object now."
+
+
 async def ask_model[T: BaseModel](
     job: ClaimedJob,
     agent: Agent,
@@ -57,6 +64,8 @@ async def ask_model[T: BaseModel](
             reply = await _generate(job, agent, messages, output, max_tokens, seconds)
         except ModelUnavailable as exc:
             failure = "model_unavailable"
+            if isinstance(exc, EmptyAnswer):
+                messages = [*messages, {"role": "user", "content": ANSWER_NOW}]
             logger.warning("model unavailable", extra={**job.log_fields, "reason": str(exc)})
         except ModelRefused as exc:
             await _record(job, agent, attempt, exc.code)
@@ -121,8 +130,8 @@ async def _generate(
         except TimeoutError as exc:
             raise ModelUnavailable("timeout") from exc
     await job.add_usage(services.model.name, reply.input_tokens, reply.output_tokens)
-    if not reply.text.strip():  # some models think, and then say nothing
-        raise ModelUnavailable("the answer was empty")
+    if not reply.text.strip():
+        raise EmptyAnswer("the answer was empty")
     return reply
 
 

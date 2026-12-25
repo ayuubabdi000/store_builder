@@ -164,6 +164,8 @@ class SourceRecord(Strict):
 
 
 class SectionDesign(Strict):
+    model_config = ConfigDict(extra="ignore")  # an extra remark harms nothing
+
     name: Name  # "hero", "header", "product page", and so on
     phone: Reason
     computer: Reason

@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 # Some models think before they answer, and services count that as part of the answer.
 ROOM_TO_THINK = 4_000
 # Waiting is part of a request's time limit, so most of that limit must be left for the answer.
-LONGEST_PAUSE = 40.0
+LONGEST_PAUSE = 60.0
 USED_UP = ("daily_quota_exceeded", "insufficient_quota")
 
 
