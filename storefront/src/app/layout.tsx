@@ -7,6 +7,7 @@ import "@/lib/fonts";
 import { TestNotice } from "@/lib/TestNotice";
 import { tabIcon, theme } from "@/lib/theme";
 import "@/styles/globals.css";
+import "@/styles/store.css";
 
 const { brand } = config;
 
