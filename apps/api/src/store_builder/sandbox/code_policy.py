@@ -12,6 +12,10 @@ IMPORT = re.compile(r"""(?:\bfrom|\bimport)\s*["']([^"'\n]*)["']""")
 PACKAGES = ("react", "next/link", "next/navigation")
 OWN = re.compile(r"src/(?:components|sections|styles|lib)/[\w/-]+(?:\.module)?(?:\.tsx?|\.css)?")
 
+# The notice has the highest place there is, and what comes later wins a tie. So only small, plain
+# numbers may be used.
+TOP = r"z-?index\b(?![\"']?\s*:\s*[\"'{]?-?(?:\d{1,4}|auto)\b(?![.\w]))"
+
 # What is refused in code, and the name that the Code Agent and the log see.
 CODE = {
     "loading code while running": r"\brequire\b|\bimport\s*\(|\beval\b|\bFunction\s*\("
@@ -28,6 +32,7 @@ CODE = {
     "addresses outside the store": r"\b(?:https?|wss?|ftp):|[\"'`(]\s*//\w|\bjavascript:",
     "the test store notice": r"test-notice|TestNotice",
     "hidden letters": r"\\[ux]",
+    "a place above the notice": f"(?i:{TOP})",
     "a fixed price": r"[$\u20ac\u00a3]\s?\d",
 }
 STYLES = {
@@ -36,6 +41,7 @@ STYLES = {
     "the test store notice": r"notice|role\s*[*^$~|]?=",
     "addresses": r"\burl\s*\(|\bimage-set\s*\(|\bsrc\s*\(|\b(?:https?|data|javascript):",
     "hidden letters": r"\\",
+    "a place above the notice": TOP,
 }
 CONTENT = re.compile(r"""\bcontent\s*:\s*(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')""")
 

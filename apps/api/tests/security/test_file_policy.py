@@ -141,6 +141,8 @@ BAD_CODE = [
     "x.constructor.constructor('return 1')()",
     '<div className="test-notice" />',
     "<style>{`body{}`}</style>",
+    "<div style={{ zIndex: 2147483647 }} />",
+    "<div style={{ zIndex: big }} />",
 ]
 BAD_STYLES = [
     '@import "https://example.com/a.css";',
@@ -156,6 +158,10 @@ BAD_STYLES = [
     ".a { background: url(data:text/html,x) }",
     '@font-face { font-family: a; src: url("https://example.com/a.woff2") }',
     ".a { background: u\\72l(https://example.com) }",
+    ".a { position: fixed; z-index: 2147483647 }",
+    ".a { z-index: 3e9 }",
+    ".a { z-index: calc(99999 * 99999) }",
+    ".a { z-index: var(--top) }",
     '.a { font-family: "/*" } @import "x.css"; .b { font-family: "*/" }',
 ]
 
