@@ -125,6 +125,18 @@ If your server was installed before stores could be published on it, do this fir
 ## Later
 
 - **New version**: press **Deploy** again in Dokploy. The database is updated by itself, and nothing is lost.
+- **Text model from an online service**: for a service that uses OpenAI's request format, set these lines in
+  **Environment**, save, and press **Deploy**. `IMAGE_MODEL_PROVIDER=off` leaves pictures out.
+
+  ```text
+  CODING_MODEL_PROVIDER=compatible
+  CODING_MODEL_URL=<the address, which usually ends with /v1>
+  CODING_MODEL_TOKEN=<your key>
+  CODING_MODEL_NAME=<the name of the model>
+  CODING_MODEL_PER_MINUTE=<requests a minute that your plan allows>
+  IMAGE_MODEL_PROVIDER=off
+  ```
+
 - **New Kaggle session**: its address changes. Put the new `CODING_MODEL_URL`, and `IMAGE_MODEL_URL` if you use pictures, in
   **Environment**, save, and press **Deploy**.
 - **Credits**: a product search on the server uses real API.SH credits.

@@ -1,0 +1,138 @@
+"""Calls any text model service that uses OpenAI's request format, as many services do."""
+
+import asyncio
+import logging
+import re
+import time
+from collections.abc import Awaitable, Callable
+from urllib.parse import urlsplit
+
+import httpx
+from pydantic import BaseModel, Field, ValidationError
+
+from store_builder.models_gateway.coding import (
+    ModelRefused,
+    ModelReply,
+    ModelRequest,
+    ModelUnavailable,
+)
+
+logger = logging.getLogger(__name__)
+# Some models think before they answer, and services count that as part of the answer.
+ROOM_TO_THINK = 4_000
+# Waiting is part of a request's time limit, so most of that limit must be left for the answer.
+LONGEST_PAUSE = 40.0
+USED_UP = ("daily_quota_exceeded", "insufficient_quota")
+
+
+class _Message(BaseModel):
+    content: str | None = Field(None, max_length=200_000)
+
+
+class _Choice(BaseModel):
+    message: _Message
+
+
+class _Usage(BaseModel):
+    prompt_tokens: int = Field(ge=0)
+    completion_tokens: int = Field(ge=0)
+
+
+class _Answer(BaseModel):
+    choices: list[_Choice] = Field(min_length=1)
+    usage: _Usage | None = None
+
+
+class CompatibleCodingModel:
+    name = "compatible"
+
+    def __init__(
+        self,
+        url: str,
+        token: str,
+        model: str,
+        per_minute: int = 0,  # requests that the service allows. No limit if 0.
+        transport: httpx.AsyncBaseTransport | None = None,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
+        address = urlsplit(url)
+        local = address.hostname in ("localhost", "127.0.0.1")
+        if not address.hostname or not (address.scheme == "https" or local):
+            raise ValueError("CODING_MODEL_URL must start with https://")
+        if not token:
+            raise ValueError("CODING_MODEL_TOKEN is missing")
+        if not model:
+            raise ValueError("CODING_MODEL_NAME is missing")
+        self._url = url.rstrip("/") + "/chat/completions"
+        self._model = model
+        self._gap = 60 / per_minute if per_minute else 0.0
+        self._clock, self._sleep = clock, sleep
+        self._next = clock()  # when the next request may start
+        self._client = httpx.AsyncClient(
+            headers={"Authorization": f"Bearer {token}"},
+            transport=transport,
+            follow_redirects=False,  # the token must not follow to another address
+        )
+
+    async def close(self) -> None:
+        await self._client.aclose()
+
+    async def generate(self, request: ModelRequest) -> ModelReply:
+        await self._wait_for_turn()
+        body = {
+            "model": self._model,
+            "messages": request.messages,
+            "max_tokens": request.max_tokens + ROOM_TO_THINK,
+            "temperature": 0.3,
+            "stream": False,
+        }
+        try:
+            response = await self._client.post(
+                self._url, json=body, timeout=request.timeout_seconds
+            )
+        except httpx.HTTPError as exc:
+            raise ModelUnavailable(type(exc).__name__) from exc
+        if response.status_code != 200:
+            raise self._problem(response)
+        try:
+            answer = _Answer.model_validate_json(response.content)
+        except ValidationError as exc:
+            raise ModelUnavailable("the service sent an unknown answer") from exc
+        text = answer.choices[0].message.content or ""
+        if answer.usage:
+            return ModelReply(text, answer.usage.prompt_tokens, answer.usage.completion_tokens)
+        # Without numbers from the service: about four characters to a token.
+        asked = sum(len(message["content"]) for message in request.messages)
+        return ModelReply(text, asked // 4 + 1, len(text) // 4)
+
+    async def _wait_for_turn(self) -> None:
+        now = self._clock()
+        start = max(now, self._next)
+        self._next = start + self._gap  # taken before waiting, so that two never share a turn
+        if start > now:
+            await self._sleep(start - now)
+
+    def _problem(self, response: httpx.Response) -> ModelRefused | ModelUnavailable:
+        status, code = response.status_code, _error_code(response)
+        reason = f"status {status} {code}".strip()
+        if status in (401, 402, 403, 404) or code in USED_UP:
+            logger.warning("model refused", extra={"reason": reason})
+            return ModelRefused("model_access")
+        if status in (400, 413, 422):
+            logger.warning("model refused", extra={"reason": reason})
+            return ModelRefused("model_refused")
+        asked = response.headers.get("retry-after", "")
+        if re.fullmatch(r"[0-9]{1,9}", asked):
+            pause = min(float(asked), LONGEST_PAUSE)
+            self._next = max(self._next, self._clock() + pause)
+        return ModelUnavailable(reason)
+
+
+def _error_code(response: httpx.Response) -> str:
+    """The short name of a problem. The rest of the message may repeat the owner's text."""
+    try:
+        code = response.json()["error"]["code"]
+    except (ValueError, KeyError, TypeError):
+        return ""
+    return code if isinstance(code, str) and re.fullmatch(r"[a-z0-9_]{1,60}", code) else ""

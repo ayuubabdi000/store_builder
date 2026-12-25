@@ -24,9 +24,13 @@ class Settings(BaseSettings):
     allowed_emails: str = ""
     worker_concurrency: int = Field(2, ge=1, le=20)
     # The stand-in writes example answers without any AI, for development and tests.
-    coding_model_provider: Literal["stand_in", "kaggle"] = "stand_in"
+    # "compatible" is any service that uses OpenAI's request format. Only that one needs the
+    # model's name, and its limit of requests a minute (0 is no limit).
+    coding_model_provider: Literal["stand_in", "kaggle", "compatible"] = "stand_in"
     coding_model_url: str = ""
     coding_model_token: SecretStr = SecretStr("")
+    coding_model_name: str = ""
+    coding_model_per_minute: int = Field(0, ge=0, le=6_000)
     job_usage_limit: int = Field(60_000, ge=1_000)  # model tokens, in and out
 
     # The fake gives invented search results, for development and tests.

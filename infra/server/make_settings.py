@@ -50,7 +50,12 @@ def main() -> None:
     values = {"DOMAIN": domain, "ALLOWED_EMAILS": emails}
     values |= {name: secrets.token_hex(32) for name in PASSWORDS}
     values |= {name: mine.get(name, "") for name in COPIED}
-    values["IMAGE_MODEL_PROVIDER"] = "kaggle" if mine.get("IMAGE_MODEL_URL") else "off"
+    if mine.get("CODING_MODEL_PROVIDER") == "compatible":
+        values["CODING_MODEL_PROVIDER"] = "compatible"
+        values["CODING_MODEL_NAME"] = mine.get("CODING_MODEL_NAME", "")
+        values["CODING_MODEL_PER_MINUTE"] = mine.get("CODING_MODEL_PER_MINUTE", "0")
+    pictures = mine.get("IMAGE_MODEL_URL") and mine.get("IMAGE_MODEL_PROVIDER") != "off"
+    values["IMAGE_MODEL_PROVIDER"] = "kaggle" if pictures else "off"
     values["DEPLOYMENT_PROVIDER"] = "server"
     values["SHOPS_DOMAIN"] = f"shops.{domain}"  # published stores get their addresses below it
     lines = [f"{name}={value}" for name, value in values.items()]

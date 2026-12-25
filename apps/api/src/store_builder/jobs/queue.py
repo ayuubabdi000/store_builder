@@ -66,7 +66,7 @@ FAILURES = {
     ),
     "model_access": (
         "The AI service did not let Store Builder in.",
-        "Check the address and token of the AI service, then try again.",
+        "Check the address, key, and remaining allowance of the AI service, then try again.",
     ),
     "model_refused": (
         "The AI service would not work on this request.",
