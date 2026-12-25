@@ -104,18 +104,6 @@ img {
 
 /* Header and footer */
 
-.notice {
-  padding: 0.4rem 1rem;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 0.875rem;
-  text-align: center;
-}
-
-.notice p {
-  margin: 0;
-}
-
 .header-row,
 .footer-row {
   display: flex;

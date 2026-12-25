@@ -14,6 +14,8 @@ const FAMILIES: Record<string, string> = {
   "Source Serif 4": '"Source Serif 4 Variable", serif',
 };
 
+export const family = (font: string): string => FAMILIES[font] ?? "sans-serif";
+
 function brightness(color: string): number {
   const parts = [1, 3, 5].map((start) => {
     const part = parseInt(color.slice(start, start + 2), 16) / 255;
@@ -28,7 +30,7 @@ export function contrast(one: string, two: string): number {
 }
 
 /** The brand color that is easiest to read on another one. */
-function readableOn(behind: string, colors: Colors): string {
+export function readableOn(behind: string, colors: Colors): string {
   const { text, background } = colors;
   return contrast(text, behind) > contrast(background, behind) ? text : background;
 }
@@ -49,6 +51,6 @@ export function theme(colors: Colors, font: string): CSSProperties {
     "--on-primary": readableOn(colors.primary, colors),
     "--accent": colors.accent,
     "--on-accent": readableOn(colors.accent, colors),
-    "--font": FAMILIES[font] ?? "sans-serif",
+    "--font": family(font),
   } as CSSProperties;
 }

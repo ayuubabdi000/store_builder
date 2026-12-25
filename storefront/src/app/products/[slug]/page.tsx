@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Choices } from "@/components/Choices";
-import { ProductPicture } from "@/components/Picture";
-import { getProduct } from "@/lib/commerce";
+import { getProduct, getProducts } from "@/lib/commerce";
+import { ProductDetails } from "@/sections/ProductDetails";
 
 type Props = PageProps<"/products/[slug]">;
 
@@ -12,29 +11,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
-  const product = await getProduct((await params).slug);
+  const [product, products] = await Promise.all([getProduct((await params).slug), getProducts()]);
   if (!product) notFound();
-  return (
-    <article className="wide section product">
-      <ProductPicture product={product} />
-      <div>
-        <h1>{product.name}</h1>
-        <Choices product={product} />
-        <p className="description">{product.description}</p>
-        {product.attributes.length > 0 && (
-          <>
-            <h2>Details</h2>
-            <dl>
-              {product.attributes.map(({ name, value }) => (
-                <div key={name}>
-                  <dt>{name}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </>
-        )}
-      </div>
-    </article>
-  );
+  return <ProductDetails product={product} products={products} />;
 }

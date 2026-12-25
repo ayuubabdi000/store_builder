@@ -4,6 +4,7 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { config } from "@/lib/config";
 import "@/lib/fonts";
+import { TestNotice } from "@/lib/TestNotice";
 import { tabIcon, theme } from "@/lib/theme";
 import "@/styles/globals.css";
 
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a className="skip" href="#content">
           Skip to content
         </a>
+        <TestNotice />
         <Header />
         <main id="content">{children}</main>
         <Footer />
