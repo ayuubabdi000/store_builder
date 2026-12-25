@@ -21,7 +21,7 @@ const settings = {
 
 export default defineConfig({
   testDir: ".",
-  testIgnore: "order.spec.ts", // it needs published.config.ts
+  testIgnore: ["order.spec.ts", "accessibility.spec.ts"], // they need published.config.ts
   timeout: 45_000,
   workers: 1,
   // On GitHub, a failure is also written beside the run, where it can be read without the log.
