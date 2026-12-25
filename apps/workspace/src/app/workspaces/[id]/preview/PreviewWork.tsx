@@ -58,6 +58,11 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
             </button>
           </section>
         )}
+        {!store.own_design && (
+          <p className="hint">
+            Your store has the standard design. Choose “Change how it looks” to make it your own.
+          </p>
+        )}
         <StorePreview key={store.version} path={path} />
       </>
     );
@@ -85,8 +90,8 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
         <section className="card" aria-labelledby="ready">
           <h2 id="ready">Ready to create your store</h2>
           <p>
-            Store Builder arranges {count} into a home page, collections, and menus with the look of{" "}
-            {store.name}, then builds and checks everything.
+            Store Builder arranges {count} into a home page, collections, and menus, gives it a
+            design that fits {store.name}, then builds and checks everything. This can take several minutes.
           </p>
           <button
             type="button"

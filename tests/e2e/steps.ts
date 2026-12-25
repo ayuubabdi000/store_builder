@@ -51,5 +51,5 @@ export async function approveAll(page: Page, brand: string, color: string, produ
   await page.getByRole("button", { name: "Save product" }).click();
   await page.getByRole("button", { name: /^Approve \d+ products$/ }).click();
   await page.getByRole("link", { name: "create your store" }).click();
-  await expect(page.getByText(`with the look of ${brand}`)).toBeVisible();
+  await expect(page.getByText(`a design that fits ${brand}`)).toBeVisible();
 }

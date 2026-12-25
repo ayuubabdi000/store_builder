@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Notice } from "@/components/Notice";
 import { Progress } from "@/components/Progress";
 import { failureOf, isUnfinished, type Deployments, type Job, type StoreVersion } from "@/lib/api";
+import { CHECKS, day } from "@/lib/texts";
 import { useStoreWork } from "@/lib/useStoreWork";
 
 type Props = {
@@ -14,10 +15,6 @@ type Props = {
 };
 
 const KIND = "publish_store";
-const CHECKS: Record<string, string> = {
-  types: "The code has no mistakes",
-  build: "The store can be built",
-};
 const STATES: Record<Deployments["deployments"][number]["status"], string> = {
   queued: "Waiting to start",
   building: "Building",
@@ -28,9 +25,6 @@ const STATES: Record<Deployments["deployments"][number]["status"], string> = {
   failed: "Did not go online",
   cancelled: "Cancelled",
 };
-
-const day = (date: string) =>
-  new Date(date).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" });
 
 export function DeployWork({ path, version, firstJob, firstDeployments }: Props) {
   const { job, content, error, busy, working, act } = useStoreWork(

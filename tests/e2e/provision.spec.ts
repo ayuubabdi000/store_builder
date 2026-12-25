@@ -22,7 +22,7 @@ test("two owners create stores that only they can see", async ({ page, browser }
 
   // Stopping halfway loses nothing, and trying again makes one store.
   await page.getByRole("button", { name: "Create my store" }).click();
-  await expect(page.getByText("Building and checking it.")).toBeVisible();
+  await expect(page.getByText("Building it and opening its pages.")).toBeVisible();
   await page.getByRole("button", { name: "Cancel this work" }).click();
   await expect(page.getByText("Cancelled. Nothing was lost.")).toBeVisible();
   await page.getByRole("button", { name: "Create my store" }).click();

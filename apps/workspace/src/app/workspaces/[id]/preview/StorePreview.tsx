@@ -11,8 +11,8 @@ const SIZES = [
   { name: "Computer", width: "100%" },
 ] as const;
 
-/** Shows the store in a frame. Its address works once, so every opening asks for a new one. */
-export function StorePreview({ path }: { path: string }) {
+/** Shows the store, or a change to it, in a frame. Its address works once, so every opening asks for a new one. */
+export function StorePreview({ path, change }: { path: string; change?: string }) {
   const [address, setAddress] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [size, setSize] = useState<(typeof SIZES)[number]>(SIZES[2]);
@@ -20,10 +20,12 @@ export function StorePreview({ path }: { path: string }) {
 
   const open = useCallback(async () => {
     setError(null);
-    const made = await callApi<{ address: string }>("POST", `${path}/previews`);
+    const made = await callApi<{ address: string }>("POST", `${path}/previews`, {
+      change_id: change ?? null,
+    });
     if (made.ok) setAddress(made.data.address);
     else setError(made.error);
-  }, [path]);
+  }, [path, change]);
 
   useEffect(() => {
     if (started.current) return;
@@ -54,9 +56,16 @@ export function StorePreview({ path }: { path: string }) {
         <button type="button" className="quiet" onClick={() => void open()}>
           Open again
         </button>
-        <Link className="pill" href={`${path}/deploy`}>
-          Publish
-        </Link>
+        {!change && (
+          <>
+            <Link className="pill light" href={`${path}/edit`}>
+              Change how it looks
+            </Link>
+            <Link className="pill" href={`${path}/deploy`}>
+              Publish
+            </Link>
+          </>
+        )}
       </div>
       {address && (
         // The store may run its own scripts, but it cannot leave the frame or open windows.
@@ -64,7 +73,7 @@ export function StorePreview({ path }: { path: string }) {
           key={address}
           className="store-frame"
           style={{ width: size.width }}
-          title="Your store"
+          title={change ? "Your store with this change" : "Your store"}
           src={address}
           sandbox="allow-scripts allow-same-origin allow-forms"
           referrerPolicy="no-referrer"

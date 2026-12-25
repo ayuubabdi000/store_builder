@@ -204,6 +204,8 @@ def _code(data: dict[str, Any]) -> dict[str, Any]:
     if "break" in request:  # shows what happens when the checks fail
         broken = 'export const broken: number = "text";\n'
         return {"files": {"src/components/Broken.ts": broken}, "summary": "A broken example."}
+    if "package" in request:  # shows that a protected file stays as it is
+        return {"files": {"package.json": "{}"}, "summary": "A forbidden example."}
     # The new store's design depends on its style words, so that two stores can look different.
     words = " ".join(data["design"]["checks"]) + request
     corner = 0 if "square" in request else 8 + sum(map(ord, words)) % 25

@@ -1029,3 +1029,61 @@ legend {
   flex-basis: 100%;
   margin: 0;
 }
+
+/* Changes */
+
+ul.tags {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ideas button {
+  white-space: normal;
+  text-align: start;
+}
+
+.back + h1 + .card,
+.products-page > section:not(.card) {
+  margin-top: 1.5rem;
+}
+
+.diff {
+  margin-block: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.diff summary {
+  padding: 12px 16px;
+  cursor: pointer;
+}
+
+.diff pre {
+  margin: 0;
+  padding: 12px 0;
+  overflow-x: auto;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.diff pre span {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding-inline: 16px;
+}
+
+.diff .added {
+  background: #e4f5e7;
+}
+
+.diff .removed {
+  background: #fdeaea;
+}
+
+.diff .place {
+  color: var(--soft);
+}

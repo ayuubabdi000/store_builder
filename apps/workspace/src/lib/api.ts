@@ -200,6 +200,7 @@ export type StoreImages = { available: boolean; ready: boolean; places: ImagePla
 export type StoreState = {
   created: boolean;
   version: number | null;
+  own_design: boolean; // false while it has the standard one
   changed: boolean; // the brand, products, or pictures are newer than that version
   name: string;
   products: number;
@@ -212,6 +213,28 @@ export type StoreVersion = {
   created_at: string;
   products: number;
   checks: string[]; // the ones that it passed, or empty if it cannot be published
+};
+
+export type StoreChange = {
+  id: string;
+  job_id: string;
+  request: string;
+  status:
+    | "generating"
+    | "checking"
+    | "ready"
+    | "accepted"
+    | "discarded"
+    | "failed"
+    | "refused"
+    | "no_change"
+    | "cancelled";
+  outdated: boolean; // the store changed since, so it cannot be accepted
+  summary: string; // what changed, or why nothing did
+  notes: string[];
+  checks: { name: string; passed: boolean; problems: string[] }[];
+  diff: string; // empty in the list of changes
+  created_at: string;
 };
 
 export type Deployments = {
