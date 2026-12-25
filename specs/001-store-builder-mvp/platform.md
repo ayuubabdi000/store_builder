@@ -227,7 +227,7 @@ Paths under a workspace start with `/workspaces/{workspace_id}`.
 | Brand | `GET …/brand`, `PUT …/brand`, `POST …/brand/approve` | FR-013 to FR-015 |
 | Products | `GET …/products`, `POST …/products`, `PATCH …/products/{product_id}`, `DELETE …/products/{product_id}`, `POST …/products/sizes`, `POST …/catalog/approve` | FR-016 to FR-019 |
 | Product search | `GET …/product-searches`, `POST …/product-searches` with words, `POST …/product-searches/photo`, `GET …/product-searches/{job_id}`, `POST …/product-searches/{job_id}/add`, `POST …/products/{product_id}/photo-rights`, and `GET /api/v1/search-photos/{token}` for the search service | FR-044 to FR-047 |
-| Store images | `GET …/images`, `POST …/images`, `POST …/images/supplier-photo`, `GET …/images/{image_id}/file`, `POST …/images/{image_id}/change`, `POST …/images/{image_id}/keep`, `POST …/images/{image_id}/discard` | FR-042, FR-043 |
+| Store images | `GET …/images`, `POST …/images`, `POST …/images/missing`, `POST …/images/supplier-photo`, `GET …/images/{image_id}/file`, `POST …/images/{image_id}/change`, `POST …/images/{image_id}/keep`, `POST …/images/{image_id}/discard` | FR-042, FR-043 |
 | Changes | `GET …/changes/{change_id}`, `POST …/changes/{change_id}/accept`, `POST …/changes/{change_id}/discard` | FR-025 to FR-030 |
 | Store | `GET …/store` says whether the store is created, and what is still missing | FR-021 |
 | Previews | `POST …/previews` returns an owner-only address that works once, within a minute | FR-029, FR-031 |

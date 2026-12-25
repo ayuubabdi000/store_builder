@@ -33,6 +33,8 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
   loses nothing.
 - Open a private preview of the store that only its owner can see: home, all products, collections, product, and About
   pages in the store's own brand, at phone, tablet, and computer size
+- Create all missing pictures at once, and keep or discard each one from the list
+- Update a store that exists already, so that a new brand, main picture, or banner reaches it as a new version
 - Publish a store on your own server, at its own secure web address, and see its history
 - Background jobs that survive a crash
 

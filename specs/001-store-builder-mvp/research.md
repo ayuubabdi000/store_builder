@@ -58,6 +58,10 @@ This records why the plan chose each approach. Facts from outside sources are li
   on 2026-12-25**, from the owner's computer: a product, hero, banner, and brand picture and one change took 4 to 6
   seconds each. All had the right size at the first try, and the change kept the same candle. In the banner, the taper
   candles looked like wooden sticks, so the owner still has to look at each picture.
+- **Better pictures** (2026-12-25): nine pictures of the first store's products were compared before and after. Now a
+  product's picture is described only by what can be seen, with one color, its real proportions, and the same background
+  for every product. Main pictures are 1152 x 864 and banners 1536 x 656, the shapes that a store shows, so nothing is cut
+  off. The model still cannot count: a set of 10 was drawn with 8 pieces, so the page asks the owner to check.
 - **Coding model**: `Qwen/Qwen2.5-Coder-3B-Instruct` has 3.09 billion parameters and accepts up to 32,768 tokens
   ([model page](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct)). Its
   [license](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct/blob/main/LICENSE) allows only non-commercial use.
