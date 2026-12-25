@@ -17,7 +17,7 @@ test("the owner creates, changes, keeps, and discards pictures", async ({ page }
   await confirmPlan(page);
   await page.goto(page.url().replace(/brand$/, "products"));
   await expect(page.locator(".product").first()).toBeVisible();
-  await page.getByRole("link", { name: "Pictures" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Pictures" }).click();
   for (const name of ["Brand", "Products", "Main picture", "Banners"]) {
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   }

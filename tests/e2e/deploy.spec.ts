@@ -17,7 +17,7 @@ test("an owner publishes a store, and a failure changes nothing", async ({ page,
   await expect(page.getByRole("heading", { name: "Create your store first" })).toBeVisible();
   await page.getByRole("main").getByRole("link", { name: "your store", exact: true }).click();
   await page.getByRole("button", { name: "Create my store" }).click();
-  await page.getByRole("link", { name: "Publish" }).click({ timeout: 150_000 });
+  await page.getByRole("main").getByRole("link", { name: "Publish" }).click({ timeout: 150_000 });
 
   // Nothing happens until the owner has confirmed that it will be public.
   await expect(page.getByText("The store can be built")).toBeVisible();
@@ -68,7 +68,7 @@ test("an owner publishes a store, and a failure changes nothing", async ({ page,
   await expect(shown).toBeVisible({ timeout: 150_000 });
   expect(await shown.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(100);
   await expect(page.getByRole("button", { name: "Update my store" })).toBeHidden();
-  await page.getByRole("link", { name: "Publish" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Publish" }).click();
   await expect(page.getByRole("heading", { name: "Version 2", exact: true })).toBeVisible();
 
   const visitor = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();

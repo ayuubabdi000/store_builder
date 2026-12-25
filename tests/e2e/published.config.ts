@@ -1,4 +1,4 @@
-/** The journeys that need a store which is really published, on the server's own program for shops. */
+/** The journeys that need a store which is really published, and others for which the sign-up limit has no room. */
 
 import { defineConfig } from "@playwright/test";
 import base from "./playwright.config";
@@ -14,7 +14,7 @@ const [api, ...others] = programs.map((one) => ({ ...one, env: { ...one.env, ...
 
 export default defineConfig({
   ...base,
-  testMatch: ["order.spec.ts", "accessibility.spec.ts"],
+  testMatch: ["order.spec.ts", "accessibility.spec.ts", "menu.spec.ts"],
   testIgnore: [],
   webServer: [
     api!,

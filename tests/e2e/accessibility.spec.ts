@@ -210,5 +210,8 @@ test("the whole journey works with only a keyboard, and every page is accessible
 
   await page.goto(`${store}/orders`);
   await check(page, "Test orders");
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /^Publish.*done$/ })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /^Test orders.*1 order$/ })).toBeVisible();
   expect(problems, problems.join("\n")).toEqual([]);
 });

@@ -111,6 +111,7 @@ test("the owner searches with words and a photo, and answers a question about si
   const question = page.getByLabel(/Which sizes are available for/);
   const approve = page.getByRole("button", { name: /^Approve/ });
   await expect(approve).toBeDisabled();
+  await expect(page.getByRole("navigation", { name: "Steps" })).toContainText("1 answer missing");
   await expect(page.getByText("Answer the questions about sizes.")).toBeVisible();
   await question.fill("I do not know this yet at all");
   await page.getByRole("button", { name: "Save sizes" }).click();
@@ -118,6 +119,7 @@ test("the owner searches with words and a photo, and answers a question about si
   await question.fill("S to L");
   await page.getByRole("button", { name: "Save sizes" }).click();
   await expect(question).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Steps" })).not.toContainText("missing");
   await expect(page.getByText("Size: S, M, L", { exact: true })).toBeVisible();
   await approve.click();
   await expect(page.getByText("Your products are approved.")).toBeVisible();
