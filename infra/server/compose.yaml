@@ -76,6 +76,7 @@ services:
       - uvicorn
       - store_builder.app:create_app
       - --factory
+      - --timeout-keep-alive=75 # longer than the callers wait, so they never use a closed connection
       - --host=0.0.0.0
       - --port=8000
       - --proxy-headers
@@ -138,6 +139,7 @@ services:
       - uvicorn
       - store_builder.previews.gateway:create_gateway
       - --factory
+      - --timeout-keep-alive=75 # longer than the callers wait, so they never use a closed connection
       - --host=0.0.0.0
       - --port=8001
       - --no-server-header
@@ -162,6 +164,7 @@ services:
       - uvicorn
       - store_builder.deployments.gateway:create_shops
       - --factory
+      - --timeout-keep-alive=75 # longer than the callers wait, so they never use a closed connection
       - --host=0.0.0.0
       - --port=8003
       - --no-server-header

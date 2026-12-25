@@ -20,7 +20,7 @@ export default defineConfig({
     api!,
     {
       command:
-        "uv run --directory ../../apps/api uvicorn store_builder.deployments.gateway:create_shops --factory --port 8103",
+        "uv run --directory ../../apps/api uvicorn store_builder.deployments.gateway:create_shops --factory --timeout-keep-alive 75 --port 8103",
       url: "http://127.0.0.1:8103/_health",
       env: api!.env,
     },

@@ -32,7 +32,7 @@ export default defineConfig({
       command:
         "uv run --directory ../../apps/api python -m tests.reset_database && " +
         "uv run --directory ../../apps/api python -m migrations.run && " +
-        "uv run --directory ../../apps/api uvicorn store_builder.app:create_app --factory --port 8100",
+        "uv run --directory ../../apps/api uvicorn store_builder.app:create_app --factory --timeout-keep-alive 75 --port 8100",
       url: "http://127.0.0.1:8100/health",
       env: settings,
     },
@@ -44,7 +44,7 @@ export default defineConfig({
     },
     {
       command:
-        "uv run --directory ../../apps/api uvicorn store_builder.previews.gateway:create_gateway --factory --port 8101",
+        "uv run --directory ../../apps/api uvicorn store_builder.previews.gateway:create_gateway --factory --timeout-keep-alive 75 --port 8101",
       url: "http://127.0.0.1:8101/_health",
       env: settings,
     },
