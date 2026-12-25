@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Logo } from "@/components/Logo";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type User } from "@/lib/api";
+import { HOW } from "@/lib/texts";
 
 const text = {
   "sign-in": {
@@ -79,53 +80,64 @@ export function AccountForm({ mode }: { mode: keyof typeof text }) {
 
   return (
     <main className="split">
-      <div className="account">
-      <Link href="/" className="home-link">
-        <Logo />
-      </Link>
-      <h1>{words.title}</h1>
-      <form ref={form} method="post" onSubmit={submit} noValidate>
-        {error && <Notice error={error} />}
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          aria-invalid={Boolean(fields.email)}
-          aria-describedby={fields.email ? "email-problem" : undefined}
-        />
-        {fields.email && <p id="email-problem" className="problem">{fields.email}</p>}
-
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          maxLength={128}
-          autoComplete={isNew ? "new-password" : "current-password"}
-          aria-invalid={Boolean(fields.password)}
-          aria-describedby={fields.password ? "password-problem" : isNew ? "password-hint" : undefined}
-        />
-        {fields.password ? (
-          <p id="password-problem" className="problem">{fields.password}</p>
-        ) : (
-          isNew && (
-            <p id="password-hint" className="hint">
-              At least 12 characters. Save it somewhere safe, because it cannot be reset yet.
-            </p>
-          )
-        )}
-        <button type="submit" disabled={busy}>
-          {busy ? words.busy : words.button}
-        </button>
-      </form>
-      <p className="hint">
-        {words.question} <Link href={words.href}>{words.link}</Link>
-      </p>
+      <div className="glow welcome">
+        <Link href="/" className="home-link">
+          <Logo />
+        </Link>
+        <div className="welcome-text">
+          <p className="welcome-title">Your idea, open for business</p>
+          <p className="bubble" aria-hidden="true">A calm little shop for handmade ceramics…</p>
+          <ol>
+            {HOW.map(([title, what]) => (
+              <li key={title}>
+                <strong>{title}</strong>
+                <span>{what}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
-      <div className="glow panel-art" aria-hidden="true">
-        <p>A calm little shop for handmade ceramics…</p>
+      <div className="account">
+        <h1>{words.title}</h1>
+        <form ref={form} method="post" onSubmit={submit} noValidate>
+          {error && <Notice error={error} />}
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            aria-invalid={Boolean(fields.email)}
+            aria-describedby={fields.email ? "email-problem" : undefined}
+          />
+          {fields.email && <p id="email-problem" className="problem">{fields.email}</p>}
+
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            maxLength={128}
+            autoComplete={isNew ? "new-password" : "current-password"}
+            aria-invalid={Boolean(fields.password)}
+            aria-describedby={fields.password ? "password-problem" : isNew ? "password-hint" : undefined}
+          />
+          {fields.password ? (
+            <p id="password-problem" className="problem">{fields.password}</p>
+          ) : (
+            isNew && (
+              <p id="password-hint" className="hint">
+                At least 12 characters. Save it somewhere safe, because it cannot be reset yet.
+              </p>
+            )
+          )}
+          <button type="submit" disabled={busy}>
+            {busy ? words.busy : words.button}
+          </button>
+        </form>
+        <p className="hint">
+          {words.question} <Link href={words.href}>{words.link}</Link>
+        </p>
       </div>
     </main>
   );

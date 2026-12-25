@@ -29,6 +29,28 @@ const stepNames: Record<string, string> = {
   go_live: "Putting it online and testing it again",
 };
 
+const STORE_DESIGN = ["design_change", "write_change", "check_change"];
+
+/** The usual order, to show what follows. Kinds with a single step are left out. */
+const ORDER: Record<string, string[]> = {
+  create_store: ["business", "brand", "product", "review_content"],
+  create_products: ["product", "review_content"],
+  build_store: ["arrange_store", ...STORE_DESIGN, "save_store"],
+  update_store: ["arrange_store", "check_store", "save_store"],
+  edit_store: STORE_DESIGN,
+  publish_store: ["prepare_publish", "upload_store", "test_store", "go_live"],
+};
+
+const MARKS = { done: "Done", running: "Working", failed: "Did not work" };
+
+function following({ kind, steps }: Job): string[] {
+  const order = ORDER[kind] ?? [];
+  const places = steps.map((step) => order.indexOf(step.name));
+  // The work took another way, so what follows is not known.
+  if (places.includes(-1)) return [];
+  return order.slice(Math.max(-1, ...places) + 1);
+}
+
 export function Progress({ job }: { job: Job }) {
   const [late, setLate] = useState(false);
   const queued = job.status === "queued";
@@ -39,13 +61,26 @@ export function Progress({ job }: { job: Job }) {
     return () => clearTimeout(timer);
   }, [queued]);
 
+  const later = following(job);
+  const done = job.steps.filter((step) => step.status === "done").length;
+  const all = Math.max(1, job.steps.length + later.length);
   return (
     <div role="status">
+      <div className="progress-bar" aria-hidden="true">
+        <span style={{ width: `${(done / all) * 100}%` }} />
+      </div>
       <ul className="progress">
         {job.steps.length === 0 && <li data-status="running">Getting ready</li>}
         {job.steps.map((step) => (
           <li key={step.name} data-status={step.status}>
-            {stepNames[step.name] ?? step.name}
+            <span>{stepNames[step.name] ?? step.name}</span>
+            <span className="mark-word">{MARKS[step.status]}</span>
+          </li>
+        ))}
+        {later.map((name) => (
+          <li key={name} data-status="later">
+            <span>{stepNames[name]}</span>
+            <span className="hidden-label">Later</span>
           </li>
         ))}
       </ul>

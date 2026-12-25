@@ -5,6 +5,7 @@ import { IdeaBox } from "@/components/IdeaBox";
 import type { WorkspaceListItem } from "@/lib/api";
 import { load, requireUser } from "@/lib/session";
 import { nextPage } from "@/lib/steps";
+import { date } from "@/lib/texts";
 
 export const metadata: Metadata = { title: "Your stores" };
 
@@ -38,8 +39,9 @@ export default async function WorkspacesPage() {
                   {[...store.name][0]?.toUpperCase()}
                 </span>
                 <Link href={`/workspaces/${store.id}/${nextPage(store)}`}>{store.name}</Link>
-                <span className="hint">
-                  {progress(store)}
+                <span className="store-state">
+                  <span className={store.store_status === "live" ? "tag good" : "tag"}>{progress(store)}</span>
+                  <time className="hint" dateTime={store.created_at}>{date(store.created_at)}</time>
                 </span>
               </li>
             ))}
