@@ -7,11 +7,13 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from itertools import product as combinations
+from statistics import median
 from typing import Any
 
 from store_builder.marketplace.base import Candidate, Listing
 
 MULTIPLIER = 3  # selling price for each unit of supplier price
+ODD_PRICE = 3  # times the usual price of the category
 MAX_VARIANTS, MAX_OPTIONS, MAX_ATTRIBUTES = 50, 3, 20
 SIZE = "Size"
 
@@ -53,6 +55,26 @@ def suggest_price(cost_minor: int, source: str, target: str, lowest_minor: int =
 
 def _whole(amount: Decimal) -> int:
     return int(amount.quantize(Decimal(1), ROUND_HALF_UP))
+
+
+def price_notes(prices: Sequence[Sequence[int]], highest_minor: int | None) -> list[str | None]:
+    """A warning for each product of one category whose price looks wrong.
+
+    Suppliers often price a whole box, which nobody can see from the numbers alone.
+    """
+    tops = [max(each) for each in prices]
+    notes: list[str | None] = []
+    for number, top in enumerate(tops):
+        others = tops[:number] + tops[number + 1 :]
+        odd = len(others) >= 2 and top >= ODD_PRICE * median(others)
+        if odd or (highest_minor is not None and top > highest_minor):
+            notes.append(
+                "This price is unusually high for its category. The supplier's price may be for a "
+                "large pack, so check it before you approve."
+            )
+        else:
+            notes.append(None)
+    return notes
 
 
 # Choosing
@@ -111,10 +133,44 @@ _STANDARD = {name: standard for standard, names in NAMES.items() for name in nam
 _PRIVATE = re.compile(
     r"\b(brand|model|supplier|manufacturer|moq|min(imum)? order|origin|oem|odm|sample|"
     r"customi[sz]ed|logo|supply|packaging|port|payment|lead time|certificat\w*|item n\w*|"
-    r"shipping|delivery|needle detection|product name)\b|品牌|货号|型号|产地|货源|上市",
+    r"shipping|delivery|needle detection|product name|product n(o|umber)|product code|"
+    r"business type|commercial buyer|wholesale|keywords?|imported|ip licen[sc]\w*|packing|package|"
+    r"printing methods?|light source|features?|functions?|occasions?|use|usage)\b|"
+    r"品牌|货号|型号|产地|货源|上市|是否|用途|场合|功能|特点|包装|关键词",
     re.IGNORECASE,
 )
 _OFFER = re.compile(r"\b(custom\w*|oem|odm|accept)\b", re.IGNORECASE)  # to a buyer, not a fact
+_NOTHING = {"no", "none", "n/a", "na", "other", "others", "false", "否", "无", "其他", "其它"}
+# Not something to choose, but a way to say "ask us".
+_ASK = re.compile(
+    r"\b(contact|ask|consult)\b.*\b(supplier|seller|factory|us|service)\b|\b(oem|odm)\b|"
+    r"\bcustom(i[sz](ed?|ation))?\b|\b(your|on|upon|per) (request|requirements?|needs?)\b|"
+    r"联系|定制|咨询",
+    re.IGNORECASE,
+)
+MOST_PARTS = 6  # a longer list was written for a search engine
+# What only a test or a certificate can show, so a supplier's word is not enough.
+UNPROVEN = (
+    "organic",
+    "eco-friendly",
+    "eco friendly",
+    "environment-friendly",
+    "environmentally friendly",
+    "sustainable",
+    "biodegradable",
+    "non-toxic",
+    "non toxic",
+    "nontoxic",
+    "chemical-free",
+    "smokeless",
+    "smoke-free",
+    "hypoallergenic",
+    "antibacterial",
+    "certified",
+    "patented",
+    "fireproof",
+)
+_UNPROVEN = re.compile(rf"(?<!\w)({'|'.join(UNPROVEN)})(?!\w)", re.IGNORECASE)
 
 
 def is_foreign(text: str) -> bool:
@@ -145,13 +201,33 @@ def attributes_of(listing: Listing, translations: Mapping[str, str]) -> list[dic
     exact = {a.name.strip().casefold() for a in listing.attributes}
     for item in listing.attributes:
         name = standard_name(translations.get(item.name, item.name))[:60]
-        value = translations.get(item.value, item.value)
+        value = _plain(translations.get(item.value, item.value), name in NAMES)
         weaker = name.casefold() in exact and item.name.strip().casefold() != name.casefold()
         private = _PRIVATE.search(item.name) or _PRIVATE.search(name) or _OFFER.search(value)
-        if is_foreign(name + value) or private or weaker or name in facts or name in chosen:
+        known = name in facts or name in chosen
+        if not value or is_foreign(name + value) or private or weaker or known:
             continue
         facts[name] = value
     return [{"name": n, "value": v} for n, v in list(facts.items())[:MAX_ATTRIBUTES]]
+
+
+def for_shoppers(name: str) -> bool:
+    """Whether a fact with this name says something about the product itself."""
+    return not _PRIVATE.search(name)
+
+
+def _plain(value: str, important: bool) -> str:
+    """The value without unproven claims and empty words. Nothing, if nothing is left."""
+    parts = [part.strip() for part in re.split(r"[;,]\s+|[;,](?=[^\d\s])", value)]
+    if len(parts) > MOST_PARTS and not important:
+        return ""
+    kept = []
+    for part in parts:
+        cleaned = " ".join(_UNPROVEN.sub(" ", part).split())
+        emptied = cleaned != part and not re.search(r"[^\W\d_]", cleaned)
+        if cleaned and not emptied and cleaned.casefold() not in _NOTHING:
+            kept.append(cleaned)
+    return value if kept == parts else ", ".join(kept)
 
 
 # Options and variants
@@ -164,6 +240,7 @@ def options_of(
     listing: Listing, translations: Mapping[str, str]
 ) -> tuple[list[Option], list[Variant]]:
     """Only what the listing says. Each variant has the supplier's price, or None."""
+    listing = choosable(listing, translations)
     options: list[Option] = []
     for option in listing.options[:MAX_OPTIONS]:
         name = standard_name(translations.get(option.name, option.name))[:60]
@@ -191,6 +268,24 @@ def options_of(
         used = {variant["choices"][offered["name"]] for variant in variants}
         offered["values"] = [value for value in offered["values"] if value in used]
     return options, variants
+
+
+def choosable(listing: Listing, translations: Mapping[str, str]) -> Listing:
+    """The listing without choices like "Contact supplier", and without options of only those."""
+
+    def real(value: str) -> bool:
+        words = translations.get(value, value).strip()
+        return words.casefold() not in _NOTHING and not (_ASK.search(value) or _ASK.search(words))
+
+    values = [[value for value in option.values if real(value)] for option in listing.options]
+    kept = [number for number, left in enumerate(values) if left]
+    options = [listing.options[n].model_copy(update={"values": values[n]}) for n in kept]
+    variants = [
+        variant.model_copy(update={"choices": [variant.choices[n] for n in kept]})
+        for variant in listing.variants
+        if len(variant.choices) == len(values) and all(real(variant.choices[n]) for n in kept)
+    ]
+    return listing.model_copy(update={"options": options, "variants": variants})
 
 
 def combine(options: Sequence[Option]) -> tuple[list[Option], list[dict[str, str]]]:
@@ -296,14 +391,21 @@ def _mentions(text: str, phrase: str) -> bool:
 
 def listing_text(listing: Listing) -> str:
     parts = [listing.title]
-    parts += [f"{a.name} {a.value}" for a in listing.attributes]
+    # "Handmade: No" must not count as a proof of "handmade".
+    said = [a for a in listing.attributes if a.value.strip().casefold() not in _NOTHING]
+    parts += [f"{a.name} {a.value}" for a in said]
     parts += [f"{o.name} {' '.join(o.values)}" for o in listing.options]
     return " \n ".join(parts)
 
 
 def unsupported_claims(text: str, listing: Listing) -> list[str]:
-    """Facts in the text that the listing does not contain."""
-    return claims_beyond(text, listing_text(listing))
+    """Facts in the text that the listing does not contain, or cannot prove."""
+    unproven = [claim for claim in UNPROVEN if _mentions(text, claim)]
+    # Suppliers add this to real candles too, so it has to be in the title.
+    if _mentions(text, "flameless") and not _mentions(listing.title, "flameless"):
+        unproven.append("flameless")
+    missing = claims_beyond(text, listing_text(listing))
+    return unproven + [claim for claim in missing if claim not in unproven]
 
 
 def claims_beyond(text: str, source: str) -> list[str]:
@@ -316,6 +418,41 @@ def claims_beyond(text: str, source: str) -> list[str]:
     ]
     known = set(_NUMBER.findall(source))
     return claims + [n for n in dict.fromkeys(_NUMBER.findall(text)) if n not in known]
+
+
+MATERIALS = {
+    "acrylic": r"\bacrylic\b|亚克力",
+    "bamboo": r"\bbamboo\b|竹",
+    "beeswax": r"\bbees?[ -]?wax\b|蜂蜡",
+    "coconut wax": r"\bcoconut wax\b|椰子蜡",
+    "cotton": r"\bcotton\b|棉",
+    "leather": r"(?<!faux )(?<!pu )\bleather\b|真皮",
+    "linen": r"\blinen\b|亚麻",
+    "nylon": r"\bnylon\b|尼龙|锦纶",
+    "palm wax": r"\bpalm wax\b|棕榈蜡",
+    "paraffin": r"\bparaf+in\b|石蜡",
+    "polyester": r"\bpolyester\b|涤纶|聚酯",
+    "silk": r"\bsilk\b|真丝|桑蚕丝",
+    "soy": r"\bsoy(bean)?\b|大豆",
+    "wool": r"\bwool\b|羊毛",
+}
+_MADE_OF = re.compile(r"\b(material|fabric|composition|wax)\b|材质|面料|成分", re.IGNORECASE)
+
+
+def _materials(text: str) -> set[str]:
+    return {name for name, words in MATERIALS.items() if re.search(words, text, re.IGNORECASE)}
+
+
+def materials_note(text: str, listing: Listing) -> str | None:
+    """A warning, if the text names a material and the supplier lists others beside it."""
+    said = _materials(text)
+    listed = _materials(" \n ".join(a.value for a in listing.attributes if _MADE_OF.search(a.name)))
+    if not said or listed <= said:
+        return None
+    return (
+        f"The supplier lists several materials: {', '.join(sorted(listed | said))}. "
+        "Check what it is really made of before you approve."
+    )
 
 
 def avoided_words(text: str, avoid: Iterable[str]) -> list[str]:

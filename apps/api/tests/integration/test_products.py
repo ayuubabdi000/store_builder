@@ -7,7 +7,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from store_builder.marketplace.base import SearchRefused, SearchUnavailable
+from store_builder.marketplace.base import Listing, SearchRefused, SearchUnavailable
 from store_builder.marketplace.fake import FakeSearch
 from store_builder.models_gateway.stand_in import StandInModel
 from tests.conftest import ORIGIN
@@ -100,6 +100,45 @@ def test_missing_sizes_lead_to_a_question_and_are_never_invented(shop: Shop) -> 
     assert hoodie["options"] == [{"name": "Size", "values": ["S", "M", "L"]}]
     assert {v["price_minor"] for v in hoodie["variants"]} == {hoodie["price_minor"]}
     assert approve(shop).json()["approved"]
+
+
+class TradeSearch(FakeSearch):
+    """Adds what real suppliers write for wholesale buyers to every listing."""
+
+    async def get_details(self, marketplace: Any, listing_id: str) -> Listing | None:
+        found = await super().get_details(marketplace, listing_id)
+        if found is None:
+            return None
+        facts = {
+            "Material": "Beeswax, Soy Wax, Paraffin",
+            "Business type": "candle making factory",
+            "Feature": "Non Toxic, Flameless",
+            "IP licensed or not": "No",
+        }
+        return Listing.model_validate(
+            {
+                **found.model_dump(),
+                "attributes": [{"name": n, "value": v} for n, v in facts.items()],
+                "options": [{"name": "Size", "values": ["Contact to Supplier"]}],
+                "variants": [],
+            }
+        )
+
+
+def test_details_for_wholesale_buyers_stay_out_and_the_owner_is_warned(shop: Shop) -> None:
+    shop.search = TradeSearch()
+    model = FakeModel(BRAND)
+    products = shop.make_products(model)["products"]
+    assert products
+    told = json.dumps([asked["listings"] for asked in model.sent("write")])
+    assert "Contact" not in told and "factory" not in told and "Flameless" not in told
+    for product in products:
+        assert product["attributes"] == [
+            {"name": "Material", "value": "Beeswax, Soy Wax, Paraffin"}
+        ]
+        assert product["options"] == product["variants"] == []
+    named = [p for p in products if "beeswax" in f"{p['name']} {p['description']}".casefold()]
+    assert named and all("several materials" in " ".join(p["notes"]) for p in named)
 
 
 def test_false_claims_are_corrected_or_removed(shop: Shop) -> None:

@@ -96,12 +96,17 @@ async def leave_to_owner(job: ClaimedJob, problems: Sequence[Problem]) -> None:
         notes.setdefault(problem.product_id, []).append(problem.text)
     if notes:
         records = {
-            str(p["_id"]): p["_id"]
+            str(p["_id"]): p
             for p in await job.store.find("products", {"job_id": job.id}, limit=100)
         }
         await job.save_together(
             *(
-                Change("products", {"_id": records[key]}, {"$set": {"notes": texts}})
+                Change(
+                    "products",
+                    {"_id": records[key]["_id"]},
+                    # A repeat after a restart must not add the same note again.
+                    {"$set": {"notes": list(dict.fromkeys([*records[key]["notes"], *texts]))[:10]}},
+                )
                 for key, texts in notes.items()
                 if key in records
             )

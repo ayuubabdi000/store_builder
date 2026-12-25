@@ -34,11 +34,17 @@ from store_builder.marketplace import finding
 from store_builder.marketplace.base import Candidate, Listing
 from store_builder.marketplace.catalog import (
     attributes_of,
+    choosable,
+    claims_beyond,
     exchange_rate,
+    for_shoppers,
     has_size,
     is_foreign,
     is_worn,
+    listing_text,
+    materials_note,
     options_of,
+    price_notes,
     suggest_price,
     suitable,
     unsupported_claims,
@@ -81,6 +87,7 @@ Reply with one JSON object only, with one item for each listing:
 Rules:
 - Write in the store's "language", in plain and neutral words.
 - Use only facts from the same listing. Never add a material, number, promise, or certificate.
+- Never say organic, eco-friendly, non-toxic, smokeless, or certified, even if the listing does.
 - Do not mention suppliers, wholesale, minimum orders, prices, or brands.
 - Give each product its own name. Use what makes the listing different, such as its material.
 - "needs_size" is true only for things that people wear in different sizes.
@@ -373,10 +380,12 @@ class Buyer:
                 return [f"Return exactly one product for each of: {', '.join(by_id)}."]
             found = []
             for item in reply.products:
-                text = f"{item.name} {item.description}"
+                text, listing = f"{item.name} {item.description}", by_id[item.id]
+                unsaid = claims_beyond(text, listing_text(listing))
                 found += [
-                    f'{item.id}: the listing does not say "{claim}". Leave it out.'
-                    for claim in unsupported_claims(text, by_id[item.id])
+                    f"{item.id}: the listing does not {'say' if claim in unsaid else 'prove'} "
+                    f'"{claim}". Leave it out.'
+                    for claim in unsupported_claims(text, listing)
                 ]
                 if is_foreign(item.name) and self.identity["language"].casefold() == "english":
                     found.append(f"{item.id}: write the name in English.")
@@ -406,8 +415,13 @@ class Buyer:
                     {
                         "id": key,
                         "title": item.title,
-                        "attributes": [f"{a.name}: {a.value}" for a in item.attributes[:15]],
-                        "options": [f"{o.name}: {', '.join(o.values[:8])}" for o in item.options],
+                        "attributes": [
+                            f"{a.name}: {a.value}" for a in item.attributes if for_shoppers(a.name)
+                        ][:15],
+                        "options": [
+                            f"{o.name}: {', '.join(o.values[:8])}"
+                            for o in choosable(item, {}).options
+                        ],
                         "translate": untranslated(item)[:20],
                         "problems": reasons[number] if reasons else None,
                     }
@@ -426,7 +440,9 @@ class Buyer:
         self, prepared: Sequence[Prepared], first_position: int, **more: Any
     ) -> tuple[list[Record], list[Record]]:
         """Products with their private sources. IDs repeat if the same work runs again."""
-        products, sources = [], []
+        products: list[Record] = []
+        sources: list[Record] = []
+        highest: dict[str, int | None] = {}
         for number, item in enumerate(prepared):
             listing, category = item.listing, item.category
             product_id = uuid5(NAMESPACE_URL, f"{self.job.id}/{listing_key(listing)}")
@@ -434,6 +450,8 @@ class Buyer:
             if made is None or listing.price_minor is None:
                 continue
             content, needs = made
+            highest[category["name"]] = category.get("price_high_minor")
+            mixed = materials_note(f"{content.name} {content.description}", listing)
             product = new_product(
                 product_id,
                 content,
@@ -442,6 +460,7 @@ class Buyer:
                 **{
                     "source": "found",
                     "needs": needs,
+                    "notes": [mixed] if mixed else [],
                     "job_id": self.job.id,
                     "is_example": self.job.services.marketplace.name == FAKE,
                     **more,
@@ -452,6 +471,11 @@ class Buyer:
             logger.info(
                 "product prepared", extra={**self.job.log_fields, "category": category["name"]}
             )
+        for name, most in highest.items():
+            same = [p for p in products if p["category"] == name]
+            prices = [[p["price_minor"], *(v["price_minor"] for v in p["variants"])] for p in same]
+            for product, note in zip(same, price_notes(prices, most), strict=True):
+                product["notes"] += [note] if note else []
         await give_slugs(self.job.store, products)
         return products, sources
 
