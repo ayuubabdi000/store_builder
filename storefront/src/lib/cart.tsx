@@ -148,7 +148,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     order: (name, email) =>
       inTurn(async () => {
         const placed = await ask<Order>("POST", "orders", { name, email, price_check: cart.price_check });
-        await refresh();
+        // A mistyped name must not quietly bring new prices. They are only shown with a reason.
+        if (placed.data || Object.keys(placed.problem.fields).length === 0) await refresh();
         return placed;
       }),
   };
