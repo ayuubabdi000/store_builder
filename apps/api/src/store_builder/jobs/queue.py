@@ -144,6 +144,14 @@ FAILURES = {
         "Your store did not pass its checks, so nothing changed.",
         "Your brand and products are safe. Try again in a moment.",
     ),
+    "change_failed": (
+        "The change did not pass its checks after three tries, so your store stays as it was.",
+        "Ask for it in other words, or for a smaller change.",
+    ),
+    "change_outdated": (
+        "Your store changed while Store Builder was working on this.",
+        "Nothing was lost. Ask for the change again.",
+    ),
     "version_unusable": (
         "This version of your store could not be prepared, so nothing was published.",
         "Your work is safe. Try again, and contact support if it happens again.",

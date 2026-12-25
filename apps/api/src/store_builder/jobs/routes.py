@@ -98,6 +98,10 @@ async def start(body: NewJob, workspace: Workspace, user: CurrentUser) -> JobVie
         raise AppError(
             422, "request_not_used", "This work takes no instructions.", "Start it without them."
         )
+    if kind.needs_request and not body.request:
+        raise AppError(
+            422, "request_missing", "Say what you want to change first.", "Describe one change."
+        )
     await kind.check(workspace.store)
     job = await enqueue(workspace.store, body.kind, kind.version, user.id, body.request or None)
     logger.info(

@@ -3,7 +3,7 @@
 Agents return these. Code checks them again against the store's real records before use.
 """
 
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
@@ -19,6 +19,12 @@ Text = Annotated[str, BeforeValidator(lambda v: clean_text(v) if isinstance(v, s
 Name = Annotated[Line, Field(min_length=1, max_length=60)]
 Phrase = Annotated[Line, Field(min_length=1, max_length=200)]
 Paragraph = Annotated[Text, Field(min_length=1, max_length=300)]
+# Longer texts are cut, because a good answer should not be refused for its last words.
+Reason = Annotated[
+    str,
+    BeforeValidator(lambda v: clean_text(v)[:500].rstrip() if isinstance(v, str) else v),
+    Field(min_length=1, max_length=500),
+]
 Color = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
 Minor = Annotated[int, Field(gt=0, le=100_000_000)]
 
@@ -157,18 +163,23 @@ class SourceRecord(Strict):
 # Design and Code. The Store Builder agent's StoreConfig is in commerce/store_config.py.
 
 
+class SectionDesign(Strict):
+    name: Name  # "hero", "header", "product page", and so on
+    phone: Reason
+    computer: Reason
+
+
 class DesignSpec(Strict):
-    style: dict[str, Any]
-    sections: list[dict[str, Any]]
-    image_descriptions: list[Paragraph]
-    files: list[str]
-    checks: list[Phrase]
+    style: dict[Name, Reason] = Field(default_factory=dict, max_length=10)
+    sections: list[SectionDesign] = Field(default_factory=list, max_length=12)
+    files: list[str] = Field(min_length=1, max_length=12)
+    checks: list[Reason] = Field(min_length=1, max_length=10)
 
 
 class CodeChange(Strict):
     files: dict[str, str]
-    summary: Paragraph
-    unmet_checks: list[Phrase] = Field(default_factory=list)
+    summary: Reason
+    unmet_checks: list[Reason] = Field(default_factory=list, max_length=10)
 
 
 # Supervisor

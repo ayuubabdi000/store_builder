@@ -1,14 +1,20 @@
 """A sandbox that only pretends, for tests of everything around it."""
 
 import asyncio
+import base64
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
 from typing import Any
 
+NOTICE = "This is a test store. Orders are not real."
 GOOD = [
     {"check": "types", "ok": True, "output": "", "seconds": 1.5},
     {"check": "build", "ok": True, "output": "", "seconds": 9},
 ]
+
+
+def page(text: str, status: int = 200) -> dict[str, Any]:
+    return {"status": status, "headers": {}, "body": base64.b64encode(text.encode()).decode()}
 
 
 class FakeSandboxes:
@@ -18,9 +24,19 @@ class FakeSandboxes:
         self.messages = messages or GOOD
         self.sent: list[dict[str, Any]] = []
         self.open_now = 0
+        # What the pages of a changed store look like.
+        self.page: Callable[[dict[str, Any]], dict[str, Any]] = lambda _: page(NOTICE)
 
     @asynccontextmanager
-    async def open(self, program: str) -> AsyncIterator["FakeSandboxes"]:
+    async def open(self, program: str) -> AsyncIterator[Any]:
+        if program == "preview" and self.messages is GOOD:
+            self.open_now += 1
+            try:
+                async with FakeStore(lambda message: self.page(message)).open(program) as box:
+                    yield box
+            finally:
+                self.open_now -= 1
+            return
         self.waiting = list(self.messages)
         self.open_now += 1
         try:

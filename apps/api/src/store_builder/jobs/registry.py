@@ -1,5 +1,6 @@
 """The kinds of job that exist. Each feature adds its own here."""
 
+from store_builder.agents.edit_steps import EDIT_STORE
 from store_builder.agents.graph import (
     CREATE_BRAND,
     CREATE_PRODUCTS,
@@ -30,5 +31,6 @@ KINDS: dict[str, JobKind] = {
     "use_supplier_photo": USE_SUPPLIER_PHOTO,
     "build_store": BUILD_STORE,
     "update_store": UPDATE_STORE,
+    "edit_store": EDIT_STORE,
     "publish_store": PUBLISH_STORE,
 }

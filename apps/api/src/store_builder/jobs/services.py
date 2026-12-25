@@ -21,6 +21,7 @@ class Services:
     checkpoints: BaseCheckpointSaver[Any]
     marketplace: MarketplaceSearch
     usage_limit: int = 60_000
+    design_usage_limit: int = 250_000  # for a job that changes how a store looks
     search_limit: int = 30  # marketplace calls for each job, because each one costs money
     public_api_url: str = ""
     images: ImageModel | None = None  # None while pictures are turned off

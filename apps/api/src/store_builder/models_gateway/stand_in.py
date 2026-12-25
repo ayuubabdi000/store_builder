@@ -10,6 +10,7 @@ from store_builder.marketplace.catalog import exchange_rate
 from store_builder.models_gateway.coding import ModelReply, ModelRequest
 
 NAME = "stand_in"
+STYLES = "src/styles/globals.css"
 
 
 # background, surface, text, primary, accent, font
@@ -184,7 +185,39 @@ def _arrange(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _design(data: dict[str, Any]) -> dict[str, Any]:
+    request = data["request"].casefold()
+    if any(word in request for word in ("password", "database", "payment", "test store")):
+        return {"refusal": "A design cannot change that. It only changes how your store looks."}
+    if "surprise" in request and "answer" not in data:
+        return {"question": "Do you want it calm or bold?"}
+    return {
+        "style": {"corners": "Example corners"},
+        "sections": [{"name": "all", "phone": "As before", "computer": "As before"}],
+        "files": [STYLES],
+        "checks": [f"The corners fit {data['brand']['colors']['primary']}"],
+    }
+
+
+def _code(data: dict[str, Any]) -> dict[str, Any]:
+    request, styles = data["request"].casefold(), data["files"][STYLES]
+    if "break" in request:  # shows what happens when the checks fail
+        broken = 'export const broken: number = "text";\n'
+        return {"files": {"src/components/Broken.ts": broken}, "summary": "A broken example."}
+    # The new store's design depends on its style words, so that two stores can look different.
+    words = " ".join(data["design"]["checks"]) + request
+    corner = 0 if "square" in request else 8 + sum(map(ord, words)) % 25
+    look = f"\n.button,\n.picture,\n.hero img {{\n  border-radius: {corner}px;\n}}\n"
+    return {
+        "files": {STYLES: styles + look},
+        "summary": "An example change: buttons and pictures have other corners. No AI made this.",
+        "unmet_checks": [],
+    }
+
+
 _ANSWERS = {
+    "design": _design,
+    "code": _code,
     "store_builder": _arrange,
     "business": _business,
     "brand": _brand,

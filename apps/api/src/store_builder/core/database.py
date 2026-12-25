@@ -38,6 +38,7 @@ STORE_COLLECTIONS = frozenset(
         "store_images",
         "store_configs",
         "store_versions",
+        "change_requests",
         "deployments",
         "approvals",
     }
@@ -392,8 +393,10 @@ class AccountData:
 
     async def version_exists(self, version_id: UUID) -> bool:
         """Whether a preview address belongs to a real store. Says nothing about whose it is."""
-        found = await self._database["store_versions"].find_one({"_id": version_id}, {"_id": 1})
-        return found is not None
+        for name in ("store_versions", "change_requests"):  # a change has a preview of its own
+            if await self._database[name].find_one({"_id": version_id}, {"_id": 1}):
+                return True
+        return False
 
     async def create_user(self, user: Record) -> None:
         try:

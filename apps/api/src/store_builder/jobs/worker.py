@@ -184,6 +184,7 @@ async def main() -> None:
                     images=images,
                     sandboxes=open_sandboxes(settings),
                     publisher=publisher,
+                    design_usage_limit=settings.design_usage_limit,
                 )
                 started = {
                     "kinds": sorted(KINDS),

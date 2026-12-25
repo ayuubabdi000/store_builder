@@ -25,6 +25,7 @@ EventType = Literal[
     "tool.denied",
     "store.checked",
     "store.created",
+    "change.decided",
     "deployment.started",
     "deployment.finished",
 ]

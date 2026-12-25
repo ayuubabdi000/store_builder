@@ -1,9 +1,10 @@
 """Asks the model for one structured answer, with at most three attempts (FR-008, FR-009)."""
 
 import asyncio
+import inspect
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from pydantic import BaseModel, ValidationError
@@ -30,14 +31,19 @@ async def ask_model[T: BaseModel](
     instructions: str,
     data: dict[str, Any],
     output: type[T],
-    find_problems: Callable[[T], list[str]],
+    find_problems: Callable[[T], list[str] | Awaitable[list[str]]],
     *,
     max_tokens: int = 1500,
+    seconds: float = 120.0,
+    remember: int = 12_000,
+    give_up: str = "model_output_invalid",
     repair: Callable[[T], T] | None = None,
 ) -> T:
     """`data` is untrusted, so it travels apart from the instructions.
 
     `repair` may correct the last answer when the model cannot. It has to pass the same checks.
+    `remember` is how many letters of a wrong answer the model sees again, and `give_up` is the
+    failure when the last answer is wrong too.
     """
     base: list[Message] = [
         {"role": "system", "content": instructions},
@@ -48,7 +54,7 @@ async def ask_model[T: BaseModel](
         problems: list[str] = []
         reply: ModelReply | None = None
         try:
-            reply = await _generate(job, agent, messages, output, max_tokens)
+            reply = await _generate(job, agent, messages, output, max_tokens, seconds)
         except ModelUnavailable as exc:
             failure = "model_unavailable"
             logger.warning("model unavailable", extra={**job.log_fields, "reason": str(exc)})
@@ -56,21 +62,21 @@ async def ask_model[T: BaseModel](
             await _record(job, agent, attempt, exc.code)
             raise JobFailed(exc.code) from exc
         if reply is not None:
-            failure = "model_output_invalid"
+            failure = give_up
             result, problems = _read(reply.text, output)
             if result is not None:
-                problems = find_problems(result)
+                problems = await _found(find_problems(result))
                 if not problems:
                     await _record(job, agent, attempt, "accepted")
                     return result
                 if repair and attempt == ATTEMPTS:
                     result = repair(result)
-                    if not find_problems(result):
+                    if not await _found(find_problems(result)):
                         await _record(job, agent, attempt, "repaired", problems)
                         return result
             messages = [
                 *base,
-                {"role": "assistant", "content": reply.text[:12_000]},
+                {"role": "assistant", "content": reply.text[:remember]},
                 {"role": "user", "content": _correction(problems)},
             ]
         await _record(job, agent, attempt, failure, problems)
@@ -79,11 +85,21 @@ async def ask_model[T: BaseModel](
     raise JobFailed(failure)
 
 
+async def _found(problems: list[str] | Awaitable[list[str]]) -> list[str]:
+    return await problems if inspect.isawaitable(problems) else problems
+
+
 async def _generate(
-    job: ClaimedJob, agent: Agent, messages: list[Message], output: type[BaseModel], limit: int
+    job: ClaimedJob,
+    agent: Agent,
+    messages: list[Message],
+    output: type[BaseModel],
+    limit: int,
+    seconds: float,
 ) -> ModelReply:
     services = job.services
-    left = services.usage_limit - sum(
+    design = agent in ("design", "code")
+    left = (services.design_usage_limit if design else services.usage_limit) - sum(
         job.usage.get(name, 0) for name in ("input_tokens", "output_tokens")
     )
     # About four characters to a token. The service reports the exact number afterwards.
@@ -96,6 +112,7 @@ async def _generate(
         messages=messages,
         output_schema=output.model_json_schema(),
         max_tokens=min(limit, left),
+        timeout_seconds=seconds,
     )
     async with services.model_turn:
         try:
@@ -104,6 +121,8 @@ async def _generate(
         except TimeoutError as exc:
             raise ModelUnavailable("timeout") from exc
     await job.add_usage(services.model.name, reply.input_tokens, reply.output_tokens)
+    if not reply.text.strip():  # some models think, and then say nothing
+        raise ModelUnavailable("the answer was empty")
     return reply
 
 
