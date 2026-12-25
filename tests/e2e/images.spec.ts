@@ -69,6 +69,31 @@ test("the owner creates, changes, keeps, and discards pictures", async ({ page }
   await expect(page.locator(`.product img[src="${photo}"]`)).toBeVisible();
 });
 
+test("all missing pictures are created at once and kept from the list", async ({ page }) => {
+  await confirmPlan(page);
+  await page.goto(page.url().replace(/brand$/, "images"));
+  await page.getByRole("button", { name: "Create all missing pictures" }).click();
+  const keep = page.getByRole("button", { name: /^Keep the draft of/ });
+  await expect(page.getByText(/drafts are waiting for you/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: "Create all missing pictures" })).toBeHidden();
+  const count = await keep.count();
+  expect(count).toBeGreaterThan(6);
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const extra = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(extra, `list at ${width}`).toBe(0);
+    await page.screenshot({ path: `test-results/drafts-${width}.png`, fullPage: true });
+  }
+  await page.getByRole("button", { name: "Keep the draft of Main picture" }).click();
+  await expect(keep).toHaveCount(count - 1);
+  await expect(page.locator(".tag.good")).toHaveCount(1);
+  await page.getByRole("button", { name: "Discard the draft of Banner" }).click();
+  await expect(keep).toHaveCount(count - 2);
+  await expect(page.getByText("1 place still shows a placeholder.")).toBeVisible();
+});
+
 test("a store goes on while the picture service is off", async ({ page }) => {
   await confirmPlan(page);
   await page.goto(page.url().replace(/brand$/, "images"));

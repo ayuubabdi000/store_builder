@@ -62,6 +62,8 @@ def test_a_store_is_created_once(shop: Shop) -> None:
     ready(shop)
     assert view(shop) == {
         "created": False,
+        "version": None,
+        "changed": False,
         "name": shop.brand()["name"],
         "products": len(shop.catalog()["products"]),
         "needs": [],

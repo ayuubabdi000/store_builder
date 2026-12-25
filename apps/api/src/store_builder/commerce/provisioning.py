@@ -1,14 +1,15 @@
-"""Creates a store from the shared storefront (FR-020, FR-021, FR-022).
+"""Creates a store from the shared storefront, and updates it (FR-020, FR-021, FR-022).
 
 Nothing here is saved twice. A restarted job finds what it saved before, and a store gets its
-first version only while it has none.
+first version only while it has none. An update makes a new version, which shoppers see once the
+owner publishes it.
 """
 
 import logging
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Literal
-from uuid import NAMESPACE_URL, uuid5
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from fastapi import APIRouter
 
@@ -16,12 +17,20 @@ from store_builder.agents.schemas import Strict
 from store_builder.agents.store_builder_agent import arrange_store
 from store_builder.commerce.store_config import (
     SCHEMA_VERSION,
+    Picture,
+    Section,
     StoreConfig,
     brand_settings,
     config_problems,
 )
 from store_builder.commerce.storefront_routes import APPROVED, approved_products
-from store_builder.commerce.versions import Files, build_source, latest_commit, version_record
+from store_builder.commerce.versions import (
+    Files,
+    VersionError,
+    build_source,
+    latest_commit,
+    version_record,
+)
 from store_builder.core.database import Insert, Record, StoreChange, StoreData
 from store_builder.core.errors import AppError
 from store_builder.jobs.kinds import JobKind
@@ -42,6 +51,8 @@ NEXT = {
 
 class StoreView(Strict):
     created: bool
+    version: int | None  # the newest one
+    changed: bool  # the brand, products, or pictures are newer than that version
     name: str  # from the approved brand, or empty
     products: int  # how many are approved
     needs: list[Needed]  # what the owner still has to approve
@@ -60,12 +71,56 @@ async def _needs(store: StoreData) -> list[Needed]:
 async def read(workspace: Workspace) -> StoreView:
     store = workspace.store
     brand = await store.find_one("brand_profiles", APPROVED)
+    needs = await _needs(store)
+    version = await _current_version(store)
     return StoreView(
-        created=bool((await store.about()).get("current_version_id")),
+        created=version is not None,
+        version=version["number"] if version else None,
+        changed=version is not None and not needs and await _is_older(store, version),
         name=brand["name"] if brand else "",
         products=len(await approved_products(store)),
-        needs=await _needs(store),
+        needs=needs,
     )
+
+
+async def _current_version(store: StoreData) -> Record | None:
+    version_id = (await store.about()).get("current_version_id")
+    return await store.find_one("store_versions", {"_id": version_id}) if version_id else None
+
+
+async def _settings_of(store: StoreData, version: Record) -> StoreConfig:
+    config = await store.find_one("store_configs", {"_id": version["config_id"]})
+    if config is None:
+        raise JobFailed("version_unusable")
+    return StoreConfig.model_validate(config["settings"])
+
+
+async def _refreshed(store: StoreData, settings: StoreConfig) -> StoreConfig:
+    """The same arrangement, with the approved brand and the pictures in use now."""
+    record = await store.find_one("brand_profiles", APPROVED)
+    if record is None:
+        raise JobFailed("not_approved")
+    brand = brand_settings(record)
+    wanted = {"kind": {"$in": ["hero", "banner"]}, "current": True}
+    images = await store.find("store_images", wanted, limit=2)
+    pictures = {image["kind"]: Picture(id=image["_id"], alt=image["alt"]) for image in images}
+    home = [
+        section.model_copy(update={"image": pictures.get(section.type)})
+        for section in settings.home
+        if section.type != "banner" or "banner" in pictures
+    ]
+    if "banner" in pictures and len(home) < 5 and all(one.type != "banner" for one in home):
+        # Words that the owner approved, so that nothing new has to be written.
+        heading = brand.tagline if len(brand.tagline) <= 80 else brand.name
+        section = Section(type="banner", heading=heading, image=pictures["banner"])
+        home.insert(len(home) - (home[-1].type == "about"), section)
+    return settings.model_copy(update={"brand": brand, "home": home})
+
+
+async def _is_older(store: StoreData, version: Record) -> bool:
+    settings = await _settings_of(store, version)
+    now = await _refreshed(store, settings)
+    return now != settings or bool(config_problems(now, await approved_products(store)))
 
 
 async def _check(store: StoreData) -> None:
@@ -83,25 +138,75 @@ async def _check(store: StoreData) -> None:
         )
 
 
+async def _check_update(store: StoreData) -> None:
+    version = await _current_version(store)
+    if version is None:
+        raise AppError(
+            409,
+            "store_missing",
+            "Your store is not created yet.",
+            "Create it first.",
+            work_saved=True,
+        )
+    if needs := await _needs(store):
+        raise AppError(
+            409,
+            "not_approved",
+            "Your store cannot be updated yet.",
+            NEXT[tuple(needs)],
+            work_saved=True,
+        )
+    if not await _is_older(store, version):
+        raise AppError(
+            409,
+            "store_up_to_date",
+            "Your store already has your newest brand and pictures.",
+            "Open it.",
+            work_saved=True,
+        )
+
+
 async def _run(job: ClaimedJob) -> None:
     if (await job.store.about()).get("current_version_id"):
         return  # already saved, just before a restart
+    await _make_version(job, None)
+
+
+async def _run_update(job: ClaimedJob) -> None:
+    old = await _current_version(job.store)
+    if old is None:
+        raise JobFailed("version_unusable")
+    if old["_id"] != _version_id(job):  # or it was saved just before a restart
+        await _make_version(job, old)
+
+
+def _version_id(job: ClaimedJob) -> UUID:
+    return uuid5(NAMESPACE_URL, f"{job.id}/version")
+
+
+async def _make_version(job: ClaimedJob, old: Record | None) -> None:
+    patch = old["patch"] if old else ""
     async with job.step("arrange_store"):
-        config = await _arrange(job)
+        config = await _arrange(job, old)
     async with job.step("check_store"):
         commit = await latest_commit()
-        files = await build_source(commit, config["settings"])
+        try:
+            files = await build_source(commit, config["settings"], patch)
+        except VersionError as problem:
+            raise JobFailed("version_unusable") from problem
         await _check_source(job, files)
     async with job.step("save_store"):
-        await _save(job, config, commit, files)
+        await _save(job, config, commit, files, old)
 
 
-async def _arrange(job: ClaimedJob) -> Record:
+async def _arrange(job: ClaimedJob, old: Record | None = None) -> Record:
     """Saved before the checks, so that a restart does not ask the AI again."""
     config_id = uuid5(NAMESPACE_URL, f"{job.id}/config")
     if saved := await job.store.find_one("store_configs", {"_id": config_id}):
         return saved
-    settings = await arrange_store(job)
+    settings = await _refreshed(job.store, await _settings_of(job.store, old)) if old else None
+    if settings is None or config_problems(settings, await approved_products(job.store)):
+        settings = await arrange_store(job)
     earlier = await job.store.find("store_configs", {}, sort=[("revision", -1)], limit=1)
     config: Record = {
         "_id": config_id,
@@ -133,19 +238,28 @@ async def _check_source(job: ClaimedJob, files: Files) -> None:
         raise JobFailed("checks_failed")
 
 
-async def _save(job: ClaimedJob, config: Record, commit: str, files: Files) -> None:
+async def _save(
+    job: ClaimedJob, config: Record, commit: str, files: Files, old: Record | None = None
+) -> None:
     products = await approved_products(job.store)
     if not await _still_fits(job.store, config, products):
         raise JobFailed("content_changed")
-    version_id = uuid5(NAMESPACE_URL, f"{job.id}/version")
-    version = version_record(version_id, 1, commit, config["_id"], "", files, products, job.id)
+    version_id = _version_id(job)
+    newest = await job.store.find("store_versions", {}, sort=[("number", -1)], limit=1)
+    number = newest[0]["number"] + 1 if newest else 1
+    patch = old["patch"] if old else ""
+    version = version_record(
+        version_id, number, commit, config["_id"], patch, files, products, job.id
+    )
+    # A store that is online stays online, with its published version.
+    status = {} if old else {"status": "provisioned"}
     await job.save_together(
         StoreChange(
-            {"current_version_id": version_id, "status": "provisioned"},
-            when={"current_version_id": None},
+            {"current_version_id": version_id, **status},
+            when={"current_version_id": old["_id"] if old else None},
         ),
         Insert("store_versions", [version]),
-        Insert("events", [job.event("store.created", version=1)]),
+        Insert("events", [job.event("store.created", version=number)]),
     )
 
 
@@ -161,3 +275,4 @@ async def _still_fits(store: StoreData, config: Record, products: Sequence[Recor
 
 
 BUILD_STORE = JobKind(_run, _check)
+UPDATE_STORE = JobKind(_run_update, _check_update)

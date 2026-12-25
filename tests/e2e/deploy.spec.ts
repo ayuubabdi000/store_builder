@@ -8,7 +8,7 @@ async function publish(page: Page) {
 }
 
 test("an owner publishes a store, and a failure changes nothing", async ({ page, browser }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(420_000);
   page.setDefaultTimeout(15_000);
   // The pretend hosting service cannot open the page of a product with this word in its name.
   await approveAll(page, "Bee & Co", "#1f5c4a", "Offline candle");
@@ -54,6 +54,21 @@ test("an owner publishes a store, and a failure changes nothing", async ({ page,
     );
     expect(extra).toBe(0);
   }
+
+  // A main picture that is kept later reaches the store with a new version.
+  await page.goto(`${store}/images`);
+  await page.getByRole("button", { name: "Open Main picture" }).click();
+  await page.getByRole("button", { name: "Create a new picture" }).click();
+  await page.getByRole("button", { name: "Keep this one" }).click();
+  await page.goto(`${store}/preview`);
+  const shown = page.frameLocator('iframe[title="Your store"]').locator(".hero img");
+  await page.getByRole("button", { name: "Update my store" }).click();
+  await expect(page.getByRole("heading", { name: "Updating your store" })).toBeVisible();
+  await expect(shown).toBeVisible({ timeout: 150_000 });
+  expect(await shown.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(100);
+  await expect(page.getByRole("button", { name: "Update my store" })).toBeHidden();
+  await page.getByRole("link", { name: "Publish" }).click();
+  await expect(page.getByRole("heading", { name: "Version 2", exact: true })).toBeVisible();
 
   const visitor = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
   await visitor.goto(`${store}/deploy`);

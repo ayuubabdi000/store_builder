@@ -24,7 +24,13 @@ from store_builder.core.database import (
 )
 from store_builder.core.errors import AppError, not_found
 from store_builder.core.events import new_event
-from store_builder.images.jobs import CHANGE_IMAGE, CREATE_IMAGE, USE_SUPPLIER_PHOTO
+from store_builder.images.jobs import (
+    CHANGE_IMAGE,
+    CREATE_IMAGE,
+    CREATE_MISSING_IMAGES,
+    USE_SUPPLIER_PHOTO,
+    missing_places,
+)
 from store_builder.images.storage import (
     DROP,
     HELD,
@@ -33,6 +39,7 @@ from store_builder.images.storage import (
     SIZES,
     find_image,
     find_public_image,
+    in_a_version,
     place,
     show_on_product,
 )
@@ -170,6 +177,7 @@ async def _start(
 ) -> None:
     kinds = {
         "create_image": CREATE_IMAGE,
+        "create_missing_images": CREATE_MISSING_IMAGES,
         "change_image": CHANGE_IMAGE,
         "use_supplier_photo": USE_SUPPLIER_PHOTO,
     }
@@ -200,6 +208,24 @@ async def create(body: NewImage, workspace: Workspace, user: CurrentUser, reques
         raise _refuse("brand_missing")
     details = place(body.kind, body.product_id)
     await _start(store, _settings(request), user, "create_image", body.request, details)
+
+
+@router.post("/missing", status_code=202)
+async def create_missing(workspace: Workspace, user: CurrentUser, request: Request) -> None:
+    """Makes a draft for every place of the store that still shows a placeholder."""
+    store = workspace.store
+    if await latest_brand(store) is None:
+        raise _refuse("brand_missing")
+    await _check_room(store)
+    if not await missing_places(store):
+        raise AppError(
+            409,
+            "no_images_missing",
+            "Every place has a picture or a draft already.",
+            "Open a picture to change it.",
+            work_saved=True,
+        )
+    await _start(store, _settings(request), user, "create_missing_images", "", {})
 
 
 @router.post("/supplier-photo", status_code=202)
@@ -268,11 +294,25 @@ async def keep(
 
 @router.post("/{image_id}/discard")
 async def discard(image_id: str, workspace: Workspace, request: Request) -> ImagesView:
-    """Deletes a picture. If it was in use, its place shows a placeholder again."""
+    """Deletes a picture. If it was in use, its place shows a placeholder again.
+
+    One that a version of the store shows is only put aside, or that version would be broken.
+    """
     store = workspace.store
     image = await find_image(store, image_id)
     seen = {"_id": image["_id"], "current": image["current"], **HELD}
-    parts: list[Insert | Change] = [Change(IMAGES, seen, DROP, required=True)]
+    change = DROP
+    if await in_a_version(store, image):
+        if not image["current"]:
+            raise AppError(
+                409,
+                "image_in_version",
+                "A version of your store shows this picture, so it is kept.",
+                "Nothing else is needed. New versions do not use it.",
+                work_saved=True,
+            )
+        change = {"$set": {"current": False}}
+    parts: list[Insert | Change] = [Change(IMAGES, seen, change, required=True)]
     if image["current"] and image["product_id"]:
         product = await store.find_one("products", {"_id": image["product_id"], **ACTIVE})
         if product:

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Notice } from "@/components/Notice";
 import { Progress } from "@/components/Progress";
@@ -8,9 +9,9 @@ import { useStoreWork } from "@/lib/useStoreWork";
 import { PlaceEditor } from "./PlaceEditor";
 import { Picture } from "./Picture";
 
-type Props = { path: string; firstJob: Job | undefined; firstImages: StoreImages };
+type Props = { path: string; firstJob: Job | undefined; firstImages: StoreImages; hasStore: boolean };
 
-const KINDS = ["create_image", "change_image", "use_supplier_photo"];
+const KINDS = ["create_image", "create_missing_images", "change_image", "use_supplier_photo"];
 const GROUPS = [
   { kind: "brand", title: "Brand" },
   { kind: "product", title: "Products" },
@@ -19,7 +20,7 @@ const GROUPS = [
 ] as const;
 const keyOf = (place: ImagePlace) => place.product_id ?? place.kind;
 
-export function ImagesWork({ path, firstJob, firstImages }: Props) {
+export function ImagesWork({ path, firstJob, firstImages, hasStore }: Props) {
   const { job, content, error, busy, working, act } = useStoreWork(
     path,
     "/images",
@@ -31,6 +32,8 @@ export function ImagesWork({ path, firstJob, firstImages }: Props) {
   const making = working && KINDS.includes(working.kind) ? working : null;
   const failure = failureOf(job, KINDS);
   const place = places.find((one) => keyOf(one) === opened);
+  const missing = places.filter((one) => one.kind !== "brand" && !one.current && !one.draft);
+  const drafts = places.filter((one) => one.draft).length;
   const isExample = places.some((one) => one.current?.is_example || one.draft?.is_example);
 
   return (
@@ -78,33 +81,91 @@ export function ImagesWork({ path, firstJob, firstImages }: Props) {
           close={() => setOpened(null)}
         />
       ) : (
-        GROUPS.map(({ kind, title }) => {
-          const group = places.filter((one) => one.kind === kind);
-          return (
-            <section key={kind} aria-labelledby={`group-${kind}`}>
-              <h2 id={`group-${kind}`}>{title}</h2>
-              {group.length === 0 && <p className="empty">You have no products yet.</p>}
-              <ul className="products">
-                {group.map((one) => (
-                  <li key={keyOf(one)} className="product">
-                    <Picture path={path} place={one} image={one.current ?? one.draft} />
-                    <div className="tags">
-                      {one.current && <span className="tag good">In use</span>}
-                      {one.draft && <span className="tag warn">Draft</span>}
-                      {!one.current && <span className="tag">Placeholder</span>}
-                    </div>
-                    {kind === "product" && <h3>{one.label}</h3>}
-                    <div className="actions">
-                      <button type="button" className="quiet" onClick={() => setOpened(keyOf(one))}>
-                        Open<span className="hidden-label"> {one.label}</span>
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+        <>
+          {(missing.length > 0 || drafts > 0) && !making && (
+            <section className="card" aria-label="All pictures">
+              {drafts > 0 && (
+                <p>
+                  <strong>
+                    {drafts === 1 ? "1 draft is" : `${drafts} drafts are`} waiting for you.
+                  </strong>{" "}
+                  AI pictures can be wrong. Check the color, the shape, and the number of pieces
+                  before you keep one.
+                </p>
+              )}
+              {missing.length > 0 && (
+                <>
+                  <p>
+                    {missing.length === 1
+                      ? "1 place still shows"
+                      : `${missing.length} places still show`}{" "}
+                    a placeholder.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={busy || !available || Boolean(isUnfinished(job))}
+                    onClick={() => act("POST", "/images/missing")}
+                  >
+                    Create all missing pictures
+                  </button>
+                </>
+              )}
             </section>
-          );
-        })
+          )}
+          {hasStore && (
+            <p className="hint">
+              A new main picture or banner reaches your store when you{" "}
+              <Link href={`${path}/preview`}>update your store</Link>. Product pictures appear there
+              as soon as you keep them.
+            </p>
+          )}
+          {GROUPS.map(({ kind, title }) => {
+            const group = places.filter((one) => one.kind === kind);
+            return (
+              <section key={kind} aria-labelledby={`group-${kind}`}>
+                <h2 id={`group-${kind}`}>{title}</h2>
+                {group.length === 0 && <p className="empty">You have no products yet.</p>}
+                <ul className="products">
+                  {group.map((one) => (
+                    <li key={keyOf(one)} className="product">
+                      <Picture path={path} place={one} image={one.draft ?? one.current} />
+                      <div className="tags">
+                        {one.current && <span className="tag good">In use</span>}
+                        {one.draft && <span className="tag warn">Draft</span>}
+                        {!one.current && <span className="tag">Placeholder</span>}
+                      </div>
+                      {kind === "product" && <h3>{one.label}</h3>}
+                      <div className="actions">
+                        {one.draft && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => act("POST", `/images/${one.draft?.id}/keep`)}
+                            >
+                              Keep<span className="hidden-label"> the draft of {one.label}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="quiet"
+                              disabled={busy}
+                              onClick={() => act("POST", `/images/${one.draft?.id}/discard`)}
+                            >
+                              Discard<span className="hidden-label"> the draft of {one.label}</span>
+                            </button>
+                          </>
+                        )}
+                        <button type="button" className="quiet" onClick={() => setOpened(keyOf(one))}>
+                          Open<span className="hidden-label"> {one.label}</span>
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </>
       )}
     </>
   );

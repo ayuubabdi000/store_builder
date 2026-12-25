@@ -10,6 +10,7 @@ import { StorePreview } from "./StorePreview";
 type Props = { path: string; firstJob: Job | undefined; firstStore: StoreState };
 
 const KIND = "build_store";
+const UPDATE = "update_store";
 const ASKS = { brand: "Approve your brand", products: "Approve your products" };
 
 export function PreviewWork({ path, firstJob, firstStore }: Props) {
@@ -19,10 +20,47 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
     firstJob,
     firstStore,
   );
-  if (store.created) return <StorePreview path={path} />;
-
-  const making = working?.kind === KIND ? working : null;
-  const failure = failureOf(job, [KIND]);
+  const making = working && [KIND, UPDATE].includes(working.kind) ? working : null;
+  const failure = failureOf(job, [KIND, UPDATE]);
+  const progress = making && (
+    <section className="card" aria-labelledby="progress">
+      <h2 id="progress">{store.created ? "Updating your store" : "Creating your store"}</h2>
+      <Progress job={making} />
+      <button
+        type="button"
+        className="quiet"
+        disabled={busy}
+        onClick={() => act("POST", `/jobs/${making.id}/cancel`)}
+      >
+        Cancel this work
+      </button>
+    </section>
+  );
+  if (store.created)
+    return (
+      <>
+        {error && <Notice error={error} />}
+        {failure && <Notice error={failure} />}
+        {progress}
+        {!making && store.changed && (
+          <section className="card" aria-labelledby="newer">
+            <h2 id="newer">Your store can be updated</h2>
+            <p>
+              You changed your brand, products, or pictures since version {store.version} was made. An
+              update makes a new version for you to look at. Shoppers see it once you publish it.
+            </p>
+            <button
+              type="button"
+              disabled={busy || Boolean(isUnfinished(job))}
+              onClick={() => act("POST", "/jobs", { kind: UPDATE })}
+            >
+              Update my store
+            </button>
+          </section>
+        )}
+        <StorePreview key={store.version} path={path} />
+      </>
+    );
   const count = store.products === 1 ? "1 product" : `${store.products} products`;
 
   return (
@@ -30,18 +68,7 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
       {error && <Notice error={error} />}
       {failure && <Notice error={failure} />}
       {making ? (
-        <section className="card" aria-labelledby="progress">
-          <h2 id="progress">Creating your store</h2>
-          <Progress job={making} />
-          <button
-            type="button"
-            className="quiet"
-            disabled={busy}
-            onClick={() => act("POST", `/jobs/${making.id}/cancel`)}
-          >
-            Cancel this work
-          </button>
-        </section>
+        progress
       ) : store.needs.length > 0 ? (
         <section className="card" aria-labelledby="locked">
           <h2 id="locked">Approve your brand and products first</h2>

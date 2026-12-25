@@ -199,6 +199,8 @@ export type StoreImages = { available: boolean; ready: boolean; places: ImagePla
 
 export type StoreState = {
   created: boolean;
+  version: number | null;
+  changed: boolean; // the brand, products, or pictures are newer than that version
   name: string;
   products: number;
   needs: ("brand" | "products")[];

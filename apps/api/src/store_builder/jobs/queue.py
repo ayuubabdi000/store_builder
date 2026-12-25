@@ -120,6 +120,10 @@ FAILURES = {
         "No usable picture came back after three tries.",
         "Try again, or describe the picture in another way.",
     ),
+    "some_images_missing": (
+        "Some pictures could not be created.",
+        "The others are ready to look at. Start again to create only the missing ones.",
+    ),
     "image_place_gone": (
         "What this picture was for is no longer there.",
         "Refresh the page and choose again.",
@@ -129,15 +133,15 @@ FAILURES = {
         "Approve your brand and your products, then try again.",
     ),
     "content_changed": (
-        "Your brand or products changed while your store was being created.",
-        "Create your store again.",
+        "Your brand or products changed while Store Builder was working on your store.",
+        "Try again.",
     ),
     "sandbox_unavailable": (
         "The service that builds and checks stores is not running.",
         "Your brand and products are safe. Try again in a few minutes.",
     ),
     "checks_failed": (
-        "Your store did not pass its checks, so it was not created.",
+        "Your store did not pass its checks, so nothing changed.",
         "Your brand and products are safe. Try again in a moment.",
     ),
     "version_unusable": (
