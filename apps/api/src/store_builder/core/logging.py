@@ -15,12 +15,19 @@ _SECRET_TEXT = [
     (re.compile(r"(?i)\b(bearer|basic)\s+[\w.~+/=-]+"), rf"\1 {HIDDEN}"),
     (re.compile(r"\bsk-[\w-]{8,}"), HIDDEN),  # model provider keys
 ]
+# The secrets that this program was started with. They are hidden wherever they turn up, also in the
+# text of an error from another program.
+_known: set[str] = set()
 _STANDARD = set(vars(logging.makeLogRecord({}))) | {
     "message",
     "asctime",
     "taskName",
     "color_message",
 }
+
+
+def hide(*secrets: str) -> None:
+    _known.update(secret for secret in secrets if len(secret) >= 8)
 
 
 def redact(value: Any) -> Any:
@@ -31,6 +38,8 @@ def redact(value: Any) -> Any:
     if isinstance(value, bool | int | float) or value is None:
         return value
     text = str(value)
+    for secret in _known:
+        text = text.replace(secret, HIDDEN)
     for pattern, replacement in _SECRET_TEXT:
         text = pattern.sub(replacement, text)
     return text

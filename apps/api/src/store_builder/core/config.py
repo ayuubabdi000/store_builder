@@ -8,6 +8,8 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from store_builder.core.logging import hide
+
 LOCAL_SECRET = "local-only-preview-secret"  # noqa: S105 (refused in production)
 ENV_FILE = Path(__file__).resolve().parents[5] / ".env"
 
@@ -76,6 +78,14 @@ class Settings(BaseSettings):
     def may_join(self, email: str) -> bool:
         allowed = {one.strip().lower() for one in self.allowed_emails.split(",") if one.strip()}
         return not allowed or email.lower() in allowed
+
+    @model_validator(mode="after")
+    def secrets_stay_out_of_logs(self) -> Self:
+        for value in dict(self).values():
+            if isinstance(value, SecretStr):
+                secret = value.get_secret_value()
+                hide(secret, urlsplit(secret).password or "" if "://" in secret else "")
+        return self
 
     @model_validator(mode="after")
     def no_examples_for_customers(self) -> Self:
