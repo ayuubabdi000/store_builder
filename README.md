@@ -49,8 +49,8 @@ Proposed until the review is complete:
 | User workspace | Next.js, TypeScript |
 | API and worker | FastAPI, Python |
 | Agents | LangGraph |
-| Text and code model | Qwen2.5-Coder-3B-Instruct, on a Modal GPU |
-| Image model | FLUX.2 [klein] 4B, on a Modal GPU |
+| Text and code model | Qwen2.5-Coder-3B-Instruct, on a Kaggle GPU for the MVP |
+| Image model | FLUX.2 [klein] 4B, on a Kaggle GPU for the MVP |
 | Database | MongoDB |
 | Storefront | One universal Next.js codebase |
 | Sandbox | Isolated containers |
@@ -73,7 +73,7 @@ specs/001-store-builder-mvp/     # Specification, plan, platform, tasks, and sup
 apps/api/                # API, commerce backend, agents, and worker
 apps/workspace/          # User workspace
 storefront/              # Universal storefront
-model-services/          # Runs both AI models on Modal
+model-services/          # Kaggle notebook that runs both AI models, for the MVP only
 sandbox/                 # Sandbox image and checks
 infra/                   # Local development services
   server/                # Everything for a server with Dokploy, and its step-by-step guide
@@ -215,11 +215,11 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `PREVIEW_ORIGIN` | API, preview gateway | No | Separate address for previews. Each one gets its own name below it. Uses `http://preview.localhost:8001` if not set. |
 | `STORE_API_URL` | Storefront | No | Address of the API that the store reads |
 | `STORE_PUBLIC_ID` | Storefront | No | Which store to show. It is public. |
-| `CODING_MODEL_PROVIDER` | Worker | No | `stand_in` (example texts, no AI) or `modal`. Uses `stand_in` if not set, which production refuses. |
-| `CODING_MODEL_URL` | Worker | No | Address of the coding model service on Modal |
+| `CODING_MODEL_PROVIDER` | Worker | No | `stand_in` (example texts, no AI) or `kaggle`. Uses `stand_in` if not set, which production refuses. |
+| `CODING_MODEL_URL` | Worker | No | Address of the coding model service. Changes with each Kaggle session. |
 | `CODING_MODEL_TOKEN` | Worker | Yes | Access to the coding model service |
-| `IMAGE_MODEL_PROVIDER` | API, worker | No | `stand_in` (example shapes, no AI), `modal`, or `off`. Uses `stand_in` if not set, which production refuses. |
-| `IMAGE_MODEL_URL` | Worker | No | Address of the image model service on Modal |
+| `IMAGE_MODEL_PROVIDER` | API, worker | No | `stand_in` (example shapes, no AI), `kaggle`, or `off`. Uses `stand_in` if not set, which production refuses. |
+| `IMAGE_MODEL_URL` | Worker | No | Address of the image model service. Changes with each Kaggle session. |
 | `IMAGE_MODEL_TOKEN` | Worker | Yes | Access to the image model service |
 | `MARKETPLACE_PROVIDER` | Worker | No | `fake` (recorded examples) or `apish`. Uses `fake` if not set, which production refuses. |
 | `MARKETPLACE_URL` | Worker | No | Address of the marketplace search service. Uses API.SH's address if not set. |

@@ -36,8 +36,8 @@ This records why the plan chose each approach. Facts from outside sources are li
 
 ## 3. Model access and structured output
 
-- **Decision**: Two open models replace OpenRouter for the MVP. Both run on Modal behind separate, replaceable
-  interfaces. Decided on 2026-12-23, with Kaggle, which Modal replaced on 2026-12-24. No external model API or key is used.
+- **Decision**: Two open models replace OpenRouter for the MVP. Both run on Kaggle behind separate, replaceable
+  interfaces. Decided on 2026-12-23. No external model API or key is used.
 - **Coding model**: `Qwen/Qwen2.5-Coder-3B-Instruct` has 3.09 billion parameters and accepts up to 32,768 tokens
   ([model page](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct)). Its
   [license](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct/blob/main/LICENSE) allows only non-commercial use.
@@ -45,15 +45,12 @@ This records why the plan chose each approach. Facts from outside sources are li
   [7B version](https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct) is the natural next one to test.
 - **Image model**: `black-forest-labs/FLUX.2-klein-4B` creates and edits images, uses Apache 2.0, and needs about
   13 GB of GPU memory according to its [model page](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B).
-- **Modal**: its [prices](https://modal.com/pricing) on 2026-12-24 are $0.000206 a second for an L4 with 24 GB, and $30 of use a
-  month is included. GPUs need a [payment card](https://modal.com/docs/guide/gpu). A web request may take
-  [150 seconds](https://modal.com/docs/guide/webhook-timeouts). It was not measured with our models yet.
-- **Kaggle** (used until 2026-12-24): its [notebook documentation](https://www.kaggle.com/docs/notebooks) states 12 hours per GPU session.
+- **Kaggle**: its [notebook documentation](https://www.kaggle.com/docs/notebooks) states 12 hours per GPU session.
   Its [GPU page](https://www.kaggle.com/docs/efficient-gpu-usage) states about 30 GPU hours a week. The idle limit is given as 20 minutes on one page
   and 60 on the other. The documentation mentions a P100, but on 2026-12-23 the editor offered only "GPU T4 x2".
 - **Structured output**: the model service does not enforce a schema, so Store Builder validates every response.
-- **Trade-offs**: no outside model vendor, but GPU time is paid after the included amount, the first request after a pause
-  is slow, and the coding model is small.
+- **Trade-offs**: no usage fees or outside model vendor, but limited hours, no uptime promise, a small coding model, and
+  an unsettled question about connecting to a notebook.
 - **Alternatives considered**: OpenRouter (the earlier decision, simpler to run, but needs a key and a budget).
   Running the models on the project owner's computer (no quota, but needs a suitable GPU).
 
@@ -247,7 +244,7 @@ must test those. One person looked at the images, and no quality score was used.
 
 **T104 and T105: the app connected to both models** (2026-12-23)
 
-A notebook, which `model-services/modal_app.py` has since replaced, was reached through a tunnel, from the project owner's computer. The owner chose this
+The notebook in `model-services/` was reached through a tunnel, from the project owner's computer. The owner chose this
 without asking Kaggle first, so whether Kaggle allows it is **not confirmed**. The example fashion store from `agents.md`
 was made with real models and recorded example products. No marketplace credits were used.
 

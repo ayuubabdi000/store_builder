@@ -463,7 +463,7 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 
 ### External dependencies
 
-- Modal, for the GPUs that run the two AI models. It needs an account with a payment card, and is paid by use.
+- Kaggle, for GPU sessions that run the two AI models during the MVP. Sessions are temporary and limited each week.
 - The two open models, under their licenses. The coding model's license allows only non-commercial use.
 - API.SH for live Alibaba and 1688 results, with an account and key from the project owner
 - GitHub, for source control
@@ -491,7 +491,7 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 | 2 | Are the proposed performance targets reasonable? | Use as is, then revise after measuring | Before acceptance |
 | 3 | Where will the API and database be hosted? Stores need a backend that is always on. | **Answered**: the project owner's Hostinger server with Dokploy, at `garaadcommerce.tech`, chosen on 2026-12-24 | Before Story 5 |
 | 4 | Why was MongoDB chosen over the proposed PostgreSQL? | The owner's own reason, in `research.md` | Before submission |
-| 5 | Does Kaggle allow the backend to reach a model running in a notebook? | **No longer needed**: Modal replaced Kaggle on 2026-12-24 | Before the model services are connected |
+| 5 | Does Kaggle allow the backend to reach a model running in a notebook? | Ask Kaggle, and use only short sessions started by hand until then | Before the model services are connected |
 | 6 | Which coding model will replace the MVP one before any commercial use? | A model whose license allows it | Before real customers |
 | 7 | Which provider will supply live Alibaba and 1688 results, and at what cost? | **Answered**: API.SH, chosen by the project owner on 2026-12-23. 1,000 free calls a month, then from $1 per 1,000. | Before live search is connected |
 
@@ -516,7 +516,6 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 | 2026-12-23 | Creation stops when the drafts are ready, and approvals are saved with the exact version | A job that waits for approval would block other work on the store. Provisioning is a separate step that needs both approvals (FR-021). |
 | 2026-12-24 | A store is created once, with the brand and arrangement approved at that time | Creating again must never make a second store (FR-022). Product changes appear at once (FR-024). How a newly approved brand reaches an existing store is still open, and has to be decided by Phase 7. |
 | 2026-12-24 | Publishing is built first with a pretend hosting service, and the real Vercel account is connected after the server is ready | A store on Vercel needs a public API, so a real run is not possible earlier. Production refuses the pretend service. |
-| 2026-12-24 | Modal replaces Kaggle for both models | Project decision. Kaggle had to be started by hand, changed its addresses each time, and often failed to start. |
 | 2026-12-24 | The project's own server replaces Vercel for published stores | Project decision. The owner could not open any `*.vercel.app` address, on Wi-Fi or mobile data. The assignment names Vercel, so this is a recorded exception. The reasons are in `plan.md`. |
 | 2026-12-24 | Store Builder uses `store.garaadcommerce.tech` and names below it | The owner's Snapshop already uses `snapshop.` and `api.` on the same domain and server. |
 | 2026-12-24 | On the server, only listed emails can create an account, and publishing stays off until hosting is ready | The first server is for the owner. Strangers must not be able to use up the owner's AI time and search credits. |

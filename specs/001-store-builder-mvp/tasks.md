@@ -180,7 +180,6 @@ invalid model output and confirm none of it is saved as content.
 - [x] T104 [P] [US2] Confirm with Kaggle how the backend may reach a notebook, choose and test one of the connection methods in `plan.md`, and record the answer in `research.md`
   - LD · owner, about 0.5 hour · after nothing · NFR-005
 - [x] T105 [US2] Build the notebook that runs each model as a separate service with its own access token, and its instructions, in `model-services/`
-  - Modal replaced the notebook on 2026-12-24 (`modal_app.py`). It was not yet run there.
   - AI · about 12 min · after T006, T104 · NFR-005, NFR-014
 - [x] T106 [US2] Implement the `ImageModel` interface, its Kaggle adapter, a fake, and contract tests in `apps/api/src/store_builder/models_gateway/images.py`
   - AI · about 6 min · after T035 · FR-042, FR-043, NFR-014

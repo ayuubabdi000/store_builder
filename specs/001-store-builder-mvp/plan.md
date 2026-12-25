@@ -9,7 +9,7 @@
 ## Summary
 
 Store Builder turns a business brief into a deployed storefront. The plan uses the assignment's proposed
-stack with two changes: MongoDB replaces PostgreSQL, and two open models running on Modal replace OpenRouter
+stack with two changes: MongoDB replaces PostgreSQL, and two open models running on Kaggle replace OpenRouter
 for the MVP. Four design choices carry most of the weight:
 
 1. **One API codebase, two processes.** A web process answers requests. A worker process runs agent,
@@ -100,8 +100,8 @@ flowchart TB
 
     subgraph TB3["3: External providers"]
         market["Marketplace search<br/>Alibaba and 1688"]
-        llm["Coding model service<br/>Qwen2.5-Coder-3B on Modal"]
-        img["Image model service<br/>FLUX.2 klein 4B on Modal"]
+        llm["Coding model service<br/>Qwen2.5-Coder-3B on Kaggle"]
+        img["Image model service<br/>FLUX.2 klein 4B on Kaggle"]
     end
 
     user -->|"brief, edit request, approval"| ws
@@ -187,7 +187,7 @@ process.
 | **Supervisor and agents** (LangGraph) | Planning, content, design, and code proposals | Saving data directly, deploying |
 | **Marketplace search** (worker module) | Text search, photo search, listing details, one replaceable adapter per provider | Choosing products, ordering, storing search photos for long |
 | **Model gateway** | Calls to both model services, model selection, usage limits, usage records | Business validation |
-| **Model services** (Modal) | Running one model each and returning the result | Storing data, retries, deciding what to generate |
+| **Model services** (Kaggle, MVP only) | Running one model each and returning the result | Storing data, retries, deciding what to generate |
 | **Sandbox** | Running builds, checks, and the preview server | Deciding which paths are allowed |
 | **Preview gateway** | Showing a sandbox preview only to its owner | Public access |
 | **Deployer** | Deployments, status, smoke test, the public address | Building unapproved versions |
@@ -196,7 +196,7 @@ process.
 ## Technology Decisions
 
 Two baseline components are replaced, both decided on 2026-12-23: MongoDB is used instead of PostgreSQL, and open
-models running on Modal are used instead of OpenRouter (first on Kaggle, until 2026-12-24). The last column records what this plan adds to or changes
+models running on Kaggle are used instead of OpenRouter. The last column records what this plan adds to or changes
 from the baseline.
 
 | Component | Decision | Why | Addition or clarification |
@@ -204,8 +204,8 @@ from the baseline.
 | Workspace | Next.js + TypeScript | Assignment baseline, shared skills with the storefront | None |
 | API | FastAPI | Typed validation, same language as the agents | A worker process from the same codebase |
 | Orchestration | LangGraph | Checkpoints and pause-for-approval are built in | MongoDB checkpointer |
-| Text and code model | `Qwen/Qwen2.5-Coder-3B-Instruct`, on Modal (**changed from OpenRouter**) | Project decision. No external model API. Only the GPU time is paid. | Serves all seven agents. Non-commercial license. Output is always validated again by Store Builder. |
-| Image model | `black-forest-labs/FLUX.2-klein-4B`, on Modal | Creates and edits images with one model. Apache 2.0 license. | Called by the worker, not by an agent |
+| Text and code model | `Qwen/Qwen2.5-Coder-3B-Instruct`, 4-bit, on Kaggle (**changed from OpenRouter**) | Project decision. No external model API, key, or usage fee. | Serves all seven agents. Non-commercial license. Output is always validated again by Store Builder. |
+| Image model | `black-forest-labs/FLUX.2-klein-4B`, on Kaggle | Creates and edits images with one model. Apache 2.0 license. | Called by the worker, not by an agent |
 | Marketplace search | `MarketplaceSearch` interface with an API.SH adapter, and a fake for tests | One provider covers both marketplaces, and can still be replaced | Read-only. Not in the baseline, and requested by the project owner. |
 | Database | MongoDB (**changed from PostgreSQL**) | Project decision. Briefs, brands, configurations, and orders fit naturally as documents. | Needs a replica set for transactions. Store isolation is enforced in application code. Also serves as the job queue. |
 | Storefront | One Next.js codebase in this repository, under `storefront/` | One review process, and API and storefront change together | Extensions stored as patches per store |
@@ -294,7 +294,7 @@ the model gateway and HTTP client must not add hidden retries of their own.
 
 ## Model Services
 
-Store Builder uses two models for the MVP. They run on Modal, a service that rents GPUs by the second.
+Store Builder uses two models for the MVP. They run in a Kaggle GPU notebook that the project owner starts by hand.
 The agents and their responsibilities do not depend on which models are used.
 
 | | Coding model service | Image model service |
@@ -302,9 +302,9 @@ The agents and their responsibilities do not depend on which models are used.
 | **Model** | `Qwen/Qwen2.5-Coder-3B-Instruct` | `black-forest-labs/FLUX.2-klein-4B` |
 | **Used for** | Everything OpenRouter was planned to do: all text, structured output, and code for the seven agents | Brand images, product photos, hero images, promotional banners, and image editing |
 | **Called by** | Agents, through the gateway | The worker, through the gateway |
-| **Precision** | bfloat16 | bfloat16 |
-| **GPU** | One L4, 24 GB | One L4, 24 GB |
-| **Measured on Kaggle** (T006) | About 13 seconds for a brand and 27 for six products, using 2 GB | 23 to 27 seconds per image, using about 9 GB |
+| **Precision** | 4-bit. FP16 is used only for comparison. | FP16. The T4 is three to four times slower with the bfloat16 setting in the model's own example. |
+| **GPU** | First T4 | Second T4 |
+| **Measured** (T006) | About 13 seconds for a brand and 27 for six products, using 2 GB | 23 to 27 seconds per image, using about 9 GB |
 | **License** | Qwen Research License: **non-commercial use only** | Apache 2.0 |
 
 ### Interfaces
@@ -313,11 +313,11 @@ Each interface has its own address, access token, limits, and adapter, so either
 
 | Interface | Operations | Adapters |
 |-----------|------------|----------|
-| `CodingModel` | `generate(request)` | `modal`, `stand_in` for development, and a fake for tests |
-| `ImageModel` | `create(prompt, width, height, seed, limits)`, `edit(image, instruction, seed, limits)` | `modal`, `stand_in` for development and tests, or `off` |
+| `CodingModel` | `generate(request)` | `kaggle` for the MVP, `stand_in` for development, and a fake for tests |
+| `ImageModel` | `create(prompt, width, height, seed, limits)`, `edit(image, instruction, seed, limits)` | `kaggle` for the MVP, `stand_in` for development and tests, or `off` |
 
 - `CODING_MODEL_PROVIDER` and `IMAGE_MODEL_PROVIDER` select the adapter. Moving to a hosted service later means
-  adding an adapter and changing settings. No agent, workflow, or commerce code may mention Modal.
+  adding an adapter and changing settings. No agent, workflow, or commerce code may mention Kaggle.
 - Every adapter must pass the same contract tests.
 - Requests carry a job ID and an access token. The services keep no prompts, images, or results.
 - Adapters never retry. The shared limit of three attempts applies.
@@ -344,24 +344,38 @@ Each interface has its own address, access token, limits, and adapter, so either
 Text generation never waits for images. Images are stored outside the commerce backend, which holds only a
 reference to each one, as it already did.
 
-### Running on Modal
+### Connecting to Kaggle
 
-**Changed on 2026-12-24**: the project owner replaced Kaggle with Modal. On Kaggle, a notebook had to be started by hand,
-the addresses and tokens changed each time, sessions often failed to start, and it was never confirmed that Kaggle allows
-such a connection. The program is `model-services/modal_app.py`.
+The models were tested inside Kaggle. **Reaching them from the Store Builder backend has not been tested or settled.**
+Kaggle's [acceptable use policy](https://www.kaggle.com/aup) prohibits "server farming" and activity unrelated to
+data science, and it does not say whether a development backend may call a model in a notebook. Task T104 settles
+this before the services are connected. The options, in order of preference:
 
-| Fact about Modal | Effect |
-|------------------|--------|
-| The models sleep after five quiet minutes, and wake up for a request | Nothing has to be started by hand. The first request after a pause is slower. |
-| A request may take 150 seconds | The app gives up after 145 and tries again, and by then the model is awake |
-| Addresses stay the same | They are set once |
-| Modal checks the key before our program gets a request | Strangers are refused |
-| An L4 costs $0.74 an hour, plus processor and memory | About $0.90 an hour for each model that is awake. The Starter plan includes $30 a month, and a budget stops it there. |
+1. **Kaggle Jupyter Server**: an option in the notebook editor's Run menu for connecting from outside. Its limits
+   have not been checked.
+2. **Tunnel**: the notebook opens an outgoing connection with an encrypted public address. Use it only if Kaggle
+   confirms that it is allowed.
+3. **Batch runs**: the worker submits a notebook run through Kaggle's official API and collects its results. This is
+   the fallback. Each request would take minutes, because the models must load every time.
 
-- **Always**: one copy of each model at most, a monthly budget, and fixed versions of the models and programs.
-- The app and the models use the same request format as before, so agents and stores did not change.
+**Decided on 2026-12-23**: the owner chose the tunnel for their own short development sessions, without asking Kaggle
+first. The risk is that Kaggle stops the notebook or limits the account. The notebook is in `model-services/`.
 
-Live stores do not call either model, so they keep working when Modal is off.
+With any option, the interfaces stay the same.
+
+- **Always**: short sessions, started and stopped by the owner, with a new random token each time.
+- **Never**: keep-alive tricks, several accounts, or serving the public from Kaggle.
+
+### Limits of Kaggle
+
+| Limit | Effect on the MVP |
+|-------|-------------------|
+| About 30 GPU hours a week | Enough for development and demos, not for constant use |
+| A session ends after 12 hours, or earlier when idle | The services are often off. Jobs then fail with a clear, retryable message. |
+| The address and token change each session | The owner updates the address and token settings and restarts the worker |
+| No uptime promise | **Kaggle is not production hosting.** Both models must move before anyone else relies on the product. |
+
+Live stores do not call either model, so they keep working when Kaggle is off.
 
 ## Sandbox Boundary
 
@@ -492,7 +506,7 @@ user.
 | Integration | Database, isolation, jobs, retries, resume | Every change |
 | Security | Sandbox escape attempts, cross-store access, secret scan | Every change to those areas, and before release |
 | End-to-end | The complete journey with a fake model and a fake deployment provider | Before merging |
-| Live checks | Real models on Modal, and the real server, with the example store | Before a demo or release |
+| Live checks | Real models on Kaggle, and the real server, with the example store | Before a demo or release |
 | Model evaluation | Example briefs and the 10 agreed edit requests | When a model or prompt changes |
 
 Automated tests use a fake model with recorded good, invalid, and hostile responses. This makes failures
@@ -549,8 +563,8 @@ sandbox tests are written with their features, not left to stage 7.
 | Published stores use up the server's memory | Medium | High | At most five stores, 1 GB each, and they are the first to end when memory runs out | Stores that restart |
 | The one server stops, and all stores with it | Medium | High | Stores start again by themselves. Backups are made every night. | The stores do not answer |
 | Models return invalid structures | Medium | Medium | Validation, retries, configurable model | Rising retry rate |
-| Modal costs more than expected | Low | Medium | A monthly budget in Modal, one copy of each model, sleep after five minutes, fake models in tests | Modal's usage page |
-| Modal is down, or changes its prices or rules | Low | High | Replaceable adapters. Live stores do not need the models. | Failed jobs, or a notice from Modal |
+| Weekly GPU hours run out | Medium | Medium | Per-job limits, fake models in tests, sessions stopped after use | Kaggle's quota display |
+| Kaggle does not allow the connection, or changes its rules | Medium | High | Settle it in T104, with batch runs as the last fallback. Replaceable adapters. | A warning from Kaggle |
 | The small coding model is too weak for some work | High | High | Short, focused prompts, validation, retries, and evaluation. A larger model can be chosen in settings. | Below 9 of 10 valid outputs, or 8 of 10 edits |
 | The coding model's license forbids commercial use | Certain | High | Use it only for this non-commercial MVP. Replace it before any commercial use. | Plans to charge or sign up real customers |
 | API.SH stops, changes, or costs more than expected | Medium | High | A replaceable adapter, a limit on searches per job, samples as a fallback | Failed searches, or free calls running out |
@@ -572,7 +586,7 @@ The project owner accepted these on 2026-12-23.
 | 3 | Email and password sign-in without email-based reset | A hosted sign-in provider replaces the session module |
 | 4 | Hardened Docker container on the owner's computer, and gVisor or stronger once hosted | A hosted sandbox service replaces the provider implementation and adds a vendor |
 | 5 | Storefront lives in this repository | A separate repository needs its own releases and compatibility checks |
-| 6 | Store Builder runs both open models itself, on Modal | A ready-made model API is simpler, but costs more and offers less control over the model |
+| 6 | Both models run on Kaggle for the MVP, with no external model API | A hosted service needs a new adapter, an account, and a budget |
 
 **Database change**: the assignment asks for changes to the baseline to be recorded and justified. The change is
 recorded here and in [research.md](research.md#11-database). The reason for choosing MongoDB still needs to be
@@ -667,7 +681,7 @@ storefront/
 │   ├── styles/              # AI editable
 │   └── lib/                 # Commerce client (AI read only)
 └── tests/
-model-services/              # Runs both models on Modal
+model-services/              # Kaggle notebook that runs both models, for the MVP only
 sandbox/                     # Sandbox image and check runner
 infra/                       # Local development setup, and server/ for the hosted copy
 experiments/                 # Temporary risk checks, removed before acceptance

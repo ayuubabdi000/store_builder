@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     allowed_emails: str = ""
     worker_concurrency: int = Field(2, ge=1, le=20)
     # The stand-in writes example answers without any AI, for development and tests.
-    coding_model_provider: Literal["stand_in", "modal"] = "stand_in"
+    coding_model_provider: Literal["stand_in", "kaggle"] = "stand_in"
     coding_model_url: str = ""
     coding_model_token: SecretStr = SecretStr("")
     job_usage_limit: int = Field(60_000, ge=1_000)  # model tokens, in and out
@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     public_api_url: str = ""
 
     # The stand-in draws example pictures. Everything else works with pictures turned off.
-    image_model_provider: Literal["stand_in", "modal", "off"] = "stand_in"
+    image_model_provider: Literal["stand_in", "kaggle", "off"] = "stand_in"
     image_model_url: str = ""
     image_model_token: SecretStr = SecretStr("")
 

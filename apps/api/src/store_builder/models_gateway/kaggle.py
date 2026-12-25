@@ -1,4 +1,4 @@
-"""Calls the coding model that the project owner runs on Modal (model-services/modal_app.py)."""
+"""Calls the coding model that the project owner runs in a Kaggle notebook."""
 
 from urllib.parse import urlsplit
 
@@ -19,8 +19,8 @@ class _Answer(BaseModel):
     output_tokens: int = Field(ge=0)
 
 
-class RemoteCodingModel:
-    name = "modal"
+class KaggleCodingModel:
+    name = "kaggle"
 
     def __init__(
         self, url: str, token: str, transport: httpx.AsyncBaseTransport | None = None

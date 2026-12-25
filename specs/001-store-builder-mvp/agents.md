@@ -499,7 +499,7 @@ flowchart LR
 | Store Builder agent and Design | No | Design needs to know which sections exist |
 | Design and Code | No | Code builds what Design describes |
 
-**Expected gain**: small at first. In the first tests, on Kaggle, a brand took about 13 seconds and six products about 27. Both use
+**Expected gain**: small at first. In the Kaggle tests, a brand took about 13 seconds and six products about 27. Both use
 the same model service, which handles one request at a time, so the saving comes mainly from overlapping with marketplace
 searches. A service that handles several requests would gain more, with no change to the workflow.
 

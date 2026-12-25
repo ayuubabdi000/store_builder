@@ -21,8 +21,7 @@ class ModelRequest:
         str, Any
     ]  # a help for services that support it. Answers are always checked.
     max_tokens: int
-    # Long enough for a sleeping service to wake up. Modal gives up after 150.
-    timeout_seconds: float = 145.0
+    timeout_seconds: float = 120.0
 
 
 @dataclass(frozen=True)
