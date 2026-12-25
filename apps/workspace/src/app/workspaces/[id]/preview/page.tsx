@@ -15,12 +15,11 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
     load<StoreState>(`${path}/store`),
   ]);
   return (
-    <main className="page products-page">
+    <main className="page products-page store-page">
       <Link href={`${path}/products`} className="back">
         Your products
       </Link>
-      <h1>{store.name || workspace.name}</h1>
-      <PreviewWork path={path} firstJob={jobs[0]} firstStore={store} />
+      <PreviewWork title={store.name || workspace.name} path={path} firstJob={jobs[0]} firstStore={store} />
     </main>
   );
 }

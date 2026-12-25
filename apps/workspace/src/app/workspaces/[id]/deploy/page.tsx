@@ -17,7 +17,7 @@ export default async function DeployPage({ params }: { params: Promise<{ id: str
     load<Deployments>(`${path}/deployments`),
   ]);
   return (
-    <main className="page products-page">
+    <main className="page products-page slim">
       <Link href={`${path}/preview`} className="back">
         Your store
       </Link>

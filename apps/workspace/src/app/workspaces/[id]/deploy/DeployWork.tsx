@@ -66,13 +66,18 @@ export function DeployWork({ path, version, firstJob, firstDeployments }: Props)
               address does not open.
             </p>
           ) : (
-            <a className="pill" href={content.url} target="_blank" rel="noreferrer">
-              Open my store
-            </a>
+            <div className="actions">
+              <a className="pill" href={content.url} target="_blank" rel="noreferrer">
+                Open my store
+              </a>
+              <Link className="pill light" href={`${path}/orders`}>See the test orders</Link>
+            </div>
           )}
-          <p>
-            <Link href={`${path}/orders`}>See the test orders</Link>
-          </p>
+          {content.is_example && (
+            <p>
+              <Link href={`${path}/orders`}>See the test orders</Link>
+            </p>
+          )}
         </section>
       )}
 

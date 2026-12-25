@@ -7,13 +7,13 @@ import { failureOf, isUnfinished, type Job, type StoreState } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
 import { StorePreview } from "./StorePreview";
 
-type Props = { path: string; firstJob: Job | undefined; firstStore: StoreState };
+type Props = { title: string; path: string; firstJob: Job | undefined; firstStore: StoreState };
 
 const KIND = "build_store";
 const UPDATE = "update_store";
 const ASKS = { brand: "Approve your brand", products: "Approve your products" };
 
-export function PreviewWork({ path, firstJob, firstStore }: Props) {
+export function PreviewWork({ title, path, firstJob, firstStore }: Props) {
   const { job, content: store, error, busy, working, act } = useStoreWork(
     path,
     "/store",
@@ -39,6 +39,20 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
   if (store.created)
     return (
       <>
+        <div className="head">
+          <h1>{title}</h1>
+          <div className="actions">
+            <Link className="pill light" href={`${path}/edit`}>
+              Change how it looks
+            </Link>
+            <Link className="pill light" href={`${path}/orders`}>
+              Test orders
+            </Link>
+            <Link className="pill" href={`${path}/deploy`}>
+              Publish
+            </Link>
+          </div>
+        </div>
         {error && <Notice error={error} />}
         {failure && <Notice error={failure} />}
         {progress}
@@ -72,6 +86,7 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
 
   return (
     <>
+      <h1>{title}</h1>
       {error && <Notice error={error} />}
       {failure && <Notice error={failure} />}
       {making ? (
