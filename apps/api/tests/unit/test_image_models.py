@@ -159,10 +159,10 @@ def test_descriptions() -> None:
         "name": "Beeswax candle",
         "category": "Candles",
         "description": "Warm light.",
-        "attributes": [{"name": "Wax", "value": "Beeswax"}],
+        "attributes": [{"name": "Material", "value": "Beeswax"}],
     }
     text = describe("product", None, [product], "On a wooden table")
-    for part in ("Beeswax candle", "Wax: Beeswax", "On a wooden table", NO_TEXT):
+    for part in ("Beeswax candle", "Material: Beeswax", "On a wooden table", NO_TEXT):
         assert part in text
     assert "Change only what is asked" in instruct("Greener.")
 
@@ -178,7 +178,8 @@ def test_scenes_never_invite_a_drawn_website(kind: str) -> None:
     goods = [("Linen shirt", "Tops"), ("Cotton shirt", "Tops"), ("Canvas shoes", "Shoes")]
     products = [{"name": name, "category": category} for name, category in goods]
     text = describe(kind, brand, products, "")
-    assert "Linen shirt, Canvas shoes, Cotton shirt" in text  # one from each category first
+    order = [text.index(name) for name in ("Linen shirt", "Canvas shoes", "Cotton shirt")]
+    assert order == sorted(order)  # one from each category first
     for scene in (text, describe(kind, brand, [], "")):
         for word in ("Dharaa", "#", "store", "website"):
             assert word not in scene

@@ -14,11 +14,12 @@ from store_builder.core.errors import not_found
 from store_builder.marketplace.catalog import placeholder_for
 
 IMAGES = "store_images"
+# The same shapes as in storefront/src/styles/globals.css, so that nothing is cut off.
 SIZES = {
     "brand": (1024, 1024),
     "product": (1024, 1024),
-    "hero": (1344, 768),
-    "banner": (1536, 512),
+    "hero": (1152, 864),
+    "banner": (1536, 656),
 }
 MOST = 200  # pictures that one store can hold
 DROP: Mapping[str, Any] = {"$set": {"status": "discarded", "current": False}, "$unset": {"data": 1}}
@@ -33,6 +34,12 @@ async def find_image(store: StoreData, image_id: str) -> Record:
     if image is None:
         raise not_found()
     return image
+
+
+async def in_a_version(store: StoreData, image: Record) -> bool:
+    """Whether a version of the store shows it. Every version must stay complete (NFR-008)."""
+    shown = {"settings.home.image.id": str(image["_id"])}
+    return await store.find_one("store_configs", shown) is not None
 
 
 async def find_public_image(store: StoreData, image_id: str) -> Record:

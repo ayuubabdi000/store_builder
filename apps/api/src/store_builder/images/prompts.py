@@ -12,14 +12,46 @@ from store_builder.core.database import Record
 
 NO_TEXT = "No text, no letters, no labels, no logos, no watermarks, and no people."
 KEEP = "Change only what is asked. Keep everything else in the picture the same."
-SHOWN = 4  # products in one scene
+SHOWN = 3  # products in one scene, so that each one is drawn right
+# The same for every product, so that a store looks like one store.
+SETTING = (
+    "Centered on a seamless plain off-white background, in soft daylight from the left with one"
+    " soft shadow. The whole product is in view, in its true colors and in sharp focus."
+)
 SCENES = {
-    "brand": "A calm still life photo of {items}, in soft natural light.",
-    "hero": "A wide lifestyle photo of {items}, grouped on the right side. The left side is a plain"
-    " wall. Soft natural light.",
-    "banner": "A wide and low photo of {items}, laid out in a row on a colored surface, seen from"
-    " above. Soft shadows.",
+    "brand": "A calm still life photo, in soft natural light, with these products in the middle:"
+    " {items}",
+    "hero": "A bright lifestyle photo at home, in soft natural daylight, with these products close"
+    " together in the middle of a table, with free space around them: {items}",
+    "banner": "A wide and bright photo, in soft natural daylight, with these products in one row in"
+    " the middle of a table, with free space at both ends: {items}",
 }
+# Facts that a camera can see. Others make the model draw something else.
+VISIBLE = re.compile(
+    r"\b(materials?|fabric|shape|colou?r|style|pattern|fit|neck\w*|sleeves?|collar|finish|texture|"
+    r"surface|length|closure|craft|design|type)\b",
+    re.IGNORECASE,
+)
+# Sentences about a choice, a use, or time, which cannot be seen.
+UNSEEN = re.compile(
+    r"\b(available|colou?rs|sizes|scents|fragrances|suit\w*|intended|ideal|perfect|burns?|burning|"
+    r"hours?|supplied|shipping|smells?)\b",
+    re.IGNORECASE,
+)
+_SIDES = re.compile(r"\d+(?:\.\d+)?(?:\s*(?:x|\*|\u00d7|by)\s*\d+(?:\.\d+)?)+", re.IGNORECASE)
+THIN = 5  # how many times longer than wide something is before the model must be told
+_NUMBERS = dict(
+    zip(
+        "two three four five six seven eight nine ten twelve".split(),
+        (2, 3, 4, 5, 6, 7, 8, 9, 10, 12),
+        strict=True,
+    )
+)
+_COUNT = rf"(\d{{1,4}}|{'|'.join(_NUMBERS)})"
+_SET = re.compile(
+    rf"\b(?:(?:set|pack|box) of {_COUNT}|{_COUNT}[ -]?(?:pieces?|packs?|pcs))\b", re.IGNORECASE
+)
+COUNTABLE = 12  # more pieces than this cannot be drawn exactly
 HUES = ("red", "orange", "yellow", "green", "teal", "blue", "purple", "pink")
 HUE_ENDS = (0.04, 0.11, 0.18, 0.42, 0.52, 0.70, 0.80, 0.94)
 
@@ -38,27 +70,64 @@ def color_word(code: str) -> str:
     return tone + name
 
 
+def looks_like(product: Record) -> str:
+    """What a camera would see of this product, from its saved facts only."""
+    name = product["name"]
+    sentences = re.split(r"(?<=[.!?])\s+", product.get("description", ""))
+    seen = [one for one in sentences if one and not UNSEEN.search(one)][:2]
+    options = {o["name"].casefold(): o["values"] for o in product.get("options", []) if o["values"]}
+    color = next((values[0] for key, values in options.items() if re.search("colou?r", key)), None)
+    facts = [
+        f"{fact['name']}: {fact['value']}"
+        for fact in product.get("attributes", [])
+        if VISIBLE.search(fact["name"]) and not (color and "colo" in fact["name"].casefold())
+    ][:5]
+    if color:
+        facts.append(f"Color: {color}")
+    # What decides the shape comes first, because the model follows the beginning best.
+    parts = [f"{name}.", _pieces(name), _proportions(product, options), *seen]
+    parts.append(f"{', '.join(facts)}." if facts else "")
+    return " ".join(part for part in parts if part)[:600]
+
+
+def _proportions(product: Record, options: dict[str, list[str]]) -> str:
+    size = next((values[0] for key, values in options.items() if "size" in key), "")
+    found = _SIDES.search(size) or _SIDES.search(product.get("description", ""))
+    sides = [float(side) for side in re.findall(r"\d+(?:\.\d+)?", found[0])] if found else []
+    if not sides or min(sides) == 0 or (times := max(sides) / min(sides)) < THIN:
+        return ""
+    return f"Very slender and thin, about {times:.0f} times as long as it is wide."
+
+
+def _pieces(name: str) -> str:
+    found = _SET.search(name)
+    if not found:
+        return ""
+    word = (found[1] or found[2]).casefold()
+    count = _NUMBERS.get(word) or int(word)
+    if count > COUNTABLE:
+        return "Show many pieces together."
+    if count == 1:
+        return ""
+    # The model loses count in a long row, but not in short ones.
+    rows = next((rows for rows in (2, 3) if count > 4 and count % rows == 0), 1)
+    order = f"in {rows} rows of {count // rows}, seen from above" if rows > 1 else "side by side"
+    return f"Exactly {count} pieces, all alike, {order}."
+
+
 def describe(kind: str, brand: Record | None, products: Sequence[Record], request: str) -> str:
     """`products` is the one to show, or for the store's own pictures, the products it sells."""
-    parts: list[str] = []
     if kind == "product":
-        product = products[0]
-        facts = ", ".join(f"{a['name']}: {a['value']}" for a in product["attributes"][:6])
-        parts += [
-            f"A clean product photo of one {product['name']}, on a plain light background.",
-            f"Category: {product['category']}.",
-            product["description"][:300],
-            facts and f"Details: {facts}.",
-        ]
-    else:
-        parts.append(SCENES[kind].format(items=_items(brand, products)))
-        if brand:
-            colors = brand["colors"]
-            first, second = color_word(colors["primary"]), color_word(colors["accent"])
-            parts.append(f"The setting has touches of {first} and {second}.")
-    if brand and (style := ", ".join(brand["details"]["style_words"][:6])):
-        parts.append(f"Mood: {style}.")
-    parts += [request and f"Also: {request}", NO_TEXT]
+        parts = [f"Studio product photo. {looks_like(products[0])}", request or SETTING]
+        return " ".join([*parts, NO_TEXT])
+    parts = [SCENES[kind].format(items=_items(brand, products))]
+    if brand:
+        colors = brand["colors"]
+        first, second = color_word(colors["primary"]), color_word(colors["accent"])
+        parts.append(f"The setting has small touches of {first} and {second}.")
+        if style := ", ".join(brand["details"]["style_words"][:6]):
+            parts.append(f"Mood: {style}.")
+    parts += [f"Also: {request}" if request else "", NO_TEXT]
     return " ".join(part for part in parts if part)
 
 
@@ -68,12 +137,12 @@ def _items(brand: Record | None, products: Sequence[Record]) -> str:
     first: list[str] = []
     rest: list[str] = []
     for product in products:
-        (rest if product["category"] in seen else first).append(product["name"])
+        (rest if product["category"] in seen else first).append(looks_like(product))
         seen.add(product["category"])
-    if names := (first + rest)[:SHOWN]:
-        return ", ".join(names)
+    if shown := (first + rest)[:SHOWN]:
+        return " ".join(f"({number}) {one}" for number, one in enumerate(shown, start=1))
     if brand is None:
-        return "simple everyday objects"
+        return "simple everyday objects."
     text = re.sub(re.escape(brand["name"]), "this shop", brand["description"][:300], flags=re.I)
     return f"objects that suit this business: {text}"
 
