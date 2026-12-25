@@ -487,13 +487,17 @@ class ClaimedJob:
             self._steps = steps
 
     async def succeed(self) -> None:
-        await self._finish("succeeded", None, self.event("job.succeeded"))
+        # A step whose worker stopped just before writing down its end is not run again.
+        now = datetime.now(UTC)
+        ended = {"status": "done", "finished_at": now}
+        steps = [{**s, **ended} if s["status"] == "running" else s for s in self._steps]
+        await self._finish("succeeded", None, self.event("job.succeeded"), steps=steps)
 
     async def fail(self, code: str) -> None:
         await self._finish("failed", code, self.event("job.failed", code=code))
 
-    async def _finish(self, status: str, code: str | None, event: Record) -> None:
-        fields = {"status": status, "error_code": code, "finished_at": datetime.now(UTC)}
+    async def _finish(self, status: str, code: str | None, event: Record, **more: Any) -> None:
+        fields = {"status": status, "error_code": code, "finished_at": datetime.now(UTC), **more}
         await self._change({**fields, "claim_id": None, "claimed_until": None}, event)
 
     async def wait_for(self, question: str, key: str, questions: list[str]) -> None:
