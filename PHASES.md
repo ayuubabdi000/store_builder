@@ -142,7 +142,7 @@ It is built in three steps. Hosting is the owner's Hostinger server with Dokploy
 |------|--------|-------|--------|
 | 6A. Publishing, on this computer | Approval, building, testing, and going live with a pretend hosting service, and the Publish page | T067 to T073, and the journey of T074 | **Done** |
 | 6B. The server | Store Builder on the server with HTTPS, backups, rate limits on the public product data, and gVisor tested | None | **Done.** Running since 2026-12-24. The safety check and a first backup passed there. Set up with this [guide](infra/server/README.md). |
-| 6C. First real store | A real store on the owner's server, opened and checked | T005, and the real run of T074 | **Built and rehearsed.** The server replaced Vercel, because the owner could not open Vercel's addresses. Publishing one real store is left. |
+| 6C. First real store | A real store on the owner's server, opened and checked | T005, and the real run of T074 | **Built and rehearsed.** The server replaced Vercel, because the owner could not open Vercel's addresses. The text model can now come from an online service, which worked with a real key on the owner's computer and was not tried from the server yet. Publishing one real store is left. |
 
 ```text
 Follow the "Rules for Every Step" in PHASES.md. Build Phase 6: putting a store online.

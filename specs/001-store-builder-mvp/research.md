@@ -37,7 +37,18 @@ This records why the plan chose each approach. Facts from outside sources are li
 ## 3. Model access and structured output
 
 - **Decision**: Two open models replace OpenRouter for the MVP. Both run on Kaggle behind separate, replaceable
-  interfaces. Decided on 2026-12-23. No external model API or key is used.
+  interfaces. Decided on 2026-12-23. No external model API or key is used. Modal was prepared as a replacement on
+  2026-12-24, but was never run, and the owner returned to Kaggle the same day.
+- **Text from an online service** (2026-12-25): Kaggle did not work for the owner, who chose
+  [100milionseek](https://100milionseek.top/docs), which says that it runs DeepSeek V4.1 Flash. The `compatible` adapter
+  works with any service that uses OpenAI's request format, so the service can be replaced with settings alone. From its
+  pages on that day: 100 million free tokens once, 5 requests a minute, no uptime promise, and free access can be refused
+  for some networks. **It keeps requests and answers, and may share them as training data**, so it is for invented
+  businesses only. Its address was registered on 2026-11-12. Pictures stay off
+  until an image service is chosen. **Real run on 2026-12-25**, from the owner's computer, with an invented candle shop
+  and recorded products: a plan, brand, 4 products, and store layout in 112 seconds, with 9 calls and 15,585 tokens. 8 of
+  the 9 answers were valid at first, and the other one at the second try. The build itself was simulated. It was not
+  tried from the server.
 - **Coding model**: `Qwen/Qwen2.5-Coder-3B-Instruct` has 3.09 billion parameters and accepts up to 32,768 tokens
   ([model page](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct)). Its
   [license](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct/blob/main/LICENSE) allows only non-commercial use.

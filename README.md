@@ -49,7 +49,7 @@ Proposed until the review is complete:
 | User workspace | Next.js, TypeScript |
 | API and worker | FastAPI, Python |
 | Agents | LangGraph |
-| Text and code model | Qwen2.5-Coder-3B-Instruct, on a Kaggle GPU for the MVP |
+| Text and code model | An online service that uses OpenAI's request format, or Qwen2.5-Coder-3B-Instruct on a Kaggle GPU |
 | Image model | FLUX.2 [klein] 4B, on a Kaggle GPU for the MVP |
 | Database | MongoDB |
 | Storefront | One universal Next.js codebase |
@@ -199,7 +199,7 @@ npm --prefix tests/e2e test
 **Never put real values in this file, in code, or in any commit.** Copy `.env.example` to `.env`, which Git
 ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 `MONGODB_DATABASE`, `MONGODB_ADMIN_URI`, `WORKSPACE_ORIGIN`,
-`WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `JOB_USAGE_LIMIT`, `IMAGE_MODEL_PROVIDER`,
+`WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `CODING_MODEL_NAME`, `CODING_MODEL_PER_MINUTE`, `JOB_USAGE_LIMIT`, `IMAGE_MODEL_PROVIDER`,
 `IMAGE_MODEL_URL`, `IMAGE_MODEL_TOKEN`, `PREVIEW_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `SANDBOX_PROVIDER`, `SANDBOX_IMAGE`,
 `SANDBOX_RUNTIME`, `SANDBOX_RUNNER`, `STOREFRONT_ARCHIVE`, `ALLOWED_EMAILS`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`,
 `DEPLOYMENT_PROVIDER`, `SHOPS_ORIGIN`, `SHOPS_ADDRESS`, and `API_URL`. The rest are the proposed names for later features.
@@ -215,9 +215,11 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `PREVIEW_ORIGIN` | API, preview gateway | No | Separate address for previews. Each one gets its own name below it. Uses `http://preview.localhost:8001` if not set. |
 | `STORE_API_URL` | Storefront | No | Address of the API that the store reads |
 | `STORE_PUBLIC_ID` | Storefront | No | Which store to show. It is public. |
-| `CODING_MODEL_PROVIDER` | Worker | No | `stand_in` (example texts, no AI) or `kaggle`. Uses `stand_in` if not set, which production refuses. |
-| `CODING_MODEL_URL` | Worker | No | Address of the coding model service. Changes with each Kaggle session. |
+| `CODING_MODEL_PROVIDER` | Worker | No | `stand_in` (example texts, no AI), `kaggle`, or `compatible` (a service that uses OpenAI's request format). Uses `stand_in` if not set, which production refuses. |
+| `CODING_MODEL_URL` | Worker | No | Address of the coding model service. Changes with each Kaggle session. For `compatible`, it usually ends with `/v1`. |
 | `CODING_MODEL_TOKEN` | Worker | Yes | Access to the coding model service |
+| `CODING_MODEL_NAME` | Worker | No | Only for `compatible`: the name of the model at that service |
+| `CODING_MODEL_PER_MINUTE` | Worker | No | Only for `compatible`: most requests a minute. No limit if not set. |
 | `IMAGE_MODEL_PROVIDER` | API, worker | No | `stand_in` (example shapes, no AI), `kaggle`, or `off`. Uses `stand_in` if not set, which production refuses. |
 | `IMAGE_MODEL_URL` | Worker | No | Address of the image model service. Changes with each Kaggle session. |
 | `IMAGE_MODEL_TOKEN` | Worker | Yes | Access to the image model service |

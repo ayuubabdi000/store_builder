@@ -313,7 +313,7 @@ Each interface has its own address, access token, limits, and adapter, so either
 
 | Interface | Operations | Adapters |
 |-----------|------------|----------|
-| `CodingModel` | `generate(request)` | `kaggle` for the MVP, `stand_in` for development, and a fake for tests |
+| `CodingModel` | `generate(request)` | `compatible` for an online service, `kaggle`, `stand_in` for development, and a fake for tests |
 | `ImageModel` | `create(prompt, width, height, seed, limits)`, `edit(image, instruction, seed, limits)` | `kaggle` for the MVP, `stand_in` for development and tests, or `off` |
 
 - `CODING_MODEL_PROVIDER` and `IMAGE_MODEL_PROVIDER` select the adapter. Moving to a hosted service later means
@@ -343,6 +343,13 @@ Each interface has its own address, access token, limits, and adapter, so either
 
 Text generation never waits for images. Images are stored outside the commerce backend, which holds only a
 reference to each one, as it already did.
+
+### Connecting to an online text service
+
+**Decided on 2026-12-25**: the owner uses an online service for text, because Kaggle did not work for them. The
+`compatible` adapter keeps to the service's requests a minute, waits when the service asks for it, makes one attempt, and
+logs only the short name of a problem. The service sees every brief and answer, so its privacy rules decide what may be
+sent. The reasons and limits are in [research.md](research.md#3-model-access-and-structured-output).
 
 ### Connecting to Kaggle
 
