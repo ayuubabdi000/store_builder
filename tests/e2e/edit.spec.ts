@@ -3,8 +3,7 @@ import { approveAll } from "./steps";
 
 const BUILDING = 150_000;
 const frame = (page: Page, title: string) => page.frameLocator(`iframe[title="${title}"]`);
-const corners = (page: Page, title: string) =>
-  frame(page, title).locator(".button").first().evaluate((one) => getComputedStyle(one).borderRadius);
+const button = (page: Page, title: string) => frame(page, title).locator(".button").first();
 
 async function ask(page: Page, request: string) {
   await page.getByLabel("What do you want to change?").fill(request);
@@ -36,8 +35,7 @@ test("an owner changes the store's look, and bad changes never reach it", async 
   const notice = frame(page, "Your store").locator(".test-notice");
   await expect(notice).toContainText("test store", { timeout: BUILDING });
   await expect(page.getByText("Your store has the standard design.")).toHaveCount(0);
-  const before = await corners(page, "Your store");
-  expect(before).not.toBe("0px");
+  await expect(button(page, "Your store")).not.toHaveCSS("border-radius", "0px");
 
   // Protected: refused by the design, and by the rules if the code tries it anyway.
   await page.getByRole("link", { name: "Change how it looks" }).click();
@@ -69,7 +67,7 @@ test("an owner changes the store's look, and bad changes never reach it", async 
     if (decision === "Accept this change") {
       const changed = "Your store with this change";
       await expect(frame(page, changed).locator(".test-notice")).toBeVisible({ timeout: BUILDING });
-      expect(await corners(page, changed)).toBe("0px");
+      await expect(button(page, changed)).toHaveCSS("border-radius", "0px");
       await page.screenshot({ path: "test-results/change.png", fullPage: true });
       await fits(page);
     }
@@ -88,7 +86,7 @@ test("an owner changes the store's look, and bad changes never reach it", async 
 
   await page.getByRole("link", { name: "Look at your store" }).click();
   await expect(notice).toBeVisible({ timeout: BUILDING });
-  expect(await corners(page, "Your store")).toBe("0px");
+  await expect(button(page, "Your store")).toHaveCSS("border-radius", "0px");
   await page.goto(`${store}/edit`);
   await expect(page.getByText("Accepted", { exact: true })).toBeVisible();
   await expect(page.getByText("Discarded", { exact: true })).toBeVisible();
