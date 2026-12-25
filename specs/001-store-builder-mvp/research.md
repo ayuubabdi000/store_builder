@@ -44,11 +44,20 @@ This records why the plan chose each approach. Facts from outside sources are li
   works with any service that uses OpenAI's request format, so the service can be replaced with settings alone. From its
   pages on that day: 100 million free tokens once, 5 requests a minute, no uptime promise, and free access can be refused
   for some networks. **It keeps requests and answers, and may share them as training data**, so it is for invented
-  businesses only. Its address was registered on 2026-11-12. Pictures stay off
-  until an image service is chosen. **Real run on 2026-12-25**, from the owner's computer, with an invented candle shop
+  businesses only. Its address was registered on 2026-11-12. **Real run on 2026-12-25**, from the owner's computer, with an invented candle shop
   and recorded products: a plan, brand, 4 products, and store layout in 112 seconds, with 9 calls and 15,585 tokens. 8 of
   the 9 answers were valid at first, and the other one at the second try. The build itself was simulated. The
   service also worked from the server the same day, for the first published store.
+- **Pictures from Cloudflare** (2026-12-25): the owner chose Workers AI, on its free plan only. It hosts the same
+  FLUX.2 klein 4B that was tested on Kaggle. Its [pricing page](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+  gives 10,000 free neurons a day until 00:00 UTC, and a picture of ours costs about 104, so about 95 pictures a day for
+  all stores together. On the free plan, more requests fail with error 3036 and cost nothing. The paid plan would charge.
+  It does [not train on the content](https://developers.cloudflare.com/workers-ai/platform/data-usage/). A picture to
+  change must be [smaller than 512 x 512](https://developers.cloudflare.com/changelog/post/2026-01-15-flux-2-klein-4b-workers-ai/),
+  so a small copy is sent, and fine details can change. **Real run
+  on 2026-12-25**, from the owner's computer: a product, hero, banner, and brand picture and one change took 4 to 6
+  seconds each. All had the right size at the first try, and the change kept the same candle. In the banner, the taper
+  candles looked like wooden sticks, so the owner still has to look at each picture.
 - **Coding model**: `Qwen/Qwen2.5-Coder-3B-Instruct` has 3.09 billion parameters and accepts up to 32,768 tokens
   ([model page](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct)). Its
   [license](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct/blob/main/LICENSE) allows only non-commercial use.

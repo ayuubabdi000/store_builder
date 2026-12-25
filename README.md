@@ -50,7 +50,7 @@ Proposed until the review is complete:
 | API and worker | FastAPI, Python |
 | Agents | LangGraph |
 | Text and code model | An online service that uses OpenAI's request format, or Qwen2.5-Coder-3B-Instruct on a Kaggle GPU |
-| Image model | FLUX.2 [klein] 4B, on a Kaggle GPU for the MVP |
+| Image model | FLUX.2 [klein] 4B, at Cloudflare Workers AI or on a Kaggle GPU |
 | Database | MongoDB |
 | Storefront | One universal Next.js codebase |
 | Sandbox | Isolated containers |
@@ -200,7 +200,7 @@ npm --prefix tests/e2e test
 ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 `MONGODB_DATABASE`, `MONGODB_ADMIN_URI`, `WORKSPACE_ORIGIN`,
 `WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `CODING_MODEL_NAME`, `CODING_MODEL_PER_MINUTE`, `JOB_USAGE_LIMIT`, `IMAGE_MODEL_PROVIDER`,
-`IMAGE_MODEL_URL`, `IMAGE_MODEL_TOKEN`, `PREVIEW_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `SANDBOX_PROVIDER`, `SANDBOX_IMAGE`,
+`IMAGE_MODEL_URL`, `IMAGE_MODEL_ACCOUNT`, `IMAGE_MODEL_TOKEN`, `PREVIEW_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `SANDBOX_PROVIDER`, `SANDBOX_IMAGE`,
 `SANDBOX_RUNTIME`, `SANDBOX_RUNNER`, `STOREFRONT_ARCHIVE`, `ALLOWED_EMAILS`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`,
 `DEPLOYMENT_PROVIDER`, `SHOPS_ORIGIN`, `SHOPS_ADDRESS`, and `API_URL`. The rest are the proposed names for later features.
 
@@ -220,8 +220,9 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `CODING_MODEL_TOKEN` | Worker | Yes | Access to the coding model service |
 | `CODING_MODEL_NAME` | Worker | No | Only for `compatible`: the name of the model at that service |
 | `CODING_MODEL_PER_MINUTE` | Worker | No | Only for `compatible`: most requests a minute. No limit if not set. |
-| `IMAGE_MODEL_PROVIDER` | API, worker | No | `stand_in` (example shapes, no AI), `kaggle`, or `off`. Uses `stand_in` if not set, which production refuses. |
-| `IMAGE_MODEL_URL` | Worker | No | Address of the image model service. Changes with each Kaggle session. |
+| `IMAGE_MODEL_PROVIDER` | API, worker | No | `stand_in` (example shapes, no AI), `cloudflare`, `kaggle`, or `off`. Uses `stand_in` if not set, which production refuses. |
+| `IMAGE_MODEL_URL` | Worker | No | Only for `kaggle`: address of the image model service. Changes with each session. |
+| `IMAGE_MODEL_ACCOUNT` | Worker | No | Only for `cloudflare`: your account ID |
 | `IMAGE_MODEL_TOKEN` | Worker | Yes | Access to the image model service |
 | `MARKETPLACE_PROVIDER` | Worker | No | `fake` (recorded examples) or `apish`. Uses `fake` if not set, which production refuses. |
 | `MARKETPLACE_URL` | Worker | No | Address of the marketplace search service. Uses API.SH's address if not set. |

@@ -40,7 +40,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 
 | Needed for | Do this |
 |------------|---------|
-| Pictures | Choose a picture service that can create and edit pictures. Stores use placeholders until then. |
+| Pictures | Add the three Cloudflare lines to the server's settings, as in [infra/server/README.md](infra/server/README.md). They work on the owner's computer. |
 | Final review | Write one or two sentences on why MongoDB was chosen |
 | Before real customers | Replace the current coding model, because its license does not allow commercial use |
 
