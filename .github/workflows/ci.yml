@@ -61,6 +61,7 @@ jobs:
       - run: npm --prefix apps/workspace ci
       - run: npm --prefix tests/e2e ci
       - run: npm --prefix tests/e2e test
+      - run: npm --prefix tests/e2e run test:published
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 5

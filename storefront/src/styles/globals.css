@@ -594,6 +594,10 @@ dd {
 }
 
 @media (min-width: 48rem) {
+  .menu {
+    margin-left: auto;
+  }
+
   .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2.5rem 1.5rem;
