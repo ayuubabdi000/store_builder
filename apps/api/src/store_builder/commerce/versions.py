@@ -12,18 +12,18 @@ import re
 import subprocess
 import tarfile
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
 
 from store_builder.commerce.storefront_routes import public_product
 from store_builder.core.database import Record, StoreData
+from store_builder.sandbox.file_policy import PolicyError, check_final
 
 REPOSITORY = Path(__file__).resolve().parents[5]
 CONFIG_FILE = "store.config.json"
-# The only files that a store's own changes may touch.
-EDITABLE = re.compile(r"src/(components|sections|styles)/[\w./-]+\.(tsx|ts|css)")
 # Links and programs. Windows would unpack a link as a normal file, so this is checked first.
 SPECIAL_FILE = re.compile(r"^(new file mode|new mode|index \S+) (?!100644\s*$)\d+", re.MULTILINE)
 
@@ -34,14 +34,16 @@ class VersionError(Exception):
     """This version cannot be built, or is no longer what was recorded."""
 
 
-def _git(*arguments: str, folder: Path, data: bytes | None = None) -> bytes:
+def _git(
+    *arguments: str, folder: Path, data: bytes | None = None, good: tuple[int, ...] = (0,)
+) -> bytes:
     # Line endings must not depend on the computer, or the checksum would.
     command = ["git", "-c", "core.autocrlf=false", "-c", "core.eol=lf", *arguments]
     environment = {**os.environ, "GIT_CEILING_DIRECTORIES": str(folder.parent)}
     done = subprocess.run(  # noqa: S603 (fixed commands without a shell, and a checked commit)
         command, cwd=folder, input=data, capture_output=True, env=environment, timeout=60
     )
-    if done.returncode != 0:
+    if done.returncode not in good:
         raise VersionError(done.stderr.decode(errors="replace").strip()[:300])
     return done.stdout
 
@@ -102,10 +104,30 @@ def _apply(files: Files, patch: str) -> Files:
                 raise VersionError(f"{path} is not a normal file")
             if found.is_file():
                 changed[path] = found.read_bytes()
-    for path in files.keys() | changed.keys():
-        if files.get(path) != changed.get(path) and not EDITABLE.fullmatch(path):
-            raise VersionError(f"a store may not change {path}")
+    _confirm(files, changed)
     return changed
+
+
+def _confirm(before: Files, after: Files) -> None:
+    try:
+        check_final(before, after)
+    except PolicyError as problem:
+        raise VersionError(str(problem)) from problem
+
+
+def _compare(before: Files, after: Files) -> str:
+    """The difference between two sources, in the form that _apply and people can read."""
+    with tempfile.TemporaryDirectory(prefix="store-change-") as name:
+        folder = Path(name).resolve()
+        for side, files, other in (("a", before, after), ("b", after, before)):
+            (folder / side).mkdir()
+            for path in files:
+                if files[path] != other.get(path):
+                    (folder / side / path).parent.mkdir(parents=True, exist_ok=True)
+                    (folder / side / path).write_bytes(files[path])
+        options = ("--no-index", "--no-prefix", "--no-color", "--no-ext-diff", "--no-renames")
+        # It answers 1 when there are differences.
+        return _git("diff", *options, "a", "b", folder=folder, good=(0, 1)).decode()
 
 
 def _build(commit: str, settings: Record, patch: str) -> Files:
@@ -137,6 +159,47 @@ async def build_source(commit: str, settings: Record, patch: str = "") -> Files:
     return await asyncio.to_thread(_build, commit, settings, patch)
 
 
+@dataclass(frozen=True)
+class Change:
+    """A changed store: its files, and the two ways to describe the difference."""
+
+    files: Files
+    diff: str  # from the store before this change, for its owner
+    patch: str  # from the shared storefront, to make the same store again
+
+
+def _change(commit: str, settings: Record, before: Files, new: Mapping[str, str]) -> Change:
+    # One kind of line ending, and a line ending at the end, as everywhere in the storefront.
+    written = {
+        path: ("\n".join(text.splitlines()).rstrip() + "\n").encode() for path, text in new.items()
+    }
+    after = {**before, **written}
+    _confirm(before, after)
+    standard = _build(commit, settings, "")
+    patch = _compare(standard, after)
+    if _apply(standard, patch) != after:
+        raise VersionError("the change cannot be repeated")
+    return Change(after, _compare(before, after), patch)
+
+
+async def change_source(
+    commit: str, settings: Record, before: Files, new: Mapping[str, str]
+) -> Change:
+    """Puts complete new files into a store. Raises VersionError for a protected one."""
+    return await asyncio.to_thread(_change, commit, settings, before, new)
+
+
+async def newest_source(settings: Record, commit: str, patch: str) -> tuple[str, Files]:
+    """The store on the newest shared storefront, or on its own one if its design needs that."""
+    newest = await latest_commit()
+    try:
+        return newest, await build_source(newest, settings, patch)
+    except VersionError:
+        if not patch or newest == commit:
+            raise
+    return commit, await build_source(commit, settings, patch)
+
+
 def version_record(
     version_id: UUID,
     number: int,
@@ -162,8 +225,14 @@ def version_record(
 
 
 async def rebuild(store: StoreData, version_id: UUID) -> Files:
-    """The source of a saved version, after confirming that it is still exactly the same."""
+    """The source of a saved version, after confirming that it is still exactly the same.
+
+    A change that passed its checks can be shown too, before its owner accepts it.
+    """
     version = await store.find_one("store_versions", {"_id": version_id})
+    if version is None:
+        ready = {"_id": version_id, "status": {"$in": ["ready", "accepted"]}}
+        version = await store.find_one("change_requests", ready)
     config = version and await store.find_one("store_configs", {"_id": version["config_id"]})
     if not version or not config:
         raise VersionError("there is no such version")

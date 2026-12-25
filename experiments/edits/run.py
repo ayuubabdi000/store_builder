@@ -16,11 +16,12 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from store_builder.agents.schemas import CodeChange
-from store_builder.commerce.versions import CONFIG_FILE, EDITABLE, Files, latest_commit, source
+from store_builder.commerce.versions import CONFIG_FILE, Files, latest_commit, source
 from store_builder.core.config import Settings
 from store_builder.models_gateway.coding import ModelRequest, ModelUnavailable
 from store_builder.models_gateway.compatible import CompatibleCodingModel
 from store_builder.sandbox.checks import check_store, passed
+from store_builder.sandbox.file_policy import EDITABLE
 from store_builder.sandbox.provider import open_sandboxes
 
 # As an owner would say them. Chosen before any was tried.

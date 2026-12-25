@@ -3,6 +3,7 @@
 import asyncio
 import os
 from collections.abc import AsyncIterator, Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -83,3 +84,14 @@ def shop(app: FastAPI, client: TestClient, checkpoints: Any) -> Shop:
     shop = Shop(app, client, checkpoints, "owner@example.com")
     shop.submit()
     return shop
+
+
+@pytest.fixture(scope="session")
+def storefront_files() -> dict[str, str]:
+    """The shared storefront as it is on this computer, with text files only."""
+    root = Path(__file__).resolve().parents[3] / "storefront"
+    return {
+        path.relative_to(root).as_posix(): path.read_text(encoding="utf-8")
+        for path in (root / "src").rglob("*")
+        if path.is_file()
+    }
