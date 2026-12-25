@@ -1,1 +1,5 @@
 *.sh text eol=lf
+# Stores are built from exactly these files, and the container for it is made from the same ones. So
+# their line endings must be the same on every computer.
+storefront/** text=auto eol=lf
+sandbox/** text=auto eol=lf
