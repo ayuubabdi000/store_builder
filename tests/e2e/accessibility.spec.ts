@@ -8,6 +8,24 @@ const BUILDING = 200_000;
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const problems: string[] = [];
 
+/** What is too small to press or to read. Links inside a sentence are as high as their line. */
+function sizes(): string[] {
+  const found: string[] = [];
+  const shown = (one: Element) => one.checkVisibility({ visibilityProperty: true });
+  const small = (what: string, all: string, is: (one: Element) => boolean) => {
+    for (const one of document.querySelectorAll(all))
+      if (shown(one) && is(one)) found.push(`${what}: ${one.tagName} ${one.className} ${one.textContent?.trim().slice(0, 40)}`);
+  };
+  const letters = (one: Element) => parseFloat(getComputedStyle(one).fontSize);
+  small("too low", "button, summary, select, textarea, input:not([type=checkbox]), label:has([type=checkbox]), a", (one) => {
+    if (one.tagName === "A" && getComputedStyle(one).display === "inline") return false;
+    return one.getBoundingClientRect().height < 43.5;
+  });
+  small("too small to read", "p:not(.hint, .problem), li, input:not([type=checkbox]), textarea, select", (one) => letters(one) < 16 && !one.closest(".tags, .hint"));
+  small("too small", "body *", (one) => [...one.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim()) && letters(one) < 13);
+  return found;
+}
+
 /** Looks for problems now, and reports all of them at the end. */
 async function check(page: Page, name: string) {
   for (const width of [360, 768, 1440]) {
@@ -18,6 +36,11 @@ async function check(page: Page, name: string) {
     if (extra > 0) problems.push(`${name} at ${width}: ${extra} pixels too wide`);
     // A color that is still fading is not the one that people read.
     await page.evaluate(() => Promise.allSettled(document.getAnimations().map((one) => one.finished)));
+    // Stores have designs of their own, so these sizes are only for the workspace.
+    if (page.url().startsWith("http://localhost:3100"))
+      for (const problem of await page.evaluate(sizes)) problems.push(`${name} at ${width}: ${problem}`);
+    if (process.env.PICTURES && width !== 768)
+      await page.screenshot({ path: `${process.env.PICTURES}/${name.replace(":", "")}-${width}.png`, fullPage: true });
     // The preview is a store of its own, which is checked at its public address.
     const found = await new AxeBuilder({ page }).withTags(RULES).exclude("iframe").analyze();
     for (const { id, impact, nodes } of found.violations)
