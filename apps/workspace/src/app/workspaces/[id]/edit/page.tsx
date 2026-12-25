@@ -24,7 +24,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
         </Link>
         <h1>Change how your store looks</h1>
         {store.created ? (
-          <EditWork path={path} firstJob={jobs[0]} firstChanges={changes} />
+          <EditWork path={path} ownDesign={store.own_design} firstJob={jobs[0]} firstChanges={changes} />
         ) : (
           <section className="card" aria-labelledby="missing">
             <h2 id="missing">Create your store first</h2>

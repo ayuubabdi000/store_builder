@@ -9,9 +9,15 @@ import { day } from "@/lib/texts";
 import { useStoreWork } from "@/lib/useStoreWork";
 import { Questions } from "../generate/Questions";
 
-type Props = { path: string; firstJob: Job | undefined; firstChanges: StoreChange[] };
+type Props = {
+  path: string;
+  ownDesign: boolean;
+  firstJob: Job | undefined;
+  firstChanges: StoreChange[];
+};
 
 const KIND = "edit_store";
+const OWN_DESIGN = "Give my store a look of its own that fits my brand";
 const IDEAS = [
   "Make the buttons and pictures square",
   "Show two products next to each other on phones",
@@ -29,7 +35,7 @@ const STATES: Record<StoreChange["status"], string> = {
   cancelled: "Cancelled",
 };
 
-export function EditWork({ path, firstJob, firstChanges }: Props) {
+export function EditWork({ path, ownDesign, firstJob, firstChanges }: Props) {
   const { job, content: changes, error, busy, working, act } = useStoreWork(
     path,
     "/changes",
@@ -125,7 +131,7 @@ export function EditWork({ path, firstJob, firstChanges }: Props) {
             )}
           </div>
           <div className="actions ideas" role="group" aria-label="Examples">
-            {IDEAS.map((idea) => (
+            {(ownDesign ? IDEAS : [OWN_DESIGN, ...IDEAS]).map((idea) => (
               <button key={idea} type="button" className="quiet" onClick={() => setRequest(idea)}>
                 {idea}
               </button>

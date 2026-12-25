@@ -60,7 +60,8 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
         )}
         {!store.own_design && (
           <p className="hint">
-            Your store has the standard design. Choose “Change how it looks” to make it your own.
+            Your store has the standard design, because making one of its own did not work this time. Choose
+            “Change how it looks” to ask again.
           </p>
         )}
         <StorePreview key={store.version} path={path} />
