@@ -33,6 +33,7 @@ from store_builder.previews.routes import router as preview_router
 from store_builder.workspaces.briefs import router as brief_router
 from store_builder.workspaces.changes import router as change_router
 from store_builder.workspaces.routes import router as workspace_router
+from store_builder.workspaces.steps import router as step_router
 from store_builder.workspaces.summary import router as summary_router
 
 logger = logging.getLogger(__name__)
@@ -106,6 +107,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for router in (
         auth_router,
         workspace_router,
+        step_router,
         brief_router,
         summary_router,
         brand_router,

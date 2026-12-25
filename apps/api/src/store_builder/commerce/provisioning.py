@@ -63,7 +63,7 @@ class StoreView(Strict):
     needs: list[Needed]  # what the owner still has to approve
 
 
-async def _needs(store: StoreData) -> list[Needed]:
+async def approvals_needed(store: StoreData) -> list[Needed]:
     needs: list[Needed] = []
     if await store.find_one("brand_profiles", APPROVED) is None:
         needs.append("brand")
@@ -76,7 +76,7 @@ async def _needs(store: StoreData) -> list[Needed]:
 async def read(workspace: Workspace) -> StoreView:
     store = workspace.store
     brand = await store.find_one("brand_profiles", APPROVED)
-    needs = await _needs(store)
+    needs = await approvals_needed(store)
     version = await _current_version(store)
     return StoreView(
         created=version is not None,
@@ -145,12 +145,20 @@ async def _has_newer_pages(store: StoreData, version: Record) -> bool:
     return True
 
 
+async def offers_update(store: StoreData) -> bool:
+    """Whether the owner can bring a created store up to date."""
+    version = await _current_version(store)
+    if version is None or await approvals_needed(store):
+        return False
+    return await _is_older(store, version) or await _has_newer_pages(store, version)
+
+
 async def _check(store: StoreData) -> None:
     if (await store.about()).get("current_version_id"):
         raise AppError(
             409, "store_exists", "Your store is already created.", "Open it.", work_saved=True
         )
-    if needs := await _needs(store):
+    if needs := await approvals_needed(store):
         raise AppError(
             409,
             "not_approved",
@@ -170,7 +178,7 @@ async def _check_update(store: StoreData) -> None:
             "Create it first.",
             work_saved=True,
         )
-    if needs := await _needs(store):
+    if needs := await approvals_needed(store):
         raise AppError(
             409,
             "not_approved",
