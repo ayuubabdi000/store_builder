@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { Icon } from "@/components/Icon";
 import { IdeaBox } from "@/components/IdeaBox";
 import { TopBar } from "@/components/TopBar";
 import { findUser } from "@/lib/session";
@@ -19,8 +20,11 @@ export default async function HomePage() {
       <section className="page" aria-labelledby="how">
         <h2 id="how" className="big">From a sentence to a store</h2>
         <ol className="steps">
-          {HOW.map(([title, text]) => (
+          {HOW.map(([icon, title, text]) => (
             <li key={title}>
+              <span className="mark">
+                <Icon name={icon} />
+              </span>
               <h3>{title}</h3>
               <p>{text}</p>
             </li>

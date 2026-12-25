@@ -81,7 +81,7 @@ export function PlanWork({ path, submitted, firstJob, firstPlan }: Props) {
         />
       )}
 
-      <div className="finish">
+      <div className={!plan && !isUnfinished(job) ? "card" : "finish"}>
         {isUnfinished(job) ? (
           <button
             type="button"

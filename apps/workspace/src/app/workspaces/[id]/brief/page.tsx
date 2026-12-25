@@ -15,21 +15,29 @@ export default async function BriefPage({ params }: { params: Promise<{ id: stri
     load<Job[]>(`${path}/jobs`),
   ]);
   return (
-    <main className="page narrow">
+    <main className="page brief-page">
       <Link href="/workspaces" className="back">
         Your stores
       </Link>
-      <h1>{workspace.name}</h1>
-      <p className="lead">
-        Tell us about your business. Specific details lead to a better brand and better products.
-      </p>
-      {isUnfinished(jobs[0]) && (
-        <p className="success locked">
-          <strong>Your brief is being used right now.</strong> To change it, first cancel the
-          work on your <Link href={`${path}/generate`}>business plan</Link>.
-        </p>
-      )}
-      <BriefForm path={path} brief={brief} locked={isUnfinished(jobs[0])} />
+      <div className="brief-layout">
+        <div className="glow brief-side">
+          <h1>{workspace.name}</h1>
+          <p>Tell us about your business. Specific details lead to a better brand and better products.</p>
+          <ol aria-hidden="true">
+            <li>Your idea</li>
+            <li>Optional details</li>
+          </ol>
+        </div>
+        <div>
+          {isUnfinished(jobs[0]) && (
+            <p className="success locked">
+              <strong>Your brief is being used right now.</strong> To change it, first cancel the
+              work on your <Link href={`${path}/generate`}>business plan</Link>.
+            </p>
+          )}
+          <BriefForm path={path} brief={brief} locked={isUnfinished(jobs[0])} />
+        </div>
+      </div>
     </main>
   );
 }

@@ -186,7 +186,7 @@ export function BrandForm({ brand, productsPage, busy, onChange, save, approve }
           ))}
         </section>
 
-        <div className="finish">
+        <div className="finish end">
           {changed ? (
             <>
               <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>

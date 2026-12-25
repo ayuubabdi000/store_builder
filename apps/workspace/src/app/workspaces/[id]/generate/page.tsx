@@ -16,7 +16,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
     load<BusinessPlan | null>(`${path}/brief/summary`),
   ]);
   return (
-    <main className="page narrow">
+    <main className="page narrow plan-page">
       <Link href={`${path}/brief`} className="back">
         Your brief
       </Link>

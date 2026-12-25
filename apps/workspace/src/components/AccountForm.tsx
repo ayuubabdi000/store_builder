@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Logo } from "@/components/Logo";
+import { ColoredSide } from "@/components/ColoredSide";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type User } from "@/lib/api";
 import { HOW } from "@/lib/texts";
@@ -80,23 +80,18 @@ export function AccountForm({ mode }: { mode: keyof typeof text }) {
 
   return (
     <main className="split">
-      <div className="glow welcome">
-        <Link href="/" className="home-link">
-          <Logo />
-        </Link>
-        <div className="welcome-text">
-          <p className="welcome-title">Your idea, open for business</p>
-          <p className="bubble" aria-hidden="true">A calm little shop for handmade ceramics…</p>
-          <ol>
-            {HOW.map(([title, what]) => (
-              <li key={title}>
-                <strong>{title}</strong>
-                <span>{what}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
+      <ColoredSide>
+        <p className="welcome-title">Your idea, open for business</p>
+        <p className="bubble" aria-hidden="true">A calm little shop for handmade ceramics…</p>
+        <ol>
+          {HOW.map(([, title, what]) => (
+            <li key={title}>
+              <strong>{title}</strong>
+              <span>{what}</span>
+            </li>
+          ))}
+        </ol>
+      </ColoredSide>
       <div className="account">
         <h1>{words.title}</h1>
         <form ref={form} method="post" onSubmit={submit} noValidate>

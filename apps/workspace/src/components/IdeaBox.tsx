@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type Brief, type Workspace } from "@/lib/api";
 import { ideaBeforeSignIn, unsavedBrief } from "@/lib/unsaved";
@@ -82,7 +83,7 @@ export function IdeaBox({ signedIn }: { signedIn: boolean }) {
           <span className="hint">Create an account to continue</span>
         )}
         <button type="submit" disabled={busy}>
-          {signedIn ? (busy ? "Creating…" : "Create store") : "Start building"}
+          {signedIn ? (busy ? "Creating…" : "Create store") : "Start building"} <Icon name="next" />
         </button>
       </div>
       {problem && <p id="name-problem" className="problem">{problem}</p>}

@@ -14,7 +14,7 @@ export function Questions({ questions, busy, send }: Props) {
 
   return (
     <form onSubmit={submit}>
-      <section className="card">
+      <section className="questions">
         <div className="field">
           <h2>A few questions first</h2>
           <p className="hint">Leave an answer empty to let Store Builder decide.</p>

@@ -158,7 +158,7 @@ export function PlanForm({ plan, busy, brandPage, canAskForChange, save, confirm
 
   return (
     <>
-      <form ref={form} onSubmit={saveChanges} noValidate>
+      <form ref={form} className="plan-grid" onSubmit={saveChanges} noValidate>
         <section className="card">
           <h2>Your business</h2>
           {field("customers", "Customers", about.customers, set("customers"), { long: true, max: 300 })}
@@ -178,7 +178,7 @@ export function PlanForm({ plan, busy, brandPage, canAskForChange, save, confirm
           })}
         </section>
 
-        <section className="card">
+        <section className="card groups">
           <div className="field">
             <h2>Products to find</h2>
             <p className="hint">Between 6 and 12 products in total. This plan has {total}.</p>
@@ -242,7 +242,7 @@ export function PlanForm({ plan, busy, brandPage, canAskForChange, save, confirm
           </section>
         )}
 
-        <div className="finish">
+        <div className="finish end">
           {changed ? (
             <>
               <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>

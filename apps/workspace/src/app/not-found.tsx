@@ -1,14 +1,14 @@
 import Link from "next/link";
-import { Logo } from "@/components/Logo";
+import { ColoredSide } from "@/components/ColoredSide";
 
 export default function NotFoundPage() {
   return (
-    <main className="account alone">
-      <Logo />
-      <h1>We could not find that page</h1>
-      <p>
-        <Link href="/workspaces">Go to your stores</Link>
-      </p>
+    <main className="split">
+      <ColoredSide />
+      <div className="account">
+        <h1>We could not find that page</h1>
+        <Link className="pill" href="/workspaces">Go to your stores</Link>
+      </div>
     </main>
   );
 }

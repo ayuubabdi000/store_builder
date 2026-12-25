@@ -1,10 +1,10 @@
 /** Words that more than one page uses. */
 
-/** What Store Builder does, in three steps. */
+/** What Store Builder does, in three steps, each with its icon. */
 export const HOW = [
-  ["Describe it", "Say what you sell, who it is for, and the style you like."],
-  ["Shape it", "Review a suggested brand and products. Nothing goes ahead until you approve it."],
-  ["Publish it", "Preview your store in private, then put it online when you are ready."],
+  ["brief", "Describe it", "Say what you sell, who it is for, and the style you like."],
+  ["change", "Shape it", "Review a suggested brand and products. Nothing goes ahead until you approve it."],
+  ["publish", "Publish it", "Preview your store in private, then put it online when you are ready."],
 ] as const;
 
 export const CHECKS: Record<string, string> = {
