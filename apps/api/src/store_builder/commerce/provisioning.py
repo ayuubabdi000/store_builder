@@ -56,7 +56,8 @@ class StoreView(Strict):
     created: bool
     version: int | None  # the newest one
     own_design: bool  # false while it has the standard one
-    changed: bool  # the brand, products, or pictures are newer than that version
+    changed: bool  # the brand or pictures are newer than that version
+    improved: bool  # Store Builder has newer pages, such as a cart, than that version
     name: str  # from the approved brand, or empty
     products: int  # how many are approved
     needs: list[Needed]  # what the owner still has to approve
@@ -82,6 +83,7 @@ async def read(workspace: Workspace) -> StoreView:
         version=version["number"] if version else None,
         own_design=bool(version and version["patch"]),
         changed=version is not None and not needs and await _is_older(store, version),
+        improved=version is not None and not needs and await _has_newer_pages(store, version),
         name=brand["name"] if brand else "",
         products=len(await approved_products(store)),
         needs=needs,
@@ -128,6 +130,21 @@ async def _is_older(store: StoreData, version: Record) -> bool:
     return now != settings or bool(config_problems(now, await approved_products(store)))
 
 
+async def _has_newer_pages(store: StoreData, version: Record) -> bool:
+    """Whether an update would move the store to a newer shared storefront."""
+    newest = await latest_commit()
+    if version["storefront_commit"] == newest:
+        return False
+    if not version["patch"]:
+        return True
+    try:  # a store's own design may need the storefront that it was made for
+        settings = (await _settings_of(store, version)).model_dump(mode="json")
+        await build_source(newest, settings, version["patch"])
+    except VersionError:
+        return False
+    return True
+
+
 async def _check(store: StoreData) -> None:
     if (await store.about()).get("current_version_id"):
         raise AppError(
@@ -161,11 +178,11 @@ async def _check_update(store: StoreData) -> None:
             NEXT[tuple(needs)],
             work_saved=True,
         )
-    if not await _is_older(store, version):
+    if not (await _is_older(store, version) or await _has_newer_pages(store, version)):
         raise AppError(
             409,
             "store_up_to_date",
-            "Your store already has your newest brand and pictures.",
+            "Your store already has your newest brand, pictures, and pages.",
             "Open it.",
             work_saved=True,
         )

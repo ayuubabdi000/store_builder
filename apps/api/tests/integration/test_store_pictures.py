@@ -38,6 +38,39 @@ def sections(shop: Shop, number: int) -> dict[str, Any]:
     return {one["type"]: one for one in config["settings"]["home"]}
 
 
+def test_an_older_store_gets_the_newest_pages(shop: Shop) -> None:
+    """Store Builder itself improved, and the owner changed nothing."""
+    created(shop)
+    assert not view(shop)["improved"]
+
+    async def change(**fields: Any) -> None:
+        await shop.db["store_versions"].update_one({"number": 1}, {"$set": fields})
+
+    async def made_earlier() -> None:
+        await change(storefront_commit="0" * 40)
+
+    async def with_a_design_that_no_longer_fits() -> None:
+        await change(
+            patch="--- a/src/styles/gone.css\n+++ b/src/styles/gone.css\n@@ -1 +1 @@\n-a\n+b\n"
+        )
+
+    shop.call(made_earlier)
+    assert view(shop)["improved"] and not view(shop)["changed"]
+    [first] = shop.records("store_versions")
+    shop.call(with_a_design_that_no_longer_fits)
+    assert not view(shop)["improved"]
+    assert code(shop.post("jobs", {"kind": "update_store"})) == "store_up_to_date"
+
+    async def with_its_own_design() -> None:
+        await change(patch=first["patch"])
+
+    shop.call(with_its_own_design)
+    assert view(shop)["improved"]
+    assert update(shop)["status"] == "succeeded"
+    now = view(shop)
+    assert now["version"] == 2 and not now["improved"]
+
+
 def test_new_pictures_come_with_a_new_version(shop: Shop) -> None:
     first = created(shop)
     assert publish(shop, first)["status"] == "succeeded"

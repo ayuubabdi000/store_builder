@@ -66,6 +66,7 @@ def test_a_store_is_created_once(shop: Shop) -> None:
         "version": None,
         "own_design": False,
         "changed": False,
+        "improved": False,
         "name": shop.brand()["name"],
         "products": len(shop.catalog()["products"]),
         "needs": [],

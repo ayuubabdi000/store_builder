@@ -42,12 +42,13 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
         {error && <Notice error={error} />}
         {failure && <Notice error={failure} />}
         {progress}
-        {!making && store.changed && (
+        {!making && (store.changed || store.improved) && (
           <section className="card" aria-labelledby="newer">
             <h2 id="newer">Your store can be updated</h2>
             <p>
-              You changed your brand, products, or pictures since version {store.version} was made. An
-              update makes a new version for you to look at. Shoppers see it once you publish it.
+              {store.changed && `You changed your brand or pictures since version ${store.version} was made. `}
+              {store.improved && `Store Builder has better pages now than when version ${store.version} was made. `}
+              An update makes a new version for you to look at. Shoppers see it once you publish it.
             </p>
             <button
               type="button"

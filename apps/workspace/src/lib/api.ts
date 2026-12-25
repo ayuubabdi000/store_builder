@@ -201,7 +201,8 @@ export type StoreState = {
   created: boolean;
   version: number | null;
   own_design: boolean; // false while it has the standard one
-  changed: boolean; // the brand, products, or pictures are newer than that version
+  changed: boolean; // the brand or pictures are newer than that version
+  improved: boolean; // Store Builder has newer pages, such as a cart, than that version
   name: string;
   products: number;
   needs: ("brand" | "products")[];
