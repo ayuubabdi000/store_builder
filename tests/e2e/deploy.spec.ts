@@ -60,6 +60,7 @@ test("an owner publishes a store, and a failure changes nothing", async ({ page,
   await page.getByRole("button", { name: "Open Main picture" }).click();
   await page.getByRole("button", { name: "Create a new picture" }).click();
   await page.getByRole("button", { name: "Keep this one" }).click();
+  await expect(page.getByRole("region", { name: "New draft" })).toBeHidden(); // it is saved
   await page.goto(`${store}/preview`);
   const shown = page.frameLocator('iframe[title="Your store"]').locator(".hero img");
   await page.getByRole("button", { name: "Update my store" }).click();

@@ -23,7 +23,8 @@ export default defineConfig({
   testDir: ".",
   timeout: 45_000,
   workers: 1,
-  reporter: "list",
+  // On GitHub, a failure is also written beside the run, where it can be read without the log.
+  reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: { baseURL: origin, channel: "chrome", trace: "retain-on-failure" },
   webServer: [
     {
