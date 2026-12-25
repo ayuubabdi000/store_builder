@@ -94,10 +94,18 @@ test("a shopper places a test order, which only that store's owner sees", async 
   expect(asked.filter((one) => !one.startsWith(address) && !one.startsWith("data:"))).toEqual([]);
 
   await page.goto(`${store}/orders`);
-  await expect(page.getByRole("heading", { name: "Order 1 Test" })).toBeVisible();
-  await expect(page.locator(".orders > li")).toHaveCount(1);
+  await expect(page.getByRole("row", { name: /^Order 1 Test/ })).toBeVisible();
+  await expect(page.locator(".orders tbody tr")).toHaveCount(1);
   await expect(page.getByText("asha@example.com")).toBeVisible();
   await expect(page.getByText("3 × Morning candle")).toBeVisible();
+  // A table on a computer, and one block for each order on a phone.
+  const shape = () => page.locator(".orders tbody tr").evaluate((row) => getComputedStyle(row).display);
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await expect(page.getByRole("columnheader")).toHaveText(["Order", "Shopper", "Products", "When", "Total"]);
+  expect(await shape()).toBe("table-row");
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect(await shape()).toBe("grid");
+  await expect(page.getByRole("cell")).toHaveCount(4);
   await expect(page.locator("main button, main input")).toHaveCount(0); // it can only be read
   await page.screenshot({ path: "test-results/orders.png", fullPage: true });
   await fits(page);

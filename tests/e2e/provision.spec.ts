@@ -22,7 +22,10 @@ test("two owners create stores that only they can see", async ({ page, browser }
 
   // Stopping halfway loses nothing, and trying again makes one store.
   await page.getByRole("button", { name: "Create my store" }).click();
-  await expect(page.getByText("Building it and opening its pages.")).toBeVisible({ timeout: 30_000 });
+  const work = (state: string) => page.locator(`.progress [data-status="${state}"]`);
+  await expect(work("running").filter({ hasText: "Building it and opening its pages." })).toContainText("Working", { timeout: 30_000 });
+  await expect(work("done").first()).toContainText("Done");
+  await expect(work("later")).toContainText(["Saving it"]);
   await page.getByRole("button", { name: "Cancel this work" }).click();
   await expect(page.getByText("Cancelled. Nothing was lost.")).toBeVisible();
   await page.getByRole("button", { name: "Create my store" }).click();

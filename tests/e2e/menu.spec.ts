@@ -109,6 +109,17 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
   expect((await other.goto(orders))!.status()).toBe(404);
   await expect(other.getByText("Candle shop")).toHaveCount(0);
 
+  // The cards say how far each store is, and open it.
+  await page.goto("/workspaces");
+  const card = (name: string) => page.getByRole("main").or(page.getByRole("region", { name: "Your stores" })).getByRole("listitem").filter({ hasText: name });
+  await expect(card("Candle shop")).toContainText("Brief submitted");
+  await expect(card("Second shop")).toContainText("Brief not finished");
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const cards = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(cards.violations.map((one) => one.id)).toEqual([]);
+    if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/Stores-${width}.png`, fullPage: true });
+  }
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/sign-in/);
 });

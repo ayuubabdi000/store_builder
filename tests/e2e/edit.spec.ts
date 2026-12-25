@@ -58,6 +58,8 @@ test("an owner changes the store's look, and bad changes never reach it", async 
   // Valid: discarded once, then accepted.
   for (const decision of ["Discard it", "Accept this change"]) {
     await page.getByRole("button", { name: "Make the buttons and pictures square" }).click();
+    await expect(page.getByLabel("What do you want to change?")).toBeFocused();
+    await expect(page.getByLabel("What do you want to change?")).toHaveValue("Make the buttons and pictures square");
     await page.getByRole("button", { name: "Make this change" }).click();
     await page.getByRole("link", { name: "Look at the change" }).click({ timeout: BUILDING });
     for (const check of ["The code has no mistakes", "The store can be built", "Its pages open"])
