@@ -47,6 +47,11 @@ jobs:
   browser:
     runs-on: ubuntu-latest # includes Chrome
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Apart, because one address may only create 20 accounts in 15 minutes.
+        journeys: [test, "test:published"]
     env:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
     steps:
@@ -60,8 +65,7 @@ jobs:
       - run: uv sync --locked --project apps/api
       - run: npm --prefix apps/workspace ci
       - run: npm --prefix tests/e2e ci
-      - run: npm --prefix tests/e2e test
-      - run: npm --prefix tests/e2e run test:published
+      - run: npm --prefix tests/e2e run ${{ matrix.journeys }}
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 5
