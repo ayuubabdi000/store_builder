@@ -1,6 +1,6 @@
 # Phases: What Is Done and What Is Next
 
-**Updated**: 2026-12-25 | **Progress**: 110 of 118 tasks | **Next**: Phase 9
+**Updated**: 2026-12-25 | **Progress**: 116 of 118 tasks | **Next**: the owner's part of Phase 9 (T101, T103)
 
 To continue the project, copy the prompt for the next step and paste it into the AI coding agent. Do the steps in order.
 The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
@@ -17,7 +17,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | 6. Go live | The store is online. **First complete demo.** | 8 of 8 | **Done** |
 | 7. Design and editing | Each store gets its own look, and changes in plain words | 13 of 13 | **Done** |
 | 8. Cart and test orders | Shoppers can place unpaid test orders | 9 of 9 | **Done** |
-| 9. Final checks | The MVP is tested and accepted | 0 of 8 | |
+| 9. Final checks | The MVP is tested and accepted | 6 of 8 | Waiting for five testers, and for the last walk through the real server |
 
 ### What works today
 
@@ -46,6 +46,8 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | Needed for | Do this |
 |------------|---------|
 | Pictures | Add the three Cloudflare lines to the server's settings, as in [infra/server/README.md](infra/server/README.md). They work on the owner's computer. |
+| Final review | Watch five people with [docs/five-testers.md](docs/five-testers.md) |
+| Final review | Do the open steps in [docs/acceptance.md](docs/acceptance.md) on the real server |
 | Final review | Write one or two sentences on why MongoDB was chosen |
 | Before real customers | Replace the current coding model, because its license does not allow commercial use |
 

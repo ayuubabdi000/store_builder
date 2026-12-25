@@ -1,0 +1,63 @@
+# Acceptance Record
+
+**Date**: 2026-12-25 | **Follows**: [quickstart.md](../specs/001-store-builder-mvp/quickstart.md)
+
+**Result so far**: all eleven criteria pass in automated tests. The MVP is **not accepted yet**, because the last step needs
+people: the whole demonstration on the real server, and five testers.
+
+| Meaning | |
+|---------|---|
+| **Tests** | An automated test proves it, on every change, also on GitHub |
+| **Real services** | It was also done with the real AI service, on the development computer |
+| **Real server** | It was seen on the real server |
+
+## The eleven criteria
+
+| ID | Criterion, in short | Tests | Real services | Real server |
+|----|---------------------|-------|---------------|-------------|
+| AX-01 | A brief is checked and submitted | Yes | Not needed | Yes, with the first store |
+| AX-02 | The brand is made and saved for the right store | Yes | Yes | Yes, with the first store |
+| AX-03 | Products are complete, and wrong answers are refused | Yes | Yes | Yes, with the first store |
+| AX-04 | A store is made from the shared pages | Yes | Yes | Yes, with the first store |
+| AX-05 | A store never shows another store's data | Yes | Not needed | **Open**: needs a second store |
+| AX-06 | An edit changes only allowed files, and is shown | Yes | Yes, 10 of 10 | **Open** |
+| AX-07 | A broken change is never published | Yes | Not needed | **Open** |
+| AX-08 | A private preview before publishing | Yes | Yes | Yes, with the first store |
+| AX-09 | Publishing gives a working address, and says what failed | Yes | Yes, 20 of 20 | Yes, with the first store |
+| AX-10 | Protected files and secrets stay out of reach | Yes | Yes, 3 of 3 refused | Container checks passed there |
+| AX-11 | A test order reaches only the right store | Yes | Not needed | **Open** |
+
+## Failure and security checks
+
+| Check | Where it is proven |
+|-------|--------------------|
+| Invalid answers of a model, at most three attempts | `test_generation.py`, `test_store_builder_agent.py`, `test_changes.py` |
+| AI service stopped | `test_generation.py`, `test_changes.py`, `images.spec.ts` |
+| Missing sizes | `test_products.py`, `generate.spec.ts` |
+| Search service off, or too few results | `test_product_search.py`, `generate.spec.ts` |
+| Private costs never public | `test_storefront_api.py` |
+| A failed first design keeps the standard one | `test_initial_design.py`. It also happened with the real service. |
+| Restart at every step of every kind of work, 36 cases | `test_recovery.py` |
+| Another owner is refused at every operation | `test_secret_leaks.py`, `test_store_isolation.py`, `test_previews.py` |
+| Broken build | `test_changes.py`, `edit.spec.ts` |
+| Protected files, and code that tries to get out | `test_file_policy.py`, `test_sandbox_escape.py` |
+| Planted secrets in prompts, containers, stores, the database, answers, and logs | `test_secret_leaks.py`. Source control is scanned on GitHub. |
+| Failed publishing keeps the earlier version | `test_deployments.py`, `test_hosting.py` |
+| Changed price, and a double click | `test_orders.py`, `order.spec.ts` |
+| An old version can be made again exactly | `test_recovery.py` |
+| Accessibility, keyboard only, and three widths | `accessibility.spec.ts`, about 30 pages |
+
+## Known limits
+
+- **Not for real customers**: the free text service may learn from what it is sent. Choose another one first.
+- An automatic check finds only some accessibility problems. Nobody with a screen reader has tried it.
+- A design that an AI made for a store is checked for errors and for the test store line, but not for readable colors.
+- Deleted names of shoppers can stay in the nightly copies of the database for two more weeks.
+- All stores depend on one server. If it stops, they all stop.
+
+## Still open
+
+1. **Owner**: do the main demonstration on the real server with a second store, about 30 minutes: change its look, publish, and
+   place a test order. This closes AX-05, AX-06, and AX-11 there. (T103)
+2. **Owner**: watch five people with [five-testers.md](five-testers.md). (T101)
+3. **Owner**: write one or two sentences on why MongoDB was chosen.

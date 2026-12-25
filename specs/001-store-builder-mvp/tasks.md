@@ -382,19 +382,19 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
 
 **Purpose**: Prove the whole MVP, measure the proposed targets, and finish the documentation.
 
-- [ ] T096 [P] Test accessibility, keyboard use, and three screen sizes in `tests/e2e/accessibility.spec.ts`, and fix problems
+- [x] T096 [P] Test accessibility, keyboard use, and three screen sizes in `tests/e2e/accessibility.spec.ts`, and fix problems
   - FE · about 9 min · after T049, T066, T086, T074, T095 · NFR-009, NFR-010
-- [ ] T097 [P] Run all security tests, and scan prompts, sandboxes, storefronts, and logs for a planted test secret, in `apps/api/tests/security/test_secret_leaks.py`
+- [x] T097 [P] Run all security tests, and scan prompts, sandboxes, storefronts, and logs for a planted test secret, in `apps/api/tests/security/test_secret_leaks.py`
   - PL · about 9 min · after T049, T066, T086, T074, T095 · NFR-001, NFR-002, NFR-003, NFR-004, NFR-005
-- [ ] T098 [P] Test restarts at every stage, rebuilding an old version, and finding a job's complete history in `apps/api/tests/integration/test_recovery.py`
+- [x] T098 [P] Test restarts at every stage, rebuilding an old version, and finding a job's complete history in `apps/api/tests/integration/test_recovery.py`
   - BE · about 6 min · after T049, T066, T086, T074, T095 · NFR-006, NFR-007, NFR-008
-- [ ] T099 [P] Measure response times and 20 deployments, and record the results in `docs/measurements.md`
+- [x] T099 [P] Measure response times and 20 deployments, and record the results in `docs/measurements.md`
   - PL · about 9 min · after T049, T066, T086, T074, T095 · NFR-011, NFR-012, NFR-013
-- [ ] T100 [P] Run the example edits against the real model, tune the prompts, and record the results in `docs/measurements.md`
+- [x] T100 [P] Run the example edits against the real model, tune the prompts, and record the results in `docs/measurements.md`
   - AI · about 6 min · after T085, T086 · FR-025
 - [ ] T101 Watch five people complete the journey, and record the results against SC-001 and SC-002 in `docs/measurements.md`
   - LD · owner, about 3 hours · after T096, T097, T098, T100
-- [ ] T102 [P] Update setup, variable names, and workflow in `README.md`, tested on a clean machine
+- [x] T102 [P] Update setup, variable names, and workflow in `README.md`, tested on a clean machine
   - PL · about 3 min · after T014, T074
 - [ ] T103 Run every step in `specs/001-store-builder-mvp/quickstart.md`, and record the result in `docs/acceptance.md`
   - LD · owner, about 1 hour · after T101, T099, T102, T114 · AX-01, AX-02, AX-03, AX-04, AX-05, AX-06, AX-07, AX-08, AX-09, AX-10, AX-11

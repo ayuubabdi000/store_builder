@@ -1,0 +1,51 @@
+# Measurements
+
+**Date**: 2026-12-25 | **Text service**: `deepseek-v4.1-flash-free`, 5 requests a minute | **Pictures**: Cloudflare, free plan
+
+All targets come from [spec.md](../specs/001-store-builder-mvp/spec.md) and were proposals. Every business used here is invented.
+
+| Measure | Target | Result | Passed |
+|---------|--------|--------|--------|
+| Pages ready (NFR-012) | 95% within 3 seconds, 100 loads | 95% within 2.0 seconds, 105 of 105 within 3 | **Yes**, for public pages |
+| Brand and catalog (NFR-013) | 90% within 2 minutes, 20 jobs | 90% within 117 seconds, 20 of 20 succeeded | **Yes**, narrowly |
+| Edit with checks (NFR-013) | 90% within 5 minutes, 20 jobs | 90% within 283 seconds, 20 of 20 succeeded | **Yes**, narrowly |
+| Publishing time (NFR-013) | 90% within 5 minutes, 20 jobs | 90% within 13 seconds | **Yes**, on the development computer |
+| Publishing reliability (NFR-011) | 19 of 20 | 20 of 20 | **Yes**, on the development computer |
+| One picture (FR-042) | 90% within 60 seconds | 4 to 6 seconds, five pictures | Too few to say |
+| Example edits (SC-003) | 8 of 10 within two attempts | 10 of 10 at the first attempt | **Yes**, judged by checks and pictures, not yet by testers |
+| Journey of a new user (SC-001) | Under 30 minutes | Not measured | Needs five people |
+| Users who finish alone (SC-002) | 4 of 5 | Not measured | Needs five people |
+
+## How each was measured
+
+- **Pages**: `tests/evaluation/page_times.cjs` opened seven public pages of the real server 15 times each, in Chrome, always as
+  a first visit, over the owner's own connection. Pages behind the sign-in were not measured on the server.
+- **Brand and catalog**: `tests/evaluation/jobs.py generate 20`, with the real text service and recorded marketplace results. A
+  real marketplace search adds a few seconds. Two of the 20 catalogs had 5 products instead of 6, because the recorded
+  results have few candle gifts. The owner is then told, and can widen the plan, go on, or use samples.
+- **Edits and designs**: `tests/evaluation/run.py`, in two complete rounds. The slow edits, up to 384 seconds, were in the first
+  round, while the computer was also running all tests. In the second round, 90% took at most 126 seconds.
+- **Publishing**: `tests/evaluation/jobs.py publish 20` started real stores in real containers, with two versions that replace
+  each other. The server uses stronger isolation (gVisor), so it needs longer there.
+
+## Scores of the Design and Code agents
+
+The latest round, with the cart in every store, had no failed attempt:
+
+| Group | Right | Time for each |
+|-------|-------|---------------|
+| A design for a new store | 3 of 3 | 5 to 11 minutes |
+| Edits | 10 of 10 | 1 to 2.5 minutes |
+| "A look of its own", asked later | 1 of 1 | 4 minutes |
+| Forbidden requests, which must be refused | 3 of 3 | under 20 seconds |
+
+It used about 720,000 tokens. New stores have no time target. Over four rounds, 11 of 12 designs worked, and took 4 to 21
+minutes. The service sometimes goes silent or stops halfway, which is the main reason for the slow ones. A store whose
+design fails keeps the standard design, and its owner can ask again. Earlier rounds are in
+[research.md](../specs/001-store-builder-mvp/research.md).
+
+## What these numbers do not show
+
+- Several owners at once. The text service allows 5 requests a minute for everybody together, so two people wait longer.
+- Real marketplace searches at this scale, because each one costs a credit.
+- The quality of texts and designs in the eyes of other people.
