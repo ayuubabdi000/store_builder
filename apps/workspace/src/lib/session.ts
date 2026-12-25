@@ -24,6 +24,13 @@ export async function requireUser(): Promise<User> {
   return (await findUser()) ?? redirect("/sign-in");
 }
 
+/** For what a page can do without. Somebody else's store is still not found. */
+export async function loadIfPossible<T>(path: string): Promise<T | null> {
+  const response = await request(path).catch(() => null);
+  if (response?.status === 404) notFound();
+  return response?.ok ? ((await response.json()) as T) : null;
+}
+
 export async function load<T>(path: string): Promise<T> {
   const response = await request(path);
   if (response.status === 401) redirect("/sign-in");

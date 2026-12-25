@@ -1,5 +1,7 @@
 /** Calls the API from the browser. */
 
+import { tellMenu } from "@/lib/steps";
+
 export type User = { id: string; email: string };
 
 export type Workspace = {
@@ -10,6 +12,15 @@ export type Workspace = {
 };
 
 export type WorkspaceListItem = Workspace & { brief_submitted: boolean };
+
+export type StoreSteps = {
+  name: string;
+  steps: {
+    id: "brief" | "plan" | "brand" | "products" | "pictures" | "store" | "change" | "publish" | "orders";
+    state: "done" | "waiting" | "open" | "locked"; // waiting: the owner has something to do
+    count: number | null;
+  }[];
+};
 
 export type BriefContent = {
   description: string;
@@ -307,6 +318,7 @@ export async function callApi<T>(method: string, path: string, body?: unknown): 
         body === undefined || file ? undefined : { "Content-Type": "application/json" },
       body: file ? body : body === undefined ? undefined : JSON.stringify(body),
     });
+    if (response.ok && method !== "GET") tellMenu();
     if (response.status === 204) return { ok: true, data: undefined as T };
     const content = await response.json();
     return response.ok

@@ -10,6 +10,7 @@
 
   /* Surfaces */
   --canvas: light-dark(#fbfcfd, #0b0e13);
+  --sidebar: light-dark(#f6f7f9, #0a0d13);
   --surface: light-dark(#ffffff, #111721);
   --subtle: light-dark(#f1f4f7, #151c26);
   --tint: light-dark(#e9f4f2, #102329);

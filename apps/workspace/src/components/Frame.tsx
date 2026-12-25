@@ -1,0 +1,99 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Icon } from "@/components/Icon";
+import { Menu, MenuTop } from "@/components/Menu";
+import { callApi, type StoreSteps, type User, type WorkspaceListItem } from "@/lib/api";
+import { onNews, STEPS } from "@/lib/steps";
+
+const TOGETHER = 150; // several pieces of news at once need only one look
+const WIDE = "(min-width: 53.75em)"; // the same as in globals.css
+
+type Props = {
+  user: User;
+  stores: WorkspaceListItem[];
+  /** The open store, with its steps, or null if they could not be read. */
+  store?: { id: string; first: StoreSteps | null };
+  children: ReactNode;
+};
+
+/** The menu and the top bar around an owner's pages. It stays while the pages inside it change. */
+export function Frame({ user, stores, store, children }: Props) {
+  const path = usePathname();
+  const phone = useRef<HTMLDialogElement>(null);
+  const [state, setState] = useState(store?.first ?? null);
+  const id = store?.id;
+
+  // The menu follows the work without loading the page again.
+  useEffect(() => {
+    if (!id) return;
+    let latest = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const look = async () => {
+      const mine = ++latest;
+      const steps = await callApi<StoreSteps>("GET", `/workspaces/${id}/steps`);
+      // Old marks could be wrong, so without an answer there are none.
+      if (mine === latest) setState(steps.ok ? steps.data : null);
+    };
+    const later = () => {
+      clearTimeout(timer);
+      timer = setTimeout(look, TOGETHER);
+    };
+    later();
+    const stop = onNews(later);
+    return () => {
+      latest = -1;
+      clearTimeout(timer);
+      stop();
+    };
+  }, [id, path]);
+
+  useEffect(() => {
+    const wide = window.matchMedia(WIDE);
+    const close = () => wide.matches && phone.current?.close();
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, []);
+
+  const page = path.split("/")[3];
+  const at = id ? STEPS.findIndex((step) => page === step.page || page === step.also) : -1;
+  const step = STEPS[at];
+  const name = state?.name ?? stores.find((one) => one.id === id)?.name ?? "Your store";
+  const open = id ? { id, name, here: step?.id, steps: state?.steps ?? null } : null;
+  const close = () => phone.current?.close();
+
+  return (
+    <div className="frame">
+      <a href="#content" className="skip pill">Skip to content</a>
+      <aside className="side" aria-label="Menu">
+        <MenuTop />
+        <Menu user={user} stores={stores} open={open} />
+      </aside>
+      <div className="work">
+        <header className="top">
+          <button type="button" className="quiet menu-button" aria-haspopup="dialog" onClick={() => phone.current?.showModal()}>
+            <Icon name="menu" /> Menu
+          </button>
+          {open && <span className="tag open-store">{name}</span>}
+          <strong>{step?.name ?? "Your stores"}</strong>
+          {step && <span className="hint">Step {at + 1} of {STEPS.length}</span>}
+        </header>
+        <div id="content" tabIndex={-1}>{children}</div>
+      </div>
+      <dialog
+        ref={phone}
+        className="side"
+        aria-label="Menu"
+        onClick={(event) => event.target === event.currentTarget && close()}
+      >
+        <div className="inside">
+          <MenuTop>
+            <button type="button" className="quiet" onClick={close}>Close</button>
+          </MenuTop>
+          <Menu user={user} stores={stores} open={open} chosen={close} />
+        </div>
+      </dialog>
+    </div>
+  );
+}

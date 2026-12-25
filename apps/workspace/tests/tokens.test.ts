@@ -46,7 +46,7 @@ function contrast(one: string, other: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-const SURFACES = ["canvas", "surface", "subtle"];
+const SURFACES = ["canvas", "sidebar", "surface", "subtle"];
 const READ: [string, string[]][] = [
   ...["ink", "second", "body", "muted", "link"].map((name): [string, string[]] => [name, SURFACES]),
   ["bad", ["surface", "canvas", "bad-surface"]],

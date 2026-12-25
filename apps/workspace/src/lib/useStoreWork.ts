@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { callApi, type ApiError, type Job } from "@/lib/api";
+import { tellMenu } from "@/lib/steps";
 
 const CHECK_EVERY = 1500;
 
@@ -44,6 +45,9 @@ export function useStoreWork<T>(path: string, address: string, firstJob: Job | u
       clearTimeout(timer);
     };
   }, [isWorking, refresh]);
+
+  // The work may have finished a step, or may wait for the owner now.
+  useEffect(() => tellMenu(), [job?.id, job?.status, job?.waiting_for]);
 
   /** Sends one action, then shows the new state. Returns the problem, if any. */
   async function act(method: string, target: string, body?: unknown): Promise<ApiError | null> {

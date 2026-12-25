@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Frame } from "@/components/Frame";
 import { IdeaBox } from "@/components/IdeaBox";
-import { TopBar } from "@/components/TopBar";
 import type { WorkspaceListItem } from "@/lib/api";
 import { load, requireUser } from "@/lib/session";
+import { nextPage } from "@/lib/steps";
 
 export const metadata: Metadata = { title: "Your stores" };
-
-const nextPage = (store: WorkspaceListItem) => {
-  if (store.store_status !== "draft") return "preview";
-  return store.brief_submitted ? "generate" : "brief";
-};
 
 const progress = (store: WorkspaceListItem) => {
   if (store.store_status === "live") return "Online";
@@ -22,9 +18,8 @@ export default async function WorkspacesPage() {
   const user = await requireUser();
   const stores = await load<WorkspaceListItem[]>("/workspaces");
   return (
-    <>
-      <div className="glow hero compact">
-        <TopBar user={user} />
+    <Frame user={user} stores={stores}>
+      <div className="glow hero compact" id="new">
         <main>
           <h1>What will you sell?</h1>
           <p>Describe your idea and give it a name. You can change the details later.</p>
@@ -51,6 +46,6 @@ export default async function WorkspacesPage() {
           </ul>
         )}
       </section>
-    </>
+    </Frame>
   );
 }
