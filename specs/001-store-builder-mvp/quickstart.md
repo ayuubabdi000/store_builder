@@ -2,13 +2,13 @@
 
 **Date**: 2026-12-23 | **Spec**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md)
 
-This guide shows how to prove the finished MVP works. **The application does not exist yet.** Setup and
-test commands will be added to `README.md` when the project is created.
+This guide shows how to prove the finished MVP works. Setup and test commands are in
+[README.md](../../README.md), and results are in [docs/acceptance.md](../../docs/acceptance.md).
 
 ## Before you start
 
 - Store Builder API, worker, workspace, MongoDB (as a replica set), and sandbox running
-- A running Kaggle model session, with its addresses and access tokens in the local settings file
+- A text service, and one for pictures, with their keys in the local settings file or on the server
 - The server from `infra/server/README.md`, for publishing a real store
 - Two test users: **User A** and **User B**
 - Two example briefs, for example a handmade ceramics store (A) and a running accessories store (B)
@@ -34,7 +34,7 @@ test commands will be added to `README.md` when the project is created.
 | Check | Do this | Expect | Covers |
 |-------|---------|--------|--------|
 | Invalid model output | Use the fake model's invalid product response | At most three attempts, and nothing invalid is shown as a product | AX-03 |
-| Model session stopped | Stop the Kaggle session, then start a generation job and an image job | Clear, retryable errors. Placeholder images stay, and existing stores still work. | AX-03 |
+| AI service stopped | Take away the key of the AI services, then start a generation job and an image job | Clear, retryable errors. Placeholder images stay, and existing stores still work. | AX-03 |
 | Missing sizes | Use a recorded listing without sizes | One question to the owner, and no invented sizes | AX-03 |
 | Search service off | Turn off the marketplace adapter, then generate | Three choices, and samples are labeled as samples | AX-03 |
 | Private costs | Read every public product response | No supplier, source, or cost appears | AX-05 |

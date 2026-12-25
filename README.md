@@ -4,8 +4,9 @@ Store Builder is an AI-powered workspace for creating online stores. A user desc
 helps generate the brand and products, builds a storefront, changes it through plain-language requests, and
 puts it online on your own server.
 
-> **Status: in development.** This is a solo project built with an AI coding agent. The specification was
-> approved on 2026-12-23. The first target is the smaller demo: from a business brief to a live store.
+> **Status: built, and in its final checks.** This is a solo project built with an AI coding agent. Everything from a
+> business brief to a live store with test orders works. [docs/acceptance.md](docs/acceptance.md) says what is proven,
+> and what still needs people. It is a demonstration, and not ready for real customers.
 
 ## How it works
 
@@ -35,14 +36,15 @@ research agents, advanced analytics, and mobile apps. See the [full scope](specs
 | [tasks.md](specs/001-store-builder-mvp/tasks.md) | Tasks, owners, estimates, milestones, and definition of done |
 | [research.md](specs/001-store-builder-mvp/research.md) | Why each technical choice was made, with sources |
 | [quickstart.md](specs/001-store-builder-mvp/quickstart.md) | How to validate the finished MVP |
+| [measurements.md](docs/measurements.md) | Speed, reliability, and the scores of the AI's work, compared with the targets |
+| [acceptance.md](docs/acceptance.md) | Which acceptance criteria pass, and how that is known |
+| [five-testers.md](docs/five-testers.md) | A script for watching five people try it |
+| [infra/server/README.md](infra/server/README.md) | How to run it on a server, step by step |
 | [Constitution](.specify/memory/constitution.md) | Rules that every document and change must follow |
 
-**Reviewing for the first time?** Read `spec.md`, then `agents.md` and `plan.md`. Each lists the decisions that still need
-to be made.
+**Reviewing for the first time?** Read `spec.md`, then `agents.md` and `plan.md`.
 
 ## Technology
-
-Proposed until the review is complete:
 
 | Part | Technology |
 |------|------------|
@@ -58,18 +60,11 @@ Proposed until the review is complete:
 
 ## Repository layout
 
-**Available now**
-
 ```text
 README.md
 specs/001-store-builder-mvp/     # Specification, plan, platform, tasks, and supporting documents
 .specify/                # Spec Kit templates, scripts, and the constitution
 .claude/skills/          # Spec Kit commands for Claude Code
-```
-
-**Planned**, created by task T009 after sign-off
-
-```text
 apps/api/                # API, commerce backend, agents, and worker
 apps/workspace/          # User workspace
 storefront/              # Universal storefront
@@ -78,7 +73,7 @@ sandbox/                 # Sandbox image and checks
 infra/                   # Local development services
   server/                # Everything for a server with Dokploy, and its step-by-step guide
 tests/                   # End-to-end tests and model evaluation
-experiments/             # Temporary risk checks (may start before sign-off)
+experiments/             # Early risk checks. Nothing uses them any more.
 docs/                    # Measurements and acceptance record
 ```
 
@@ -110,9 +105,8 @@ the repository folder in Claude Code and type `/speckit` to see the commands.
 
 ### Running the application
 
-You can create an account, create stores, submit a business brief for each, and turn it into a business plan that you
-correct and confirm, and then edit and approve a brand and products. Until an AI model and a marketplace are connected, a
-stand-in makes example plans, brands, products, and pictures, which the website labels.
+This runs everything on your own computer. Without a key for an AI service and a marketplace, a stand-in makes example
+plans, brands, products, designs, and pictures, which the website labels.
 
 You need Python 3.13, [uv](https://docs.astral.sh/uv/), Node.js 24 or later, and Docker. Run these from the repository
 root.
@@ -158,6 +152,13 @@ The preview gateway shows a store to its owner. Start it in another terminal:
 
 ```powershell
 uv run --directory apps/api uvicorn store_builder.previews.gateway:create_gateway --factory --port 8001
+```
+
+Publishing only pretends, unless `.env` says `DEPLOYMENT_PROVIDER=server`. Then the shops program shows published stores
+at addresses like `http://my-store-1a2b3c4d.shops.localhost:8003`. Start it in another terminal:
+
+```powershell
+uv run --directory apps/api uvicorn store_builder.deployments.gateway:create_shops --factory --port 8003
 ```
 
 In a separate terminal, install and start the workspace, then open <http://localhost:3000>:

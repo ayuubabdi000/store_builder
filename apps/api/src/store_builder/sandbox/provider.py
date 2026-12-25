@@ -18,7 +18,7 @@ from store_builder.core.config import Settings
 logger = logging.getLogger(__name__)
 Program = Literal["check", "preview", "shop"]  # "shop" is a preview that shoppers see
 # Published stores on one server. Each really uses about half of its memory limit.
-MOST_SHOPS = 5
+MOST_SHOPS = 6
 MOST_LINE = 16_000_000  # bytes in one message
 FOLDER = "rw,noexec,nosuid,nodev,uid=1000,gid=1000"
 LIMITS = [

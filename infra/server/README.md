@@ -10,7 +10,7 @@ What you get:
 | `https://store.garaadcommerce.tech` | The workspace, where you make stores |
 | `https://api.store.garaadcommerce.tech` | Lets the search service fetch a photo that you search with |
 | `https://….preview.store.garaadcommerce.tech` | Private previews, one address for each store version |
-| `https://….shops.garaadcommerce.tech` | Published stores, which everybody can open. At most five at once. |
+| `https://….shops.garaadcommerce.tech` | Published stores, which everybody can open. At most six at once. |
 
 ## 1. Point the domain to the server
 

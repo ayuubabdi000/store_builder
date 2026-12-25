@@ -573,7 +573,7 @@ sandbox tests are written with their features, not left to stage 7.
 | Edit quality is too low | Medium | High | Small design system, limited file set, model evaluation | Below 8 of 10 example edits |
 | Store data leaks | Medium | High | One data layer that always adds the store filter, a check that blocks direct database use, and two-store tests | Any isolation test failure |
 | MongoDB is not run as a replica set | Medium | Medium | Local setup and startup checks require one, because test orders need transactions | Startup check fails |
-| Published stores use up the server's memory | Medium | High | At most five stores, 1 GB each, and they are the first to end when memory runs out | Stores that restart |
+| Published stores use up the server's memory | Medium | High | At most six stores, 1 GB each, and they are the first to end when memory runs out | Stores that restart |
 | The one server stops, and all stores with it | Medium | High | Stores start again by themselves. Backups are made every night. | The stores do not answer |
 | Models return invalid structures | Medium | Medium | Validation, retries, configurable model | Rising retry rate |
 | Weekly GPU hours run out | Medium | Medium | Per-job limits, fake models in tests, sessions stopped after use | Kaggle's quota display |
@@ -631,7 +631,7 @@ owner chose their own Hostinger server with Dokploy on 2026-12-24.
 - **Certificates**: Dokploy's web server gets them for the workspace and the API. Each preview and
   each published store has its own address, so Caddy gets a certificate the first time a real one is opened. One
   certificate for all would need a key to the owner's whole hosting account. The limit is 50 new addresses a week.
-- **Published stores**: at most five, each with 1 GB of memory. A running store uses about half of that. If the server
+- **Published stores**: at most six, each with 1 GB of memory. A running store uses about half of that. If the server
   runs out of memory, sandboxes end first, so that the owner's other apps go on.
 - **Storefront versions**: the server gets the newest storefront only, and keeps a copy of every one it has used, so
   that old store versions can still be rebuilt exactly.

@@ -138,7 +138,7 @@ This records why the plan chose each approach. Facts from outside sources are li
 - **Measured on 2026-12-24**: a running store uses 0.4 to 0.55 GB of memory, also while it answers 300 page requests at
   once, which took 2 seconds. It opens in 6 to 10 seconds. With gVisor, inside a container on a busy computer, it took
   40 seconds.
-- **Limits**: five stores on one server. If the server stops, all stores stop. After a restart, each store needs up to a
+- **Limits**: six stores on one server. If the server stops, all stores stop. After a restart, each store needs up to a
   minute to open again.
 - **Alternatives considered**: Vercel with addresses on the owner's domain through an older Vercel entry that still
   worked (it could be blocked later). Sending visitors through the server to Vercel (all the work of hosting, and an
