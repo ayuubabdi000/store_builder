@@ -304,9 +304,9 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
   - BE · about 3 min · after T071 · FR-032, FR-033
 - [x] T073 [US5] Build the deployment approval and status pages in `apps/workspace/src/app/workspaces/[id]/deploy/`
   - FE · about 6 min · after T072, T065 · FR-033, FR-034, FR-036
-- [ ] T074 [US5] Add the deployment journey to `tests/e2e/deploy.spec.ts`, and run it once on the real server
+- [x] T074 [US5] Add the deployment journey to `tests/e2e/deploy.spec.ts`, and run it once on the real server
   - PL · about 6 min · after T073 · AX-09
-  - The journey is built and passes with the pretend hosting service. Our own server replaced Vercel on 2026-12-24 (migration `0009_hosting.py`, `server.py`, `gateway.py`), and the whole journey passed in a rehearsal of the server. The run on the real server is left.
+  - The journey is built and passes with the pretend hosting service. Our own server replaced Vercel on 2026-12-24 (migration `0009_hosting.py`, `server.py`, `gateway.py`), and the whole journey passed in a rehearsal of the server. The first real store was published on the real server on 2026-12-25, and all of its 15 pages opened.
 
 **Checkpoint**: AX-09 passes. **First complete demo**: brief to live store, without plain-language edits.
 

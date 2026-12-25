@@ -47,8 +47,8 @@ This records why the plan chose each approach. Facts from outside sources are li
   businesses only. Its address was registered on 2026-11-12. Pictures stay off
   until an image service is chosen. **Real run on 2026-12-25**, from the owner's computer, with an invented candle shop
   and recorded products: a plan, brand, 4 products, and store layout in 112 seconds, with 9 calls and 15,585 tokens. 8 of
-  the 9 answers were valid at first, and the other one at the second try. The build itself was simulated. It was not
-  tried from the server.
+  the 9 answers were valid at first, and the other one at the second try. The build itself was simulated. The
+  service also worked from the server the same day, for the first published store.
 - **Coding model**: `Qwen/Qwen2.5-Coder-3B-Instruct` has 3.09 billion parameters and accepts up to 32,768 tokens
   ([model page](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct)). Its
   [license](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct/blob/main/LICENSE) allows only non-commercial use.

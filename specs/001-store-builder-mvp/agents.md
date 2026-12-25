@@ -313,8 +313,10 @@ and live stores never call a marketplace.
 | Choose products | Model | May pick only from IDs in the results. An invented ID is rejected. |
 | Names and descriptions | Model | Written fresh in plain, neutral wording. Every fact must come from the listing. |
 | Categories | Model, then code | Must be one of the plan's categories |
-| Attributes | Code, then model | Standard names such as Material, Weight, and Fit. The model only maps names it recognizes. |
-| Options and variants | Code | Taken only from the same listing. Missing sizes or colors are **never invented**. The owner is asked on the products page. The work does not stop for this, but the catalog cannot be approved until it is answered. |
+| Attributes | Code, then model | Standard names such as Material, Weight, and Fit. The model only maps names it recognizes. Details for wholesale buyers, such as keywords and business type, are left out. |
+| Unproven claims | Code | Words such as organic, non-toxic, and smokeless are removed even if the listing has them, because a supplier's word is not a proof. The owner can still write them. |
+| Warnings | Code | The owner sees a note if the supplier lists other materials beside the named one, or if a price is above the plan or three times the usual price of its category |
+| Options and variants | Code | Taken only from the same listing. Choices such as "Contact supplier" are left out. Missing sizes or colors are **never invented**. The owner is asked on the products page. The work does not stop for this, but the catalog cannot be approved until it is answered. |
 | Suggested price | Code | Supplier's price at its minimum quantity × 3, raised to the bottom of the plan's price range if lower. The owner can edit every price. |
 | Photos | Worker and owner | See below |
 
