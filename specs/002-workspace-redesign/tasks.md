@@ -77,14 +77,14 @@ Everything that all stories need.
 
 **Independent Test**: each page with a store that has content, beside the preview.
 
-- [ ] T220 [P] [US3] Accounts: the colored side and the form, in `apps/workspace/src/components/AccountForm.tsx` · FR-111
-- [ ] T221 [P] [US3] Your stores: cards with their status, in `apps/workspace/src/app/workspaces/page.tsx` · FR-111
-- [ ] T222 [P] [US3] The AI at work: finished, running, and following steps, in `apps/workspace/src/components/Progress.tsx` · FR-111
-- [ ] T223 [US3] Products: cards, groups to choose from, and the question about sizes, in `apps/workspace/src/app/workspaces/[id]/products/ProductsWork.tsx`, `ProductCard.tsx`, and `SizeQuestion.tsx`, with the choice of a group added to `tests/e2e/generate.spec.ts` · FR-111, FR-112
-- [ ] T224 [P] [US3] Change the look: the large text box and the examples, in `apps/workspace/src/app/workspaces/[id]/edit/EditWork.tsx` · FR-111
-- [ ] T225 [P] [US3] Review a change: summary, checks, colored lines, preview, and decisions, in `apps/workspace/src/app/workspaces/[id]/changes/[change]/ReviewWork.tsx` and `Diff.tsx` · FR-111
-- [ ] T226 [P] [US3] Test orders: a table on a computer and blocks on a phone, in `apps/workspace/src/app/workspaces/[id]/orders/page.tsx` · FR-111, NFR-103
-- [ ] T227 [US3] Run all automatic tests, compare the words, and show the owner these pages beside `design-preview.html` · FR-103, FR-104, SC-102
+- [x] T220 [P] [US3] Accounts: the colored side and the form, in `apps/workspace/src/components/AccountForm.tsx` · FR-111
+- [x] T221 [P] [US3] Your stores: cards with their status, in `apps/workspace/src/app/workspaces/page.tsx` · FR-111
+- [x] T222 [P] [US3] The AI at work: finished, running, and following steps, in `apps/workspace/src/components/Progress.tsx` · FR-111
+- [x] T223 [US3] Products: cards, groups to choose from, and the question about sizes, in `apps/workspace/src/app/workspaces/[id]/products/ProductsWork.tsx`, `ProductCard.tsx`, and `SizeQuestion.tsx`, with the choice of a group added to `tests/e2e/generate.spec.ts` · FR-111, FR-112
+- [x] T224 [P] [US3] Change the look: the large text box and the examples, in `apps/workspace/src/app/workspaces/[id]/edit/EditWork.tsx` · FR-111
+- [x] T225 [P] [US3] Review a change: summary, checks, colored lines, preview, and decisions, in `apps/workspace/src/app/workspaces/[id]/changes/[change]/ReviewWork.tsx` and `Diff.tsx` · FR-111
+- [x] T226 [P] [US3] Test orders: a table on a computer and blocks on a phone, in `apps/workspace/src/app/workspaces/[id]/orders/page.tsx` · FR-111, NFR-103
+- [x] T227 [US3] Run all automatic tests, compare the words, and show the owner these pages beside `design-preview.html` · FR-103, FR-104, SC-102
 
 **Checkpoint**: the most used pages are finished.
 

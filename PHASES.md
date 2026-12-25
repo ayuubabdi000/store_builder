@@ -19,7 +19,7 @@ The full task lists are in [tasks.md](specs/001-store-builder-mvp/tasks.md), and
 | 7. Design and editing | Each store gets its own look, and changes in plain words | 13 of 13 | **Done** |
 | 8. Cart and test orders | Shoppers can place unpaid test orders | 9 of 9 | **Done** |
 | 9. Final checks | The MVP is tested and accepted | 6 of 8 | Waiting for five testers, and for the last walk through the real server |
-| 10. New design | The workspace in a new look, with one menu for all steps | 19 of 46 | Parts 1 and 2 are built. The next part starts when the owner likes them. |
+| 10. New design | The workspace in a new look, with one menu for all steps | 27 of 46 | Parts 1 to 3 are built. The next part starts when the owner likes them. |
 
 ### What works today
 
@@ -234,7 +234,7 @@ Done when: all eleven acceptance criteria pass with the real models and the real
 
 **You will be able to**: work in a new look, see every step of a store in one menu, and switch between light and dark.
 
-**Needs first**: nothing. The specification was approved on 2026-12-25, and parts 1 and 2 are built. To see the design, open
+**Needs first**: nothing. The specification was approved on 2026-12-25, and parts 1 to 3 are built. To see the design, open
 [design-preview.html](design-preview.html).
 
 Do the five parts one after another. Copy this prompt, and write the number of the part into it.
