@@ -25,7 +25,7 @@ const count = (file: File, sign: string) => file.lines.filter((line) => line[0] 
 export function Diff({ diff }: { diff: string }) {
   const files = split(diff);
   return (
-    <section aria-labelledby="exact">
+    <section className="card" aria-labelledby="exact">
       <h2 id="exact">The exact changes</h2>
       <p className="hint">
         {files.length === 1 ? "1 file" : `${files.length} files`}. Lines with + are new, and lines with − are gone.

@@ -18,7 +18,6 @@ export default async function ChangePage({ params }: Props) {
       <Link href={`${path}/edit`} className="back">
         Your changes
       </Link>
-      <h1>{found.request}</h1>
       <ReviewWork path={path} first={found} />
     </main>
   );

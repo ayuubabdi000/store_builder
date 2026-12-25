@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { Progress } from "@/components/Progress";
 import { failureOf, isUnfinished, type Job, type StoreChange } from "@/lib/api";
@@ -59,6 +60,12 @@ export function EditWork({ path, ownDesign, firstJob, firstChanges }: Props) {
     </button>
   );
 
+  /** An example is only a start: it can be edited before it is sent. */
+  function choose(idea: string) {
+    setRequest(idea);
+    document.getElementById("request")?.focus();
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const wish = request.trim();
@@ -107,14 +114,16 @@ export function EditWork({ path, ownDesign, firstJob, firstChanges }: Props) {
           {cancel(mine.id)}
         </section>
       ) : (
-        <form className="card" onSubmit={submit} noValidate>
-          <div className="field">
-            <label htmlFor="request">What do you want to change?</label>
-            <p className="hint" id="request-hint">
-              Describe one change to the layout, spacing, shapes, or colors. Texts and prices are on the{" "}
-              <Link href={`${path}/products`}>products page</Link>, and the name, main colors, and font on the{" "}
-              <Link href={`${path}/brand`}>brand page</Link>.
-            </p>
+        <form onSubmit={submit} noValidate>
+          <label htmlFor="request">What do you want to change?</label>
+          <div className="ideas" role="group" aria-label="Examples">
+            {(ownDesign ? IDEAS : [OWN_DESIGN, ...IDEAS]).map((idea) => (
+              <button key={idea} type="button" className="quiet" onClick={() => choose(idea)}>
+                <Icon name="change" /> {idea}
+              </button>
+            ))}
+          </div>
+          <div className="idea">
             <textarea
               id="request"
               rows={3}
@@ -124,28 +133,28 @@ export function EditWork({ path, ownDesign, firstJob, firstChanges }: Props) {
               aria-describedby={problem ? "request-problem request-hint" : "request-hint"}
               onChange={(event) => setRequest(event.target.value)}
             />
-            {problem && (
-              <p className="problem" id="request-problem">
-                {problem}
+            <div className="idea-bar">
+              <p className="hint" role="status">
+                {isUnfinished(job)
+                  ? "Store Builder is finishing other work on this store first."
+                  : mine?.status === "cancelled"
+                    ? "Cancelled. Your store stays as it was."
+                    : "You see the result first. This can take several minutes."}
               </p>
-            )}
-          </div>
-          <div className="actions ideas" role="group" aria-label="Examples">
-            {(ownDesign ? IDEAS : [OWN_DESIGN, ...IDEAS]).map((idea) => (
-              <button key={idea} type="button" className="quiet" onClick={() => setRequest(idea)}>
-                {idea}
+              <button type="submit" disabled={busy || Boolean(isUnfinished(job))}>
+                {busy ? "Sending…" : "Make this change"}
               </button>
-            ))}
+            </div>
           </div>
-          <button type="submit" disabled={busy || Boolean(isUnfinished(job))}>
-            {busy ? "Sending…" : "Make this change"}
-          </button>
-          <p className="hint" role="status">
-            {isUnfinished(job)
-              ? "Store Builder is finishing other work on this store first."
-              : mine?.status === "cancelled"
-                ? "Cancelled. Your store stays as it was."
-                : "You see the result first. This can take several minutes."}
+          {problem && (
+            <p className="problem" id="request-problem">
+              {problem}
+            </p>
+          )}
+          <p className="hint" id="request-hint">
+            Describe one change to the layout, spacing, shapes, or colors. Texts and prices are on the{" "}
+            <Link href={`${path}/products`}>products page</Link>, and the name, main colors, and font on the{" "}
+            <Link href={`${path}/brand`}>brand page</Link>.
           </p>
         </form>
       )}

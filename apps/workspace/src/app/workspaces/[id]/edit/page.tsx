@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import type { Job, StoreChange, StoreState } from "@/lib/api";
 import { load, requireUser } from "@/lib/session";
 import { EditWork } from "./EditWork";
@@ -15,10 +16,13 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
     load<StoreChange[]>(`${path}/changes`),
   ]);
   return (
-    <main className="page products-page">
+    <main className="page products-page wish">
       <Link href={`${path}/preview`} className="back">
         Your store
       </Link>
+      <span className="mark">
+        <Icon name="change" />
+      </span>
       <h1>Change how your store looks</h1>
       {store.created ? (
         <EditWork path={path} ownDesign={store.own_design} firstJob={jobs[0]} firstChanges={changes} />
