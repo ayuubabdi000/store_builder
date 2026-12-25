@@ -44,6 +44,14 @@ research agents, advanced analytics, and mobile apps. See the [full scope](specs
 
 **Reviewing for the first time?** Read `spec.md`, then `agents.md` and `plan.md`.
 
+## Design
+
+The look of the workspace is based on
+["Thinkery, AI Research Workspace UI Kit"](https://www.figma.com/community/file/1678891730877904639/thinkery-ai-research-workspace-ui-kit-light-dark)
+by Mansi Oza, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Colors, sizes, and screens were changed, as
+[HOW-IT-FITS.md](HOW-IT-FITS.md) explains. Icons are from [Lucide](https://lucide.dev) (ISC), and the fonts are Geist and
+Inter (SIL Open Font License).
+
 ## Technology
 
 | Part | Technology |
