@@ -194,7 +194,7 @@ sent to a model, and deleted after 30 days (proposed).
 |--------|--------|----------|
 | **Store** | `draft` → `provisioned` → `live` | `provisioned` needs an approved brand and catalog. `live` needs a successful deployment. |
 | **Job** | `queued` → `running` → `succeeded` or `failed`; or `running` → `waiting_for_approval` → `queued`. Any unfinished job can become `cancelled`. | Finished jobs never restart. A worker can save content only while it holds the job, so a cancelled job changes nothing. A retry is a new job. A worker that is told to stop puts its job back to `queued`. |
-| **Change request** | `generating` → `checking` → `ready` → `accepted` or `discarded`; or `failed`, `refused`, `no_change` | Only `ready` can be accepted |
+| **Change request** | `generating` → `checking` → `ready` → `accepted` or `discarded`; or `failed`, `refused`, `no_change` | Only `ready` can be accepted, and only while the store is still the version that the change started from. A new store's own design is a change too, which its job accepts |
 | **Deployment** | `queued` → `building` → `verifying` → `live` → `replaced`; or `failed` | `status_unknown` is a temporary state that leads back to checking, never straight to success |
 | **Cart** | `open` → `ordered` or `expired` | Only `open` carts can change |
 
@@ -228,9 +228,9 @@ Paths under a workspace start with `/workspaces/{workspace_id}`.
 | Products | `GET …/products`, `POST …/products`, `PATCH …/products/{product_id}`, `DELETE …/products/{product_id}`, `POST …/products/sizes`, `POST …/catalog/approve` | FR-016 to FR-019 |
 | Product search | `GET …/product-searches`, `POST …/product-searches` with words, `POST …/product-searches/photo`, `GET …/product-searches/{job_id}`, `POST …/product-searches/{job_id}/add`, `POST …/products/{product_id}/photo-rights`, and `GET /api/v1/search-photos/{token}` for the search service | FR-044 to FR-047 |
 | Store images | `GET …/images`, `POST …/images`, `POST …/images/missing`, `POST …/images/supplier-photo`, `GET …/images/{image_id}/file`, `POST …/images/{image_id}/change`, `POST …/images/{image_id}/keep`, `POST …/images/{image_id}/discard` | FR-042, FR-043 |
-| Changes | `GET …/changes/{change_id}`, `POST …/changes/{change_id}/accept`, `POST …/changes/{change_id}/discard` | FR-025 to FR-030 |
+| Changes | A job of the kind `edit_store` asks for one. `GET …/changes`, `GET …/changes/{change_id}`, `POST …/changes/{change_id}/accept`, `POST …/changes/{change_id}/discard` | FR-025 to FR-030 |
 | Store | `GET …/store` says whether the store is created, and what is still missing | FR-021 |
-| Previews | `POST …/previews` returns an owner-only address that works once, within a minute | FR-029, FR-031 |
+| Previews | `POST …/previews`, with a `change_id` for a change that is ready, returns an owner-only address that works once, within a minute | FR-029, FR-031 |
 | Versions | `GET …/versions` | FR-030, FR-032 |
 | Deployments | `POST …/versions/{version_id}/deploy`, `GET …/deployments` | FR-032 to FR-035 |
 | Test orders | `GET …/orders`, read-only | FR-041 |

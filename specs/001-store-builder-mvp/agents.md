@@ -199,18 +199,18 @@ working store already exists in the standard design.
 | | |
 |---|---|
 | **Receives** | From `BrandProfile`: colors, font, and style. From `StoreConfig`: the sections and their order. Also product photo shapes and the list of editable files. For an edit, the owner's request. |
-| **Decides alone** | Layout of each section, spacing, type sizes, where each brand color is used, corner and border style, image shapes, phone layout, and descriptions for hero and banner pictures |
+| **Decides alone** | Layout of each section, spacing, type sizes, where each brand color is used, corner and border style, image shapes, and phone layout |
 | **Does not decide** | Brand colors, section order, text, products, or code |
 | **Tools** | `read_brand`, `read_config`, `list_files`, `read_file` |
-| **Model and APIs** | The coding model. Its picture descriptions are used by the worker with the image model. |
+| **Model and APIs** | The coding model |
 | **Produces** | `DesignSpec`, or a question or refusal |
-| **Works with** | Gives work to Code. Asks the Store Builder agent for a missing section, and Brand for an unusable color. |
+| **Works with** | Gives work to Code. A request that belongs to another agent, such as a price or the font, is refused with the page where the owner can change it. |
 | **Runs** | After provisioning, and for every request about appearance |
 
 **Work it performs**
 
 1. Sets the shared style: spacing scale, type sizes, corners, and color use.
-2. Describes each section at phone, tablet, and desktop widths.
+2. Describes each changed section at phone and computer widths.
 3. Writes acceptance checks that code can test, such as "two columns at 360 pixels".
 4. Lists the files that should change, so that Code stays within a small area.
 
@@ -222,20 +222,20 @@ working store already exists in the standard design.
 
 | | |
 |---|---|
-| **Receives** | `DesignSpec`, the allowed files it names, and errors from earlier attempts |
+| **Receives** | `DesignSpec`, the storefront's design files, the pages and shared code that it may only read, and errors from earlier attempts |
 | **Decides alone** | Component structure, styles, and how to meet each acceptance check |
 | **Does not decide** | What the design should be, any store text, or any product information |
 | **Tools** | `list_files`, `read_file`, `write_file`, `run_checks`. Trusted code checks each request against the [file policy](plan.md#file-policy). |
 | **Model and APIs** | The coding model. No outside APIs and no network. |
 | **Produces** | `CodeChange`: complete changed files and a plain-language summary. Trusted code calculates the diff. |
-| **Works with** | Returns unclear or impossible instructions to Design |
+| **Works with** | Design. What it cannot build is listed for the owner as `unmet_checks`. |
 | **Runs** | After Design, and again when a check fails |
 
 **Work it performs**
 
 1. Changes only the allowed `components`, `sections`, and `styles` files.
 2. Reads products and settings through the existing commerce client. It never writes a name or price into a file.
-3. Runs type, build, and policy checks, and fixes what they report.
+3. Runs the policy, type, build, and page checks, and fixes what they report.
 
 **It cannot change** the commerce backend, database, payment or order logic, sign-in, routes, the commerce client,
 build settings, or secrets. The file policy and sandbox enforce this, not the prompt.
@@ -398,8 +398,8 @@ The receiving agent gets its own previous result plus this request. It changes o
 | Product → Store Builder agent | `Catalog` | Product IDs, categories, attributes, options, photo status | Owner approved it, and every product is valid |
 | Store Builder agent → worker | `StoreConfig` | Pages, menus, collections, sections, text, settings | It matches the schema, and every product ID exists |
 | Store Builder agent → Design | `StoreConfig.sections` | Section types, their order, and the content each one holds | The standard store was provisioned |
-| Design → Code | `DesignSpec` | Shared style, per-section layout at three widths, allowed files, acceptance checks | It uses only brand colors, existing sections, and allowed files |
-| Code → worker | `CodeChange` | Complete changed files and a summary | Path, policy, type, and build checks pass |
+| Design → Code | `DesignSpec` | Shared style, per-section layout at two widths, allowed files, acceptance checks | It uses only brand colors, existing sections, and allowed files |
+| Code → worker | `CodeChange` | Complete changed files and a summary | Path, policy, type, build, and page checks pass |
 | Worker → Supervisor | `CheckResults` | Result and error for each check | Always accepted |
 | Supervisor → owner | `ReviewReport` | What was made, open warnings, preview | The owner decides |
 
@@ -413,7 +413,7 @@ The receiving agent gets its own previous result plus this request. It changes o
 | `Catalog` | Products with `name`, `description`, `category`, `attributes`, `options`, `variants`, `photo`, `suggested_price_minor`, `source_id`, and any gaps |
 | `SourceRecord` | Marketplace, provider, listing ID and address, supplier name, price and currency, minimum quantity, exchange rate, time found. **Private.** |
 | `StoreConfig` | `navigation`, `collections`, `home`, `catalog`, `pages`, `footer`, `commerce` |
-| `DesignSpec` | `style`, `sections`, `image_descriptions`, `files`, `checks` |
+| `DesignSpec` | `style`, `sections`, `files`, `checks` |
 | `CodeChange` | `files`, `summary`, and any unmet checks |
 | `ReviewReport` | Each check with its result, problems and who owns them, and a recommendation |
 

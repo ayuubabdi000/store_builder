@@ -411,6 +411,11 @@ An allowed file can still contain harmful code, so changed files are also checke
 - Imports outside an approved list, including Node.js system modules
 - Environment variable access, server actions, dynamic code execution, and raw HTML injection
 - Network calls or external scripts that bypass the provided commerce client
+- Styles that could hide or cover the test store notice: layers, addresses, and very high places on the page
+- Names of the store's products, and prices, which must stay data
+
+The notice itself is in `src/lib`, so no change can remove it. After the build, one page of each kind is opened in the
+sandbox. Each must work and contain the notice.
 
 The storefront's protected configuration also sets a content security policy that limits connections to
 the Store Builder API. The code policy reduces risk but cannot prove code is safe. Isolation is the main control.

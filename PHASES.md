@@ -1,6 +1,6 @@
 # Phases: What Is Done and What Is Next
 
-**Updated**: 2026-12-25 | **Progress**: 88 of 118 tasks | **Next**: Phase 7
+**Updated**: 2026-12-25 | **Progress**: 100 of 118 tasks | **Next**: finish Phase 7 (T085)
 
 To continue the project, copy the prompt for the next step and paste it into the AI coding agent. Do the steps in order.
 The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
@@ -15,7 +15,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | 4. Brand and products | AI plans the business, brand, and catalog | 30 of 30 | **Done** |
 | 5. Store and preview | A working store that its owner can preview | 17 of 17 | **Done** |
 | 6. Go live | The store is online. **First complete demo.** | 8 of 8 | **Done** |
-| 7. Design and editing | Each store gets its own look, and changes in plain words | 0 of 13 | |
+| 7. Design and editing | Each store gets its own look, and changes in plain words | 12 of 13 | Built. Scoring with the real text service is not finished. |
 | 8. Cart and test orders | Shoppers can place unpaid test orders | 0 of 9 | |
 | 9. Final checks | The MVP is tested and accepted | 0 of 8 | |
 
@@ -35,6 +35,8 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
   pages in the store's own brand, at phone, tablet, and computer size
 - Create all missing pictures at once, and keep or discard each one from the list
 - Update a store that exists already, so that a new brand, main picture, or banner reaches it as a new version
+- Get a design of its own for each new store, or the standard design if that fails
+- Change how a store looks in plain words, see the exact changes, the checks, and a preview, and accept or discard them
 - Publish a store on your own server, at its own secure web address, and see its history
 - Background jobs that survive a crash
 

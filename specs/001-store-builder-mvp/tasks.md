@@ -318,31 +318,31 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
 
 **Independent Test**: Run a valid edit, an edit that breaks the build, and a request for a protected change.
 
-- [ ] T075 [P] [US4] Write tests for every protected path, path tricks, and sandbox escape in `apps/api/tests/security/test_file_policy.py` and `apps/api/tests/security/test_sandbox_escape.py`
+- [x] T075 [P] [US4] Write tests for every protected path, path tricks, and sandbox escape in `apps/api/tests/security/test_file_policy.py` and `apps/api/tests/security/test_sandbox_escape.py`
   - PL · about 9 min · after T059, T025 · AX-06, AX-10, NFR-004
-- [ ] T076 [P] [US4] Create the change request collection in `apps/api/migrations/0010_changes.py`
+- [x] T076 [P] [US4] Create the change request collection in `apps/api/migrations/0010_changes.py`
   - BE · about 3 min · after T051 · FR-027
-- [ ] T077 [US4] Implement the file allowlist, checked before writing and on the final diff, in `apps/api/src/store_builder/sandbox/file_policy.py`
+- [x] T077 [US4] Implement the file allowlist, checked before writing and on the final diff, in `apps/api/src/store_builder/sandbox/file_policy.py`
   - PL · about 9 min · after T075 · FR-026, AX-10
-- [ ] T078 [US4] Implement the code policy checks in `apps/api/src/store_builder/sandbox/code_policy.py`
+- [x] T078 [US4] Implement the code policy checks in `apps/api/src/store_builder/sandbox/code_policy.py`
   - PL · about 9 min · after T077 · FR-028, NFR-005
-- [ ] T079 [P] [US4] Implement the Design agent, including questions and refusals, in `apps/api/src/store_builder/agents/design.py`
+- [x] T079 [P] [US4] Implement the Design agent, including questions and refusals, in `apps/api/src/store_builder/agents/design.py`
   - AI · about 6 min · after T038, T008 · FR-025
-- [ ] T080 [US4] Implement the Code agent and its checked file tools in `apps/api/src/store_builder/agents/code.py`
+- [x] T080 [US4] Implement the Code agent and its checked file tools in `apps/api/src/store_builder/agents/code.py`
   - AI · about 15 min · after T079, T077, T060 · FR-025, FR-026, FR-027
-- [ ] T081 [US4] Implement the edit workflow with three attempts and a recalculated diff in `apps/api/src/store_builder/agents/edit_steps.py`
+- [x] T081 [US4] Implement the edit workflow with three attempts and a recalculated diff in `apps/api/src/store_builder/agents/edit_steps.py`
   - AI · about 9 min · after T080, T078, T076 · FR-027, FR-028, FR-036
-- [ ] T118 [US4] Add Design and Code to store creation, with the standard design as the fallback, in `apps/api/src/store_builder/agents/graph.py`, with tests in `apps/api/tests/integration/test_initial_design.py`
+- [x] T118 [US4] Add Design and Code to store creation, with the standard design as the fallback, in `apps/api/src/store_builder/commerce/provisioning.py`, with tests in `apps/api/tests/integration/test_initial_design.py`
   - AI · about 6 min · after T081, T063 · FR-049
-- [ ] T082 [US4] Implement accepting and discarding changes in `apps/api/src/store_builder/workspaces/changes.py`
+- [x] T082 [US4] Implement accepting and discarding changes in `apps/api/src/store_builder/workspaces/changes.py`
   - BE · about 9 min · after T076, T062 · FR-029, FR-030, FR-032
-- [ ] T083 [US4] Build the edit request page in `apps/workspace/src/app/workspaces/[id]/edit/`
+- [x] T083 [US4] Build the edit request page in `apps/workspace/src/app/workspaces/[id]/edit/`
   - FE · about 6 min · after T065, T082 · FR-025, FR-036
-- [ ] T084 [US4] Build the change review page with summary, diff, checks, and preview in `apps/workspace/src/app/workspaces/[id]/changes/`
+- [x] T084 [US4] Build the change review page with summary, diff, checks, and preview in `apps/workspace/src/app/workspaces/[id]/changes/`
   - FE · about 12 min · after T083 · FR-027, FR-029, FR-030
 - [ ] T085 [US4] Create the example briefs and 10 example edits, with a scoring script, in `tests/evaluation/`
   - AI · about 6 min · after T081 · FR-025
-- [ ] T086 [US4] Add valid, broken, and protected edits to `tests/e2e/edit.spec.ts`
+- [x] T086 [US4] Add valid, broken, and protected edits to `tests/e2e/edit.spec.ts`
   - AI · about 6 min · after T081, T118, T084 · AX-06, AX-07, AX-08, AX-10
 
 **Checkpoint**: AX-06, AX-07, AX-08, and AX-10 pass.

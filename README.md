@@ -199,7 +199,7 @@ npm --prefix tests/e2e test
 **Never put real values in this file, in code, or in any commit.** Copy `.env.example` to `.env`, which Git
 ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 `MONGODB_DATABASE`, `MONGODB_ADMIN_URI`, `WORKSPACE_ORIGIN`,
-`WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `CODING_MODEL_NAME`, `CODING_MODEL_PER_MINUTE`, `JOB_USAGE_LIMIT`, `IMAGE_MODEL_PROVIDER`,
+`WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `CODING_MODEL_NAME`, `CODING_MODEL_PER_MINUTE`, `JOB_USAGE_LIMIT`, `DESIGN_USAGE_LIMIT`, `IMAGE_MODEL_PROVIDER`,
 `IMAGE_MODEL_URL`, `IMAGE_MODEL_ACCOUNT`, `IMAGE_MODEL_TOKEN`, `PREVIEW_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `SANDBOX_PROVIDER`, `SANDBOX_IMAGE`,
 `SANDBOX_RUNTIME`, `SANDBOX_RUNNER`, `STOREFRONT_ARCHIVE`, `ALLOWED_EMAILS`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`,
 `DEPLOYMENT_PROVIDER`, `SHOPS_ORIGIN`, `SHOPS_ADDRESS`, and `API_URL`. The rest are the proposed names for later features.
@@ -231,6 +231,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `MODEL_CONFIG_PATH` | Worker | No | File that sets the model and limits for each agent and image kind |
 | `WORKER_CONCURRENCY` | Worker | No | How many jobs run at once. Uses 2 if not set. |
 | `JOB_USAGE_LIMIT` | Worker | No | Most model tokens one job may use, in and out. Uses 60,000 if not set. |
+| `DESIGN_USAGE_LIMIT` | Worker | No | The same for a job that designs a store or changes how it looks, because it reads and writes whole files. Uses 250,000 if not set. |
 | `SANDBOX_PROVIDER` | Worker, preview gateway | No | `docker` starts sandboxes itself. `runner` asks the sandbox runner, so that only that program controls Docker. Uses `docker` if not set. |
 | `SANDBOX_IMAGE` | Worker, preview gateway | No | The container to use. Uses `store-builder-sandbox:dev` if not set. |
 | `SANDBOX_RUNTIME` | Worker, preview gateway | No | A stronger container runtime, such as `runsc`. Production needs one. |
