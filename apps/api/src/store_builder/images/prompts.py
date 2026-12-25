@@ -93,8 +93,9 @@ def looks_like(product: Record) -> str:
 def _proportions(product: Record, options: dict[str, list[str]]) -> str:
     size = next((values[0] for key, values in options.items() if "size" in key), "")
     found = _SIDES.search(size) or _SIDES.search(product.get("description", ""))
-    sides = [float(side) for side in re.findall(r"\d+(?:\.\d+)?", found[0])] if found else []
-    if not sides or min(sides) == 0 or (times := max(sides) / min(sides)) < THIN:
+    sides = sorted(map(float, re.findall(r"\d+(?:\.\d+)?", found[0]))) if found else []
+    # Compared with the second longest side, because a flat blanket is thin but not slender.
+    if not sides or sides[0] == 0 or (times := sides[-1] / sides[-2]) < THIN:
         return ""
     return f"Very slender and thin, about {times:.0f} times as long as it is wide."
 
@@ -107,12 +108,12 @@ def _pieces(name: str) -> str:
     count = _NUMBERS.get(word) or int(word)
     if count > COUNTABLE:
         return "Show many pieces together."
-    if count == 1:
+    if count < 2:
         return ""
     # The model loses count in a long row, but not in short ones.
     rows = next((rows for rows in (2, 3) if count > 4 and count % rows == 0), 1)
-    order = f"in {rows} rows of {count // rows}, seen from above" if rows > 1 else "side by side"
-    return f"Exactly {count} pieces, all alike, {order}."
+    order = f"in {rows} rows of {count // rows}" if rows > 1 else "side by side"
+    return f"Exactly {count} pieces, {order}."
 
 
 def describe(kind: str, brand: Record | None, products: Sequence[Record], request: str) -> str:

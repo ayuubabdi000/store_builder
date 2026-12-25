@@ -50,6 +50,8 @@ def test_only_what_can_be_seen_is_described() -> None:
         ("Stick candle", "0.5*0.5*6cm", "about 12 times as long as it is wide"),
         ("Taper candle", "2.2 x 20 cm", "about 9 times as long as it is wide"),
         ("Pillar candle", "5*5*10CM", ""),
+        ("Blanket", "150*200*0.5cm", ""),  # flat, not slender
+        ("Ribbon", "300 x 2 cm", "about 150 times as long as it is wide"),
         ("Shirt", "S", ""),
         ("Ring", "0*5cm", ""),
     ],
@@ -68,11 +70,17 @@ def test_long_and_thin_things_stay_long_and_thin(name: str, size: str, words: st
         ("Candle Set of Three", "exactly 3 pieces"),
         ("Pins, 200 pcs", "many pieces"),
         ("Beeswax candle", ""),
+        ("Stickers, 0 pcs", ""),
+        ("Candle, 1 piece", ""),
     ],
 )
 def test_a_set_shows_its_pieces(name: str, words: str) -> None:
     text = looks_like(product(name))
     assert words in text.casefold() and (words or "pieces" not in text)
+
+
+def test_the_pieces_of_a_gift_set_may_differ() -> None:
+    assert "alike" not in looks_like(product("Gift Set of 3 with candle, soap, and matches"))
 
 
 def test_all_products_get_the_same_setting() -> None:
