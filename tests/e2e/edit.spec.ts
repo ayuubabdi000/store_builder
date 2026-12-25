@@ -62,8 +62,8 @@ test("an owner changes the store's look, and bad changes never reach it", async 
     await page.getByRole("link", { name: "Look at the change" }).click({ timeout: BUILDING });
     for (const check of ["The code has no mistakes", "The store can be built", "Its pages open"])
       await expect(page.getByText(new RegExp(`^${check}.*: passed$`))).toBeVisible();
-    await page.getByText("src/styles/globals.css").click();
-    await expect(page.getByLabel("Changes in src/styles/globals.css")).toContainText("+  border-radius: 0px;");
+    await page.getByText("src/styles/store.css").click();
+    await expect(page.getByLabel("Changes in src/styles/store.css")).toContainText("+  border-radius: 0px;");
     if (decision === "Accept this change") {
       const changed = "Your store with this change";
       await expect(frame(page, changed).locator(".test-notice")).toBeVisible({ timeout: BUILDING });
