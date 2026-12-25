@@ -14,6 +14,7 @@ from store_builder.commerce import provisioning
 from store_builder.commerce.versions import rebuild
 from store_builder.core.database import JobQueueData, StoreData
 from store_builder.jobs.worker import Worker
+from store_builder.models_gateway.coding import ModelRefused
 from store_builder.models_gateway.stand_in import _arrange
 from store_builder.sandbox.provider import SandboxBroken, SandboxUnavailable
 from store_builder.sandbox.proxy import read_catalog
@@ -63,6 +64,7 @@ def test_a_store_is_created_once(shop: Shop) -> None:
     assert view(shop) == {
         "created": False,
         "version": None,
+        "own_design": False,
         "changed": False,
         "name": shop.brand()["name"],
         "products": len(shop.catalog()["products"]),
@@ -71,7 +73,8 @@ def test_a_store_is_created_once(shop: Shop) -> None:
     products = shop.records("products")
     job = build(shop)
     assert job["status"] == "succeeded", job
-    assert [step["name"] for step in job["steps"]] == ["arrange_store", "check_store", "save_store"]
+    steps = ["arrange_store", "design_change", "write_change", "check_change", "save_store"]
+    assert [step["name"] for step in job["steps"]] == steps
     assert view(shop)["created"]
     store = own_store(shop)
     [version], [config] = shop.records("store_versions"), shop.records("store_configs")
@@ -82,7 +85,7 @@ def test_a_store_is_created_once(shop: Shop) -> None:
     files = shop.call(rebuild, StoreData(shop.db, store["_id"]), version["_id"])
     assert shop.sandboxes.sent[0]["files"].keys() == files.keys()
     [checked] = shop.records("events", {"type": "store.checked"})
-    assert [check["passed"] for check in checked["details"]["checks"]] == [True, True]
+    assert [check["passed"] for check in checked["details"]["checks"]] == [True] * 3
 
     again = shop.post("jobs", {"kind": "build_store"})
     assert again.status_code == 409 and again.json()["error"]["code"] == "store_exists"
@@ -97,7 +100,11 @@ def test_a_stopped_setup_continues(shop: Shop, stopped_after: str) -> None:
     products = shop.records("products")
     names = {"arrange_store": "_arrange", "check_store": "_check_source", "save_store": "_save"}
     real = getattr(provisioning, names[stopped_after])
-    model = FakeModel(_arrange)
+    # The standard storefront is only checked by itself when the store has no design of its own.
+    designs: dict[str, Any] = (
+        {"design": [ModelRefused("model_refused")]} if stopped_after == "check_store" else {}
+    )
+    model = FakeModel(_arrange, **designs)
 
     async def stopped() -> None:
         reached, forever = asyncio.Event(), asyncio.Event()
@@ -111,7 +118,8 @@ def test_a_stopped_setup_continues(shop: Shop, stopped_after: str) -> None:
             patch.setattr(provisioning, names[stopped_after], work_then_hang)
             worker = Worker(JobQueueData(shop.db), services=shop.services(model))
             running = asyncio.create_task(worker.run_next())
-            await reached.wait()
+            async with asyncio.timeout(60):
+                await reached.wait()
             running.cancel()
             await asyncio.wait({running})
 

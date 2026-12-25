@@ -13,6 +13,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from fastapi import APIRouter
 
+from store_builder.agents.edit_steps import CHANGES, design_new_store
 from store_builder.agents.schemas import Strict
 from store_builder.agents.store_builder_agent import arrange_store
 from store_builder.commerce.store_config import (
@@ -29,9 +30,11 @@ from store_builder.commerce.versions import (
     VersionError,
     build_source,
     latest_commit,
+    newest_source,
+    rebuild,
     version_record,
 )
-from store_builder.core.database import Insert, Record, StoreChange, StoreData
+from store_builder.core.database import Change, Insert, Record, StoreChange, StoreData
 from store_builder.core.errors import AppError
 from store_builder.jobs.kinds import JobKind
 from store_builder.jobs.queue import ClaimedJob, JobFailed
@@ -52,6 +55,7 @@ NEXT = {
 class StoreView(Strict):
     created: bool
     version: int | None  # the newest one
+    own_design: bool  # false while it has the standard one
     changed: bool  # the brand, products, or pictures are newer than that version
     name: str  # from the approved brand, or empty
     products: int  # how many are approved
@@ -76,6 +80,7 @@ async def read(workspace: Workspace) -> StoreView:
     return StoreView(
         created=version is not None,
         version=version["number"] if version else None,
+        own_design=bool(version and version["patch"]),
         changed=version is not None and not needs and await _is_older(store, version),
         name=brand["name"] if brand else "",
         products=len(await approved_products(store)),
@@ -188,15 +193,23 @@ async def _make_version(job: ClaimedJob, old: Record | None) -> None:
     patch = old["patch"] if old else ""
     async with job.step("arrange_store"):
         config = await _arrange(job, old)
-    async with job.step("check_store"):
-        commit = await latest_commit()
-        try:
-            files = await build_source(commit, config["settings"], patch)
-        except VersionError as problem:
-            raise JobFailed("version_unusable") from problem
-        await _check_source(job, files)
+    try:
+        if old:
+            commit, files = await newest_source(config["settings"], old["storefront_commit"], patch)
+        else:
+            commit = await latest_commit()
+            files = await build_source(commit, config["settings"], "")
+        design = None if old else await design_new_store(job, commit, config, files)
+        if design:  # it passed every check already
+            commit, patch = design["storefront_commit"], design["patch"]
+            files = await rebuild(job.store, design["_id"])
+    except VersionError as problem:
+        raise JobFailed("version_unusable") from problem
+    if not design:
+        async with job.step("check_store"):
+            await _check_source(job, files)
     async with job.step("save_store"):
-        await _save(job, config, commit, files, old)
+        await _save(job, config, commit, patch, files, old)
 
 
 async def _arrange(job: ClaimedJob, old: Record | None = None) -> Record:
@@ -239,7 +252,12 @@ async def _check_source(job: ClaimedJob, files: Files) -> None:
 
 
 async def _save(
-    job: ClaimedJob, config: Record, commit: str, files: Files, old: Record | None = None
+    job: ClaimedJob,
+    config: Record,
+    commit: str,
+    patch: str,
+    files: Files,
+    old: Record | None = None,
 ) -> None:
     products = await approved_products(job.store)
     if not await _still_fits(job.store, config, products):
@@ -247,7 +265,6 @@ async def _save(
     version_id = _version_id(job)
     newest = await job.store.find("store_versions", {}, sort=[("number", -1)], limit=1)
     number = newest[0]["number"] + 1 if newest else 1
-    patch = old["patch"] if old else ""
     version = version_record(
         version_id, number, commit, config["_id"], patch, files, products, job.id
     )
@@ -259,6 +276,7 @@ async def _save(
             when={"current_version_id": old["_id"] if old else None},
         ),
         Insert("store_versions", [version]),
+        Change(CHANGES, {"job_id": job.id, "status": "ready"}, {"$set": {"status": "accepted"}}),
         Insert("events", [job.event("store.created", version=number)]),
     )
 

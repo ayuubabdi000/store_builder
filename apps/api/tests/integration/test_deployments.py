@@ -123,7 +123,7 @@ def test_publishing_an_approved_version(shop: Shop) -> None:
     }
     [listed] = shop.client.get(f"{shop.path}/versions").json()
     assert listed["id"] == version and listed["number"] == 1
-    assert listed["checks"] == ["types", "build"] and listed["products"] > 0
+    assert listed["checks"] == ["types", "build", "pages"] and listed["products"] > 0
     assert shoppers_see(shop) == 404
 
     done = publish(shop, version)
