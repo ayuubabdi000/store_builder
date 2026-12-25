@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ExampleNote } from "@/components/ExampleNote";
+import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { Photo } from "@/components/Photo";
 import { Progress } from "@/components/Progress";
@@ -95,7 +96,7 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
   return (
     <>
       {latest?.is_example && <ExampleNote />}
-      <form className="card" onSubmit={search} noValidate>
+      <form className="card search" onSubmit={search} noValidate>
         <div className="actions" role="group" aria-label="How to search">
           <button type="button" className="choice" aria-pressed={!byPhoto} onClick={() => setByPhoto(false)}>
             Use words
@@ -139,7 +140,7 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
         ) : (
           <p>Searching with a photo is not available right now. You can search with words.</p>
         )}
-        <div className="pair">
+        <div className="pair filters">
           <div className="field">
             <label htmlFor="place">Marketplace</label>
             <select id="place" value={place} onChange={(event) => setPlace(event.target.value)}>
@@ -150,10 +151,10 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
           </div>
           {filter("price", `Supplier’s price up to (${currency})`, price, setPrice, "decimal")}
           {filter("quantity", "Smallest order up to", quantity, setQuantity, "numeric")}
+          <button type="submit" disabled={busy || unfinished || (byPhoto && !photo_search)}>
+            <Icon name="search" /> Search
+          </button>
         </div>
-        <button type="submit" disabled={busy || unfinished || (byPhoto && !photo_search)}>
-          Search
-        </button>
       </form>
 
       {error && <Notice error={error} />}
@@ -194,28 +195,30 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
             </div>
           </div>
           <p className="hint">Supplier details are private. Shoppers never see them.</p>
-          <ul className="products">
+          <ul className="products finds">
             {latest.results.map((result) => (
               <li key={`${result.marketplace}/${result.listing_id}`} className="product">
                 <Photo url={result.photo_url} name={result.title} />
-                <div className="tags"><span className="tag">{places[result.marketplace]}</span></div>
-                <h3>{result.title}</h3>
-                <p>
-                  <strong>{money(result.cost_minor)} {result.cost_currency}</strong>
-                  {result.cost_in_store_currency !== null && result.cost_currency !== latest.currency && (
-                    <span className="hint"> · about {money(result.cost_in_store_currency)} {latest.currency}</span>
-                  )}
-                </p>
-                {result.suggested_price_minor !== null && (
-                  <p className="hint">
-                    You could sell it for {money(result.suggested_price_minor)} {latest.currency}
+                <div className="find">
+                  <div className="tags"><span className="tag">{places[result.marketplace]}</span></div>
+                  <h3>{result.title}</h3>
+                  <p>
+                    <strong>{money(result.cost_minor)} {result.cost_currency}</strong>
+                    {result.cost_in_store_currency !== null && result.cost_currency !== latest.currency && (
+                      <span className="hint"> · about {money(result.cost_in_store_currency)} {latest.currency}</span>
+                    )}
                   </p>
-                )}
-                <p className="hint">Smallest order: {result.min_quantity ?? "not listed"}</p>
-                <p className="hint">Supplier: {result.supplier_name ?? "not listed"}</p>
-                {result.url && (
-                  <a href={result.url} target="_blank" rel="noreferrer">See the listing</a>
-                )}
+                  {result.suggested_price_minor !== null && (
+                    <p className="hint">
+                      You could sell it for {money(result.suggested_price_minor)} {latest.currency}
+                    </p>
+                  )}
+                  <p className="hint">Smallest order: {result.min_quantity ?? "not listed"}</p>
+                  <p className="hint">Supplier: {result.supplier_name ?? "not listed"}</p>
+                  {result.url && (
+                    <a href={result.url} target="_blank" rel="noreferrer">See the listing</a>
+                  )}
+                </div>
                 <div className="actions">
                   <button type="button" className="quiet" disabled={busy || unfinished || result.added} onClick={() => add(result)}>
                     {result.added ? "Added" : "Add to my products"}

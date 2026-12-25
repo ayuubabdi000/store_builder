@@ -224,181 +224,188 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
 
   return (
     <form ref={form} className="product-form" onSubmit={submit} noValidate>
-      <button type="button" className="quiet" onClick={leave}>Back to products</button>
-      <h2 className="big" ref={title} tabIndex={-1}>
-        {product ? `Edit ${product.name}` : "Add a product"}
-      </h2>
+      <div className="head">
+        <h2 className="big" ref={title} tabIndex={-1}>
+          {product ? `Edit ${product.name}` : "Add a product"}
+        </h2>
+        <button type="button" className="quiet" onClick={leave}>Back to products</button>
+      </div>
       <datalist id="categories">
         {categories.map((name) => <option key={name} value={name} />)}
       </datalist>
 
-      <section className="card">
-        {field("name", "Name", 120)}
-        {field("description", "Description", 2000, 5)}
-        <div className="pair">
-          {field("category", "Category", 60)}
-          {field("price", `Price (${currency})`, 9)}
-        </div>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={available}
-            onChange={(event) => {
-              setChanged(true);
-              setAvailable(event.target.checked);
-            }}
-          />
-          Available to order
-        </label>
-      </section>
+      <div className="editor">
+        <div className="editor-main">
+          <section className="card">
+            {field("name", "Name", 120)}
+            {field("description", "Description", 2000, 5)}
+            <div className="pair">
+              {field("category", "Category", 60)}
+              {field("price", `Price (${currency})`, 9)}
+            </div>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={available}
+                onChange={(event) => {
+                  setChanged(true);
+                  setAvailable(event.target.checked);
+                }}
+              />
+              Available to order
+            </label>
+          </section>
 
-      <section className="card">
-        <div className="field">
-          <h3>Details</h3>
-          <p className="hint">Facts such as material and fit. Leave out what you do not know.</p>
-        </div>
-        {facts.map((fact, i) => (
-          <div key={fact.key} className="row">
-            {cell(`fact-${fact.key}`, "Detail", fact.name, (name) => setFact(fact.key, { name }), 60, problems[`fact-${fact.key}`])}
-            {cell(`fact-value-${fact.key}`, "Value", fact.value, (value) => setFact(fact.key, { value }), 200)}
-            <button
-              type="button"
-              className="quiet"
-              onClick={() => {
-                setChanged(true);
-                setFacts(facts.filter((other) => other !== fact));
-              }}
-            >
-              Remove<span className="hidden-label"> detail {i + 1}</span>
-            </button>
-          </div>
-        ))}
-        {facts.length < 20 && (
-          <button
-            type="button"
-            className="quiet"
-            onClick={() => setFacts([...facts, { key: nextKey.current++, name: "", value: "" }])}
-          >
-            Add a detail
-          </button>
-        )}
-      </section>
+          <section className="card">
+            <div className="field">
+              <h3>Details</h3>
+              <p className="hint">Facts such as material and fit. Leave out what you do not know.</p>
+            </div>
+            {facts.map((fact, i) => (
+              <div key={fact.key} className="row">
+                {cell(`fact-${fact.key}`, "Detail", fact.name, (name) => setFact(fact.key, { name }), 60, problems[`fact-${fact.key}`])}
+                {cell(`fact-value-${fact.key}`, "Value", fact.value, (value) => setFact(fact.key, { value }), 200)}
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => {
+                    setChanged(true);
+                    setFacts(facts.filter((other) => other !== fact));
+                  }}
+                >
+                  Remove<span className="hidden-label"> detail {i + 1}</span>
+                </button>
+              </div>
+            ))}
+            {facts.length < 20 && (
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => setFacts([...facts, { key: nextKey.current++, name: "", value: "" }])}
+              >
+                Add a detail
+              </button>
+            )}
+          </section>
 
-      <section className="card">
-        <div className="field">
-          <h3>Options</h3>
-          <p className="hint">What a shopper chooses, such as Size or Color. Separate the choices with commas.</p>
+          <section className="card">
+            <div className="field">
+              <h3>Options</h3>
+              <p className="hint">What a shopper chooses, such as Size or Color. Separate the choices with commas.</p>
+            </div>
+            {options.map((option, i) => (
+              <div key={option.key} className="row">
+                {cell(`option-${option.key}`, "Option", option.name, (name) => setOption(option.key, { name }), 60, problems[`option-${option.key}`])}
+                {cell(`values-${option.key}`, "Choices", option.values, (values) => setOption(option.key, { values }), 1000, problems[`values-${option.key}`])}
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => {
+                    setChanged(true);
+                    setOptions(options.filter((other) => other !== option));
+                  }}
+                >
+                  Remove<span className="hidden-label"> option {i + 1}</span>
+                </button>
+              </div>
+            ))}
+            {options.length < 3 && (
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => {
+                  setChanged(true);
+                  const name = options.length === 0 && product?.needs_size ? "Size" : "";
+                  setOptions([...options, { key: nextKey.current++, name, values: "" }]);
+                }}
+              >
+                Add an option
+              </button>
+            )}
+            {mixes.length > 0 && (
+              <fieldset className="versions">
+                <legend>Versions and prices</legend>
+                {mixes.map((mix) => {
+                  const id = idOf(mix);
+                  const version = versionOf(mix);
+                  const name = mix.join(", ");
+                  return (
+                    <div key={id} className="version">
+                      <span>{name}</span>
+                      <input
+                        aria-label={`Price of ${name}`}
+                        inputMode="decimal"
+                        maxLength={9}
+                        value={version.price}
+                        disabled={version.state === NOT_SOLD}
+                        aria-invalid={Boolean(problems[`price-${id}`])}
+                        onChange={(event) => setVersion(mix, { price: event.target.value })}
+                      />
+                      <select
+                        aria-label={`Availability of ${name}`}
+                        value={version.state}
+                        onChange={(event) =>
+                          setVersion(mix, { state: event.target.value as Version["state"] })
+                        }
+                      >
+                        <option value="available">Available</option>
+                        <option value="unavailable">Not available now</option>
+                        <option value={NOT_SOLD}>Not sold</option>
+                      </select>
+                      {problems[`price-${id}`] && <p className="problem">{problems[`price-${id}`]}</p>}
+                    </div>
+                  );
+                })}
+              </fieldset>
+            )}
+            {problems.versions && <p className="problem" role="alert">{problems.versions}</p>}
+          </section>
         </div>
-        {options.map((option, i) => (
-          <div key={option.key} className="row">
-            {cell(`option-${option.key}`, "Option", option.name, (name) => setOption(option.key, { name }), 60, problems[`option-${option.key}`])}
-            {cell(`values-${option.key}`, "Choices", option.values, (values) => setOption(option.key, { values }), 1000, problems[`values-${option.key}`])}
-            <button
-              type="button"
-              className="quiet"
-              onClick={() => {
-                setChanged(true);
-                setOptions(options.filter((other) => other !== option));
-              }}
-            >
-              Remove<span className="hidden-label"> option {i + 1}</span>
-            </button>
-          </div>
-        ))}
-        {options.length < 3 && (
-          <button
-            type="button"
-            className="quiet"
-            onClick={() => {
-              setChanged(true);
-              const name = options.length === 0 && product?.needs_size ? "Size" : "";
-              setOptions([...options, { key: nextKey.current++, name, values: "" }]);
-            }}
-          >
-            Add an option
-          </button>
-        )}
-        {mixes.length > 0 && (
-          <fieldset className="versions">
-            <legend>Versions and prices</legend>
-            {mixes.map((mix) => {
-              const id = idOf(mix);
-              const version = versionOf(mix);
-              const name = mix.join(", ");
-              return (
-                <div key={id} className="version">
-                  <span>{name}</span>
+
+        {found && (
+          <section className="card private">
+            <div className="field">
+              <h3>Only you can see this</h3>
+              <p className="hint">Check the price, sizes, and quality with the supplier before you sell.</p>
+            </div>
+            <dl>
+              <dt>Marketplace</dt>
+              <dd>{found.marketplace === "alibaba" ? "Alibaba" : "1688"}</dd>
+              <dt>Supplier</dt>
+              <dd>{found.supplier_name ?? "Not listed"}</dd>
+              <dt>Supplier’s price</dt>
+              <dd>{money(found.cost_minor)} {found.cost_currency}</dd>
+              <dt>Smallest order</dt>
+              <dd>{found.min_quantity ?? "Not listed"}</dd>
+            </dl>
+            {found.url && (
+              <a href={found.url} target="_blank" rel="noreferrer">See the supplier’s listing</a>
+            )}
+            {found.photo_url && (
+              <>
+                <Photo url={found.photo_url} name={text.name} />
+                <label className="check">
                   <input
-                    aria-label={`Price of ${name}`}
-                    inputMode="decimal"
-                    maxLength={9}
-                    value={version.price}
-                    disabled={version.state === NOT_SOLD}
-                    aria-invalid={Boolean(problems[`price-${id}`])}
-                    onChange={(event) => setVersion(mix, { price: event.target.value })}
+                    type="checkbox"
+                    checked={found.photo_rights_confirmed}
+                    disabled={busy}
+                    onChange={(event) => void allowPhoto(event.target.checked)}
                   />
-                  <select
-                    aria-label={`Availability of ${name}`}
-                    value={version.state}
-                    onChange={(event) =>
-                      setVersion(mix, { state: event.target.value as Version["state"] })
-                    }
-                  >
-                    <option value="available">Available</option>
-                    <option value="unavailable">Not available now</option>
-                    <option value={NOT_SOLD}>Not sold</option>
-                  </select>
-                  {problems[`price-${id}`] && <p className="problem">{problems[`price-${id}`]}</p>}
-                </div>
-              );
-            })}
-          </fieldset>
+                  I confirm that I may use this photo
+                </label>
+                <p className="hint">
+                  Without this, shoppers never see the photo. With it, you can use the photo on your
+                  store’s Pictures page. Taking it back removes the photo from your store.
+                </p>
+              </>
+            )}
+          </section>
         )}
-        {problems.versions && <p className="problem" role="alert">{problems.versions}</p>}
-      </section>
 
-      {found && (
-        <section className="card private">
-          <div className="field">
-            <h3>Only you can see this</h3>
-            <p className="hint">Check the price, sizes, and quality with the supplier before you sell.</p>
-          </div>
-          <dl>
-            <dt>Marketplace</dt>
-            <dd>{found.marketplace === "alibaba" ? "Alibaba" : "1688"}</dd>
-            <dt>Supplier</dt>
-            <dd>{found.supplier_name ?? "Not listed"}</dd>
-            <dt>Supplier’s price</dt>
-            <dd>{money(found.cost_minor)} {found.cost_currency}</dd>
-            <dt>Smallest order</dt>
-            <dd>{found.min_quantity ?? "Not listed"}</dd>
-          </dl>
-          {found.url && (
-            <a href={found.url} target="_blank" rel="noreferrer">See the supplier’s listing</a>
-          )}
-          {found.photo_url && (
-            <>
-              <Photo url={found.photo_url} name={text.name} />
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={found.photo_rights_confirmed}
-                  disabled={busy}
-                  onChange={(event) => void allowPhoto(event.target.checked)}
-                />
-                I confirm that I may use this photo
-              </label>
-              <p className="hint">
-                Without this, shoppers never see the photo. With it, you can use the photo on your
-                store’s Pictures page. Taking it back removes the photo from your store.
-              </p>
-            </>
-          )}
-        </section>
-      )}
+      </div>
 
       {problems.form && <p className="problem" role="alert">{problems.form}</p>}
-      <div className="finish">
+      <div className="finish end">
         <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save product"}</button>
         <button type="button" className="quiet" onClick={leave}>Cancel</button>
         {product?.approved && (

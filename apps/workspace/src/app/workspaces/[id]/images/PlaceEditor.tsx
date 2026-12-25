@@ -41,12 +41,12 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }:
 
   return (
     <>
-      <button type="button" className="quiet" onClick={close}>
-        All pictures
-      </button>
-      <h2 ref={title} tabIndex={-1} className="place-title">
-        {place.label}
-      </h2>
+      <div className="head place-title">
+        <h2 ref={title} tabIndex={-1}>{place.label}</h2>
+        <button type="button" className="quiet" onClick={close}>
+          All pictures
+        </button>
+      </div>
       <div className="compare">
         <section className="product" aria-label="In use">
           <h3>In use</h3>
