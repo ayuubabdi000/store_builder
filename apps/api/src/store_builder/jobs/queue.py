@@ -112,6 +112,10 @@ FAILURES = {
         "The picture service would not work on this request.",
         "Describe the picture in another way, then try again.",
     ),
+    "image_used_up": (
+        "Today's free pictures are used up.",
+        "Try again after midnight UTC. Your store can still go ahead with placeholders.",
+    ),
     "image_unusable": (
         "No usable picture came back after three tries.",
         "Try again, or describe the picture in another way.",

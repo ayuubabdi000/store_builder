@@ -20,6 +20,7 @@ from store_builder.models_gateway.images import LIMITS
 from store_builder.models_gateway.stand_in import NAME as STAND_IN
 
 logger = logging.getLogger(__name__)
+REFUSALS = {"model_access": "image_access", "model_used_up": "image_used_up"}
 ATTEMPTS = 3
 
 
@@ -111,8 +112,7 @@ async def _generate(
                 check_generated, made, (width, height), LIMITS.most_bytes
             )
         except ModelRefused as refused:
-            code = "image_access" if refused.code == "model_access" else "image_refused"
-            raise JobFailed(code) from refused
+            raise JobFailed(REFUSALS.get(refused.code, "image_refused")) from refused
         except (ModelUnavailable, BadPicture) as bad:
             unusable = isinstance(bad, BadPicture)
             problem = "image_unusable" if unusable else "image_unavailable"

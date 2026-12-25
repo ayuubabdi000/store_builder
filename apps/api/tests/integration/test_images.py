@@ -144,6 +144,7 @@ def test_a_new_draft_replaces_the_old_draft(shop: Shop) -> None:
         ([b"not a picture"] * 3, "image_unusable", 3),
         ([ModelRefused("model_access")], "image_access", 1),
         ([ModelRefused("model_refused")], "image_refused", 1),
+        ([ModelRefused("model_used_up")], "image_used_up", 1),
         ([ModelUnavailable("off"), b"broken"], None, 3),
     ],
 )

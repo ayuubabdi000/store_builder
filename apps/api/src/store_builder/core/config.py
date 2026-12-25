@@ -42,8 +42,10 @@ class Settings(BaseSettings):
     public_api_url: str = ""
 
     # The stand-in draws example pictures. Everything else works with pictures turned off.
-    image_model_provider: Literal["stand_in", "kaggle", "off"] = "stand_in"
+    # Only "kaggle" needs an address, and only "cloudflare" needs the account's ID.
+    image_model_provider: Literal["stand_in", "kaggle", "cloudflare", "off"] = "stand_in"
     image_model_url: str = ""
+    image_model_account: str = ""
     image_model_token: SecretStr = SecretStr("")
 
     # Where stores are built and checked. A plain container is only for a developer's computer.

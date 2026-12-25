@@ -38,7 +38,7 @@ class ModelUnavailable(Exception):
 class ModelRefused(Exception):
     """Trying again cannot help. The code is one of the job failure codes."""
 
-    def __init__(self, code: Literal["model_access", "model_refused"]) -> None:
+    def __init__(self, code: Literal["model_access", "model_refused", "model_used_up"]) -> None:
         super().__init__(code)
         self.code = code
 
