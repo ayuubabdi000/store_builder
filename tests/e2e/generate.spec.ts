@@ -141,6 +141,18 @@ test("the product pages fit narrow and wide screens", async ({ page }) => {
     }
   };
   await fits("products");
+  // One group at a time. Approving still covers all of them.
+  const all = await names(page);
+  const groups = page.getByRole("group", { name: "Show" }).getByRole("button");
+  const group = groups.nth((await groups.count()) - 1);
+  await group.click();
+  await expect(group).toHaveAttribute("aria-pressed", "true");
+  const some = await names(page);
+  expect(some.length).toBeLessThan(all.length);
+  for (const tag of await page.locator(".product .tags").allTextContents()) expect(tag).toContain((await group.textContent())!);
+  await expect(page.getByRole("button", { name: `Approve ${all.length} products` })).toBeEnabled();
+  await groups.first().click();
+  expect(await names(page)).toEqual(all);
   const soy = "Soy candle in a glass jar";
   await page.getByRole("button", { name: `Edit ${soy}` }).click();
   await expect(page.getByText("Versions and prices")).toBeVisible();

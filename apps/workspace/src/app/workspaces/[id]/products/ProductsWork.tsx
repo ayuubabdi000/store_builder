@@ -69,7 +69,13 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
     show === ATTENTION ? needsAttention(product) : !show || product.category === show,
   );
   // A filter can run empty when its last product is answered or removed.
-  const shown = chosen.length > 0 ? chosen : products;
+  const active = chosen.length > 0 ? show : "";
+  const shown = active ? chosen : products;
+  const choices = [
+    ["", "All products"],
+    ...(products.some(needsAttention) ? [[ATTENTION, "Needs attention"]] : []),
+    ...groups.map((group) => [group, group]),
+  ] as [string, string][];
   const missing = catalog.categories.filter((category) => category.found < category.planned);
 
   return (
@@ -112,8 +118,46 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
         </div>
       )}
 
+      <div role="status">
+        {catalog.approved && !making && (
+          <p className="success">
+            <strong>Your products are approved.</strong> Next, you can{" "}
+            <Link href={`${path}/images`}>add pictures</Link> or{" "}
+            <Link href={`${path}/preview`}>create your store</Link>.
+          </p>
+        )}
+      </div>
+
       {products.length > 0 && !making && (
         <>
+          <div className="products-bar">
+            <div>
+              <h2>{count(products.length)}</h2>
+              {!catalog.approved && (
+                <p id="approve-hint" className="hint">
+                  {catalog.blocked_by.join(" ") ||
+                    (catalog.retiring > 0
+                      ? `Approving replaces ${count(catalog.retiring)} from your earlier set.`
+                      : "You can still change them after this.")}
+                </p>
+              )}
+            </div>
+            <Link className="pill light" href={`${path}/products/search`}>Find more products</Link>
+            <Link className="pill light" href={`${path}/images`}>Pictures</Link>
+            <button type="button" className="quiet" disabled={busy} onClick={() => setEditing("new")}>
+              Add a product
+            </button>
+            {!catalog.approved && (
+              <button
+                type="button"
+                disabled={busy || catalog.blocked_by.length > 0}
+                aria-describedby="approve-hint"
+                onClick={() => act("POST", "/catalog/approve", { version: catalog.version })}
+              >
+                {busy ? "One moment…" : `Approve ${count(catalog.waiting)}`}
+              </button>
+            )}
+          </div>
           {catalog.questions.map((question) => (
             <SizeQuestion
               key={question.category}
@@ -123,23 +167,18 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
             />
           ))}
 
-          <div className="products-bar">
-            <h2>{count(products.length)}</h2>
-            <div className="field">
-              <label htmlFor="show">Show</label>
-              <select id="show" value={show} onChange={(event) => setShow(event.target.value)}>
-                <option value="">All products</option>
-                {products.some(needsAttention) && <option value={ATTENTION}>Needs attention</option>}
-                {groups.map((group) => (
-                  <option key={group}>{group}</option>
-                ))}
-              </select>
-            </div>
-            <Link className="pill light" href={`${path}/products/search`}>Find more products</Link>
-            <Link className="pill light" href={`${path}/images`}>Pictures</Link>
-            <button type="button" className="quiet" disabled={busy} onClick={() => setEditing("new")}>
-              Add a product
-            </button>
+          <div className="chips" role="group" aria-label="Show">
+            {choices.map(([value, name]) => (
+              <button
+                key={value}
+                type="button"
+                className="choice"
+                aria-pressed={active === value}
+                onClick={() => setShow(value)}
+              >
+                {name}
+              </button>
+            ))}
           </div>
           <p className="hint">
             Prices are suggestions. They leave out shipping, customs, and returns.
@@ -181,34 +220,6 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
           </button>
         </section>
       )}
-
-      {products.length > 0 && !making && !catalog.approved && (
-        <div className="finish">
-          <button
-            type="button"
-            disabled={busy || catalog.blocked_by.length > 0}
-            aria-describedby="approve-hint"
-            onClick={() => act("POST", "/catalog/approve", { version: catalog.version })}
-          >
-            {busy ? "One moment…" : `Approve ${count(catalog.waiting)}`}
-          </button>
-          <p id="approve-hint" className="hint">
-            {catalog.blocked_by.join(" ") ||
-              (catalog.retiring > 0
-                ? `Approving replaces ${count(catalog.retiring)} from your earlier set.`
-                : "You can still change them after this.")}
-          </p>
-        </div>
-      )}
-      <div role="status">
-        {catalog.approved && !making && (
-          <p className="success">
-            <strong>Your products are approved.</strong> Next, you can{" "}
-            <Link href={`${path}/images`}>add pictures</Link> or{" "}
-            <Link href={`${path}/preview`}>create your store</Link>.
-          </p>
-        )}
-      </div>
 
       {catalog.plan_confirmed && products.length > 0 && !unfinished && (
         <form className="card suggest" onSubmit={suggest}>

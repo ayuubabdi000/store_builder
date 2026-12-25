@@ -30,27 +30,27 @@ export function SizeQuestion({ question, busy, send }: Props) {
           The supplier does not list sizes for: {products.join("; ")}. Ask the supplier, then write
           them like S, M, L or 38 to 45.
         </p>
-        <input
-          id={id}
-          autoComplete="off"
-          maxLength={300}
-          value={answer}
-          aria-invalid={Boolean(problem)}
-          aria-describedby={`${id}-hint ${id}-problem`}
-          onChange={(event) => setAnswer(event.target.value)}
-        />
+        <div className="ask-row">
+          <input
+            id={id}
+            autoComplete="off"
+            maxLength={300}
+            value={answer}
+            aria-invalid={Boolean(problem)}
+            aria-describedby={`${id}-hint ${id}-problem`}
+            onChange={(event) => setAnswer(event.target.value)}
+          />
+          <button type="submit" disabled={busy || !answer.trim()}>Save sizes</button>
+          <button
+            type="button"
+            className="quiet"
+            disabled={busy}
+            onClick={() => void send({ category, no_sizes: true })}
+          >
+            These need no sizes
+          </button>
+        </div>
         <p id={`${id}-problem`} className="problem" role="alert">{problem}</p>
-      </div>
-      <div className="actions">
-        <button type="submit" disabled={busy || !answer.trim()}>Save sizes</button>
-        <button
-          type="button"
-          className="quiet"
-          disabled={busy}
-          onClick={() => void send({ category, no_sizes: true })}
-        >
-          These need no sizes
-        </button>
       </div>
     </form>
   );

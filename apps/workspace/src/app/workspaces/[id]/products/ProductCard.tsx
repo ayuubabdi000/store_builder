@@ -27,20 +27,20 @@ export function ProductCard({ path, product, replacing, busy, edit, remove }: Pr
         }
         name={product.name}
       />
+      <div className="name-price">
+        <h3>{product.name}</h3>
+        <strong>
+          {varies && "From "}
+          {money(lowest)} {product.currency}
+        </strong>
+      </div>
       <div className="tags">
+        <span className="tag">{product.category}</span>
         <span className="tag">{sources[product.source]}</span>
         {product.approved && <span className="tag good">Approved</span>}
         {!product.approved && replacing && <span className="tag">New</span>}
         {product.needs_size && <span className="tag warn">Needs an answer</span>}
       </div>
-      <h3>{product.name}</h3>
-      <p>
-        <strong>
-          {varies && "From "}
-          {money(lowest)} {product.currency}
-        </strong>
-        <span className="hint"> · {product.category}</span>
-      </p>
       <p className="product-text">{product.description}</p>
       {product.options.map((option) => (
         <p key={option.name} className="hint">
