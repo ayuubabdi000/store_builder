@@ -33,6 +33,8 @@ CODE = {
     "the test store notice": r"test-notice|TestNotice",
     "hidden letters": r"\\[ux]",
     "a place above the notice": f"(?i:{TOP})",
+    "payment details": r"(?i:\bcc-(?:name|number|exp|csc)|\bcvv\b|\bcvc\b|\bcard[ _-]?number"
+    r"|\bcredit[ _-]?card|\biban\b)",
     "a fixed price": r"[$\u20ac\u00a3]\s?\d",
 }
 STYLES = {

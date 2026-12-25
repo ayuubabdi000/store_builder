@@ -143,6 +143,10 @@ BAD_CODE = [
     "<style>{`body{}`}</style>",
     "<div style={{ zIndex: 2147483647 }} />",
     "<div style={{ zIndex: big }} />",
+    '<input autoComplete="cc-number" />',
+    '<input name="cardNumber" />',
+    "<label>Credit card</label>",
+    "<label>CVV</label>",
 ]
 BAD_STYLES = [
     '@import "https://example.com/a.css";',

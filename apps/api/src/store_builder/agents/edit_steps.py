@@ -133,6 +133,8 @@ class Workshop:
             *(f"/products/{product['slug']}" for product in products[:1]),
             *(f"/collections/{one['slug']}" for one in collections[:1]),
             "/about",
+            "/cart",
+            "/checkout",
         ]
 
     def summary(self) -> list[Record]:

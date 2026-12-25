@@ -61,6 +61,9 @@ export function StorePreview({ path, change }: { path: string; change?: string }
             <Link className="pill light" href={`${path}/edit`}>
               Change how it looks
             </Link>
+            <Link className="pill light" href={`${path}/orders`}>
+              Test orders
+            </Link>
             <Link className="pill" href={`${path}/deploy`}>
               Publish
             </Link>

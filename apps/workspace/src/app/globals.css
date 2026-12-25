@@ -1087,3 +1087,26 @@ ul.tags {
 .diff .place {
   color: var(--soft);
 }
+
+/* Test orders */
+
+.orders,
+.order-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orders {
+  display: grid;
+  gap: 1rem;
+  max-width: 52rem;
+}
+
+.order-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}

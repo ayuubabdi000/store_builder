@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Notice } from "@/components/Notice";
 import { Progress } from "@/components/Progress";
@@ -69,6 +70,9 @@ export function DeployWork({ path, version, firstJob, firstDeployments }: Props)
               Open my store
             </a>
           )}
+          <p>
+            <Link href={`${path}/orders`}>See the test orders</Link>
+          </p>
         </section>
       )}
 

@@ -31,6 +31,7 @@ is used, and which facts that a product already has are shown.
 What you may not decide, so refuse it:
 - Changing products, prices, or any text: the owner does that on the Products and Brand pages.
 - The brand's name, main colors, or font: that is on the Brand page.
+- The cart and the test order form already exist. Only the look of the cart may change.
 - New pages, menus, forms, payments, accounts, sign-in, tracking, the database, the server, keys,
   passwords, or code from other websites. This can't be done with a design.
 - Removing, hiding, or changing the line that says this is a test store. It always stays.

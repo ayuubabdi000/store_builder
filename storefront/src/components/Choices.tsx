@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { AddToCart } from "@/components/cart/AddToCart";
 import { canChoose, findVariant, isAvailable, price, priceLabel, type Product } from "@/lib/catalog";
 
-/** The price, and the choice of size, color, and so on. */
+/** The price, the choice of size, color, and so on, and the button that puts it in the cart. */
 export function Choices({ product }: { product: Product }) {
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const variant = findVariant(product, chosen);
@@ -46,6 +47,11 @@ export function Choices({ product }: { product: Product }) {
         </fieldset>
       ))}
       <p role="status">{message}</p>
+      <AddToCart
+        product={product}
+        variantId={variant?.id ?? null}
+        ready={open && (product.variants.length === 0 || variant?.availability === "available")}
+      />
     </div>
   );
 }

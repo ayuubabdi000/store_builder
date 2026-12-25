@@ -1,7 +1,10 @@
 import type { Product } from "@/lib/catalog";
 
 /** A product's picture. The empty text is for places where its name is already beside it. */
-export function ProductPicture({ product, named = false }: { product: Product; named?: boolean }) {
+export function ProductPicture({ product, named = false }: {
+  product: Pick<Product, "image">;
+  named?: boolean;
+}) {
   const { kind, ref, alt } = product.image;
   const address = kind === "image" ? `/images/${ref}` : `/products/${ref}.svg`;
   return (

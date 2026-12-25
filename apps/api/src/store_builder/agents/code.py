@@ -38,6 +38,8 @@ owner, who knows no code", "unmet_checks": ["what could not be done, and why"]}
   "@/lib/commerce".
 - Use the color variables as readable pairs: --text on --background or --surface, --on-primary on
   --primary, and --on-accent on --accent. Text on a picture needs a solid surface behind it.
+- The cart works through useCart from "@/lib/cart", for components with "use client". Keep every
+  cart control and message working when you change how it looks.
 - Never write a product, a price, or a text of the store into a file. Short labels for controls are
   fine.
 - It works from 360 pixels wide without sideways scrolling, and with a keyboard. Buttons and links

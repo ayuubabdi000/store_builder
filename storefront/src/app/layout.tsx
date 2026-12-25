@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { CartProvider } from "@/lib/cart";
 import { config } from "@/lib/config";
 import "@/lib/fonts";
 import { TestNotice } from "@/lib/TestNotice";
@@ -27,9 +28,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <TestNotice />
-        <Header />
-        <main id="content">{children}</main>
-        <Footer />
+        <CartProvider>
+          <Header />
+          <main id="content">{children}</main>
+          <Footer />
+        </CartProvider>
       </body>
     </html>
   );

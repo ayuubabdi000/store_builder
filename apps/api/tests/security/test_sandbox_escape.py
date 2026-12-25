@@ -98,7 +98,7 @@ async def show(files: Files, must_show: str, paths: list[str]) -> tuple[CheckRes
 
 async def test_the_standard_store_shows_the_notice_on_every_page(files: Files) -> None:
     settings = json.loads(files["store.config.json"])
-    paths = ["/", "/products", "/products/tall-candle", "/about"]
+    paths = ["/", "/products", "/products/tall-candle", "/about", "/cart", "/checkout"]
     paths += [f"/collections/{one['slug']}" for one in settings["collections"][:1]]
     result, asked = await show(files, TEST_NOTICE, paths)
     assert result.passed, result

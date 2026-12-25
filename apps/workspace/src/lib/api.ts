@@ -237,6 +237,25 @@ export type StoreChange = {
   created_at: string;
 };
 
+export type Orders = {
+  total: number; // also those that are not listed
+  orders: {
+    number: number;
+    customer_name: string | null; // both are deleted after 30 days
+    customer_email: string | null;
+    currency: string;
+    items: {
+      product_name: string;
+      variant_label: string;
+      unit_price_minor: number;
+      quantity: number;
+      line_total_minor: number;
+    }[];
+    total_minor: number;
+    created_at: string;
+  }[];
+};
+
 export type Deployments = {
   available: boolean;
   is_example: boolean;
