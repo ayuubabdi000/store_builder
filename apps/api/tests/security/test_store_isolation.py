@@ -134,6 +134,36 @@ EXAMPLES = {
         "decision": "approved",
         "created_at": NOW,
     },
+    "carts": {
+        "token_hash": b"x" * 32,
+        "status": "open",
+        "revision": 1,
+        "items": [{"product_id": uuid4(), "variant_id": None, "quantity": 1}],
+        "created_at": NOW,
+        "expires_at": LATER,
+    },
+    "orders": {
+        "cart_id": uuid4(),
+        "number": 1,
+        "is_test": True,
+        "customer_name": "Asha",
+        "customer_email": "asha@example.com",
+        "details_until": LATER,
+        "currency": "USD",
+        "items": [
+            {
+                "product_id": uuid4(),
+                "variant_id": None,
+                "product_name": "Hat",
+                "variant_label": "",
+                "unit_price_minor": 100,
+                "quantity": 2,
+                "line_total_minor": 200,
+            }
+        ],
+        "total_minor": 200,
+        "created_at": NOW,
+    },
     "jobs": {"kind": "generate", "status": "queued", "attempts": 0, "created_at": NOW},
     "events": {"type": "job.queued", "created_at": NOW},
 }

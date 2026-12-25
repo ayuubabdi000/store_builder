@@ -16,6 +16,7 @@ from uuid import UUID
 
 from fastapi import FastAPI, Request, Response
 
+from store_builder.commerce.shop_api import PREFIX as SHOP_API
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
     AccountData,
@@ -24,6 +25,7 @@ from store_builder.core.database import (
     connect,
     require_replica_set,
 )
+from store_builder.core.errors import AppError, error_response
 from store_builder.core.logging import configure_logging
 from store_builder.previews import pages
 from store_builder.previews.links import LASTS, Kind, Pass, Signer
@@ -140,6 +142,14 @@ def create_gateway(
         headers = {"Location": "/", "Set-Cookie": f"{cookie}; SameSite=None; Partitioned"}
         answer = Response(status_code=303, headers=headers)
         return private(pages.protected(answer, pages.OWN_POLICY + workspace))
+
+    @app.api_route(f"{SHOP_API}/{{path:path}}", methods=["GET", "PUT", "POST", "DELETE"])
+    async def no_shopping(path: str) -> Response:
+        """The store's own code is not asked. Its pages say that this is only a preview."""
+        closed = AppError(
+            403, "preview", "The cart opens when this store is published.", "Publish it first."
+        )
+        return private(error_response(closed))
 
     @app.api_route("/{path:path}", methods=["GET", "HEAD"])
     async def show(request: Request) -> Response:

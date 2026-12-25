@@ -17,8 +17,10 @@ from uuid import UUID
 
 from fastapi import FastAPI, Request, Response
 
+from store_builder.commerce.shop_api import protect_shop_api, shop_routes
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import HostedData, connect, require_replica_set
+from store_builder.core.errors import install_error_handlers
 from store_builder.core.limits import MOST_PER_STORE, Counter
 from store_builder.core.logging import configure_logging
 from store_builder.deployments.server import NOT_STARTED, PROOF, proof
@@ -121,6 +123,8 @@ def create_shops(
             await client.close()
 
     app = FastAPI(lifespan=lifespan, openapi_url=None)
+    install_error_handlers(app)
+    protect_shop_api(app, settings)
 
     def nothing_here() -> Response:
         return note(404, "There is no store here", "Check the address and try again.", FRAMES)
@@ -128,6 +132,9 @@ def create_shops(
     @app.get("/_health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    # Answered here, and never by the code of the store.
+    app.include_router(shop_routes(settings, visits))
 
     @app.api_route("/{path:path}", methods=["GET", "HEAD"])
     async def show(request: Request) -> Response:

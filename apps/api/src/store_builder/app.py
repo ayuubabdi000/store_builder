@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, FastAPI, Request, Response
 
 from store_builder.auth.routes import router as auth_router
 from store_builder.commerce.brand import router as brand_router
+from store_builder.commerce.order_routes import router as order_router
 from store_builder.commerce.products import router as product_router
 from store_builder.commerce.provisioning import router as store_router
 from store_builder.commerce.storefront_routes import router as storefront_router
@@ -116,6 +117,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         preview_router,
         deployment_router,
         change_router,
+        order_router,
         job_router,
     ):
         workspace_api.include_router(router)

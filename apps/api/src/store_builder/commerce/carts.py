@@ -1,0 +1,197 @@
+"""Shopping carts (FR-037, FR-038).
+
+A cart remembers products and quantities, never a price. Everything that a shopper sees or orders
+is calculated from the store's products at that moment.
+"""
+
+import hashlib
+import json
+import secrets
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, Field
+
+from store_builder.agents.schemas import Strict
+from store_builder.auth.service import hash_token
+from store_builder.commerce.storefront_routes import PublicImage, public_product
+from store_builder.core.database import DuplicateRecord, Record, StoreData
+from store_builder.core.errors import AppError
+
+LASTS = timedelta(days=7)
+MOST_OF_ONE = 20
+MOST_LINES = 100
+Items = list[Record]
+
+
+class Wish(BaseModel):
+    """What a shopper wants. Other fields, such as a price, are ignored."""
+
+    product_id: UUID
+    variant_id: UUID | None = None
+    quantity: int = Field(ge=1, le=MOST_OF_ONE)
+    add: bool = False  # on top of what is in the cart, instead of replacing it
+
+
+class CartLine(Strict):
+    product_id: UUID
+    variant_id: UUID | None
+    slug: str
+    name: str
+    label: str  # the chosen size, color, and so on
+    image: PublicImage
+    unit_price_minor: int
+    quantity: int
+    line_total_minor: int
+    available: bool
+
+
+class CartView(Strict):
+    items: list[CartLine]
+    count: int
+    currency: str
+    total_minor: int  # of everything that can be ordered
+    can_order: bool
+    price_check: str  # names exactly what the shopper sees
+
+
+EMPTY = CartView(
+    items=[], count=0, currency="", total_minor=0, can_order=False, price_check="empty"
+)
+
+
+@dataclass(frozen=True)
+class Cart:
+    record: Record
+    token: str
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+async def find_cart(store: StoreData, token: str | None) -> Record | None:
+    """Also one that was ordered, so that ordering it again can be answered."""
+    if not token:
+        return None
+    query = {"token_hash": hash_token(token), "expires_at": {"$gt": _now()}}
+    return await store.find_one("carts", query)
+
+
+def _find_variant(product: Record, variant_id: UUID | None) -> Record | None:
+    return next((v for v in product.get("variants", []) if v["id"] == variant_id), None)
+
+
+def _line(product: Record, item: Record) -> CartLine:
+    """One line at the current price. It is unavailable if the exact choice cannot be bought."""
+    variants, chosen = product.get("variants", []), _find_variant(product, item["variant_id"])
+    fits = chosen is not None if variants else item["variant_id"] is None
+    offered = [product["availability"], *([chosen["availability"]] if chosen else [])]
+    price = (chosen or product)["price_minor"]
+    shown = public_product(product)
+    return CartLine(
+        product_id=product["_id"],
+        variant_id=item["variant_id"],
+        slug=shown.slug,
+        name=shown.name,
+        label=", ".join(chosen["choices"].values()) if chosen else "",
+        image=shown.image,
+        unit_price_minor=price,
+        quantity=item["quantity"],
+        line_total_minor=price * item["quantity"],
+        available=(
+            fits and product["status"] == "approved" and all(one == "available" for one in offered)
+        ),
+    )
+
+
+async def describe(store: StoreData, items: Sequence[Record]) -> CartView:
+    """The cart as it is now. A product that was removed stays visible as unavailable."""
+    if not items:
+        return EMPTY
+    wanted = {"_id": {"$in": [item["product_id"] for item in items]}}
+    products = {p["_id"]: p for p in await store.find("products", wanted, limit=MOST_LINES)}
+    lines = [_line(products[i["product_id"]], i) for i in items if i["product_id"] in products]
+    if not lines:
+        return EMPTY
+    seen = [line.model_dump(mode="json", exclude={"image", "slug"}) for line in lines]
+    currency = str(products[lines[0].product_id]["currency"])
+    return CartView(
+        items=lines,
+        count=sum(line.quantity for line in lines),
+        currency=currency,
+        total_minor=sum(line.line_total_minor for line in lines if line.available),
+        can_order=all(line.available for line in lines),
+        price_check=hashlib.sha256(json.dumps([currency, seen]).encode()).hexdigest(),
+    )
+
+
+async def read_cart(store: StoreData, token: str | None) -> CartView:
+    cart = await find_cart(store, token)
+    return await describe(store, cart["items"] if cart and cart["status"] == "open" else [])
+
+
+def _is(item: Record, product_id: UUID, variant_id: UUID | None) -> bool:
+    return (item["product_id"], item["variant_id"]) == (product_id, variant_id)
+
+
+async def _change(store: StoreData, token: str | None, edit: Callable[[Items], Items]) -> Cart:
+    """Changes an open cart, or starts one. Two changes at once are both kept."""
+    for _ in range(8):
+        cart = await find_cart(store, token)
+        now = _now()
+        if cart is None or cart["status"] != "open" or token is None:
+            token = secrets.token_urlsafe(32)
+            record: Record = {
+                "_id": uuid4(),
+                "token_hash": hash_token(token),
+                "status": "open",
+                "revision": 1,
+                "items": edit([]),
+                "created_at": now,
+                "expires_at": now + LASTS,
+            }
+            await store.insert("carts", record)
+            return Cart(record, token)
+        same = {"_id": cart["_id"], "status": "open", "revision": cart["revision"]}
+        fields = {"items": edit(cart["items"]), "expires_at": now + LASTS}
+        changed = await store.update_one("carts", same, {"$set": fields, "$inc": {"revision": 1}})
+        if changed is not None:
+            return Cart(changed, token)
+    raise DuplicateRecord("carts")
+
+
+async def put_item(store: StoreData, token: str | None, wish: Wish) -> Cart:
+    product = await store.find_one("products", {"_id": wish.product_id, "status": "approved"})
+    item = {"product_id": wish.product_id, "variant_id": wish.variant_id, "quantity": 1}
+    if product is None or not _line(product, item).available:
+        raise AppError(
+            409,
+            "not_available",
+            "This is not available now.",
+            "Choose another one.",
+        )
+
+    def edit(items: Items) -> Items:
+        old = next((i for i in items if _is(i, wish.product_id, wish.variant_id)), None)
+        quantity = wish.quantity + (old["quantity"] if old and wish.add else 0)
+        new = {**item, "quantity": min(quantity, MOST_OF_ONE)}
+        if old:
+            return [new if i is old else i for i in items]
+        if len(items) >= MOST_LINES:
+            raise AppError(409, "cart_full", "Your cart is full.", "Remove something first.")
+        return [*items, new]
+
+    return await _change(store, token, edit)
+
+
+async def remove_item(
+    store: StoreData, token: str | None, product_id: UUID, variant_id: UUID | None
+) -> None:
+    cart = await find_cart(store, token)
+    if cart and cart["status"] == "open":
+        await _change(
+            store, token, lambda items: [i for i in items if not _is(i, product_id, variant_id)]
+        )

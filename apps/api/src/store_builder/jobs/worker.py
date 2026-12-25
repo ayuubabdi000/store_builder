@@ -7,11 +7,13 @@ from collections.abc import Mapping
 from contextlib import suppress
 from datetime import timedelta
 
+from store_builder.commerce.retention import forget_old_shoppers
 from store_builder.core.config import get_settings
 from store_builder.core.database import (
     DatabaseUnavailable,
     HostedData,
     JobQueueData,
+    RetentionData,
     connect,
     open_checkpoints,
     require_replica_set,
@@ -195,7 +197,13 @@ async def main() -> None:
                 }
                 logger.info("worker started", extra=started)
                 worker = Worker(queue, services=services, concurrency=settings.worker_concurrency)
-                await worker.run(stop)
+                forgetting = asyncio.create_task(
+                    forget_old_shoppers(RetentionData(client[settings.mongodb_database]))
+                )
+                try:
+                    await worker.run(stop)
+                finally:
+                    await _stop(forgetting)
         logger.info("worker stopped")
     finally:
         await client.close()

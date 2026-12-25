@@ -41,6 +41,8 @@ STORE_COLLECTIONS = frozenset(
         "change_requests",
         "deployments",
         "approvals",
+        "carts",
+        "orders",
     }
 )
 
@@ -572,6 +574,12 @@ class HostedData:
         found = await self._database["deployments"].find_one(query, {"_id": 1})
         return found["_id"] if found else None
 
+    async def open_shop(self, name: str) -> StoreData | None:
+        """The store at an address where shoppers can order. Only a published one."""
+        query = {"public_name": name, "public_access": True, "status": "live"}
+        store = await self._database["stores"].find_one(query, {"_id": 1})
+        return StoreData(self._database, store["_id"]) if store else None
+
     async def show(self, deployment_id: UUID, name: str) -> bool:
         """Moves a store's address to this version. Raises DuplicateRecord if it is another's."""
         found = await self._database["deployments"].find_one({"_id": deployment_id})
@@ -591,6 +599,21 @@ class HostedData:
         return await self._database["deployments"].count_documents(
             {"status": "live", "provider": "server", "store_id": {"$ne": store_id}}
         )
+
+
+class RetentionData:
+    """Deletes personal details that are too old, in all stores. Used only by the worker."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def forget_shoppers(self, now: datetime) -> int:
+        """Removes the name and email address from old orders. Returns how many it changed."""
+        nothing = {"customer_name": None, "customer_email": None, "details_until": None}
+        changed = await self._database["orders"].update_many(
+            {"details_until": {"$lte": now}}, {"$set": nothing}
+        )
+        return changed.modified_count
 
 
 class JobQueueData:
