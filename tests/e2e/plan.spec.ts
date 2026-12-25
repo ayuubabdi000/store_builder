@@ -51,6 +51,13 @@ test("work can be left, changed in words, and cancelled", async ({ page }) => {
 
 test("the plan fits narrow and wide screens", async ({ page }) => {
   await submitBrief(page);
+  // The card has the same room above and below its button.
+  const room = await page.getByRole("button", { name: "Create my business plan" }).evaluate((button) => {
+    const card = button.closest(".card")!.getBoundingClientRect();
+    const own = button.getBoundingClientRect();
+    return [own.top - card.top, card.bottom - own.bottom].map(Math.round);
+  });
+  expect(room[0]).toBe(room[1]);
   await page.getByRole("button", { name: "Create my business plan" }).click();
   await answer(page);
   for (const width of [360, 768, 1440]) {

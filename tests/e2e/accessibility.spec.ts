@@ -89,6 +89,9 @@ test("the whole journey works with only a keyboard, and every page is accessible
 
   await page.goto("/");
   await check(page, "Start");
+  await page.goto("/nothing-here");
+  await expect(page.getByRole("link", { name: "Go to your stores" })).toBeVisible();
+  await check(page, "Not found");
   await page.goto("/sign-in");
   await check(page, "Sign in");
   await page.goto("/register");
@@ -110,6 +113,8 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await write(page, page.getByLabel("Who are your customers?"), "People who like natural homes");
   await press(page, button("Submit brief"));
   await press(page, page.getByRole("link", { name: "business plan" }));
+  await expect(button("Create my business plan")).toBeVisible();
+  await check(page, "Before the plan");
   await press(page, button("Create my business plan"));
   await expect(page.getByLabel("Where do your customers live?")).toBeVisible();
   await check(page, "Questions");
@@ -132,6 +137,10 @@ test("the whole journey works with only a keyboard, and every page is accessible
   const store = page.url().replace(/\/products$/, "");
   await page.goto(`${store}/products/search`);
   await check(page, "Search");
+  await write(page, page.getByLabel("What are you looking for?"), "candle");
+  await press(page, button("Search"));
+  await expect(page.locator(".finds .product").first()).toBeVisible();
+  await check(page, "Search results");
   await page.goto(`${store}/images`);
   await expect(button("Open Main picture")).toBeVisible();
   await check(page, "Pictures");

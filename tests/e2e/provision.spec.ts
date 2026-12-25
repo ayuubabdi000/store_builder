@@ -72,6 +72,10 @@ test("two owners create stores that only they can see", async ({ page, browser }
   // Every screen size fits, and opening it again works.
   await page.getByRole("button", { name: "Phone" }).click();
   await expect(page.getByRole("button", { name: "Phone" })).toHaveAttribute("aria-pressed", "true");
+  const width = () => page.locator(".store-frame").evaluate((one) => one.getBoundingClientRect().width);
+  await expect.poll(width).toBe(390);
+  await page.getByRole("button", { name: "Tablet" }).click();
+  await expect.poll(width).toBe(820);
   await page.getByRole("button", { name: "Open again" }).click();
   await expect(frame(page).getByRole("link", { name: "Bee & Co" }).first()).toBeVisible({ timeout: 60_000 });
   for (const width of [360, 768, 1440]) {
