@@ -137,6 +137,16 @@ If your server was installed before stores could be published on it, do this fir
   IMAGE_MODEL_PROVIDER=off
   ```
 
+- **Pictures from Cloudflare**: set these lines, save, and press **Deploy**. Remove any other `IMAGE_MODEL_` line. In
+  Cloudflare, open **Workers AI**, then **Use REST API**, to make the token and copy the account ID. Stay on the
+  **Workers Free** plan: it stops at its daily amount, and the paid plan charges for more.
+
+  ```text
+  IMAGE_MODEL_PROVIDER=cloudflare
+  IMAGE_MODEL_ACCOUNT=<your account ID>
+  IMAGE_MODEL_TOKEN=<your Workers AI token>
+  ```
+
 - **New Kaggle session**: its address changes. Put the new `CODING_MODEL_URL`, and `IMAGE_MODEL_URL` if you use pictures, in
   **Environment**, save, and press **Deploy**.
 - **Credits**: a product search on the server uses real API.SH credits.

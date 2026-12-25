@@ -56,12 +56,16 @@ def main() -> None:
         values["CODING_MODEL_PER_MINUTE"] = mine.get("CODING_MODEL_PER_MINUTE", "0")
     pictures = mine.get("IMAGE_MODEL_URL") and mine.get("IMAGE_MODEL_PROVIDER") != "off"
     values["IMAGE_MODEL_PROVIDER"] = "kaggle" if pictures else "off"
+    if mine.get("IMAGE_MODEL_PROVIDER") == "cloudflare":
+        values["IMAGE_MODEL_PROVIDER"] = "cloudflare"
+        values["IMAGE_MODEL_ACCOUNT"] = mine.get("IMAGE_MODEL_ACCOUNT", "")
+        del values["IMAGE_MODEL_URL"]
     values["DEPLOYMENT_PROVIDER"] = "server"
     values["SHOPS_DOMAIN"] = f"shops.{domain}"  # published stores get their addresses below it
     lines = [f"{name}={value}" for name, value in values.items()]
     RESULT.write_text("\n".join(lines) + "\n", "utf-8", newline="\n")
     print(f"Written: {RESULT.name}. It holds secrets, so do not share it.")
-    missing = [name for name in COPIED if not re.fullmatch(r"[^\s*]+", values[name])]
+    missing = [name for name in values if not re.fullmatch(r"[^\s*]+", values[name])]
     if missing:
         print("Fill these in yourself: " + ", ".join(missing))
 
