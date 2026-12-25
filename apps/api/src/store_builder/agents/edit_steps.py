@@ -39,6 +39,7 @@ from store_builder.sandbox.proxy import read_catalog
 logger = logging.getLogger(__name__)
 CHANGES = "change_requests"
 QUESTION = "answer_questions"
+SHARED_STYLES, OWN_STYLES = "src/styles/globals.css", "src/styles/store.css"
 READABLE = re.compile(r"src/(?:components|sections|styles|app|lib)/[\w./\[\]-]+\.(?:tsx|ts|css)")
 
 
@@ -77,6 +78,8 @@ class Workshop:
             )
             await record_event(self._job.store, denied)
             return [problem]
+        if path == SHARED_STYLES:  # copying it makes answers long, and later updates difficult
+            return [f"{path}: leave it as it is. Write the rules that differ in {OWN_STYLES}."]
         names = [product["name"] for product in await approved_products(self._job.store)]
         return code_problems({path: text}, names)
 

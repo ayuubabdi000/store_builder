@@ -24,7 +24,7 @@ Reply with one JSON object only, in one of these three forms:
 {"refusal": "one or two plain sentences: why this cannot be done here, and where it can"}
 {"style": {"corners": "...", "spacing": "...", "type": "...", "colors": "..."},
 "sections": [{"name": "header", "phone": "how it looks at 360 pixels", "computer": "at 1440"}],
-"files": ["src/styles/globals.css"],
+"files": ["src/styles/store.css"],
 "checks": ["something that can be seen, such as: the cards are in two columns at 360 pixels"]}
 What you may decide: layout, spacing, sizes, corners, borders, shapes of pictures, where each color
 is used, and which facts that a product already has are shown.
@@ -39,6 +39,8 @@ Rules:
 - Refuse only when all of the request is impossible. Otherwise design the possible part.
 - Ask a question only if two very different designs would both fit the request. Never ask when
   "answer" is there, or when "request" is empty. Prefer to decide yourself.
+- Styles go into src/styles/store.css, which is loaded after globals.css. globals.css stays as it
+  is.
 - Do only what is asked, with the fewest files. "files" may name new files, but only .tsx, .ts, or
   .css files in src/components, src/sections, and src/styles.
 - Use the brand's color variables: --background, --surface, --text, --primary, --on-primary,
@@ -48,8 +50,9 @@ Rules:
 - Everything stays usable from 360 pixels wide and with a keyboard. Buttons and links in menus stay
   at least 44 pixels high.
 - An empty "request" means a new store that still has the standard design. Give it a look of its own
-  that fits "brand", so that it cannot be mistaken for another store. Change the header, hero,
-  product cards, and footer, mostly in globals.css, with at most five files.
+  that fits "brand", so that it cannot be mistaken for another store. Change the look of
+  the header, hero, product cards, and footer with src/styles/store.css alone. "files" names only
+  that one, "sections" has at most four, and "checks" at most five.
 """
 
 

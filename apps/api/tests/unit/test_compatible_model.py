@@ -85,9 +85,73 @@ async def test_a_good_answer() -> None:
     assert request.headers["authorization"] == "Bearer test-key"
     body = json.loads(request.content)
     assert body["model"] == NAME and body["messages"] == REQUEST.messages
-    assert body["stream"] is False and body["max_tokens"] >= 100
+    assert body["stream"] is True and body["max_tokens"] >= 100
     # The service has no use for our own numbers and names.
-    assert set(body) == {"model", "messages", "max_tokens", "temperature", "stream"}
+    assert set(body) == {
+        "model",
+        "messages",
+        "max_tokens",
+        "temperature",
+        "stream",
+        "stream_options",
+    }
+
+
+def pieces(*data: Any, end: str = "data: [DONE]\n\n") -> httpx.Response:
+    lines = ": hello\n\n" + "".join(f"data: {json.dumps(one)}\n\n" for one in data) + end
+    return httpx.Response(200, text=lines, headers={"content-type": "text/event-stream"})
+
+
+def piece(text: str | None, end: str | None = None) -> dict[str, Any]:
+    return {"choices": [{"delta": {"content": text}, "finish_reason": end}]}
+
+
+USAGE = {"choices": [], "usage": {"prompt_tokens": 5, "completion_tokens": 9}}
+
+
+async def test_an_answer_in_pieces() -> None:
+    thought = {"choices": [{"delta": {"reasoning_content": "Hm."}, "finish_reason": None}]}
+    reply, _ = await ask(pieces(thought, piece('{"a"'), piece(": 1}", "stop"), USAGE))
+    assert (reply.text, reply.input_tokens, reply.output_tokens) == ('{"a": 1}', 5, 9)
+
+
+async def test_a_service_that_only_keeps_the_line_open() -> None:
+    clock, seen = Clock(), list[httpx.Request]()
+
+    async def waiting() -> Any:
+        for _ in range(100):
+            clock.now += 10
+            yield b": still here\n\n"
+
+    stuck = httpx.Response(200, content=waiting(), headers={"content-type": "text/event-stream"})
+    model = build([stuck, httpx.Response(200, json=GOOD)], seen, clock)
+    before = clock.now
+    with pytest.raises(ModelUnavailable, match="silent"):
+        await model.generate(REQUEST)
+    assert clock.now - before <= 110
+    # Leaving early may bring a pause, so the next request waits first.
+    assert (await model.generate(REQUEST)).text and clock.waits == [LONGEST_PAUSE]
+    await model.close()
+
+
+async def test_a_tool_that_was_never_offered_is_an_empty_answer() -> None:
+    call = {"choices": [{"delta": {"tool_calls": [{}]}, "finish_reason": "tool_calls"}]}
+    reply, _ = await ask(pieces(call, USAGE))
+    assert (reply.text, reply.output_tokens) == ("", 9)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        pieces(piece('{"a"'), end=""),
+        pieces(piece('{"a"'), {"error": {"message": "private words"}}),
+        pieces(["private words"]),
+        pieces(*[piece("x" * 60_000)] * 4),
+    ],
+)
+async def test_an_answer_that_stops_halfway_is_not_used(answer: Any) -> None:
+    error, _ = await ask(answer)
+    assert isinstance(error, ModelUnavailable) and "private words" not in str(error)
 
 
 async def test_an_answer_without_text_or_numbers() -> None:

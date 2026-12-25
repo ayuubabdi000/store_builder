@@ -21,7 +21,7 @@ from tests.fakes.sandbox import NOTICE, FakeSandboxes, page
 from tests.integration.test_provisioning import FAILED, build, own_store, ready, view
 from tests.shop import Shop
 
-STYLES = "src/styles/globals.css"
+STYLES = "src/styles/store.css"
 DESIGN = {
     "style": {"corners": "square"},
     "sections": [{"name": "header", "phone": "one row", "computer": "one row"}],
@@ -181,6 +181,13 @@ def test_the_notice_must_be_on_every_page(store: Shop) -> None:
     job = ask(store, model())
     assert job["error"]["code"] == "change_failed"
     assert "test store" in str(change(store)["checks"])
+
+
+def test_the_shared_styles_stay_as_they_are(store: Shop) -> None:
+    asked = model(code({"src/styles/globals.css": "p { color: red; }"}), code())
+    assert ask(store, asked)["status"] == "succeeded"
+    told = asked.sent("code")[1]["messages"][-1]["content"]
+    assert "Write the rules that differ in src/styles/store.css" in told
 
 
 def test_an_empty_answer_is_asked_for_again(store: Shop) -> None:

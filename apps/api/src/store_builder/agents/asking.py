@@ -25,6 +25,9 @@ ATTEMPTS = 3
 MAX_PROBLEMS = 12
 
 
+DESIGNERS: tuple[Agent, ...] = ("design", "code")
+
+
 class EmptyAnswer(ModelUnavailable):
     """Some models think and then say nothing, or try to use a tool that they do not have."""
 
@@ -90,7 +93,9 @@ async def ask_model[T: BaseModel](
             ]
         await _record(job, agent, attempt, failure, problems)
         if reply is None and attempt < ATTEMPTS:
-            await asyncio.sleep(job.services.retry_delay(attempt))
+            # Nobody waits in front of a design, and a busy service needs time to recover.
+            patience = 5 if agent in DESIGNERS else 1
+            await asyncio.sleep(job.services.retry_delay(attempt) * patience)
     raise JobFailed(failure)
 
 
@@ -107,7 +112,7 @@ async def _generate(
     seconds: float,
 ) -> ModelReply:
     services = job.services
-    design = agent in ("design", "code")
+    design = agent in DESIGNERS
     left = (services.design_usage_limit if design else services.usage_limit) - sum(
         job.usage.get(name, 0) for name in ("input_tokens", "output_tokens")
     )

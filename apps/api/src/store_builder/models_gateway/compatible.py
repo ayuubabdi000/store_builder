@@ -22,11 +22,14 @@ logger = logging.getLogger(__name__)
 ROOM_TO_THINK = 4_000
 # Waiting is part of a request's time limit, so most of that limit must be left for the answer.
 LONGEST_PAUSE = 60.0
+# Answers arrive piece by piece. A long answer is fine, but a silent service is stuck.
+LONGEST_SILENCE = 90.0
+MOST_TEXT = 200_000
 USED_UP = ("daily_quota_exceeded", "insufficient_quota")
 
 
 class _Message(BaseModel):
-    content: str | None = Field(None, max_length=200_000)
+    content: str | None = Field(None, max_length=MOST_TEXT)
 
 
 class _Choice(BaseModel):
@@ -41,6 +44,16 @@ class _Usage(BaseModel):
 class _Answer(BaseModel):
     choices: list[_Choice] = Field(min_length=1)
     usage: _Usage | None = None
+
+
+class _Piece(BaseModel):
+    class Choice(BaseModel):
+        delta: _Message = Field(default_factory=lambda: _Message(content=None))
+        finish_reason: str | None = None
+
+    choices: list[Choice] = []
+    usage: _Usage | None = None
+    error: object = None
 
 
 class CompatibleCodingModel:
@@ -85,23 +98,32 @@ class CompatibleCodingModel:
             "messages": request.messages,
             "max_tokens": request.max_tokens + ROOM_TO_THINK,
             "temperature": 0.3,
-            "stream": False,
+            "stream": True,
+            "stream_options": {"include_usage": True},
         }
         try:
-            response = await self._client.post(
-                self._url, json=body, timeout=request.timeout_seconds
+            limits = httpx.Timeout(
+                request.timeout_seconds, read=min(request.timeout_seconds, LONGEST_SILENCE)
             )
+            async with self._client.stream(
+                "POST", self._url, json=body, timeout=limits
+            ) as response:
+                if response.status_code != 200:
+                    await response.aread()
+                    raise self._problem(response)
+                text, usage = await _read(response, self._clock)
+        except (httpx.ReadTimeout, _Silent, asyncio.CancelledError) as exc:
+            # Leaving early is noticed: services may refuse the next requests for a while.
+            self._next = max(self._next, self._clock() + LONGEST_PAUSE)
+            if isinstance(exc, asyncio.CancelledError):
+                raise
+            raise ModelUnavailable("the service went silent") from exc
         except httpx.HTTPError as exc:
             raise ModelUnavailable(type(exc).__name__) from exc
-        if response.status_code != 200:
-            raise self._problem(response)
-        try:
-            answer = _Answer.model_validate_json(response.content)
         except ValidationError as exc:
             raise ModelUnavailable("the service sent an unknown answer") from exc
-        text = answer.choices[0].message.content or ""
-        if answer.usage:
-            return ModelReply(text, answer.usage.prompt_tokens, answer.usage.completion_tokens)
+        if usage:
+            return ModelReply(text, usage.prompt_tokens, usage.completion_tokens)
         # Without numbers from the service: about four characters to a token.
         asked = sum(len(message["content"]) for message in request.messages)
         return ModelReply(text, asked // 4 + 1, len(text) // 4)
@@ -129,10 +151,54 @@ class CompatibleCodingModel:
         return ModelUnavailable(reason)
 
 
+class _Silent(Exception):
+    """The connection is open, but no part of the answer arrives."""
+
+
+async def _read(response: httpx.Response, clock: Callable[[], float]) -> tuple[str, _Usage | None]:
+    if "text/event-stream" not in response.headers.get("content-type", ""):
+        # Some services send everything at once, whatever they are asked.
+        answer = _Answer.model_validate_json(await response.aread())
+        return answer.choices[0].message.content or "", answer.usage
+    parts: list[str] = []
+    size, usage, complete = 0, None, False
+    heard = clock()
+    async for line in response.aiter_lines():
+        if not line.startswith("data:"):
+            # Lines that only keep the connection open are no answer.
+            if clock() - heard > LONGEST_SILENCE:
+                raise _Silent
+            continue
+        heard = clock()
+        data = line.removeprefix("data:").strip()
+        if data == "[DONE]":
+            complete = True
+            break
+        piece = _Piece.model_validate_json(data)
+        if piece.error:
+            code = _short(piece.error.get("code")) if isinstance(piece.error, dict) else ""
+            raise ModelUnavailable(
+                f"the service stopped in the middle of its answer {code}".strip()
+            )
+        usage = piece.usage or usage
+        for choice in piece.choices[:1]:
+            parts.append(choice.delta.content or "")
+            size += len(parts[-1])
+            complete = complete or choice.finish_reason is not None
+        if size > MOST_TEXT:
+            raise ModelUnavailable("the answer was too long")
+    if not complete:
+        raise ModelUnavailable("the answer was cut off")
+    return "".join(parts), usage
+
+
 def _error_code(response: httpx.Response) -> str:
     """The short name of a problem. The rest of the message may repeat the owner's text."""
     try:
-        code = response.json()["error"]["code"]
+        return _short(response.json()["error"]["code"])
     except (ValueError, KeyError, TypeError):
         return ""
+
+
+def _short(code: object) -> str:
     return code if isinstance(code, str) and re.fullmatch(r"[a-z0-9_]{1,60}", code) else ""

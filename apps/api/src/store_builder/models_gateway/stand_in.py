@@ -10,7 +10,7 @@ from store_builder.marketplace.catalog import exchange_rate
 from store_builder.models_gateway.coding import ModelReply, ModelRequest
 
 NAME = "stand_in"
-STYLES = "src/styles/globals.css"
+STYLES = "src/styles/store.css"
 
 
 # background, surface, text, primary, accent, font
