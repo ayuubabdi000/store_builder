@@ -57,7 +57,11 @@ async def empty(admin_db: Database) -> None:
 def app() -> FastAPI:
     return create_app(
         Settings(
-            app_env="test", mongodb_uri=APP_URI, mongodb_database=NAME, workspace_origin=ORIGIN
+            _env_file=None,  # a developer's own settings must not change the results
+            app_env="test",
+            mongodb_uri=APP_URI,
+            mongodb_database=NAME,
+            workspace_origin=ORIGIN,
         )
     )
 
