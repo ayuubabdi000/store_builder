@@ -1,6 +1,6 @@
 # Phases: What Is Done and What Is Next
 
-**Updated**: 2026-12-25 | **Progress**: 100 of 118 tasks | **Next**: finish Phase 7 (T085)
+**Updated**: 2026-12-25 | **Progress**: 101 of 118 tasks | **Next**: Phase 8
 
 To continue the project, copy the prompt for the next step and paste it into the AI coding agent. Do the steps in order.
 The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
@@ -15,7 +15,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | 4. Brand and products | AI plans the business, brand, and catalog | 30 of 30 | **Done** |
 | 5. Store and preview | A working store that its owner can preview | 17 of 17 | **Done** |
 | 6. Go live | The store is online. **First complete demo.** | 8 of 8 | **Done** |
-| 7. Design and editing | Each store gets its own look, and changes in plain words | 12 of 13 | Built. Scoring with the real text service is not finished. |
+| 7. Design and editing | Each store gets its own look, and changes in plain words | 13 of 13 | **Done** |
 | 8. Cart and test orders | Shoppers can place unpaid test orders | 0 of 9 | |
 | 9. Final checks | The MVP is tested and accepted | 0 of 8 | |
 

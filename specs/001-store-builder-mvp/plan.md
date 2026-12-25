@@ -395,7 +395,7 @@ links cannot escape.
 |-----------------------|-----------|--------|
 | `src/components/**` | Read and write | Reusable visual components |
 | `src/sections/**` | Read and write | How each page section looks. Their order is configuration. |
-| `src/styles/**` | Read and write | Styles and theme details |
+| `src/styles/**` | Read and write | Styles and theme details. A store's own rules go into `store.css`, which is loaded last. The Code agent is told to leave the shared `globals.css` alone. |
 | `src/app/**` | Read only | Routing and data loading |
 | `src/lib/**` | Read only | Commerce API client and shared logic |
 | `package.json`, lockfile, build and test configuration | Denied | Controls what code runs |

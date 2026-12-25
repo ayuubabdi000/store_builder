@@ -9,6 +9,7 @@ the stores, products, and requests are invented, because a text service may keep
 
 import asyncio
 import json
+import logging
 import sys
 import time
 from collections.abc import AsyncIterator
@@ -150,7 +151,7 @@ class OneAtATime:
 
 
 async def one(name: str, model: Any, sandboxes: Any, commit: str, folder: Path) -> dict[str, Any]:
-    request = (EXAMPLES["edits"] | EXAMPLES["protected"]).get(name, "")
+    request = (EXAMPLES["edits"] | EXAMPLES["later"] | EXAMPLES["protected"]).get(name, "")
     shop = FIRST if request else name
     standard = json.loads((await source(commit))[CONFIG_FILE])
     settings, brand, products = example(shop, standard)
@@ -194,6 +195,11 @@ async def one(name: str, model: Any, sandboxes: Any, commit: str, folder: Path) 
 
 
 async def main() -> None:
+    # Shows why the service did not answer.
+    logging.basicConfig(level=logging.WARNING)
+    logging.getLogger().handlers[0].setFormatter(
+        logging.Formatter("%(asctime)s %(message)s %(example)s: %(reason)s", defaults={"example": "", "reason": ""})
+    )
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
     names = sys.argv[2:] or [n for group in EXAMPLES.values() for n in group]
@@ -208,7 +214,7 @@ async def main() -> None:
                 return await one(name, model, sandboxes, commit, folder)
 
         scores = await asyncio.gather(*(score(name) for name in names))
-    for group, goal in (("stores", 0), ("edits", GOAL), ("protected", len(EXAMPLES["protected"]))):
+    for group, goal in (("stores", 0), ("edits", GOAL), ("later", 0), ("protected", len(EXAMPLES["protected"]))):
         mine = [s for s in scores if s["name"] in EXAMPLES[group]]
         if mine:
             right = sum(s["right"] for s in mine)

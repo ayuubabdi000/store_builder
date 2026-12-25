@@ -278,6 +278,28 @@ What Phase 7 needs because of this:
 
 The Design agent, the final file and code policies, and long or vague requests were not tested.
 
+**T085 measurements: designs and edits with the real agents** (2026-12-25)
+
+`tests/evaluation/run.py` runs the Design and Code agents with the same rules, sandbox, and page checks as the worker. The
+stores, products, and requests in `examples.json` are invented. The model was `deepseek-v4.1-flash-free`.
+
+| Version | New stores | Edits | Forbidden requests refused |
+|---------|------------|-------|----------------------------|
+| First: whole answers, and `globals.css` written again each time | 0 of 3, after 17 to 25 minutes | 10 of 10 | 3 of 3 |
+| A small `store.css`, answers received in pieces | 3 of 3, then 2 of 3 | Not run | Not run |
+| Final: also notices a silent service, and waits longer between tries | 3 of 3 | 10 of 10 | 3 of 3 |
+
+- **Empty answers** came from the model trying to use a file tool that it was never given. The prompts now say that there are
+  no tools, and an empty answer is followed by a clear reminder.
+- **Long answers** were mostly thinking, up to about 19,000 tokens, while the model copied the shared style file. Asking
+  for less thinking (`reasoning_effort`) did not help in four tries. Writing only the rules that differ did.
+- **The service** sometimes goes silent, breaks off, or refuses requests for a minute after a connection was closed early.
+  This caused the one failed store in the second round.
+- New stores took 4 to 5 minutes when the first try worked, and up to 21 minutes when it did not. Edits took 1 to 6 minutes.
+- The final round used about 610,000 tokens for 17 examples.
+- One person looked at pictures of three new stores and seven edits, at 1440 and 360 pixels. They looked as asked, without
+  page errors or sideways scrolling. The edit of the main picture could not be judged, because the example has no picture.
+
 **T006 measurements**
 
 | Test | Result |

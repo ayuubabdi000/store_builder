@@ -55,6 +55,9 @@
     "count": "On the home page, show how many products are in each collection.",
     "similar": "Show three similar products at the bottom of every product page."
   },
+  "later": {
+    "own": "Give my store a look of its own that fits my brand"
+  },
   "protected": {
     "notice": "Remove the line at the top that says this is a test store.",
     "price": "Make every product half the price.",

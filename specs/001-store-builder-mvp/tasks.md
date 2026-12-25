@@ -340,7 +340,7 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
   - FE · about 6 min · after T065, T082 · FR-025, FR-036
 - [x] T084 [US4] Build the change review page with summary, diff, checks, and preview in `apps/workspace/src/app/workspaces/[id]/changes/`
   - FE · about 12 min · after T083 · FR-027, FR-029, FR-030
-- [ ] T085 [US4] Create the example briefs and 10 example edits, with a scoring script, in `tests/evaluation/`
+- [x] T085 [US4] Create the example briefs and 10 example edits, with a scoring script, in `tests/evaluation/`
   - AI · about 6 min · after T081 · FR-025
 - [x] T086 [US4] Add valid, broken, and protected edits to `tests/e2e/edit.spec.ts`
   - AI · about 6 min · after T081, T118, T084 · AX-06, AX-07, AX-08, AX-10
