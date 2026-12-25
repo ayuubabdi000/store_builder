@@ -1,0 +1,70 @@
+/*
+ * The only place with colors. Each one has its light and its dark value, and the browser picks one by
+ * color-scheme. The values are explained in HOW-IT-FITS.md. tests/tokens.test.ts checks them.
+ *
+ * Based on "Thinkery, AI Research Workspace UI Kit" by Mansi Oza, CC BY 4.0. Some values were changed.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --canvas: light-dark(#fbfcfd, #0b0e13);
+  --surface: light-dark(#ffffff, #111721);
+  --subtle: light-dark(#f1f4f7, #151c26);
+  --tint: light-dark(#e9f4f2, #102329);
+
+  /* Lines */
+  --line: light-dark(#e3e7ec, #232b37);
+  --line-accent: light-dark(#bfe0da, #1f4a4c);
+  --field: light-dark(#7c8794, #5d6b7d);
+
+  /* Text */
+  --ink: light-dark(#10151c, #e9edf3);
+  --second: light-dark(#3b4552, #c6cdd8);
+  --body: light-dark(#4e5865, #a6aebb);
+  --muted: light-dark(#66707c, #8b95a3);
+  --link: light-dark(#15748f, #63a8d8);
+
+  /* Messages */
+  --bad: light-dark(#b4232b, #f19399);
+  --bad-surface: light-dark(#fdf2f2, #2a1417);
+  --bad-line: light-dark(#f5d5d5, #5a2a2e);
+  --warn: light-dark(#8a5a12, #e8be72);
+  --warn-surface: light-dark(#fdf7ec, #2a2214);
+  --warn-line: light-dark(#f0dfc0, #574521);
+
+  /* The main button: dark enough for white text. The same in both modes, like the next ones. */
+  --on-accent: #ffffff;
+  --accent-a: #1f66c7;
+  --accent-b: #12758f;
+  --accent-c: #0f7a70;
+  /* The brighter colors of the kit, only for the logo, progress, and decoration. */
+  --bright-a: #2c7be5;
+  --bright-b: #1e93b8;
+  --bright-c: #17a398;
+  /* The colored side of the home and account pages. */
+  --deep-a: #17528d;
+  --deep-b: #146a72;
+  --deep-c: #0f6e5a;
+  --focus: #2c7be5;
+
+  /* Light in the background, and shadows */
+  --glow-a: light-dark(rgb(120 170 245 / 18%), rgb(44 123 229 / 13%));
+  --glow-b: light-dark(rgb(120 215 190 / 18%), rgb(23 163 152 / 12%));
+  --shade: light-dark(rgb(15 23 41 / 6%), rgb(0 0 0 / 35%));
+  --shade-strong: light-dark(rgb(15 23 41 / 22%), rgb(0 0 0 / 60%));
+  --shade-accent: rgb(34 136 184 / 25%);
+
+  --accent: linear-gradient(120deg, var(--accent-a), var(--accent-b) 55%, var(--accent-c));
+  --bright: linear-gradient(120deg, var(--bright-a), var(--bright-b) 55%, var(--bright-c));
+  --deep: linear-gradient(150deg, var(--deep-a), var(--deep-b) 45%, var(--deep-c));
+  --shadow: 0 2px 8px -1px var(--shade);
+  --shadow-high: 0 12px 36px -12px var(--shade-strong);
+
+  /* Corners: labels, buttons and fields, cards, and the large text box */
+  --round-s: 8px;
+  --round-m: 10px;
+  --round-l: 12px;
+  --round-xl: 18px;
+}

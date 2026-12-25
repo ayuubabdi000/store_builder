@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { Instrument_Sans } from "next/font/google";
+import { Geist, Inter } from "next/font/google";
 import type { ReactNode } from "react";
+import "./tokens.css";
 import "./globals.css";
 
 // Downloaded once during the build, and then served from this site.
-const font = Instrument_Sans({ subsets: ["latin"], variable: "--font" });
+const display = Geist({ subsets: ["latin"], variable: "--font-display" });
+const text = Inter({ subsets: ["latin"], variable: "--font-text" });
 
 export const metadata: Metadata = {
   title: { default: "Store Builder", template: "%s · Store Builder" },
@@ -13,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={font.variable}>
+    <html lang="en" className={`${display.variable} ${text.variable}`}>
       <body>{children}</body>
     </html>
   );
