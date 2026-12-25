@@ -30,6 +30,7 @@ export default defineConfig({
   webServer: [
     {
       command:
+        "uv run --directory ../../apps/api python -m tests.reset_database && " +
         "uv run --directory ../../apps/api python -m migrations.run && " +
         "uv run --directory ../../apps/api uvicorn store_builder.app:create_app --factory --port 8100",
       url: "http://127.0.0.1:8100/health",

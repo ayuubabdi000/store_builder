@@ -193,7 +193,7 @@ npm --prefix tests/e2e ci
 
 ```powershell
 npm --prefix tests/e2e test
-npm --prefix tests/e2e run test:published   # a test order in a published store. Wait 15 minutes after the others.
+npm --prefix tests/e2e run test:published   # a test order in a published store.
 ```
 
 ## Environment variables
