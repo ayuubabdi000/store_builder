@@ -355,23 +355,23 @@ This comes before User Story 4, as in `plan.md`, because it completes a simple e
 
 **Independent Test**: Add two products, place a test order, and confirm it belongs only to that store.
 
-- [ ] T087 [P] [US6] Write tests for totals, changed prices, duplicate submission, and store separation in `apps/api/tests/integration/test_orders.py`
+- [x] T087 [P] [US6] Write tests for totals, changed prices, duplicate submission, and store separation in `apps/api/tests/integration/test_orders.py`
   - BE · about 6 min · after T053 · AX-11
-- [ ] T088 [P] [US6] Create the cart and order collections with the rules in `platform.md` in `apps/api/migrations/0011_orders.py`
+- [x] T088 [P] [US6] Create the cart and order collections with the rules in `platform.md` in `apps/api/migrations/0011_orders.py`
   - BE · about 3 min · after T034 · FR-040
-- [ ] T089 [US6] Implement carts, including product variants, and their routes in `apps/api/src/store_builder/commerce/carts.py`
+- [x] T089 [US6] Implement carts, including product variants, and their routes in `apps/api/src/store_builder/commerce/carts.py`
   - BE · about 9 min · after T087, T088 · FR-037, FR-038
-- [ ] T090 [US6] Implement test orders and their route in `apps/api/src/store_builder/commerce/orders.py`
+- [x] T090 [US6] Implement test orders and their route in `apps/api/src/store_builder/commerce/orders.py`
   - BE · about 9 min · after T089 · FR-038, FR-039, FR-040
-- [ ] T091 [US6] Delete expired carts and old shopper details in `apps/api/src/store_builder/commerce/retention.py`
+- [x] T091 [US6] Delete expired carts and old shopper details in `apps/api/src/store_builder/commerce/retention.py`
   - BE · about 3 min · after T090, T023 · NFR-005
-- [ ] T092 [US6] Build the cart page and controls in `storefront/src/app/cart/` and `storefront/src/components/cart/`
+- [x] T092 [US6] Build the cart page and controls in `storefront/src/app/cart/` and `storefront/src/components/cart/`
   - FE · about 9 min · after T089, T056 · FR-037
-- [ ] T093 [US6] Build the test order form and confirmation, clearly marked as a test, in `storefront/src/app/checkout/`
+- [x] T093 [US6] Build the test order form and confirmation, clearly marked as a test, in `storefront/src/app/checkout/`
   - FE · about 6 min · after T090, T092 · FR-039
-- [ ] T094 [US6] Build the owner's read-only order list in `apps/api/src/store_builder/commerce/order_routes.py` and `apps/workspace/src/app/workspaces/[id]/orders/`
+- [x] T094 [US6] Build the owner's read-only order list in `apps/api/src/store_builder/commerce/order_routes.py` and `apps/workspace/src/app/workspaces/[id]/orders/`
   - FE · about 6 min · after T090, T030 · FR-041
-- [ ] T095 [US6] Add the test order journey to `tests/e2e/order.spec.ts`
+- [x] T095 [US6] Add the test order journey to `tests/e2e/order.spec.ts`
   - FE · about 3 min · after T093, T071 · AX-11
 
 **Checkpoint**: AX-11 passes.

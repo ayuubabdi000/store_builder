@@ -413,6 +413,7 @@ An allowed file can still contain harmful code, so changed files are also checke
 - Network calls or external scripts that bypass the provided commerce client
 - Styles that could hide or cover the test store notice: layers, addresses, and very high places on the page
 - Names of the store's products, and prices, which must stay data
+- Anything that asks for payment details. The test order form itself is in `src/app`, which no design can change.
 
 The notice itself is in `src/lib`, so no change can remove it. After the build, one page of each kind is opened in the
 sandbox. Each must work and contain the notice.

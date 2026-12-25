@@ -1,6 +1,6 @@
 # Phases: What Is Done and What Is Next
 
-**Updated**: 2026-12-25 | **Progress**: 101 of 118 tasks | **Next**: Phase 8
+**Updated**: 2026-12-25 | **Progress**: 110 of 118 tasks | **Next**: Phase 9
 
 To continue the project, copy the prompt for the next step and paste it into the AI coding agent. Do the steps in order.
 The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
@@ -16,7 +16,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 | 5. Store and preview | A working store that its owner can preview | 17 of 17 | **Done** |
 | 6. Go live | The store is online. **First complete demo.** | 8 of 8 | **Done** |
 | 7. Design and editing | Each store gets its own look, and changes in plain words | 13 of 13 | **Done** |
-| 8. Cart and test orders | Shoppers can place unpaid test orders | 0 of 9 | |
+| 8. Cart and test orders | Shoppers can place unpaid test orders | 9 of 9 | **Done** |
 | 9. Final checks | The MVP is tested and accepted | 0 of 8 | |
 
 ### What works today
@@ -38,6 +38,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 - Get a design of its own for each new store, or the standard design if that fails
 - Change how a store looks in plain words, see the exact changes, the checks, and a preview, and accept or discard them
 - Publish a store on your own server, at its own secure web address, and see its history
+- Put products in a cart on a published store, and place an unpaid test order. Its owner sees it in a list that can only be read.
 - Background jobs that survive a crash
 
 ### What only the project owner can do

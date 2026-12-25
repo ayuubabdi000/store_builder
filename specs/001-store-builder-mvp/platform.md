@@ -157,36 +157,36 @@ Orders are **unpaid tests**. The model has no payment, card, shipping, tax, or d
 
 | Entity | Main fields | Rules |
 |--------|-------------|-------|
-| **Cart** | `id`, `store_id`, `token_hash`, `status`, `items`, `expires_at` | Status is `open`, `ordered`, or `expired`. Expires after 7 days (proposed). |
+| **Cart** | `id`, `store_id`, `token_hash`, `status`, `revision`, `items`, `expires_at` | Status is `open` or `ordered`. The database deletes it 7 days after its last change (proposed). |
 | **Cart item**, inside the cart | `product_id`, `variant_id`, `quantity` | One entry per product and variant, and at most 100 entries. `variant_id` is required when the product has variants. Quantity is 1 to 20. Holds no price. |
 
-A random cart token lets the shopper return to a cart. Only its hash is stored. Totals are calculated from
+A random cart token lets the shopper return to a cart. It is in a cookie that no page code can read, and only its hash is stored. Totals are calculated from
 current product prices each time the cart is read.
 
 ### Order
 
 | Entity | Main fields | Rules |
 |--------|-------------|-------|
-| **Order** | `id`, `store_id`, `cart_id`, `number`, `is_test`, `customer_name`, `customer_email`, `currency`, `items`, `total_minor`, `created_at` | `is_test` is always true, enforced by the collection validator. `cart_id` is unique. `number` is unique within the store. |
+| **Order** | `id`, `store_id`, `cart_id`, `number`, `is_test`, `customer_name`, `customer_email`, `details_until`, `currency`, `items`, `total_minor`, `created_at` | `is_test` is always true, enforced by the collection validator. `cart_id` is unique. `number` is unique within the store. |
 | **Order item**, inside the order | `product_id`, `variant_id`, `product_name`, `variant_label`, `unit_price_minor`, `quantity`, `line_total_minor` | Name and price are copied, so later product edits do not change the order |
 
 ### Placing a test order
 
-1. The storefront sends the cart token, name, email, and the `price_check` value from the cart it displayed.
+1. The shopper's browser sends the cart token, name, email, and the `price_check` value from the cart it displayed.
    `price_check` is a fingerprint of the items, prices, and availability the shopper saw.
-2. In one MongoDB transaction, the backend changes the cart from `open` to `ordered` and reads current prices and
-   availability. If two requests arrive together, only one can make that change.
-3. If anything differs from what the shopper saw, the transaction is cancelled and no order is created. The backend returns the updated cart,
-   and the shopper confirms again.
-4. If a product is unavailable, the transaction is cancelled, and the product is identified.
-5. Otherwise the backend calculates the total and saves the order with its items in the same transaction.
+2. The backend reads current prices and availability, and calculates the total.
+3. If anything differs from what the shopper saw, no order is created. The shopper sees the updated cart, and confirms again.
+4. If a product is unavailable, no order is created, and the product is named.
+5. Otherwise one MongoDB transaction changes the cart from `open` to `ordered` and saves the order with its items. If two
+   requests arrive together, only one can make that change. The other one looks again, and finds the order.
 6. Submitting the same cart again returns the existing order. A unique index on `cart_id` prevents a second one.
 
 Any price or total sent by the browser is ignored (FR-038). The confirmation page states that this is a test
 order and that nothing will be charged or shipped.
 
 **Shopper details**: only a name and email are collected. They are visible only to the store's owner, never
-sent to a model, and deleted after 30 days (proposed).
+sent to a model, and deleted after 30 days (proposed). The order stays without them. Copies of the database on the server
+are kept for 14 nights, so they can hold a deleted name for up to two weeks longer.
 
 ## Record States
 
@@ -196,7 +196,7 @@ sent to a model, and deleted after 30 days (proposed).
 | **Job** | `queued` → `running` → `succeeded` or `failed`; or `running` → `waiting_for_approval` → `queued`. Any unfinished job can become `cancelled`. | Finished jobs never restart. A worker can save content only while it holds the job, so a cancelled job changes nothing. A retry is a new job. A worker that is told to stop puts its job back to `queued`. |
 | **Change request** | `generating` → `checking` → `ready` → `accepted` or `discarded`; or `failed`, `refused`, `no_change` | Only `ready` can be accepted, and only while the store is still the version that the change started from. A new store's own design is a change too, which its job accepts |
 | **Deployment** | `queued` → `building` → `verifying` → `live` → `replaced`; or `failed` | `status_unknown` is a temporary state that leads back to checking, never straight to success |
-| **Cart** | `open` → `ordered` or `expired` | Only `open` carts can change |
+| **Cart** | `open` → `ordered` | Only `open` carts can change. Old ones are deleted. |
 
 `live_deployment_id` changes only after a new deployment is confirmed, so a failure leaves the store pointing
 to the previous live version (FR-035).
@@ -249,18 +249,25 @@ Paths start with `/stores/{public_id}`.
 |-----------|---------|--------------|
 | `GET …` | Public store name and currency | FR-023 |
 | `GET …/products`, `GET …/products/{slug}` | Approved products, public fields only | FR-023, FR-024 |
-| `POST …/carts` | New cart and its token | FR-037 |
-| `GET …/cart` | Items, current prices, total, `price_check` | FR-037, FR-038 |
-| `PUT …/cart/items`, `DELETE …/cart/items`, each with a product and variant | Updated cart | FR-037 |
-| `POST …/orders` | Test order confirmation | FR-038 to FR-040 |
+
+**Carts and orders** are answered under `/shop-api` at a published store's own address. The program that shows stores
+(`deployments/gateway.py`) answers them itself and never passes them to the store's code in the sandbox. That code, which
+an agent may have written, therefore sees no cart token, name, or email address.
+
+| Operation | Returns | Requirements |
+|-----------|---------|--------------|
+| `GET /shop-api/cart` | Items, current prices, total, `price_check` | FR-037, FR-038 |
+| `PUT /shop-api/cart/items`, `DELETE /shop-api/cart/items`, each with a product and variant | Updated cart. The first `PUT` starts a cart. | FR-037 |
+| `POST /shop-api/orders` | Test order confirmation | FR-038 to FR-040 |
 
 - `GET …/images/{image_id}` returns a kept image. It belongs to the image module, not the commerce backend, and
   follows the same public and private rules as the catalog. A product's image is public only while its product is.
-- The cart token travels in a request header, never in the address, so it does not appear in web logs.
+- The cart token travels in the `__Host-cart` cookie, never in the address, so it does not appear in web logs.
+- One store accepts 600 cart changes and 30 orders a minute (proposed), and requests of at most 5 KB.
 - There is no operation to list or look up orders.
 - Requests are rate limited by store and by client.
-- Browser requests are accepted only from the store's own live address. This limits misuse from other websites
-  but is not treated as access control.
+- Changes are accepted only from the store's own address. This limits misuse from other websites, but is not treated as
+  access control.
 
 **When the catalog is public**: a store's catalog is private until its owner approves the first deployment.
 Access then opens so that the new deployment can be tested, and it closes again if that first deployment
