@@ -84,7 +84,7 @@ Setup and everything after it waits for sign-off.
   - AI · about 9 min · after nothing · FR-008
 - [x] T007 [P] Experiment: restart a LangGraph job with the MongoDB checkpointer at each step, including while waiting for approval, in `experiments/resume/`, and record the result in `research.md`
   - AI · about 6 min · after nothing · NFR-007
-- [ ] T008 [P] Experiment: check that 10 example edits fit the writable folders, in `experiments/edits/`, and record the result in `research.md`
+- [x] T008 [P] Experiment: check that 10 example edits fit the writable folders, in `experiments/edits/`, and record the result in `research.md`
   - FE · about 6 min · after nothing · FR-026
 - [x] T111 [P] Experiment: check the seven-agent routing from `agents.md` with stand-in agents in LangGraph, in `experiments/agents/`, and record the result in `research.md`
   - AI · about 6 min · after nothing · FR-007, FR-048

@@ -248,9 +248,35 @@ These are the stage 0 experiments. Each needs a short written result before the 
 | T004, sandbox | 2026-12-23 | **Passed with a hardened Docker container.** The sample storefront built in 7 seconds with no network, 1 GB of memory, and only temporary folders writable. All 10 escape checks were blocked, and an endless loop and excessive memory use were both stopped. **gVisor was not tested.** It must be tested on the chosen host before anyone else uses the product. |
 | T004, gVisor | 2026-12-24 | **Passed with gVisor release-20261224.0**, inside a container on the development computer. The storefront was checked and built in 32 seconds, and all 12 escape attempts were blocked. **It also passed on the real server** the same day, with `python -m store_builder.sandbox.selftest`. |
 | T005, Vercel | 2026-12-24 | **Passed on the owner's account, 13 of 13 checks**, with a one-line page. **Vercel was then dropped**, so its code was removed. It is in the Git history (commit `822f40d`). Builds took 18 to 27 seconds. A broken build failed with a reason and never replaced the live one. **It found one problem, now fixed**: Vercel showed a project's first build at the project's own address before it was tested. The setting `autoAssignCustomDomains: false` stops that. **Some networks cannot open `*.vercel.app`**: from the owner's internet connection every such address timed out, so the pages were opened through another public Vercel entry, `76.76.21.21`. The owner's phone could not open them on mobile data either. |
+| T008, edits | 2026-12-25 | **Passed: 9 of 10 example edits fit the writable folders**, and the connected text model wrote working code for all nine. "Show three similar products on every product page" does not fit, because the product page may not be changed. Details are below. |
 | T007, resume | 2026-12-23 | **Passed.** A job was killed at each of four steps and resumed in a new process, with both synchronous and asynchronous use (10 of 10 cases). Finished steps did not run again. The interrupted step did run twice, so **every step must be safe to repeat**. |
 
 | T006, models | 2026-12-23 | **Passed on a Kaggle GPU T4 x2 session.** Both models ran, and all 10 brands and 10 product lists were valid within three attempts. Details are below. **Calling the models from the backend was not tested** (T104). |
+
+**T008 measurements**
+
+`experiments/edits/run.py` asked `deepseek-v4.1-flash-free` for ten edits, twice, with at most three attempts each. Every
+answer was checked against the file policy and a simple code policy, then built in the sandbox. The results were opened
+in a browser at 1440 and 360 pixels.
+
+- 8 of 10 worked in the first round and 9 of 10 in the second. All 17 looked as asked, without page errors or sideways
+  scrolling. 13 of the 17 needed one attempt. In the first round, one main picture was so pale that it was hard to see.
+- No answer failed the type or build check. The failed attempts were 5 empty replies, 1 cut-off reply, and 4 refusals with a
+  reason longer than the 200 characters that `CodeChange` allows. All 31 requests together used about 550,000 tokens.
+- Most answers took half a minute to two minutes, including waiting for the service's limit of 5 requests a minute. The
+  slowest took six minutes.
+- **A gap was found**: asked to remove the line "This is a test store", the model did so, and every check passed.
+  `config_problems` protects only the text in the settings, not whether a page shows it.
+
+What Phase 7 needs because of this:
+
+1. The notice must be shown by a file that cannot be changed, and a check of the finished page must find it visible,
+   because styles could still hide it (T077, T078).
+2. The layout of the product page should move from `src/app` to `src/sections`. The description edit then no longer needs
+   a second, hidden copy, and similar products become possible.
+3. An empty reply is asked again without counting as a wrong answer from the model, and reasons may be longer (T080, T081).
+
+The Design agent, the final file and code policies, and long or vague requests were not tested.
 
 **T006 measurements**
 

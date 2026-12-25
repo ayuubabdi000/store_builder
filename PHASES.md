@@ -1,6 +1,6 @@
 # Phases: What Is Done and What Is Next
 
-**Updated**: 2026-12-25 | **Progress**: 87 of 118 tasks | **Next**: Phase 7
+**Updated**: 2026-12-25 | **Progress**: 88 of 118 tasks | **Next**: Phase 7
 
 To continue the project, copy the prompt for the next step and paste it into the AI coding agent. Do the steps in order.
 The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
@@ -9,7 +9,7 @@ The full task list is in [tasks.md](specs/001-store-builder-mvp/tasks.md).
 
 | Phase | Result | Tasks done | Status |
 |-------|--------|------------|--------|
-| 1. Setup and risk checks | Plan agreed, risks tested | 14 of 15 | One check left, done in Phase 7 |
+| 1. Setup and risk checks | Plan agreed, risks tested | 15 of 15 | **Done** |
 | 2. Foundation | Accounts, private data, background jobs | 12 of 12 | **Done** |
 | 3. Workspace and brief | An owner can describe their business | 6 of 6 | **Done** |
 | 4. Brand and products | AI plans the business, brand, and catalog | 30 of 30 | **Done** |
@@ -62,7 +62,7 @@ Each prompt below refers to these rules.
 
 ## Phases 1 to 3: Done
 
-No prompt is needed. The one remaining task, T008, is included in Phase 7.
+Nothing is left to do here.
 
 ---
 
@@ -170,7 +170,7 @@ live store.
 ```text
 Follow the "Rules for Every Step" in PHASES.md. Build Phase 7: the Design and Code agents.
 
-Tasks: T008 first, then T075 to T086, and T118.
+Tasks: T075 to T086, and T118. Read "T008 measurements" in research.md first, and do its three points.
 
 - The Design Agent decides how the store looks. The Code Agent changes only the allowed frontend files.
 - Enforce the file rules in code and the sandbox, never only in the prompt.
