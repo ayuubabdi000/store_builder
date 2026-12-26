@@ -21,7 +21,7 @@ strangers, and shoppers cannot really buy anything.
 | A2 | **Forgotten passwords.** Nobody can reset or change one. | Somebody who forgets it loses all their stores for good | I build it. It needs A3. |
 | A3 | **Sending emails.** Store Builder cannot send any. | Needed for passwords, for confirming an address, and for news about orders | You choose a service, I connect it |
 | A4 | **Checking that an email address is real** | Anybody can sign up with somebody else's address | I build it |
-| A5 | **Taking a store offline**, and deleting a store or an account | Today there is no button for it. People have a right to have their data deleted. | I build it |
+| ~~A5~~ | ~~Taking a store offline, and deleting a store or an account~~ | **Built on 2026-12-26**, together with downloading one's own data | Done |
 | A6 | **Legal pages**: privacy, terms, and who runs the website | Required in many countries, for Store Builder and for each store | You, with a lawyer. I add the pages. |
 | A7 | **Copies of the database in another place.** They are made and tested every night, but lie on the same server. | If the server is lost, everything is lost | You turn on Hostinger's backups or Dokploy's "Volume Backups" |
 | A8 | **An alarm.** Nobody is told when the website, the worker, a backup, or the AI service stops. | Customers would notice before you do | I build it, you say where the alarm goes |
@@ -127,7 +127,7 @@ These are not mistakes. They are how it is built now.
 ## The order I suggest
 
 1. **Now, free**: A7 (backups elsewhere) and A9 (five testers).
-2. **Quick for me**: the two extra locks, Dependabot, and A5 (taking a store offline).
+2. **Quick for me**: the two extra locks and Dependabot. A5 is done.
 3. **Then**: A1, A3, A2, A4, A8, and A6. After these, real owners can be invited.
 4. **Later, and only if people want it**: part B, then part C.
 

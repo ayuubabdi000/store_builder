@@ -1,14 +1,14 @@
 # Contract: Accounts, Closing, and Use
 
 All addresses are below `/api/v1`. As today: whole-number money, problems with a `code`, what happened, and what to do next. "Password" means that the present
-password is in the body, and 5 wrong ones in 15 minutes are the most.
+password is in the body. 10 tries in 15 minutes are the most, right or wrong.
 
 ## Closing and deleting (Release 1)
 
 | Request | Answer |
 |---------|--------|
 | `POST /workspaces/{id}/offline` | 200 with the state. Also when it is offline already. |
-| `POST /workspaces/{id}/online` | 200, or 409 `no_place`, `never_published`, `contact_missing`, `blocked`, `being_deleted` |
+| `POST /workspaces/{id}/online` | 200, or 409 `no_place`, `never_published`, `contact_missing`, `blocked`, `being_deleted`. Publishing another version also opens a store that its owner took offline. |
 | `POST /workspaces/{id}/deletion` with `name` and password | 200 with `due_at` |
 | `DELETE /workspaces/{id}/deletion` | 200. The store stays offline. |
 | `POST /account/deletion` with password, `DELETE /account/deletion` | The same for the account |

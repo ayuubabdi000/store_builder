@@ -15,7 +15,7 @@
 
 ## Phase 1: Foundation
 
-- [ ] T401 Build a helper that makes two owners with two stores each, and one record in every collection of the database, in `apps/api/tests/filled.py`. It fails when a collection has no example. · NFR-301
+- [x] T401 Build a helper that makes two owners with two stores each, and one record in every collection of the database, in `apps/api/tests/filled.py`. It fails when a collection has no example. · NFR-301
 - [ ] T402 [P] Record the answers on services, country, lawyer, and Somali speaker, once they exist, under "Decisions" in `specs/004-real-users/spec.md`. **Needs the owner**, but does not stop Releases 1 to 3. · FR-321
 
 ---
@@ -26,21 +26,21 @@
 
 **Independent Test**: publish, take offline, put back, download, delete the account, and search every record for what is left.
 
-- [ ] T403 [P] [US2] Write tests for closing and opening, overlapping reasons, orders of a closed store, and two owners who want the last place, in `apps/api/tests/integration/test_closing.py` · FR-308, NFR-305
-- [ ] T404 [P] [US2] Write tests for deleting with two owners, every collection, changing one's mind, running work, a restart in the middle, the address, and an old backup, in `apps/api/tests/integration/test_deleting.py` · FR-309 to FR-311, FR-313, NFR-301
-- [ ] T405 [P] [US2] Write tests for the download and for forgetting one shopper in `apps/api/tests/integration/test_export.py` · FR-312, FR-314, NFR-301
-- [ ] T406 [P] [US2] Write the browser test in `tests/e2e/closing.spec.ts`, and add it to `tests/e2e/published.config.ts` · FR-308, FR-309, FR-312
-- [ ] T407 [US2] Write the migration for `Store.closed_for` and `deletions` of `data-model.md` in `apps/api/migrations/0013_closing.py` · FR-308, FR-309
-- [ ] T408 [US2] Ask one shared question "is it open?" in `HostedData`, `PublicData`, and the counting of places in `apps/api/src/store_builder/core/database.py` · FR-308, NFR-305
-- [ ] T409 [US2] Build "offline" and "online", with taking a place in one transaction, in `apps/api/src/store_builder/accounts/closing.py` · FR-308
-- [ ] T410 [US2] Build asking for and withdrawing a deletion of a store or account, and refuse all other changes meanwhile, in `apps/api/src/store_builder/accounts/deleting.py` · FR-309, FR-310
-- [ ] T411 [US2] Let the worker delete what is due, in portions that can be repeated, and keep the fingerprint of the address, in `apps/api/src/store_builder/accounts/deleting.py` and `apps/api/src/store_builder/jobs/worker.py` · FR-309, FR-310, FR-313
-- [ ] T412 [US2] Delete backups by age, keep the requests while restoring, and delete again afterwards, in `infra/server/backup.sh` and `apps/api/src/store_builder/accounts/purge.py` · FR-311
-- [ ] T413 [US2] Build the download, one picture at a time, in `apps/api/src/store_builder/accounts/export.py` · FR-312
-- [ ] T414 [US2] Build forgetting the shopper of one order in `apps/api/src/store_builder/commerce/order_routes.py`, with a button in `apps/workspace/src/app/workspaces/[id]/orders/page.tsx` · FR-314
-- [ ] T415 [US2] Add "Take offline", "Put it back", and "Delete this store" to `apps/workspace/src/app/workspaces/[id]/deploy/DeployWork.tsx`, and the page "This store is closed" to `apps/api/src/store_builder/deployments/gateway.py` · FR-308, FR-309
-- [ ] T416 [US2] Build the first form of "Your account" with download and deletion in `apps/workspace/src/app/account/page.tsx`, reached from `apps/workspace/src/components/Menu.tsx` · FR-310, FR-312
-- [ ] T417 [US2] Update the steps for restoring in `infra/server/README.md` · FR-311
+- [x] T403 [P] [US2] Write tests for closing and opening, overlapping reasons, orders of a closed store, and two owners who want the last place, in `apps/api/tests/integration/test_closing.py` · FR-308, NFR-305
+- [x] T404 [P] [US2] Write tests for deleting with two owners, every collection, changing one's mind, running work, a restart in the middle, the address, and an old backup, in `apps/api/tests/integration/test_deleting.py` · FR-309 to FR-311, FR-313, NFR-301
+- [x] T405 [P] [US2] Write tests for the download and for forgetting one shopper in `apps/api/tests/integration/test_export.py` · FR-312, FR-314, NFR-301
+- [x] T406 [P] [US2] Write the browser test in `tests/e2e/closing.spec.ts`, and add it to `tests/e2e/published.config.ts` · FR-308, FR-309, FR-312
+- [x] T407 [US2] Write the migration for `Store.closed_for` and `deletions` of `data-model.md` in `apps/api/migrations/0013_closing.py` · FR-308, FR-309
+- [x] T408 [US2] Ask one shared question "is it open?" in `HostedData`, `PublicData`, and the counting of places in `apps/api/src/store_builder/core/database.py` · FR-308, NFR-305
+- [x] T409 [US2] Build "offline" and "online", with taking a place in one transaction, in `apps/api/src/store_builder/accounts/closing.py` · FR-308
+- [x] T410 [US2] Build asking for and withdrawing a deletion of a store or account, and refuse all other changes meanwhile, in `apps/api/src/store_builder/accounts/deleting.py` · FR-309, FR-310
+- [x] T411 [US2] Let the worker delete what is due, in portions that can be repeated, and keep the fingerprint of the address, in `apps/api/src/store_builder/accounts/deleting.py` and `apps/api/src/store_builder/jobs/worker.py` · FR-309, FR-310, FR-313
+- [x] T412 [US2] Delete backups by age, keep the requests while restoring, and delete again afterwards, in `infra/server/backup.sh` and `apps/api/src/store_builder/accounts/purge.py` · FR-311
+- [x] T413 [US2] Build the download, one picture at a time, in `apps/api/src/store_builder/accounts/export.py` · FR-312
+- [x] T414 [US2] Build forgetting the shopper of one order in `apps/api/src/store_builder/commerce/order_routes.py`, with a button in `apps/workspace/src/app/workspaces/[id]/orders/page.tsx` · FR-314
+- [x] T415 [US2] Add "Take offline", "Put it back", and "Delete this store" to `apps/workspace/src/app/workspaces/[id]/deploy/DeployWork.tsx`, and the page "This store is closed" to `apps/api/src/store_builder/deployments/gateway.py` · FR-308, FR-309
+- [x] T416 [US2] Build the first form of "Your account" with download and deletion in `apps/workspace/src/app/account/page.tsx`, reached from `apps/workspace/src/components/Menu.tsx` · FR-310, FR-312
+- [x] T417 [US2] Update the steps for restoring in `infra/server/README.md` · FR-311
 - [ ] T418 [US2] Run all tests, and show the owner the pages · NFR-302, NFR-305
 
 **Checkpoint**: this can go online by itself. Nobody is trapped any more.

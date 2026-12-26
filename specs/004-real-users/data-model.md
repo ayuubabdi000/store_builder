@@ -33,6 +33,9 @@ of the 6 places. A store that is being tested before its first publication is as
 It holds no name, email address, or text. `finished` entries stay, so that a restored backup can be cleaned, and an address is never given away
 again. Only one `waiting` entry can exist for the same subject.
 
+The collection `server` holds two notes: `places`, which everybody changes who wants one of the 6 places, so that only one can count at a
+time, and `restored`, which `backup.sh` leaves after restoring a backup.
+
 **What goes with a store**: every collection in `STORE_COLLECTIONS`, `checkpoints` and `checkpoint_writes` of its jobs, reports about it, its workspace, and the store's own
 record. **With an account**: all its stores, its sessions, links, messages, use, and the account. Entries in the operator's record stay, with the
 account's number only.

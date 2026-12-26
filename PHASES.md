@@ -21,7 +21,7 @@ The full task lists are in [tasks.md](specs/001-store-builder-mvp/tasks.md), and
 | 9. Final checks | The MVP is tested and accepted | 6 of 8 | Waiting for five testers, and for the last walk through the real server |
 | 10. New design | The workspace in a new look, with one menu for all steps | 43 of 46 | All parts are built. Left: the speed on the real server, a real phone, and the five testers. |
 | 11. Store admin | Owners run their store: orders, overview, stock, customers | 1 of 36 | Specified in [specs/003-store-admin](specs/003-store-admin/spec.md) and approved. See [admin-preview.html](admin-preview.html). |
-| 12. Real store owners | Real people can use Store Builder, in six small releases | 0 of 86 | Specified in [specs/004-real-users](specs/004-real-users/spec.md) and approved, with a plan and tasks. |
+| 12. Real store owners | Real people can use Store Builder, in six small releases | 16 of 86 | Release 1 is built: take offline, download, delete. The owner still has to look at it. Plan: [specs/004-real-users](specs/004-real-users/spec.md). |
 
 ### What works today
 
