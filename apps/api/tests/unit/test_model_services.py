@@ -4,6 +4,8 @@ import http.client
 import importlib.util
 import io
 import json
+import socket
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
@@ -97,6 +99,16 @@ def test_strangers_and_broken_requests(service: Any, capsys: pytest.CaptureFixtu
     client.close()
     printed = capsys.readouterr().out
     assert "right-token" not in printed and "plan" not in printed
+
+
+def test_a_refusal_arrives_while_the_request_is_still_sent(service: Any) -> None:
+    head = b"POST /generate HTTP/1.1\r\nHost: x\r\nContent-Length: 200000\r\n\r\n"
+    with socket.create_connection(("127.0.0.1", service.port), timeout=10) as caller:
+        caller.sendall(head + b"x" * 100_000)
+        time.sleep(0.3)  # the answer is on its way, and the caller has not looked yet
+        caller.sendall(b"x" * 100_000)
+        time.sleep(0.1)
+        assert caller.recv(1000).split()[1] == b"401"
 
 
 def test_the_notebook_is_current_and_its_settings_fit_the_app() -> None:

@@ -2,11 +2,13 @@
 
 import hmac
 import json
+import socket
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MOST_BODY = 8 * 1024 * 1024
+LAST_WORDS = 2  # seconds in which a refused caller can finish sending
 
 
 class BadRequest(Exception):
@@ -31,16 +33,16 @@ class Service:
             def do_POST(self):
                 sent = self.headers.get("Authorization", "").encode()
                 if not hmac.compare_digest(sent, f"Bearer {service.token}".encode()):
-                    return self.reply(401)
+                    return self.refuse(401)
                 action = service.actions.get(self.path)
                 if action is None:
-                    return self.reply(404)
+                    return self.refuse(404)
                 try:
                     size = int(self.headers.get("Content-Length", ""))
                 except ValueError:
-                    return self.reply(400)
+                    return self.refuse(400)
                 if not 0 < size <= MOST_BODY:
-                    return self.reply(413)
+                    return self.refuse(413)
                 try:
                     body = json.loads(self.rfile.read(size))
                     with service.turn:
@@ -58,6 +60,18 @@ class Service:
                 service.answered += 1
                 print(f"{service.name}: answered in {time.time() - started:.0f} seconds")
                 self.reply(200, answer, kind)
+
+            def refuse(self, status):
+                """Answers before the request was read. Hanging up at once could destroy the answer."""
+                self.reply(status)
+                until = time.time() + LAST_WORDS
+                try:
+                    self.connection.shutdown(socket.SHUT_WR)
+                    self.connection.settimeout(LAST_WORDS)
+                    while time.time() < until and self.rfile.read1(65536):
+                        pass
+                except OSError:
+                    pass  # the caller is gone
 
             def reply(self, status, body=b"", kind="text/plain"):
                 self.close_connection = True
