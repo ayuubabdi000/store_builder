@@ -16,6 +16,10 @@ export async function submitBrief(page: Page) {
   await page.getByRole("link", { name: "business plan" }).click();
 }
 
+/** Goes to a step of the open store with the menu. */
+export const openStep = (page: Page, name: string) =>
+  page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: new RegExp(`^${name}\\b`) }).click();
+
 export async function answer(page: Page) {
   await page.getByLabel("Where do your customers live?").fill("Kenya");
   await page.getByLabel("What is the most you want to buy").fill("20");

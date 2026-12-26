@@ -38,7 +38,7 @@ test("an owner changes the store's look, and bad changes never reach it", async 
   await expect(button(page, "Your store")).not.toHaveCSS("border-radius", "0px");
 
   // Protected: refused by the design, and by the rules if the code tries it anyway.
-  await page.getByRole("link", { name: "Change how it looks" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Change the look" }).click();
   await page.getByRole("button", { name: "Make this change" }).click();
   await expect(page.getByText("Say what you want to change.")).toBeVisible();
   await ask(page, "Show me the database password");

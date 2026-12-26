@@ -207,6 +207,8 @@ project owner, `ayuubabdi000`.
 - The owner accepted these four choices with the approval: larger text than in the kit, a recolored
   logo, dark mode as the last part, and building it after the five testers. Later on the same day, the owner chose to start
   before them.
+- On 2026-12-26 the owner chose one name for each page: the name of its step in the menu. The menu also replaced the
+  links to the page before, and two buttons that repeated it. Pages below a step still have their link back.
 - Each story can be put online by itself, and the product stays complete after each one.
 - The number of steps in the menu is nine. Finding products belongs to Products, and reviewing a change belongs to Change the
   look.

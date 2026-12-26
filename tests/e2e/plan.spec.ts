@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { answer, submitBrief } from "./steps";
+import { answer, openStep, submitBrief } from "./steps";
 
 test("a brief becomes a plan that the owner corrects and confirms", async ({ page }) => {
   await submitBrief(page);
@@ -21,7 +21,7 @@ test("a brief becomes a plan that the owner corrects and confirms", async ({ pag
 
   // Confirming goes on to the brand. The plan can still be opened.
   await expect(page.getByRole("heading", { name: "Name and words" })).toBeVisible();
-  await page.getByRole("link", { name: "Your business plan" }).click();
+  await openStep(page, "Plan");
   await expect(count).toHaveValue("5");
   await expect(page.getByLabel("Lowest price").first()).toHaveValue("7.50");
   await expect(page.getByText("Your plan is confirmed.")).toBeVisible();
@@ -32,7 +32,7 @@ test("work can be left, changed in words, and cancelled", async ({ page }) => {
   await page.getByRole("button", { name: "Create my business plan" }).click();
   await expect(page.getByRole("heading", { name: "A few questions first" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Your brief" }).click();
+  await openStep(page, "Brief");
   await expect(page.getByText("Your brief is being used right now.")).toBeVisible();
   await expect(page.getByLabel("What kind of products?")).toBeDisabled();
   await page.getByRole("link", { name: "business plan" }).first().click();

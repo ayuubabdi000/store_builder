@@ -40,6 +40,7 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
     await step(page, name).click();
     await expect(page.getByRole("main").getByText(first)).toBeVisible();
     await expect(step(page, name)).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible(); // one name for one thing
   }
   const orders = page.url();
 
@@ -50,7 +51,7 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
   await expect(menu(page)).toHaveCount(0);
   await page.getByLabel("Store name").fill("Second shop");
   await page.getByRole("button", { name: "Create store" }).click();
-  await expect(page.getByRole("heading", { name: "Second shop" })).toBeVisible();
+  await expect(page.getByRole("banner").getByText("Second shop")).toBeVisible();
   await expect(step(page, "Brief")).toHaveAccessibleName("Brief waiting for you");
   await stores.getByRole("link", { name: "Candle shop" }).click();
   await expect(step(page, "Brief")).toHaveAccessibleName("Brief done");
@@ -200,7 +201,7 @@ test("long names, many stores, enlarged pages, and no motion", async ({ page }) 
   expect(await fits()).toBe(0);
   const stores = page.getByRole("navigation", { name: "Stores" });
   await stores.getByRole("link", { name: long }).click();
-  await expect(page.getByRole("heading", { name: long })).toBeVisible();
+  await expect(page.getByRole("banner").getByText(long)).toBeVisible();
   // The last store and the last button can still be reached.
   for (const last of [stores.getByRole("link", { name: "Store 1", exact: true }), page.getByRole("button", { name: "Sign out" })]) {
     await last.scrollIntoViewIfNeeded();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { confirmPlan } from "./steps";
+import { confirmPlan, openStep } from "./steps";
 
 const shown = (page: Page, name: string) => page.getByRole("region", { name }).getByRole("img");
 
@@ -17,7 +17,7 @@ test("the owner creates, changes, keeps, and discards pictures", async ({ page }
   await confirmPlan(page);
   await page.goto(page.url().replace(/brand$/, "products"));
   await expect(page.locator(".product").first()).toBeVisible();
-  await page.getByRole("main").getByRole("link", { name: "Pictures" }).click();
+  await openStep(page, "Pictures");
   for (const name of ["Brand", "Products", "Main picture", "Banners"]) {
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   }
@@ -65,7 +65,7 @@ test("the owner creates, changes, keeps, and discards pictures", async ({ page }
     await page.setViewportSize({ width, height: 800 });
     await page.screenshot({ path: `test-results/pictures-${width}.png`, fullPage: true });
   }
-  await page.getByRole("link", { name: "Your products" }).click();
+  await openStep(page, "Products");
   await expect(page.locator(`.product img[src="${photo}"]`)).toBeVisible();
 });
 
@@ -107,7 +107,7 @@ test("a store goes on while the picture service is off", async ({ page }) => {
   await expect(page.getByText("Your store shows a placeholder here.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Create a new picture" })).toBeEnabled();
 
-  await page.getByRole("link", { name: "Your products" }).click();
+  await openStep(page, "Products");
   await page.getByRole("button", { name: /^Approve \d+ products$/ }).click();
   await expect(page.getByText("Your products are approved.")).toBeVisible();
 });

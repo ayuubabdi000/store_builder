@@ -17,7 +17,7 @@ async function openNewBrief(page: Page) {
   await register(page);
   await page.getByLabel("Store name").fill("Candle shop");
   await page.getByRole("button", { name: "Create store" }).click();
-  await expect(page.getByRole("heading", { name: "Candle shop" })).toBeVisible();
+  await expect(page.getByRole("banner").getByText("Candle shop")).toBeVisible();
 }
 
 async function expectAnswers(page: Page) {
@@ -53,7 +53,7 @@ test("missing answers are named, and a complete brief is submitted and kept", as
 test("text survives leaving at once by link, Back button, and reload", async ({ page }) => {
   await openNewBrief(page);
   await fill(page);
-  await page.getByRole("link", { name: "Your stores" }).click(); // before the automatic save
+  await page.getByRole("link", { name: "All stores" }).click(); // before the automatic save
   await expect(page.getByText("Brief not finished")).toBeVisible();
   await page.goBack();
   await expectAnswers(page);
@@ -96,7 +96,7 @@ test("an idea typed on the first page follows the person into their brief", asyn
   await page.getByRole("button", { name: "Create store" }).click();
   await expect(page.getByLabel("What is your business?")).toHaveValue(idea);
 
-  await page.getByRole("link", { name: "Your stores" }).click();
+  await page.getByRole("link", { name: "All stores" }).click();
   await expect(page.getByLabel("Describe your store idea")).toHaveValue("");
 });
 
@@ -115,7 +115,7 @@ test("pages fit narrow and wide screens", async ({ page }) => {
   await fits();
   await openNewBrief(page);
   await fits();
-  await page.getByRole("link", { name: "Your stores" }).click();
+  await page.getByRole("link", { name: "All stores" }).click();
   await expect(page.getByText("Brief not finished")).toBeVisible();
   await fits();
 });
