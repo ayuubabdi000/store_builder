@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { SignOutButton } from "@/components/SignOutButton";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import type { StoreSteps, User, WorkspaceListItem } from "@/lib/api";
 import { COUNTED, nextPage, STEPS } from "@/lib/steps";
 
@@ -80,6 +81,10 @@ export function Menu({ user, stores, open, chosen }: Props) {
           </>
         )}
       </nav>
+      <div className="foot appearance">
+        <span>Appearance</span>
+        <ThemeSwitch />
+      </div>
       <div className="foot">
         <span className="email" title={user.email}>{user.email}</span>
         <SignOutButton />

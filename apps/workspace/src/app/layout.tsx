@@ -1,6 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Inter } from "next/font/google";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { readTheme, THEME_COOKIE } from "@/lib/theme";
 import "./tokens.css";
 import "./globals.css";
 
@@ -13,9 +15,13 @@ export const metadata: Metadata = {
   description: "Turn a business idea into an online store.",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+// Known before the styles arrive, so that a dark device never shows a white page first.
+export const viewport: Viewport = { colorScheme: "light dark" };
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const theme = readTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (
-    <html lang="en" className={`${display.variable} ${text.variable}`}>
+    <html lang="en" className={`${display.variable} ${text.variable}`} data-theme={theme}>
       <body>{children}</body>
     </html>
   );

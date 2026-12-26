@@ -6,7 +6,7 @@
  */
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark; /* the device decides, until somebody chooses */
 
   /* Surfaces */
   --canvas: light-dark(#fbfcfd, #0b0e13);
@@ -68,4 +68,12 @@
   --round-m: 10px;
   --round-l: 12px;
   --round-xl: 18px;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
 }

@@ -2009,3 +2009,65 @@ aside.side,
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Light or dark */
+
+.switch {
+  display: flex;
+  flex: none;
+  padding: 0.1875rem;
+  border: 1px solid var(--line);
+  border-radius: var(--round-m);
+  background: var(--subtle);
+}
+
+.switch button {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  padding: 0;
+  border-color: transparent;
+  border-radius: var(--round-s);
+  background: none;
+  color: var(--muted);
+  box-shadow: none;
+}
+
+.switch button[aria-pressed="true"] {
+  border-color: var(--link);
+  background: var(--tint);
+  color: var(--link);
+}
+
+/* On the colored side, which is the same in both. */
+.glow .switch {
+  border-color: color-mix(in srgb, var(--on-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--on-accent) 8%, transparent);
+}
+
+.glow .switch button,
+.hero .bar .switch button {
+  border: 0;
+  background: none;
+  color: var(--on-accent);
+}
+
+.glow .switch button[aria-pressed="true"],
+.hero .bar .switch button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--on-accent) 24%, transparent);
+}
+
+.side .foot + .foot {
+  margin-top: -0.25rem;
+  padding-top: 0;
+  border: 0;
+}
+
+/* A store keeps its own colors, whatever the workspace shows. */
+.store-frame {
+  color-scheme: light;
+}
+
+.brand-preview strong {
+  color: inherit;
+}
