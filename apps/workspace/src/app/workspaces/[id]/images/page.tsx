@@ -16,9 +16,6 @@ export default async function ImagesPage({ params }: { params: Promise<{ id: str
   ]);
   return (
     <main className="page products-page">
-      <Link href={`${path}/products`} className="back">
-        Your products
-      </Link>
       <h1>Pictures</h1>
       <p className="lead">
         Create pictures for your store and choose the ones you like. A new picture stays a draft

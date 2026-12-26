@@ -7,13 +7,13 @@ import { failureOf, isUnfinished, type Job, type StoreState } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
 import { StorePreview } from "./StorePreview";
 
-type Props = { title: string; path: string; firstJob: Job | undefined; firstStore: StoreState };
+type Props = { path: string; firstJob: Job | undefined; firstStore: StoreState };
 
 const KIND = "build_store";
 const UPDATE = "update_store";
 const ASKS = { brand: "Approve your brand", products: "Approve your products" };
 
-export function PreviewWork({ title, path, firstJob, firstStore }: Props) {
+export function PreviewWork({ path, firstJob, firstStore }: Props) {
   const { job, content: store, error, busy, working, act } = useStoreWork(
     path,
     "/store",
@@ -40,13 +40,10 @@ export function PreviewWork({ title, path, firstJob, firstStore }: Props) {
     return (
       <>
         <div className="head">
-          <h1>{title}</h1>
+          <h1>Your store</h1>
           <div className="actions">
             <Link className="pill light" href={`${path}/edit`}>
-              Change how it looks
-            </Link>
-            <Link className="pill light" href={`${path}/orders`}>
-              Test orders
+              Change the look
             </Link>
             <Link className="pill" href={`${path}/deploy`}>
               Publish
@@ -76,7 +73,7 @@ export function PreviewWork({ title, path, firstJob, firstStore }: Props) {
         {!store.own_design && (
           <p className="hint">
             Your store has the standard design, because making one of its own did not work this time. Choose
-            “Change how it looks” to ask again.
+            “Change the look” to ask again.
           </p>
         )}
         <StorePreview key={store.version} path={path} />
@@ -86,7 +83,7 @@ export function PreviewWork({ title, path, firstJob, firstStore }: Props) {
 
   return (
     <>
-      <h1>{title}</h1>
+      <h1>Your store</h1>
       {error && <Notice error={error} />}
       {failure && <Notice error={failure} />}
       {making ? (

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import type { Orders, StoreState } from "@/lib/api";
+import type { Orders } from "@/lib/api";
 import { load, requireUser } from "@/lib/session";
 import { day } from "@/lib/texts";
 
@@ -14,15 +14,9 @@ const price = (minor: number, currency: string) =>
 export default async function OrdersPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
   const path = `/workspaces/${encodeURIComponent((await params).id)}`;
-  const [store, { total, orders }] = await Promise.all([
-    load<StoreState>(`${path}/store`),
-    load<Orders>(`${path}/orders`),
-  ]);
+  const { total, orders } = await load<Orders>(`${path}/orders`);
   return (
     <main className="page products-page">
-      <Link href={`${path}/${store.created ? "preview" : "products"}`} className="back">
-        {store.created ? "Your store" : "Your products"}
-      </Link>
       <h1>Test orders</h1>
       <p className="success with-icon">
         <Icon name="orders" />

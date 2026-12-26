@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { Progress } from "@/components/Progress";
 import { failureOf, isUnfinished, type Job, type StoreChange } from "@/lib/api";
@@ -119,7 +118,7 @@ export function EditWork({ path, ownDesign, firstJob, firstChanges }: Props) {
           <div className="ideas" role="group" aria-label="Examples">
             {(ownDesign ? IDEAS : [OWN_DESIGN, ...IDEAS]).map((idea) => (
               <button key={idea} type="button" className="quiet" onClick={() => choose(idea)}>
-                <Icon name="change" /> {idea}
+                {idea}
               </button>
             ))}
           </div>
