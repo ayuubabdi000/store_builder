@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview: Store admin</title>
+<!-- A clickable preview with invented data. Nothing is real, and nothing is saved. Specification: specs/003-store-admin/spec.md -->
+<style>
+:root { color-scheme: light;
+  --canvas: light-dark(#fbfcfd, #0b0e13); --sidebar: light-dark(#f6f7f9, #0a0d13); --surface: light-dark(#fff, #111721); --subtle: light-dark(#f1f4f7, #151c26); --tint: light-dark(#e9f4f2, #102329);
+  --line: light-dark(#e3e7ec, #232b37); --line-accent: light-dark(#bfe0da, #1f4a4c); --field: light-dark(#7c8794, #5d6b7d);
+  --ink: light-dark(#10151c, #e9edf3); --second: light-dark(#3b4552, #c6cdd8); --body: light-dark(#4e5865, #a6aebb); --muted: light-dark(#66707c, #8b95a3); --link: light-dark(#15748f, #63a8d8);
+  --bad: light-dark(#b4232b, #f19399); --bad-surface: light-dark(#fdf2f2, #2a1417); --bad-line: light-dark(#f5d5d5, #5a2a2e); --warn: light-dark(#8a5a12, #e8be72); --warn-surface: light-dark(#fdf7ec, #2a2214); --warn-line: light-dark(#f0dfc0, #574521);
+  --accent: linear-gradient(120deg, #1f66c7, #12758f 55%, #0f7a70); --bright: linear-gradient(120deg, #2c7be5, #1e93b8 55%, #17a398); --bar: light-dark(#1e93b8, #2f9fc4);
+  --shadow: 0 2px 8px -1px light-dark(rgb(15 23 41 / 6%), rgb(0 0 0 / 35%)); --high: 0 12px 36px -12px light-dark(rgb(15 23 41 / 22%), rgb(0 0 0 / 60%)); }
+[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--subtle); color: var(--body); font: 16px/1.5 Inter, system-ui, sans-serif; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; } ul, ol { padding: 0; list-style: none; }
+h1, h2, h3 { color: var(--ink); font-family: Geist, Inter, system-ui, sans-serif; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; }
+h1 { font-size: 28px; } h2 { font-size: 20px; } h3 { font-size: 17px; }
+strong { color: var(--ink); font-weight: 600; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #2c7be5; outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The bar of the preview itself */
+.demo { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px; background: #1b2230; color: #e9edf3; font-size: 14px; }
+.demo strong { color: #fff; } .demo span { margin-right: auto; }
+.demo button { min-height: 40px; padding: 0 14px; border: 1px solid #5d6b7d; border-radius: 8px; background: none; color: #fff; }
+.demo button[aria-pressed="true"] { background: #e9edf3; color: #10151c; }
+.app { container: app / inline-size; position: relative; min-height: calc(100vh - 57px); margin: 0 auto; background: var(--canvas); }
+.app.phone { width: 390px; max-width: 100%; box-shadow: var(--high); }
+/* Frame and menu */
+.frame { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: inherit; }
+.side { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-right: 1px solid var(--line); background: var(--sidebar); }
+.logo { display: flex; align-items: center; gap: 10px; color: var(--ink); font: 600 17px Geist, Inter, system-ui, sans-serif; }
+.mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--bright); color: #fff; }
+.over { padding: 4px 10px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.side li button { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 10px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--second); font-weight: 500; text-align: left; }
+.side li button:hover { background: var(--subtle); }
+.side li [aria-current="page"] { border-color: var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.side li [aria-current="page"]::before { content: ""; position: absolute; left: 3px; top: 11px; bottom: 11px; width: 3px; border-radius: 3px; background: var(--bright); }
+.end { margin-left: auto; color: var(--muted); font-size: 13px; } .end.dot::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--warn); }
+.top { position: sticky; top: 57px; z-index: 5; display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 28px; border-bottom: 1px solid var(--line); background: var(--canvas); }
+.only-phone { display: none !important; }
+.page { display: grid; align-content: start; gap: 20px; max-width: 1160px; margin: 0 auto; padding: 24px 28px 64px; }
+/* Parts */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-weight: 500; box-shadow: var(--shadow); }
+.btn.main { border-color: transparent; background: var(--accent) border-box; color: #fff; } .btn.bad { color: var(--bad); }
+.btn:disabled { border: 1px dashed var(--field); background: var(--subtle); color: var(--muted); box-shadow: none; cursor: default; }
+.link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--link); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; } .apart { justify-content: space-between; }
+.card { display: grid; align-content: start; gap: 14px; min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+.note { display: flex; gap: 12px; padding: 14px 16px; border: 1px solid var(--line-accent); border-radius: 12px; background: var(--tint); color: var(--second); }
+.note.bad { border-color: var(--bad-line); background: var(--bad-surface); }
+.small { font-size: 15px; } .muted { color: var(--muted); }
+.tag { display: inline-block; padding: 2px 10px; border-radius: 8px; background: var(--subtle); color: var(--second); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.tag.good { background: var(--tint); color: var(--link); } .tag.warn { background: var(--warn-surface); color: var(--warn); } .tag.no { background: var(--bad-surface); color: var(--bad); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips .btn[aria-pressed="true"] { border-color: var(--link); background: var(--tint); color: var(--link); }
+.numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.numbers .card { gap: 4px; } .big { color: var(--ink); font: 600 32px/1.2 Geist, Inter, system-ui, sans-serif; letter-spacing: -0.03em; }
+.two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; }
+input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--field); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.search { flex: 1 1 260px; max-width: 420px; }
+.todo button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid var(--warn-line); border-radius: 10px; background: var(--warn-surface); color: var(--ink); font-weight: 500; text-align: left; }
+.todo li + li { margin-top: 8px; }
+table { width: 100%; border-collapse: collapse; text-align: left; } th, td { padding: 12px 14px; vertical-align: middle; }
+thead th { background: var(--subtle); color: var(--second); font-size: 14px; font-weight: 600; } tbody tr { border-top: 1px solid var(--line); } tbody th { color: var(--ink); font-weight: 600; }
+.num { text-align: right; } .tablecard { padding: 0; overflow: hidden; } .tablecard .link { min-height: 32px; }
+.sum { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.count { width: 110px; }
+.chart svg { display: block; width: 100%; height: 220px; } .chart text { fill: var(--muted); font-size: 13px; } .chart rect { fill: var(--bar); } .chart line { stroke: var(--line); }
+dialog { width: min(440px, 92vw); padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--body); box-shadow: var(--high); } dialog::backdrop { background: rgb(10 15 25 / 50%); } dialog > div { display: grid; gap: 14px; }
+.foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; }
+@container app (max-width: 860px) {
+  .frame { display: block; } .side { display: none; position: absolute; inset: 0 auto 0 0; z-index: 9; width: min(320px, 88cqw); box-shadow: var(--high); } .side.open { display: flex; }
+  .only-phone { display: inline-flex !important; } .top { padding: 8px 16px; } .page { padding: 20px 16px 48px; } .two { grid-template-columns: minmax(0, 1fr); }
+  .numbers { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; } .numbers .card { padding: 14px; } .big { font-size: 24px; }
+  table.list, .list tbody { display: block; } .list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .list tbody tr { display: grid; gap: 6px; padding: 14px 16px; } .list td, .list tbody th { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0; text-align: left; }
+  .list td[data-label]::before { content: attr(data-label) / ""; color: var(--muted); font-size: 14px; }
+}
+</style>
+</head>
+<body>
+<div class="demo" role="region" aria-label="Preview controls">
+  <span><strong>Preview</strong> Nothing here is real or saved.</span>
+  <button id="shopper">A shopper orders</button>
+  <button id="phone" aria-pressed="false">Phone</button>
+  <button id="dark" aria-pressed="false">Dark</button>
+</div>
+<div class="app" id="app"></div>
+<dialog id="ask" aria-labelledby="ask-title"><div></div></dialog>
+<div id="news" class="sr" role="status"></div>
+<script>
+"use strict";
+const $ = (q, from = document) => from.querySelector(q);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const usd = (n) => "$" + (n / 100).toFixed(2), many = (n, one, more = one + "s") => `${n} ${n === 1 ? one : more}`;
+const DAY = 864e5, TODAY = new Date(); TODAY.setHours(12, 0, 0, 0);
+const day = (d) => d.toLocaleDateString("en", { month: "short", day: "numeric" });
+
+/* ---------- Invented data ---------- */
+const PRODUCTS = [["Morning candle", 1800, 12], ["Tea lights, box of 12", 950, 3], ["Honeycomb candle", 1400, 0], ["Jar candle, small", 2200, 8], ["Jar candle, large", 3400, 2], ["Gift box with matches", 4200, null], ["Taper pair", 1200, 25]].map(([name, price, stock], id) => ({ id, name, price, stock }));
+const PEOPLE = [["Asha Noor", "asha@example.com"], ["Omar Yusuf", "omar@example.com"], ["Lena Fischer", "lena@example.com"], ["Grace Wanjiru", "grace@example.com"], ["Sam Okoro", "sam@example.com"], ["Mia Rossi", "mia@example.com"]];
+const S = { page: "overview", tab: "all", text: "", at: 1, days: 7, open: null, who: null, menu: false, orders: [] };
+const makeOrder = (number, ago, person, lines, state) => ({ number, state, at: new Date(TODAY - ago * DAY), name: ago > 29 ? null : person[0], email: ago > 29 ? null : person[1], lines: lines.map(([p, q]) => ({ id: p.id, name: p.name, price: p.price, q, counted: false })) });
+for (let n = 1; n <= 58; n++) {
+  const ago = Math.round((58 - n) * 0.72), a = PRODUCTS[(n * 5) % 7], b = PRODUCTS[(n * 3 + 1) % 7];
+  S.orders.push(makeOrder(n, ago, PEOPLE[(n * 5 + (n >> 2)) % 6], n % 3 && a !== b ? [[a, 1 + (n % 2)]] : [[a, 1], ...(a !== b ? [[b, 1]] : [])], n > 54 ? "new" : n % 11 === 0 ? "canceled" : "done"));
+}
+const total = (o) => o.lines.reduce((s, l) => s + l.price * l.q, 0);
+const newest = () => [...S.orders].sort((a, b) => b.number - a.number);
+const level = (p) => p.stock === null ? ["Not counted", ""] : p.stock === 0 ? ["Sold out", "no"] : p.stock <= 3 ? ["Almost sold out", "warn"] : ["Enough", "good"];
+const STATE = { new: ["New", "warn"], done: ["Done", "good"], canceled: ["Canceled", "no"] };
+const tag = ([t, c]) => `<span class="tag ${c}">${t}</span>`;
+const TEST = `<p class="note"><span><strong>Every order is a test.</strong> Nobody paid, and nothing needs to be shipped.</span></p>`;
+
+/* ---------- Icons: Lucide, ISC License ---------- */
+const PATH = { overview: "M4 20V10M10 20V4M16 20v-7M22 20H2", orders: "M5 2v20l3-2 2 2 2-2 2 2 2-2 3 2V2l-3 2-2-2-2 2-2-2-2 2zM9 9h6M9 14h6", customers: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8", stock: "m21 8-9-5-9 5v8l9 5 9-5zM3.3 8.2 12 13l8.7-4.8M12 13v8", menu: "M4 6h16M4 12h16M4 18h16", make: "M3 9l2-6h14l2 6M5 9v12h14V9M10 21v-5h4v5" };
+const icon = (n) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="${PATH[n]}"/></svg>`;
+
+/* ---------- Frame ---------- */
+const NAMES = { overview: "Overview", orders: "Orders", customers: "Customers", stock: "Stock" };
+const here = () => ({ order: "orders", customer: "customers" })[S.page] || S.page;
+function frame(body) {
+  const fresh = S.orders.filter((o) => o.state === "new").length, out = PRODUCTS.filter((p) => p.stock === 0).length;
+  const sign = { orders: fresh ? `${fresh} new` : "", stock: out ? `${out} sold out` : "" };
+  return `<div class="frame"><aside class="side ${S.menu ? "open" : ""}" aria-label="Menu"><div class="row apart"><span class="logo"><span class="mark">${icon("make")}</span>Store Builder</span><button class="btn only-phone" data-do="menu">Close</button></div>
+    <nav aria-label="Run"><p class="over">Run your store</p><ul>${Object.entries(NAMES).map(([id, name]) => `<li><button data-go="${id}" ${here() === id ? 'aria-current="page"' : ""}>${icon(id)}${name}${sign[id] ? `<span class="end dot">${sign[id]}</span>` : ""}</button></li>`).join("")}</ul></nav>
+    <nav aria-label="Steps"><p class="over">Make your store</p><ul>${["Brief", "Plan", "Brand", "Products", "Pictures", "Your store", "Change the look", "Publish"].map((n) => `<li><button data-do="made">${n}<span class="end">done</span></button></li>`).join("")}</ul></nav>
+    <p class="foot">Amber &amp; Wick is online</p></aside>
+    <div><header class="top"><button class="btn only-phone" data-do="menu" aria-expanded="${S.menu}">${icon("menu")}Menu</button><span class="tag good">Amber &amp; Wick</span><strong>${NAMES[here()]}</strong></header><main class="page">${body}</main></div></div>`;
+}
+
+/* ---------- Overview ---------- */
+const within = (from, to) => S.orders.filter((o) => { const ago = Math.round((TODAY - new Date(o.at).setHours(12, 0, 0, 0)) / DAY); return ago >= from && ago < to && o.state !== "canceled"; });
+function change(now, before) {
+  if (!before) return `<span class="small muted">Nothing in the days before</span>`;
+  const p = Math.round((now / before - 1) * 100);
+  return `<span class="small">${p === 0 ? "The same as" : `${Math.abs(p)}% ${p > 0 ? "more" : "less"} than`} the ${S.days} days before</span>`;
+}
+function chart(days) {
+  const top = Math.max(...days.map((d) => d.sales), 1), w = 700 / days.length, every = days.length > 7 ? 5 : 1;
+  return `<figure class="chart"><svg viewBox="0 0 760 220" preserveAspectRatio="none" aria-hidden="true">${[0, 0.5, 1].map((f) => `<line x1="54" x2="756" y1="${180 - f * 160}" y2="${180 - f * 160}"/>`).join("")}${days.map((d, i) => `<rect x="${56 + i * w + w * 0.18}" width="${w * 0.64}" y="${180 - (d.sales / top) * 160}" height="${(d.sales / top) * 160}" rx="4"><title>${day(d.date)}: ${usd(d.sales)}</title></rect>`).join("")}</svg>
+    <div class="row apart small muted" aria-hidden="true"><span>${day(days[0].date)}</span><span>Best day: ${usd(top === 1 ? 0 : top)}</span><span>${day(days.at(-1).date)}</span></div>
+    <table class="sr"><caption>Sales by day</caption><thead><tr><th>Day</th><th>Sales</th><th>Orders</th></tr></thead><tbody>${days.map((d) => `<tr><th>${day(d.date)}</th><td>${usd(d.sales)}</td><td>${d.count}</td></tr>`).join("")}</tbody></table></figure>`;
+}
+const P = {};
+P.overview = () => {
+  const now = within(0, S.days), before = within(S.days, S.days * 2), sum = (l) => l.reduce((s, o) => s + total(o), 0);
+  const days = Array.from({ length: S.days }, (_, i) => { const ago = S.days - 1 - i, list = within(ago, ago + 1); return { date: new Date(TODAY - ago * DAY), sales: sum(list), count: list.length }; });
+  const best = {}; for (const o of now) for (const l of o.lines) { const b = (best[l.id] ||= { name: l.name, q: 0, sum: 0 }); b.q += l.q; b.sum += l.q * l.price; }
+  const fresh = S.orders.filter((o) => o.state === "new").length, out = PRODUCTS.filter((p) => p.stock === 0).length, low = PRODUCTS.filter((p) => p.stock > 0 && p.stock <= 3).length;
+  const todo = [[fresh, `${many(fresh, "new order")}`, "orders"], [out, `${many(out, "product")} sold out`, "stock"], [low, `${many(low, "product")} almost sold out`, "stock"]].filter((t) => t[0]);
+  return frame(`<div class="row apart"><h1 tabindex="-1">Overview</h1><div class="chips" role="group" aria-label="Show">${[7, 30].map((d) => `<button class="btn" data-days="${d}" aria-pressed="${S.days === d}">${d} days</button>`).join("")}</div></div>
+    <section class="card"><h2>What needs you</h2>${todo.length ? `<ul class="todo">${todo.map(([, t, to]) => `<li><button data-go="${to}">${t}<span aria-hidden="true">›</span></button></li>`).join("")}</ul>` : "<p>Nothing right now.</p>"}</section>
+    <div class="numbers"><div class="card"><p>Sales</p><p class="big">${usd(sum(now))}</p>${change(sum(now), sum(before))}</div><div class="card"><p>Orders</p><p class="big">${now.length}</p>${change(now.length, before.length)}</div></div>
+    <div class="two"><section class="card"><h2>Sales by day</h2>${chart(days)}</section>
+      <section class="card"><h2>Best sellers</h2><ol>${Object.values(best).sort((a, b) => b.q - a.q || b.sum - a.sum).slice(0, 5).map((b) => `<li class="sum"><span><strong>${esc(b.name)}</strong><br><span class="small">${many(b.q, "piece")}</span></span><strong>${usd(b.sum)}</strong></li>`).join("")}</ol></section></div>
+    <section class="card"><div class="row apart"><h2>Latest orders</h2><button class="link" data-go="orders">All orders</button></div>${newest().slice(0, 5).map((o) => `<div class="sum"><span><button class="link" data-order="${o.number}">Order ${o.number}</button> ${tag(STATE[o.state])}</span><strong>${usd(total(o))}</strong></div>`).join("")}</section>${TEST}`);
+};
+
+/* ---------- Orders ---------- */
+const found = () => { const t = S.text.trim().toLowerCase(); return newest().filter((o) => (S.tab === "all" || o.state === S.tab) && (!t || (/^#?\d+$/.test(t) ? o.number === +t.replace("#", "") : `${o.name ?? ""} ${o.email ?? ""}`.toLowerCase().includes(t)))); };
+const pages = (count, size = 10) => { const all = Math.max(1, Math.ceil(count / size)); S.at = Math.min(S.at, all); return all < 2 ? "" : `<nav class="row apart" aria-label="Pages"><button class="btn" data-at="${S.at - 1}" ${S.at === 1 ? "disabled" : ""}>Previous</button><span>Page ${S.at} of ${all}</span><button class="btn" data-at="${S.at + 1}" ${S.at === all ? "disabled" : ""}>Next</button></nav>`; };
+function orderList() {
+  const list = found(), nav = pages(list.length);
+  return list.length ? `<div class="card tablecard"><table class="list"><thead><tr><th>Order</th><th>Shopper</th><th>Products</th><th>When</th><th>State</th><th class="num">Total</th></tr></thead><tbody>${list.slice((S.at - 1) * 10, S.at * 10).map((o) => `<tr><th scope="row"><button class="link" data-order="${o.number}">Order ${o.number}</button></th><td data-label="Shopper">${esc(o.name) || '<span class="muted">Name deleted</span>'}</td><td data-label="Products">${o.lines.map((l) => `${l.q} × ${esc(l.name)}`).join("<br>")}</td><td data-label="When">${day(o.at)}</td><td data-label="State">${tag(STATE[o.state])}</td><td data-label="Total" class="num"><strong>${usd(total(o))}</strong></td></tr>`).join("")}</tbody></table></div>${nav}` : `<p class="card">No orders found.</p>`;
+}
+P.orders = () => {
+  const c = (s) => S.orders.filter((o) => o.state === s).length;
+  return frame(`<h1 tabindex="-1">Orders</h1><div class="numbers">${["new", "done", "canceled"].map((s) => `<div class="card"><p>${STATE[s][0]}</p><p class="big">${c(s)}</p></div>`).join("")}</div>
+    <div class="row apart"><div class="chips" role="group" aria-label="Show">${[["all", "All"], ["new", "New"], ["done", "Done"], ["canceled", "Canceled"]].map(([id, n]) => `<button class="btn" data-tab="${id}" aria-pressed="${S.tab === id}">${n}</button>`).join("")}</div><div class="search"><label class="sr" for="q">Find an order by number, name, or email address</label><input id="q" type="search" placeholder="Number, name, or email address" value="${esc(S.text)}"></div></div><div id="list" style="display:grid;gap:16px">${orderList()}</div>${TEST}`);
+};
+P.order = () => {
+  const o = S.orders.find((x) => x.number === S.open);
+  return frame(`<button class="link" data-go="orders" style="justify-self:start">All orders</button><div class="row apart"><div class="row"><h1 tabindex="-1">Order ${o.number}</h1>${tag(STATE[o.state])}</div><div class="row">${o.state === "new" ? `<button class="btn bad" data-do="cancel">Cancel this order</button><button class="btn main" data-do="done">Mark as done</button>` : o.state === "done" ? `<button class="btn" data-do="undo">Put back to new</button>` : ""}</div></div>
+    ${o.state === "canceled" ? `<p class="note bad">This order is canceled. It does not count as sales.</p>` : ""}
+    <div class="two"><section class="card"><h2>Products</h2><div>${o.lines.map((l) => `<div class="sum"><span>${l.q} × ${esc(l.name)}<br><span class="small muted">${usd(l.price)} each</span></span><span>${usd(l.price * l.q)}</span></div>`).join("")}<div class="sum"><strong>Total</strong><strong>${usd(total(o))}</strong></div></div></section>
+      <section class="card"><h2>Shopper</h2>${o.name ? `<p><strong>${esc(o.name)}</strong><br>${esc(o.email)}</p><button class="link" data-who="${esc(o.email)}" style="justify-self:start">All orders of this customer</button>` : "<p>The name and email address are deleted.</p>"}<p class="small muted">Ordered on ${day(o.at)}</p></section></div>${TEST}`);
+};
+
+/* ---------- Customers ---------- */
+function customers() { const by = {}; for (const o of newest()) if (o.email) { const c = (by[o.email] ||= { name: o.name, email: o.email, orders: [], sum: 0 }); c.orders.push(o); if (o.state !== "canceled") c.sum += total(o); } return Object.values(by); }
+P.customers = () => {
+  const list = customers(), gone = S.orders.filter((o) => !o.email).length;
+  return frame(`<h1 tabindex="-1">Customers</h1><p>Who ordered in the last 30 days. After that, names and email addresses are deleted.${gone ? ` ${many(gone, "older order has", "older orders have")} no name any more.` : ""}</p>
+    ${list.length ? `<div class="card tablecard"><table class="list"><thead><tr><th>Customer</th><th>Email address</th><th>Orders</th><th>Last order</th><th class="num">Sum</th></tr></thead><tbody>${list.map((c) => `<tr><th scope="row"><button class="link" data-who="${esc(c.email)}">${esc(c.name)}</button></th><td data-label="Email">${esc(c.email)}</td><td data-label="Orders">${c.orders.length}</td><td data-label="Last order">${day(c.orders[0].at)}</td><td data-label="Sum" class="num"><strong>${usd(c.sum)}</strong></td></tr>`).join("")}</tbody></table></div>` : `<p class="card">There are no customers to show.</p>`}${TEST}`);
+};
+P.customer = () => {
+  const c = customers().find((x) => x.email === S.who);
+  return frame(`<button class="link" data-go="customers" style="justify-self:start">All customers</button><div class="row apart"><div><h1 tabindex="-1">${esc(c.name)}</h1><p>${esc(c.email)}</p></div><button class="btn bad" data-do="forget">Delete these details</button></div>
+    <div class="numbers"><div class="card"><p>Orders</p><p class="big">${c.orders.length}</p></div><div class="card"><p>Sum</p><p class="big">${usd(c.sum)}</p></div></div>
+    <section class="card"><h2>Orders</h2>${c.orders.map((o) => `<div class="sum"><span><button class="link" data-order="${o.number}">Order ${o.number}</button> ${tag(STATE[o.state])} <span class="small muted">${day(o.at)}</span></span><strong>${usd(total(o))}</strong></div>`).join("")}</section>${TEST}`);
+};
+
+/* ---------- Stock ---------- */
+P.stock = () => frame(`<h1 tabindex="-1">Stock</h1><p>Write how many pieces you have. Every order takes its pieces from it. Leave it empty to not count a product.</p>
+  <div class="card tablecard"><table class="list"><thead><tr><th>Product</th><th>State</th><th>Price</th><th>Pieces</th></tr></thead><tbody>${PRODUCTS.map((p) => `<tr><th scope="row">${esc(p.name)}</th><td data-label="State">${tag(level(p))}</td><td data-label="Price">${usd(p.price)}</td><td data-label="Pieces"><input class="count" inputmode="numeric" maxlength="5" data-stock="${p.id}" aria-label="Pieces of ${esc(p.name)}" value="${p.stock ?? ""}" placeholder="–"></td></tr>`).join("")}</tbody></table></div>
+  <p class="small muted">Sold-out products stay in your store. Shoppers see “Not available now”.</p>`);
+
+/* ---------- What happens on a click ---------- */
+function draw(focus) { $("#app").innerHTML = P[S.page](); if (focus) { $("#app h1")?.focus({ preventScroll: true }); scrollTo(0, 0); } }
+const say = (t) => { $("#news").textContent = t; };
+function go(page, more = {}) { Object.assign(S, { page, menu: false, at: 1 }, more); draw(true); }
+function ask(title, text, yes, act) {
+  const box = $("#ask"); $("div", box).innerHTML = `<h2 id="ask-title">${title}</h2><p>${text}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Not now</button><button class="btn main" data-yes>${yes}</button></div>`;
+  $("[data-no]", box).onclick = () => box.close(); $("[data-yes]", box).onclick = () => { box.close(); act(); }; box.showModal();
+}
+const DO = {
+  menu() { S.menu = !S.menu; draw(); $(S.menu ? ".side button" : ".top button")?.focus(); },
+  made() { ask("This part exists already", "These steps are the pages that you have today. This preview only shows the new part.", "OK", () => {}); },
+  done() { S.orders.find((o) => o.number === S.open).state = "done"; draw(true); say("The order is done."); },
+  undo() { S.orders.find((o) => o.number === S.open).state = "new"; draw(true); say("The order is new again."); },
+  cancel() { ask(`Cancel order ${S.open}?`, "This cannot be undone. Its pieces go back to your stock, and it no longer counts as sales.", "Yes, cancel it", () => { const o = S.orders.find((x) => x.number === S.open); o.state = "canceled"; for (const l of o.lines) if (l.counted) { const p = PRODUCTS[l.id]; if (p.stock !== null) p.stock += l.q; } draw(true); say("The order is canceled."); }); },
+  forget() { ask("Delete the name and email address?", "They disappear from all orders of this customer at once. The orders stay. In copies of the database, they can remain for up to two more weeks.", "Yes, delete them", () => { for (const o of S.orders) if (o.email === S.who) o.name = o.email = null; go("customers"); say("The details are deleted."); }); },
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+  if (d.go) go(d.go, { tab: d.go === "orders" && S.page === "overview" && b.closest(".todo") ? "new" : "all", text: "" });
+  else if (d.order) go("order", { open: +d.order });
+  else if (d.who) go("customer", { who: d.who });
+  else if (d.tab) { S.tab = d.tab; S.at = 1; draw(); $(`[data-tab="${d.tab}"]`).focus(); }
+  else if (d.days) { S.days = +d.days; draw(); $(`[data-days="${d.days}"]`).focus(); }
+  else if (d.at) { S.at = +d.at; draw(true); }
+  else if (d.do) DO[d.do]();
+});
+document.addEventListener("input", (e) => { if (e.target.id === "q") { S.text = e.target.value; S.at = 1; $("#list").innerHTML = orderList(); } });
+document.addEventListener("change", (e) => {
+  const id = e.target.dataset?.stock; if (id === undefined) return;
+  const t = e.target.value.trim(), p = PRODUCTS[id]; if (t && !/^\d{1,5}$/.test(t)) { e.target.value = p.stock ?? ""; return say("Write a whole number."); }
+  p.stock = t ? +t : null; draw(); $(`[data-stock="${id}"]`).focus(); say(`${p.name}: ${level(p)[0]}`);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.menu) DO.menu(); });
+$("#shopper").onclick = () => {
+  const can = PRODUCTS.filter((p) => p.stock !== 0); if (!can.length) return say("Everything is sold out.");
+  const p = can[Math.floor(Math.random() * can.length)], o = makeOrder(S.orders.length + 1, 0, PEOPLE[S.orders.length % 6], [[p, 1]], "new");
+  if (p.stock !== null) { p.stock--; o.lines[0].counted = true; } S.orders.push(o); draw(); say(`New order ${o.number}: ${p.name}`);
+};
+$("#phone").onclick = (e) => { const on = $("#app").classList.toggle("phone"); e.currentTarget.setAttribute("aria-pressed", on); S.menu = false; draw(); };
+$("#dark").onclick = (e) => { const on = document.documentElement.dataset.theme !== "dark"; document.documentElement.dataset.theme = on ? "dark" : "light"; e.currentTarget.setAttribute("aria-pressed", on); };
+draw();
+</script>
+</body>
+</html>
