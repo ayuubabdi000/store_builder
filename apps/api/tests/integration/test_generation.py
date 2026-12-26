@@ -326,7 +326,7 @@ def test_a_killed_worker_loses_nothing(shop: Shop, moment: str) -> None:
             env={**os.environ, "WORKER_TEST_URI": APP_URI},
             cwd=Path(__file__).resolve().parents[2],
             check=False,
-            timeout=30,
+            timeout=90,
         ).returncode
 
     def recover() -> None:

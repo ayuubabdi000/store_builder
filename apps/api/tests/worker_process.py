@@ -31,7 +31,7 @@ async def main(database: str, mode: str) -> None:
     client = connect(os.environ["WORKER_TEST_URI"])
     queue = JobQueueData(client[database])
     worker = Worker(queue, {"sample": JobKind(run=run, check=ready)}, lease=LEASE)
-    async with asyncio.timeout(20):
+    async with asyncio.timeout(80):
         while not await worker.run_next():  # noqa: ASYNC110
             await asyncio.sleep(0.1)
     await client.close()

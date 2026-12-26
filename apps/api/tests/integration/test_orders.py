@@ -398,7 +398,10 @@ def test_old_details_are_deleted_and_the_order_stays(
 
     async def clean() -> None:
         cleaning = asyncio.create_task(forget_old_shoppers(RetentionData(shop.db), pause=0.01))
-        await asyncio.sleep(0.3)
+        async with asyncio.timeout(20):
+            while await shop.db["orders"].find_one({"number": 1, "customer_name": {"$ne": None}}):  # noqa: ASYNC110
+                await asyncio.sleep(0.02)
+        await asyncio.sleep(0.1)  # time enough to delete too much, if it did
         cleaning.cancel()
         await asyncio.wait({cleaning})
 

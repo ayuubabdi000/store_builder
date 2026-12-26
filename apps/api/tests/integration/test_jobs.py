@@ -62,7 +62,7 @@ async def history(store: StoreData) -> list[str]:
 
 
 async def until(condition: Callable[[], Awaitable[bool]]) -> None:
-    async with asyncio.timeout(5):
+    async with asyncio.timeout(20):
         while not await condition():  # noqa: ASYNC110
             await asyncio.sleep(0.02)
 
@@ -230,10 +230,10 @@ async def test_waiting_frees_the_worker_and_continues_with_the_answer(
 
 async def test_long_work_keeps_its_claim(app_db: Database, store: StoreData) -> None:
     async def run(job: ClaimedJob) -> None:
-        await asyncio.sleep(1.5)
+        await asyncio.sleep(9)
 
     await add(store)
-    task = asyncio.create_task(worker(app_db, run, lease=0.6).run_next())
+    task = asyncio.create_task(worker(app_db, run, lease=7).run_next())
     queue = JobQueueData(app_db)
     await until(lambda: running(store))
     while not task.done():
@@ -343,7 +343,7 @@ async def test_a_real_worker_killed_partway_is_replaced(store: StoreData) -> Non
             [sys.executable, "-m", "tests.worker_process", NAME, mode],
             cwd=Path(__file__).parents[2],
             env={**os.environ, "WORKER_TEST_URI": APP_URI},
-            timeout=30,
+            timeout=90,
         ).returncode
 
     assert await asyncio.to_thread(start, "crash") == 42

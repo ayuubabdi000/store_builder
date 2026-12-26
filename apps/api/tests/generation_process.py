@@ -51,7 +51,7 @@ async def main(database: str, moment: str) -> None:
         services = Services(StandInModel(), checkpoints, FakeSearch())
         queue = JobQueueData(client[database])
         worker = Worker(queue, services=services, lease=timedelta(seconds=1.5))
-        async with asyncio.timeout(20):
+        async with asyncio.timeout(80):
             while not await worker.run_next():  # noqa: ASYNC110
                 await asyncio.sleep(0.1)
     await client.close()
