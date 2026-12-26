@@ -38,6 +38,7 @@ research agents, advanced analytics, and mobile apps. See the [full scope](specs
 | [quickstart.md](specs/001-store-builder-mvp/quickstart.md) | How to validate the finished MVP |
 | [measurements.md](docs/measurements.md) | Speed, reliability, and the scores of the AI's work, compared with the targets |
 | [acceptance.md](docs/acceptance.md) | Which acceptance criteria pass, and how that is known |
+| [production-ready.md](docs/production-ready.md) | What is missing before real customers, and all limits |
 | [five-testers.md](docs/five-testers.md) | A script for watching five people try it |
 | [infra/server/README.md](infra/server/README.md) | How to run it on a server, step by step |
 | [Constitution](.specify/memory/constitution.md) | Rules that every document and change must follow |
