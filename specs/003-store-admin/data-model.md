@@ -45,7 +45,7 @@ A product with versions is available as long as one version is.
 
 ## Calculated, never saved
 
-**Overview** for 7 or 30 days, in the owner's time zone. The last day is today.
+**Dashboard** for 7 or 30 days, in the owner's time zone. The last day is today.
 
 | Value | Rule |
 |-------|------|
@@ -69,7 +69,7 @@ the number of orders. None of them holds a name or an email address.
 | Collection | Fields | For |
 |------------|--------|-----|
 | `orders` | `store_id`, `state`, `number` | Tabs and counts |
-| `orders` | `store_id`, `created_at` | Overview |
+| `orders` | `store_id`, `created_at` | Dashboard |
 | `orders` | `store_id`, `customer_email`, only where known | Customers |
 | `stock` | `store_id`, `product_id`, `variant_id`, unique | One number for each |
 

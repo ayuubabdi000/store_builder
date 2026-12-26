@@ -4,8 +4,8 @@
 
 ## Summary
 
-The workspace gets four pages for running a store: Overview, Orders, Customers, and Stock. Orders get a state. Stock is a new small
-collection, and an order takes its pieces from it in the same transaction in which it is made. Overview and customers are
+The workspace gets four pages for running a store: Dashboard, Orders, Customers, and Stock. Orders get a state. Stock is a new small
+collection, and an order takes its pieces from it in the same transaction in which it is made. Dashboard and customers are
 calculated from the orders and never saved. The shared storefront, the AI agents, and the sandbox do not change.
 
 ## Technical Context
@@ -65,7 +65,7 @@ has just changed. A record of its own avoids this.
 - When the owner writes a number, the request names the number that they saw. If an order changed it in the meantime, they are asked
   to look again.
 
-### 3. Overview and customers
+### 3. Dashboard and customers
 
 Both are calculated by the database for each request, with one or two aggregations and the index on `created_at`. The browser sends its
 time zone, such as `Africa/Nairobi`, so that a day begins at the owner's midnight. An unknown zone is refused.
@@ -78,7 +78,7 @@ in the body of a request.
 
 | Page | Address below `/workspaces/{id}` | Kit screen that gives the arrangement |
 |------|----------------------------------|----------------------------------------|
-| Overview | `/overview` | Dashboard |
+| Dashboard | `/overview` | Dashboard |
 | Orders, one order | `/orders`, `/orders/{number}` | Order Management |
 | Customers, one customer | `/customers`, `/customers/{number}` | Customer, Customer Details |
 | Stock | `/stock` | Categories (its product list) |

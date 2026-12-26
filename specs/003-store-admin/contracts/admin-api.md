@@ -17,7 +17,7 @@ A text for the search is never treated as a pattern. It is sent in the body, so 
 Problems with 409: `order_changed` (it was changed since), `order_canceled` (a canceled order stays canceled), `cannot_cancel` (only a new order can be
 canceled).
 
-## Overview
+## Dashboard
 
 `GET /overview?days=7&zone=Africa/Nairobi`. `days` is 7 or 30, and `zone` a known time zone. Otherwise: 422.
 

@@ -20,7 +20,7 @@ It is an admin for **each store and its owner**. It is not an admin over all sto
 
 | In the kit | Decision | Why |
 |------------|----------|-----|
-| Dashboard: sales, orders, chart, best sellers, latest orders | **Yes**, as "Overview" | All of it can be calculated from real orders |
+| Dashboard: sales, orders, chart, best sellers, latest orders | **Yes**, as "Dashboard" | All of it can be calculated from real orders |
 | Order management: numbers, tabs, search, list, pages | **Yes**, as "Orders" | It is the daily work of a store |
 | Customers and customer details | **Yes**, as "Customers", for 30 days | Names are deleted after 30 days, and that promise stays |
 | Stock, "out of stock" | **Yes**, as "Stock" | Without it, a store sells what it does not have |
@@ -129,7 +129,7 @@ without a name.
 
 ### Edge Cases
 
-- **A store that was never published**: Overview, Orders, and Customers say what has to be done first, like the steps do today.
+- **A store that was never published**: Dashboard, Orders, and Customers say what has to be done first, like the steps do today.
 - **A store that is changed and published again**: orders, stock, and customers stay as they are.
 - **A product was deleted or renamed after an order**: the order and the best sellers keep the name and price of the order.
 - **A product gets new sizes**: new sizes are not counted until the owner writes a number. Numbers of removed sizes disappear.
@@ -170,7 +170,7 @@ specifications.
 | **FR-217** | Shoppers MUST NOT see how many pieces exist, unless they ask for more than there are. | No page or answer for shoppers contains the number. | 3 |
 | **FR-218** | Owners MUST be able to see the customers of the last 30 days with their number of orders, sum, and last order, and open each one. | They match the orders. | 4 |
 | **FR-219** | Owners MUST be able to delete a customer's name and email address from all their orders after confirming. The orders MUST stay. | Both are gone everywhere, and all sums are unchanged. | 4 |
-| **FR-220** | The menu of a store MUST have two groups: the eight steps to make the store, and Overview, Orders, Customers, and Stock to run it. "Test orders" becomes "Orders" in the second group. | Every page can be reached from every other page, also on a phone. | 1 to 4 |
+| **FR-220** | The menu of a store MUST have two groups: the eight steps to make the store, and Dashboard, Orders, Customers, and Stock to run it. "Test orders" becomes "Orders" in the second group. | Every page can be reached from every other page, also on a phone. | 1 to 4 |
 | **FR-221** | Every page with orders MUST say that all orders are unpaid tests. | The sentence is on each of them. | 1, 2, 4 |
 | **FR-222** | The owner of a published store MUST arrive at its overview when they open the store. | The cards and the menu lead there. | 2 |
 
@@ -213,8 +213,10 @@ changes to the shared storefront.
 The owner accepted these with the approval on 2026-12-26.
 
 1. **"Admin" means one for each store**, used by its owner in the workspace, with the account that they have already.
-2. **The look stays blue and green**, as in the new design. The kit gives the arrangement, not its green color, so that the workspace
-   still looks like one product.
+2. **The arrangement of the kit, in the colors and fonts of Store Builder.** On 2026-12-26 the owner saw a first preview in the old
+   arrangement and did not like it, saw a second one in the kit's green, and chose this.
+   [admin-preview.html](../../admin-preview.html) decides how the pages look: numbers in cards, a chart with a label, tables with
+   product pictures, page numbers, and details in a panel beside the list. The menu and the top bar of all owner pages get this look.
 3. **Three states are enough**: new, done, canceled. "Paid", "shipped", and "delivered" would promise something that a test order
    does not have.
 4. **Customers are visible for 30 days only**, because Store Builder promises shoppers that their details are deleted then.

@@ -32,4 +32,3 @@
 ## Notes
 
 - The owner accepted the six suggestions under "Assumptions" on 2026-12-26. The license of the kit is still open.
-- Two words of the kit, "Dashboard" and "Customer", are used in the spec only to name its screens.
