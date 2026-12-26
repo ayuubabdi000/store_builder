@@ -4,11 +4,11 @@ from dataclasses import dataclass
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends
+from fastapi import Depends, Request
 
 from store_builder.auth.routes import Accounts, CurrentUser
 from store_builder.core.database import Record, StoreData
-from store_builder.core.errors import not_found
+from store_builder.core.errors import AppError, not_found
 
 
 @dataclass(frozen=True)
@@ -30,4 +30,28 @@ async def owned_workspace(
     return OwnedWorkspace(record, accounts.open_store(record))
 
 
-Workspace = Annotated[OwnedWorkspace, Depends(owned_workspace)]
+# For what must also work while the store is being deleted.
+LeavingWorkspace = Annotated[OwnedWorkspace, Depends(owned_workspace)]
+
+
+def being_deleted() -> AppError:
+    return AppError(
+        409,
+        "being_deleted",
+        "This is being deleted, so nothing can be changed.",
+        "Change your mind first. Then you can go on where you were.",
+        work_saved=True,
+    )
+
+
+async def lasting_workspace(found: LeavingWorkspace, request: Request) -> OwnedWorkspace:
+    if request.method != "GET" and "deletion" in closed_for(found.record["store"]):
+        raise being_deleted()
+    return found
+
+
+def closed_for(store: Record) -> list[str]:
+    return list(store.get("closed_for") or [])
+
+
+Workspace = Annotated[OwnedWorkspace, Depends(lasting_workspace)]

@@ -39,13 +39,17 @@ def _matches(password_hash: str, password: str) -> bool:
         return False
 
 
+def attempt_key(kind: str, value: str, window: str) -> bytes:
+    return hashlib.sha256(f"{kind}\n{value}\n{window}".encode()).digest()
+
+
 async def limit_attempts(accounts: AccountData, *limits: tuple[str, str, int]) -> None:
     """Each limit is (kind, value, most attempts allowed in 15 minutes)."""
     now = datetime.now(UTC)
     seconds = int(ATTEMPT_WINDOW.total_seconds())
     window = int(now.timestamp()) // seconds
     for kind, value, allowed in limits:
-        key = hashlib.sha256(f"{kind}\n{value}\n{window}".encode()).digest()
+        key = attempt_key(kind, value, str(window))
         if await accounts.count_attempt(key, now + ATTEMPT_WINDOW) > allowed:
             raise AppError(
                 429,

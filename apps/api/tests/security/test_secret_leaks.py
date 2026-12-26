@@ -199,6 +199,7 @@ def test_another_owner_is_refused_everywhere(two: tuple[Shop, Shop], app: FastAP
         "image_id": mine.records("store_images")[0]["_id"],
         "version_id": mine.records("store_versions")[0]["_id"],
         "change_id": mine.records("change_requests", {"status": "ready"})[0]["_id"],
+        "number": 1,  # an order
     }
     [store] = [s for s in mine.records("stores") if s.get("current_version_id")]
 

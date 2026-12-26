@@ -3,12 +3,13 @@
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 from store_builder.auth.routes import Accounts, CurrentUser
+from store_builder.core.database import LeavingData
 from store_builder.workspaces import service
-from store_builder.workspaces.access import Workspace
+from store_builder.workspaces.access import Workspace, being_deleted
 from store_builder.workspaces.service import WorkspaceListItem, WorkspaceView
 from store_builder.workspaces.text import clean_line
 
@@ -32,7 +33,12 @@ async def list_mine(user: CurrentUser, accounts: Accounts) -> list[WorkspaceList
 
 
 @router.post("", status_code=201)
-async def create(body: NewWorkspace, user: CurrentUser, accounts: Accounts) -> WorkspaceView:
+async def create(
+    body: NewWorkspace, user: CurrentUser, accounts: Accounts, request: Request
+) -> WorkspaceView:
+    leaving: LeavingData = request.app.state.leaving
+    if await leaving.waiting(user.id):
+        raise being_deleted()
     workspace = await service.create_workspace(accounts, user.id, body.name)
     logger.info("workspace created", extra={"user_id": user.id, "workspace_id": workspace.id})
     return workspace

@@ -1,0 +1,98 @@
+"""The signed-in person's own account."""
+
+import logging
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+from typing import IO
+
+from fastapi import APIRouter, Request
+from fastapi.responses import StreamingResponse
+from starlette.background import BackgroundTask
+
+from store_builder.accounts.deleting import DeletionView, change_mind, delete_account
+from store_builder.accounts.export import make_file
+from store_builder.accounts.password import Password, confirm_password
+from store_builder.agents.schemas import Strict
+from store_builder.auth.routes import Accounts, CurrentUser
+from store_builder.auth.service import attempt_key
+from store_builder.core.database import LeavingData
+from store_builder.core.errors import AppError, not_found
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/account", tags=["account"])
+MOST_DOWNLOADS = 3  # a day
+PIECE = 64 * 1024
+
+
+class AccountView(Strict):
+    email: str
+    created_at: datetime
+    delete_at: datetime | None
+
+
+def _leaving(request: Request) -> LeavingData:
+    leaving: LeavingData = request.app.state.leaving
+    return leaving
+
+
+@router.get("")
+async def read(user: CurrentUser, accounts: Accounts, request: Request) -> AccountView:
+    record = await accounts.about_user(user.id)
+    if record is None:
+        raise not_found()
+    return AccountView(
+        email=user.email,
+        created_at=record["created_at"],
+        delete_at=await _leaving(request).waiting(user.id),
+    )
+
+
+@router.post("/deletion")
+async def ask(
+    body: Password, user: CurrentUser, accounts: Accounts, request: Request
+) -> DeletionView:
+    await confirm_password(accounts, user, body.password)
+    return DeletionView(delete_at=await delete_account(_leaving(request), user.id))
+
+
+@router.delete("/deletion")
+async def keep(user: CurrentUser, request: Request) -> DeletionView:
+    leaving = _leaving(request)
+    if await leaving.waiting(user.id):
+        await change_mind(leaving, user.id)
+        logger.info("deletion withdrawn", extra={"user_id": user.id})
+    return DeletionView(delete_at=None)
+
+
+@router.post("/download")
+async def download(
+    body: Password, user: CurrentUser, accounts: Accounts, request: Request
+) -> StreamingResponse:
+    """One file with everything that belongs to this person. A person can open it without us."""
+    await confirm_password(accounts, user, body.password)
+    today = datetime.now(UTC)
+    key = attempt_key("download", str(user.id), today.date().isoformat())
+    if await accounts.count_attempt(key, today + timedelta(days=1)) > MOST_DOWNLOADS:
+        raise AppError(
+            429,
+            "too_many_downloads",
+            f"You can download your data {MOST_DOWNLOADS} times a day.",
+            "Try again tomorrow.",
+        )
+    record = await accounts.about_user(user.id)
+    if record is None:
+        raise not_found()
+    workspaces = await accounts.list_workspaces(user.id)
+    file = await make_file(record, workspaces, accounts.open_store)
+    logger.info("data downloaded", extra={"user_id": user.id})
+    return StreamingResponse(
+        _pieces(file),
+        media_type="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="store-builder-data.zip"'},
+        background=BackgroundTask(file.close),
+    )
+
+
+def _pieces(file: IO[bytes]) -> Iterator[bytes]:
+    while piece := file.read(PIECE):
+        yield piece

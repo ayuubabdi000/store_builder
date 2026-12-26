@@ -4,12 +4,14 @@ Store-owned records are reachable only through StoreData, which is opened for on
 The few reads that happen before a store is known are narrow functions on AccountData.
 """
 
+import hashlib
+import logging
 from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any
-from uuid import UUID
+from typing import Any, Literal
+from uuid import UUID, uuid4
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.mongodb import MongoDBSaver
@@ -20,6 +22,7 @@ from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import BulkWriteError, ConnectionFailure, DuplicateKeyError
 
+logger = logging.getLogger(__name__)
 Record = dict[str, Any]
 Client = AsyncMongoClient[Record]
 Database = AsyncDatabase[Record]
@@ -155,8 +158,18 @@ class StoreChange:
 Part = Insert | Change | StoreChange
 # Everything else about a store is decided when it is created.
 _STORE_FIELDS = frozenset(
-    {"status", "current_version_id", "live_deployment_id", "public_access", "testing_until"}
+    {
+        "status",
+        "current_version_id",
+        "live_deployment_id",
+        "public_access",
+        "testing_until",
+        "closed_for",
+    }
 )
+Reason = Literal["owner", "operator", "deletion", "contact"]
+# A store is closed for as long as there is a reason. Older ones do not have the list.
+_NOT_CLOSED = {"closed_for.0": {"$exists": False}}
 
 
 class StoreData:
@@ -381,6 +394,21 @@ _WITH_STORE: list[Record] = [
         }
     },
     {"$unwind": "$store"},
+    # When it will be deleted, by itself or together with its owner's account.
+    {
+        "$lookup": {
+            "from": "deletions",
+            "let": {"subjects": ["$store._id", "$owner_id"]},
+            "pipeline": [
+                {"$match": {"state": "waiting", "$expr": {"$in": ["$subject_id", "$$subjects"]}}},
+                {"$sort": {"due_at": 1}},
+                {"$limit": 1},
+            ],
+            "as": "deletion",
+        }
+    },
+    {"$set": {"delete_at": {"$first": "$deletion.due_at"}}},
+    {"$unset": "deletion"},
 ]
 
 
@@ -405,6 +433,9 @@ class AccountData:
             await self._database["users"].insert_one(user)
         except DuplicateKeyError as exc:
             raise DuplicateRecord("users") from exc
+
+    async def about_user(self, user_id: UUID) -> Record | None:
+        return await self._database["users"].find_one({"_id": user_id}, {"password_hash": 0})
 
     async def find_user_by_email(self, email: str) -> Record | None:
         return await self._database["users"].find_one({"email": email})
@@ -507,7 +538,10 @@ class PublicData:
         self._database = database
 
     async def open(self, public_id: str) -> StoreData | None:
-        is_open = [{"public_access": True}, {"testing_until": {"$gt": datetime.now(UTC)}}]
+        is_open = [
+            {"public_access": True, **_NOT_CLOSED},
+            {"testing_until": {"$gt": datetime.now(UTC)}},
+        ]
         store = await self._database["stores"].find_one({"public_id": public_id, "$or": is_open})
         return StoreData(self._database, store["_id"]) if store else None
 
@@ -530,7 +564,7 @@ class HostedData:
         self._database = database
 
     async def wanted(self) -> list[Hosted]:
-        """Every published version, and those being tested by a job that is not over."""
+        """Every version of an open store that is published, and those that a job is testing."""
         cursor = await self._database["deployments"].aggregate(
             [
                 {"$match": {"status": {"$in": _HOSTED}, "provider": "server"}},
@@ -541,7 +575,9 @@ class HostedData:
                             "from": name,
                             "localField": field,
                             "foreignField": "_id",
-                            "pipeline": [{"$project": {"status": 1, "public_id": 1}}],
+                            "pipeline": [
+                                {"$project": {"status": 1, "public_id": 1, "closed_for": 1}}
+                            ],
                             "as": field,
                         }
                     }
@@ -559,8 +595,11 @@ class HostedData:
             )
             for one in await cursor.to_list()
             for store in one["store_id"]
-            if one["status"] == "live"
-            or not any(job["status"] in ("failed", "cancelled") for job in one["job_id"])
+            if (
+                not store.get("closed_for")
+                if one["status"] == "live"
+                else not any(job["status"] in ("failed", "cancelled") for job in one["job_id"])
+            )
         ]
 
     async def find_shown(self, name: str) -> UUID | None:
@@ -574,9 +613,21 @@ class HostedData:
         found = await self._database["deployments"].find_one(query, {"_id": 1})
         return found["_id"] if found else None
 
+    async def is_closed(self, name: str) -> bool:
+        """Whether shoppers must not see the store at this address. While its owner publishes a
+        corrected version, the test may see it, as before a store's first publication."""
+        store = await self._database["stores"].find_one(
+            {"public_name": name}, {"closed_for": 1, "testing_until": 1}
+        )
+        reasons = store.get("closed_for") if store else None
+        if not store or not reasons:
+            return False
+        until = store.get("testing_until")
+        return not (reasons == ["owner"] and until and until > datetime.now(UTC))
+
     async def open_shop(self, name: str) -> StoreData | None:
         """The store at an address where shoppers can order. Only a published one."""
-        query = {"public_name": name, "public_access": True, "status": "live"}
+        query = {"public_name": name, "public_access": True, "status": "live", **_NOT_CLOSED}
         store = await self._database["stores"].find_one(query, {"_id": 1})
         return StoreData(self._database, store["_id"]) if store else None
 
@@ -585,6 +636,9 @@ class HostedData:
         found = await self._database["deployments"].find_one({"_id": deployment_id})
         if found is None:
             return False
+        # The address of a deleted store is never used again.
+        if await self._database["deletions"].find_one({"address_hash": address_hash(name)}):
+            raise DuplicateRecord("deletions")
         shown = {"public_name": name, "shown_deployment_id": deployment_id}
         try:
             changed = await self._database["stores"].update_one(
@@ -595,10 +649,307 @@ class HostedData:
         return changed.matched_count == 1
 
     async def count_others(self, store_id: UUID) -> int:
-        """How many other stores are published."""
-        return await self._database["deployments"].count_documents(
-            {"status": "live", "provider": "server", "store_id": {"$ne": store_id}}
+        """How many other stores are online."""
+        return await _online(self._database, {"store_id": {"$ne": store_id}})
+
+
+async def _online(
+    database: Database, query: Record, session: AsyncClientSession | None = None
+) -> int:
+    cursor = await database["deployments"].aggregate(
+        [
+            {"$match": {"status": "live", "provider": "server", **query}},
+            {
+                "$lookup": {
+                    "from": "stores",
+                    "localField": "store_id",
+                    "foreignField": "_id",
+                    "pipeline": [{"$match": _NOT_CLOSED}, {"$project": {"_id": 1}}],
+                    "as": "store",
+                }
+            },
+            {"$match": {"store.0": {"$exists": True}}},
+            {"$count": "total"},
+        ],
+        session=session,
+    )
+    found = await cursor.to_list()
+    return int(found[0]["total"]) if found else 0
+
+
+def address_hash(name: str) -> bytes:
+    return hashlib.sha256(name.encode()).digest()
+
+
+class LeavingData:
+    """Closes stores, and deletes stores and accounts with all that belongs to them."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def close(self, store_id: UUID, reason: Reason, event: Record | None = None) -> bool:
+        """False if it was closed for this reason already."""
+
+        async def work(session: AsyncClientSession) -> bool:
+            changed = await self._close(store_id, reason, session)
+            if changed and event:
+                record = {**event, "store_id": store_id}
+                await self._database["events"].insert_one(record, session=session)
+            return changed
+
+        return await _together(self._database, work)
+
+    async def _close(self, store_id: UUID, reason: Reason, session: AsyncClientSession) -> bool:
+        changed = await self._database["stores"].update_one(
+            {"_id": store_id, "closed_for": {"$ne": reason}},
+            {"$push": {"closed_for": reason}},
+            session=session,
         )
+        return changed.modified_count == 1
+
+    async def lift(
+        self,
+        store_id: UUID,
+        reason: Reason,
+        *,
+        places: int | None = None,
+        event: Record | None = None,
+    ) -> bool:
+        """Takes one reason away. False if the store would open, but all places are taken."""
+
+        async def work(session: AsyncClientSession) -> bool:
+            stores = self._database["stores"]
+            changed = await stores.update_one(
+                {"_id": store_id, "closed_for": reason},
+                {"$pull": {"closed_for": reason}},
+                session=session,
+            )
+            if changed.modified_count == 0:
+                return True
+            if places is not None:
+                # Everybody who wants a place changes this record, so only one can count at a time.
+                await self._database["server"].update_one(
+                    {"_id": "places"}, {"$inc": {"count": 1}}, upsert=True, session=session
+                )
+                if await _online(self._database, {}, session) > places:
+                    await session.abort_transaction()
+                    return False
+            if event:
+                record = {**event, "store_id": store_id}
+                await self._database["events"].insert_one(record, session=session)
+            return True
+
+        return await _together(self._database, work)
+
+    async def waiting(self, subject_id: UUID) -> datetime | None:
+        """When this store or account will be deleted, if somebody asked for it."""
+        found = await self._database["deletions"].find_one(
+            {"subject_id": subject_id, "state": "waiting"}
+        )
+        return found["due_at"] if found else None
+
+    async def request(
+        self, kind: Literal["store", "account"], subject_id: UUID, now: datetime, due: datetime
+    ) -> None:
+        """Closes what will be deleted at once. Raises DuplicateRecord if it was asked before."""
+        entry = {
+            "_id": uuid4(),
+            "kind": kind,
+            "subject_id": subject_id,
+            "requested_at": now,
+            "due_at": due,
+            "state": "waiting",
+        }
+
+        async def work(session: AsyncClientSession) -> None:
+            await self._database["deletions"].insert_one(entry, session=session)
+            ids = (
+                [subject_id]
+                if kind == "store"
+                else [one["_id"] for one in await self._stores_of(subject_id, session)]
+            )
+            for store_id in ids:
+                await self._close(store_id, "deletion", session)
+
+        try:
+            await _together(self._database, work)
+        except DuplicateKeyError as exc:
+            raise DuplicateRecord("deletions") from exc
+
+    async def withdraw(self, subject_id: UUID) -> bool:
+        """The stores stay offline until their owner puts them back. False if it is too late."""
+
+        async def work(session: AsyncClientSession) -> bool:
+            changed = await self._database["deletions"].update_one(
+                {"subject_id": subject_id, "state": "waiting", "finished_at": {"$exists": False}},
+                {"$set": {"state": "withdrawn", "finished_at": datetime.now(UTC)}},
+                session=session,
+            )
+            if changed.modified_count == 0:
+                return False
+            own = await self._database["stores"].find_one({"_id": subject_id}, session=session)
+            for store in [own] if own else await self._stores_of(subject_id, session):
+                await self._settle(store, session)
+            return True
+
+        return await _together(self._database, work)
+
+    async def _settle(self, store: Record, session: AsyncClientSession) -> None:
+        """Makes the store agree with what was asked for."""
+        workspace = await self._database["workspaces"].find_one(
+            {"_id": store["workspace_id"]}, session=session
+        )
+        subjects = [store["_id"], *([workspace["owner_id"]] if workspace else [])]
+        asked = await self._database["deletions"].find_one(
+            {"subject_id": {"$in": subjects}, "state": "waiting"}, session=session
+        )
+        reasons = store.get("closed_for") or []
+        if asked and "deletion" not in reasons:
+            await self._close(store["_id"], "deletion", session)
+        elif not asked and "deletion" in reasons:
+            left = [one for one in reasons if one != "deletion"]
+            if store["public_access"] and "owner" not in left:
+                left.append("owner")
+            await self._database["stores"].update_one(
+                {"_id": store["_id"]}, {"$set": {"closed_for": left}}, session=session
+            )
+
+    async def _stores_of(
+        self, owner_id: UUID, session: AsyncClientSession | None = None
+    ) -> list[Record]:
+        mine = await (
+            self._database["workspaces"].find({"owner_id": owner_id}, session=session).to_list()
+        )
+        ids = [one["_id"] for one in mine]
+        query = {"workspace_id": {"$in": ids}}
+        return await self._database["stores"].find(query, session=session).to_list()
+
+    async def stores_of(self, owner_id: UUID) -> list[StoreData]:
+        return [StoreData(self._database, one["_id"]) for one in await self._stores_of(owner_id)]
+
+    async def forget_shopper(self, store_id: UUID, number: int, event: Record) -> bool:
+        """Removes the name and email address from one order. False if there is no such order."""
+        now = datetime.now(UTC)
+
+        async def work(session: AsyncClientSession) -> bool:
+            order = await self._database["orders"].find_one(
+                {"store_id": store_id, "number": number}, session=session
+            )
+            if order is None:
+                return False
+            if order["details_until"] is None:
+                return True  # already gone
+            await self._forget(order["_id"], session)
+            entry = {
+                "_id": uuid4(),
+                "kind": "shopper",
+                "subject_id": order["_id"],
+                "requested_at": now,
+                "due_at": now,
+                "state": "finished",
+                "finished_at": now,
+            }
+            await self._database["deletions"].insert_one(entry, session=session)
+            record = {**event, "store_id": store_id}
+            await self._database["events"].insert_one(record, session=session)
+            return True
+
+        return await _together(self._database, work)
+
+    async def _forget(self, order_id: UUID, session: AsyncClientSession | None = None) -> None:
+        await self._database["orders"].update_one(
+            {"_id": order_id}, {"$set": _NO_SHOPPER}, session=session
+        )
+
+    async def delete_due(self, now: datetime) -> int:
+        """Deletes what has waited long enough. Safe to repeat after a stop at any place."""
+        done = 0
+        query = {"state": "waiting", "due_at": {"$lte": now}}
+        for entry in await self._database["deletions"].find(query).to_list():
+            try:
+                done += await self._delete(entry)
+            except Exception:  # the others do not have to wait for this one
+                logger.exception("could not delete", extra={"deletion_id": entry["_id"]})
+        return done
+
+    async def _delete(self, entry: Record) -> bool:
+        # From this moment on nobody can change their mind. False if somebody just did.
+        begun = await self._database["deletions"].update_one(
+            {"_id": entry["_id"], "state": "waiting"}, {"$set": {"finished_at": datetime.now(UTC)}}
+        )
+        if begun.matched_count == 0:
+            return False
+        if entry["kind"] == "store":
+            store = await self._database["stores"].find_one({"_id": entry["subject_id"]})
+            if store and store.get("public_name"):  # remembered before anything is gone
+                await self._note(entry, address_hash=address_hash(store["public_name"]))
+        await self._delete_again(entry)
+        await self._note(entry, state="finished", finished_at=datetime.now(UTC))
+        return True
+
+    async def _note(self, entry: Record, **fields: Any) -> None:
+        await self._database["deletions"].update_one({"_id": entry["_id"]}, {"$set": fields})
+
+    async def _delete_again(self, entry: Record) -> None:
+        remove = {
+            "store": self._delete_store,
+            "account": self._delete_account,
+            "shopper": self._forget,
+        }
+        await remove[entry["kind"]](entry["subject_id"])
+
+    async def _delete_account(self, user_id: UUID) -> None:
+        for store in await self._stores_of(user_id):
+            # Each store gets an entry of its own, which keeps its address from being used again.
+            now = datetime.now(UTC)
+            entry: Record = {"kind": "store", "subject_id": store["_id"], "state": "waiting"}
+            await self._database["deletions"].update_one(
+                entry,
+                {"$setOnInsert": {"_id": uuid4(), "requested_at": now, "due_at": now}},
+                upsert=True,
+            )
+            waiting = await self._database["deletions"].find_one(entry)
+            assert waiting  # noqa: S101 (it was just saved)
+            await self._delete(waiting)
+        await self._remove("workspaces", {"owner_id": user_id})
+        await self._remove("sessions", {"user_id": user_id})
+        await self._remove("users", {"_id": user_id})
+
+    async def _delete_store(self, store_id: UUID) -> None:
+        """The store's own record goes last, so that a repeat finds it."""
+        store = await self._database["stores"].find_one({"_id": store_id})
+        jobs = await self._database["jobs"].find({"store_id": store_id}, {"_id": 1}).to_list()
+        threads = {"thread_id": {"$in": [str(job["_id"]) for job in jobs]}}
+        for name in ("checkpoints", "checkpoint_writes"):
+            await self._remove(name, threads)
+        for name in sorted(STORE_COLLECTIONS):
+            await self._remove(name, {"store_id": store_id})
+        if store:
+            await self._remove("workspaces", {"_id": store["workspace_id"]})
+            await self._remove("stores", {"_id": store_id})
+
+    async def _remove(self, name: str, query: Mapping[str, Any]) -> None:
+        await self._database[name].delete_many(query)
+
+    async def was_restored(self) -> bool:
+        return await self._database["server"].find_one({"_id": "restored"}) is not None
+
+    async def clean_restored(self) -> None:
+        """After restoring a backup: deletes again, closes again, and signs everybody out."""
+        await self._remove("sessions", {})
+        for entry in await self._database["deletions"].find({"state": "finished"}).to_list():
+            await self._delete_again(entry)
+
+        async def settle(store: Record) -> None:
+            await _together(self._database, lambda session: self._settle(store, session))
+
+        for store in await self._database["stores"].find().to_list():
+            await settle(store)
+        await self._remove("server", {"_id": "restored"})
+
+
+# An order without its shopper.
+_NO_SHOPPER = {"customer_name": None, "customer_email": None, "details_until": None}
 
 
 class RetentionData:
@@ -609,9 +960,8 @@ class RetentionData:
 
     async def forget_shoppers(self, now: datetime) -> int:
         """Removes the name and email address from old orders. Returns how many it changed."""
-        nothing = {"customer_name": None, "customer_email": None, "details_until": None}
         changed = await self._database["orders"].update_many(
-            {"details_until": {"$lte": now}}, {"$set": nothing}
+            {"details_until": {"$lte": now}}, {"$set": _NO_SHOPPER}
         )
         return changed.modified_count
 

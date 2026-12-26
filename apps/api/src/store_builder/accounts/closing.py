@@ -1,0 +1,78 @@
+"""Taking a store offline, and putting it back (FR-308)."""
+
+import logging
+
+from fastapi import APIRouter, Request
+
+from store_builder.agents.schemas import Strict
+from store_builder.auth.routes import CurrentUser
+from store_builder.core.config import Settings
+from store_builder.core.database import LeavingData
+from store_builder.core.errors import AppError
+from store_builder.core.events import new_event
+from store_builder.sandbox.provider import MOST_SHOPS
+from store_builder.workspaces.access import OwnedWorkspace, Workspace, closed_for
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["closing"])
+
+
+class ClosedView(Strict):
+    closed_for: list[str]
+
+
+def _published(workspace: OwnedWorkspace) -> None:
+    if not workspace.record["store"]["public_access"]:
+        raise AppError(
+            409,
+            "never_published",
+            "This store was never online.",
+            "Publish it first.",
+            work_saved=True,
+        )
+
+
+async def _view(workspace: OwnedWorkspace) -> ClosedView:
+    return ClosedView(closed_for=closed_for(await workspace.store.about()))
+
+
+@router.post("/offline")
+async def take_offline(workspace: Workspace, user: CurrentUser, request: Request) -> ClosedView:
+    """Shoppers cannot open it any more. The owner still has everything."""
+    _published(workspace)
+    leaving: LeavingData = request.app.state.leaving
+    event = new_event("store.closed", user_id=user.id, reason="owner")
+    if await leaving.close(workspace.store.store_id, "owner", event):
+        logger.info("store taken offline", extra={"store_id": workspace.store.store_id})
+    return await _view(workspace)
+
+
+@router.post("/online")
+async def put_back(workspace: Workspace, user: CurrentUser, request: Request) -> ClosedView:
+    """Shows the same version at the same address again."""
+    _published(workspace)
+    if "operator" in closed_for(workspace.record["store"]):
+        raise AppError(
+            409,
+            "blocked",
+            "This store was closed by the people who run Store Builder.",
+            "Ask them why, and what you can do.",
+            work_saved=True,
+        )
+    leaving: LeavingData = request.app.state.leaving
+    settings: Settings = request.app.state.settings
+    opened = await leaving.lift(
+        workspace.store.store_id,
+        "owner",
+        places=MOST_SHOPS if settings.deployment_provider == "server" else None,
+        event=new_event("store.opened", user_id=user.id, reason="owner"),
+    )
+    if not opened:
+        raise AppError(
+            409,
+            "no_place",
+            f"The server is full. {MOST_SHOPS} stores are online already.",
+            "Your store is safe. Try again later.",
+            work_saved=True,
+        )
+    return await _view(workspace)

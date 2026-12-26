@@ -281,6 +281,8 @@ async def _go_live(
         raise JobFailed("publish_unavailable") from problem
     await _test(job, publisher, url, plan)
     now = datetime.now(UTC)
+    # A corrected version opens a store that its owner took offline. No other reason goes away.
+    offline = (await job.store.about()).get("closed_for") == ["owner"]
     await job.save_together(
         Change(DEPLOYMENTS, {"status": "live"}, {"$set": {"status": "replaced"}}),
         Change(
@@ -295,7 +297,9 @@ async def _go_live(
                 "live_deployment_id": deployment["_id"],
                 "public_access": True,
                 "testing_until": None,
-            }
+                **({"closed_for": []} if offline else {}),
+            },
+            when={"closed_for": ["owner"]} if offline else {},
         ),
         Insert("events", [job.event("deployment.finished", status="live", url=url)]),
     )

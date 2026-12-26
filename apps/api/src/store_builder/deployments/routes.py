@@ -16,7 +16,7 @@ from store_builder.deployments.providers import api_address
 from store_builder.deployments.service import DEPLOYMENTS, approve_and_queue, passed_checks
 from store_builder.jobs.queue import FAILURES
 from store_builder.sandbox.provider import MOST_SHOPS
-from store_builder.workspaces.access import Workspace
+from store_builder.workspaces.access import Workspace, closed_for
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["publishing"])
@@ -55,6 +55,8 @@ class DeploymentsView(Strict):
     url: str | None  # where shoppers find the store now
     live_version: int | None
     deployments: list[DeploymentView]  # newest first
+    closed_for: list[str]  # why shoppers cannot open it now
+    delete_at: datetime | None
 
 
 class Started(Strict):
@@ -157,4 +159,6 @@ async def deployments(workspace: Workspace, request: Request) -> DeploymentsView
         url=live["url"] if live else None,
         live_version=numbers[live["version_id"]] if live else None,
         deployments=views,
+        closed_for=closed_for(workspace.record["store"]),
+        delete_at=workspace.record.get("delete_at"),
     )

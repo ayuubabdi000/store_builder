@@ -151,6 +151,8 @@ def create_shops(
             found = await app.state.hosted.find_shown(name)
             if found is None:
                 return nothing_here()
+            if await app.state.hosted.is_closed(name):
+                return note(404, "This store is closed", "Please come back another time.", FRAMES)
             if not visits.allows(name, MOST_PER_STORE):
                 return note(429, "This store is very busy", "Try again in a minute.", FRAMES)
             deployment_id = found

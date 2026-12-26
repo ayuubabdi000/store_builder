@@ -1,11 +1,15 @@
-"""The owner's list of test orders. It can only be read (FR-041)."""
+"""The owner's list of test orders (FR-041). Only a shopper's details can be deleted (FR-314)."""
 
 from datetime import UTC, datetime
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from store_builder.agents.schemas import Strict
+from store_builder.auth.routes import CurrentUser
 from store_builder.commerce.orders import OrderLine, order_lines
+from store_builder.core.database import LeavingData
+from store_builder.core.errors import not_found
+from store_builder.core.events import new_event
 from store_builder.workspaces.access import Workspace
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/orders", tags=["orders"])
@@ -49,3 +53,12 @@ async def recent(workspace: Workspace) -> OrderList:
             )
         )
     return OrderList(total=counted[0]["total"] if counted else 0, orders=orders)
+
+
+@router.post("/{number}/forget", status_code=204)
+async def forget(number: int, workspace: Workspace, user: CurrentUser, request: Request) -> None:
+    """Deletes the name and email address of one order. The order stays."""
+    leaving: LeavingData = request.app.state.leaving
+    event = new_event("shopper.forgotten", user_id=user.id, number=number)
+    if not await leaving.forget_shopper(workspace.store.store_id, number, event):
+        raise not_found()

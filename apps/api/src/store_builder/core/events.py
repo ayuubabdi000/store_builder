@@ -28,6 +28,11 @@ EventType = Literal[
     "change.decided",
     "deployment.started",
     "deployment.finished",
+    "store.closed",
+    "store.opened",
+    "deletion.requested",
+    "deletion.withdrawn",
+    "shopper.forgotten",
 ]
 
 

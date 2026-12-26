@@ -6,6 +6,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI, Request, Response
 
+from store_builder.accounts.closing import router as closing_router
+from store_builder.accounts.deleting import router as store_deletion_router
+from store_builder.accounts.routes import router as account_router
 from store_builder.auth.routes import router as auth_router
 from store_builder.commerce.brand import router as brand_router
 from store_builder.commerce.order_routes import router as order_router
@@ -16,6 +19,7 @@ from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
     AccountData,
     HostedData,
+    LeavingData,
     connect,
     is_ready,
     require_replica_set,
@@ -53,6 +57,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.mongo = client
             app.state.accounts = AccountData(client[settings.mongodb_database])
             app.state.hosted = HostedData(client[settings.mongodb_database])
+            app.state.leaving = LeavingData(client[settings.mongodb_database])
             logger.info("api started", extra={"environment": settings.app_env})
             yield
         finally:
@@ -106,6 +111,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     workspace_api = APIRouter(prefix=WORKSPACE_API)
     for router in (
         auth_router,
+        account_router,
         workspace_router,
         step_router,
         brief_router,
@@ -118,6 +124,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         store_router,
         preview_router,
         deployment_router,
+        closing_router,
+        store_deletion_router,
         change_router,
         order_router,
         job_router,

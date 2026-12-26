@@ -5,6 +5,7 @@ import importlib
 from datetime import UTC, datetime
 from pathlib import Path
 
+from store_builder.accounts.purge import clean_after_restore
 from store_builder.core.config import MigrationSettings
 from store_builder.core.database import Database, connect, require_replica_set
 
@@ -28,6 +29,9 @@ async def main() -> None:
     try:
         await require_replica_set(client)
         applied = await migrate(client[settings.mongodb_database])
+        # The other programs wait for this one, so nobody sees what was deleted before.
+        if await clean_after_restore(client[settings.mongodb_database]):
+            print("A backup was restored. What had been deleted is deleted again.")
         print("Applied: " + ", ".join(applied) if applied else "The database is up to date.")
     finally:
         await client.close()

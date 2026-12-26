@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel
 
 from store_builder.core.database import AccountData, Record
+from store_builder.workspaces.access import closed_for
 
 
 class WorkspaceView(BaseModel):
@@ -14,6 +15,8 @@ class WorkspaceView(BaseModel):
     name: str
     created_at: datetime
     store_status: str
+    closed_for: list[str]  # why shoppers cannot open it. Empty for an open store.
+    delete_at: datetime | None = None
 
 
 class WorkspaceListItem(WorkspaceView):
@@ -26,6 +29,8 @@ def view(record: Record) -> WorkspaceView:
         name=record["name"],
         created_at=record["created_at"],
         store_status=record["store"]["status"],
+        closed_for=closed_for(record["store"]),
+        delete_at=record.get("delete_at"),
     )
 
 
