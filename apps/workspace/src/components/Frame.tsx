@@ -15,11 +15,13 @@ type Props = {
   stores: WorkspaceListItem[];
   /** The open store, with its steps, or null if they could not be read. */
   store?: { id: string; first: StoreSteps | null };
+  /** The name of a page that belongs to no store. */
+  title?: string;
   children: ReactNode;
 };
 
 /** The menu and the top bar around an owner's pages. It stays while the pages inside it change. */
-export function Frame({ user, stores, store, children }: Props) {
+export function Frame({ user, stores, store, title, children }: Props) {
   const path = usePathname();
   const phone = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState(store?.first ?? null);
@@ -68,7 +70,7 @@ export function Frame({ user, stores, store, children }: Props) {
       <a href="#content" className="skip pill">Skip to content</a>
       <aside className="side" aria-label="Menu">
         <MenuTop />
-        <Menu user={user} stores={stores} open={open} />
+        <Menu user={user} stores={stores} open={open} elsewhere={Boolean(title)} />
       </aside>
       <div className="work">
         <header className="top">
@@ -76,7 +78,7 @@ export function Frame({ user, stores, store, children }: Props) {
             <Icon name="menu" /> Menu
           </button>
           {open && <span className="tag open-store">{name}</span>}
-          <strong>{step?.name ?? "Your stores"}</strong>
+          <strong>{step?.name ?? title ?? "Your stores"}</strong>
           {step && <span className="hint">Step {at + 1} of {STEPS.length}</span>}
         </header>
         <div id="content" tabIndex={-1}>{children}</div>
@@ -91,7 +93,7 @@ export function Frame({ user, stores, store, children }: Props) {
           <MenuTop>
             <button type="button" className="quiet" onClick={close}>Close</button>
           </MenuTop>
-          <Menu user={user} stores={stores} open={open} chosen={close} />
+          <Menu user={user} stores={stores} open={open} elsewhere={Boolean(title)} chosen={close} />
         </div>
       </dialog>
     </div>

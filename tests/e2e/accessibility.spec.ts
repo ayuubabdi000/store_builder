@@ -229,6 +229,21 @@ test("the whole journey works with only a keyboard, and every page is accessible
 
   await page.goto(`${store}/orders`);
   await check(page, "Test orders");
+
+  // Closing, deleting, and the account.
+  await page.goto(`${store}/deploy`);
+  await press(page, page.getByRole("button", { name: "Delete this store…" }));
+  await check(page, "Publish");
+  await press(page, page.getByRole("button", { name: "Take offline…" }));
+  await press(page, page.getByRole("button", { name: "Yes, take it offline" }));
+  await expect(page.getByRole("heading", { name: "Your store is offline" })).toBeVisible();
+  await check(page, "Publish");
+  await press(page, page.getByRole("button", { name: "Put it back online" }));
+  await expect(page.getByRole("heading", { name: "Your store is online" })).toBeVisible();
+  await page.goto("/account");
+  await press(page, page.getByRole("button", { name: "Delete my account…" }));
+  await check(page, "Your account");
+  await page.goto(`${store}/orders`);
   await page.setViewportSize({ width: 1440, height: 800 });
   await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /^Publish.*done$/ })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /^Test orders.*1 order$/ })).toBeVisible();

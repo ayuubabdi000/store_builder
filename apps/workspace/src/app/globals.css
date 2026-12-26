@@ -2047,6 +2047,47 @@ aside.side,
   background: color-mix(in srgb, var(--on-accent) 24%, transparent);
 }
 
+/* The password once more, before something important. */
+.card .confirm {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 1rem;
+}
+
+.card .confirm input {
+  margin-bottom: 0.625rem;
+}
+
+.card .actions + [role="group"],
+.card p + [role="group"] {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.products-page > section:not(.card) + .card {
+  margin-top: 1.5rem;
+}
+
+.side a.email {
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.side a.email:hover strong {
+  text-decoration: underline;
+}
+
+.side a.email span {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
 .side .foot + .foot {
   margin-top: -0.25rem;
   padding-top: 0;

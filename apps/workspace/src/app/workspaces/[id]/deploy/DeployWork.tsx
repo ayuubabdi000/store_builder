@@ -35,6 +35,8 @@ export function DeployWork({ path, version, firstJob, firstDeployments }: Props)
     firstDeployments,
   );
   const [asking, setAsking] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const closed = content.closed_for.length > 0;
   const publishing = working?.kind === KIND ? working : null;
   const failure = failureOf(job, [KIND]);
   const isLive = content.live_version === version.number;
@@ -47,7 +49,9 @@ export function DeployWork({ path, version, firstJob, firstDeployments }: Props)
         <>
           <Notice error={failure} />
           <p>
-            {content.url
+            {closed
+              ? "Your store is still offline."
+              : content.url
               ? "Your earlier version is still online."
               : "Your store is still private. Nobody else can see it."}
           </p>
@@ -56,11 +60,28 @@ export function DeployWork({ path, version, firstJob, firstDeployments }: Props)
 
       {content.url && (
         <section className="card" aria-labelledby="online">
-          <h2 id="online">{content.is_example ? "Published as practice" : "Your store is online"}</h2>
+          <h2 id="online">
+            {closed ? "Your store is offline" : content.is_example ? "Published as practice" : "Your store is online"}
+          </h2>
           <p>
-            Version {content.live_version} is at <strong className="address">{content.url}</strong>
+            Version {content.live_version} {closed ? "waits" : "is"} at{" "}
+            <strong className="address">{content.url}</strong>
           </p>
-          {content.is_example ? (
+          {closed ? (
+            <>
+              <p>Shoppers only see that it is closed. Everything is saved.</p>
+              {content.closed_for.includes("operator") ? (
+                <p>It was closed by the people who run Store Builder. Ask them why, and what you can do.</p>
+              ) : (
+                <div className="actions">
+                  <button type="button" disabled={busy} onClick={() => act("POST", "/online")}>
+                    Put it back online
+                  </button>
+                  <Link className="pill light" href={`${path}/orders`}>See the test orders</Link>
+                </div>
+              )}
+            </>
+          ) : content.is_example ? (
             <p className="hint">
               This copy of Store Builder only practices publishing. Nothing is on the internet, so this
               address does not open.
@@ -73,11 +94,38 @@ export function DeployWork({ path, version, firstJob, firstDeployments }: Props)
               <Link className="pill light" href={`${path}/orders`}>See the test orders</Link>
             </div>
           )}
-          {content.is_example && (
+          {content.is_example && !closed && (
             <p>
               <Link href={`${path}/orders`}>See the test orders</Link>
             </p>
           )}
+          {!closed &&
+            (closing ? (
+              <div role="group" aria-labelledby="offline">
+                <h3 id="offline">Take this store offline?</h3>
+                <p>Shoppers can no longer open it or order. You can put it back at any time.</p>
+                <div className="actions">
+                  <button
+                    type="button"
+                    autoFocus
+                    disabled={busy}
+                    onClick={async () => {
+                      await act("POST", "/offline");
+                      setClosing(false);
+                    }}
+                  >
+                    Yes, take it offline
+                  </button>
+                  <button type="button" className="quiet" onClick={() => setClosing(false)}>
+                    Leave it online
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="actions">
+                <button type="button" className="quiet" onClick={() => setClosing(true)}>Take offline…</button>
+              </div>
+            ))}
         </section>
       )}
 
@@ -106,7 +154,7 @@ export function DeployWork({ path, version, firstJob, firstDeployments }: Props)
         !isLive && (
           <section className="card" aria-labelledby="version">
             <h2 id="version">Version {version.number}</h2>
-            <p>Made on {day(version.created_at)}.</p>
+            <p>Made on {day(version.created_at)}.{closed && " Publishing it opens your store again."}</p>
             {!content.available ? (
               <p>
                 Publishing is not connected yet. Your store is safe, and you can publish it here once a hosting
@@ -168,7 +216,9 @@ export function DeployWork({ path, version, firstJob, firstDeployments }: Props)
             {content.deployments.map((one) => (
               <li key={one.id}>
                 <strong>Version {one.version}</strong>
-                <span className={one.status === "live" ? "tag good" : "tag"}>{STATES[one.status]}</span>
+                <span className={one.status === "live" && !closed ? "tag good" : "tag"}>
+                  {one.status === "live" && closed ? "Offline" : STATES[one.status]}
+                </span>
                 <time dateTime={one.created_at} suppressHydrationWarning>
                   {day(one.created_at)}
                 </time>

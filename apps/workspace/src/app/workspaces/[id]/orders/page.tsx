@@ -4,13 +4,14 @@ import { Icon } from "@/components/Icon";
 import type { Orders } from "@/lib/api";
 import { load, requireUser } from "@/lib/session";
 import { day } from "@/lib/texts";
+import { ForgetButton } from "./ForgetButton";
 
 export const metadata: Metadata = { title: "Test orders" };
 
 const price = (minor: number, currency: string) =>
   new Intl.NumberFormat("en", { style: "currency", currency }).format(minor / 100);
 
-/** Only for reading. Nothing on this page can change an order. */
+/** Nothing here changes an order. Only the details of a shopper can be deleted. */
 export default async function OrdersPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
   const path = `/workspaces/${encodeURIComponent((await params).id)}`;
@@ -60,6 +61,8 @@ export default async function OrdersPage({ params }: { params: Promise<{ id: str
                           <strong>{order.customer_name}</strong>
                           <br />
                           <span className="address">{order.customer_email}</span>
+                          <br />
+                          <ForgetButton path={path} number={order.number} />
                         </>
                       )}
                     </td>

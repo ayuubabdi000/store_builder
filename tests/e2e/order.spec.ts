@@ -106,7 +106,7 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await page.setViewportSize({ width: 360, height: 800 });
   expect(await shape()).toBe("grid");
   await expect(page.getByRole("cell")).toHaveCount(4);
-  await expect(page.locator("main button, main input")).toHaveCount(0); // it can only be read
+  await expect(page.locator("main button, main input")).toHaveCount(1); // only the details can be deleted
   await page.screenshot({ path: "test-results/orders.png", fullPage: true });
   await fits(page);
 
@@ -118,6 +118,12 @@ test("a shopper places a test order, which only that store's owner sees", async 
   expect((await shopper.goto(product))!.status()).toBe(404);
   await page.goto(`${store}/orders`);
   await expect(page.getByText("3 × Morning candle")).toBeVisible();
+
+  // The owner deletes the shopper's details early. The order stays.
+  await page.getByRole("button", { name: "Delete details of order 1" }).click();
+  await expect(page.getByText("Name and email deleted")).toBeVisible();
+  await expect(page.getByText("asha@example.com")).toBeHidden();
+  await expect(page.getByRole("row", { name: /^Order 1 Test/ })).toBeVisible();
 
   // Another owner cannot see any of it.
   const other = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();

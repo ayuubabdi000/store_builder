@@ -11,6 +11,8 @@ type Props = {
   stores: WorkspaceListItem[];
   /** The open store, if there is one. Its steps are null when they could not be read. */
   open: { id: string; name: string; here: string | undefined; steps: StoreSteps["steps"] | null } | null;
+  /** On a page that is neither a store nor the list of stores. */
+  elsewhere?: boolean;
   /** Called after a choice, also when that page is open already. */
   chosen?: () => void;
 };
@@ -18,7 +20,7 @@ type Props = {
 const WORDS = { done: "done", waiting: "waiting for you", locked: "not possible yet", open: "" };
 
 /** The same menu for computers and for phones. Steps that are not possible yet explain themselves on their page. */
-export function Menu({ user, stores, open, chosen }: Props) {
+export function Menu({ user, stores, open, elsewhere, chosen }: Props) {
   const others = stores.filter((store) => store.id !== open?.id);
   return (
     <>
@@ -61,7 +63,7 @@ export function Menu({ user, stores, open, chosen }: Props) {
       <nav aria-label="Stores">
         <ul>
           <li>
-            <Link href="/workspaces" prefetch={false} aria-current={open ? undefined : "page"} onClick={chosen}>
+            <Link href="/workspaces" prefetch={false} aria-current={open || elsewhere ? undefined : "page"} onClick={chosen}>
               <Icon name="home" /> <span>All stores</span>
             </Link>
           </li>
@@ -86,7 +88,17 @@ export function Menu({ user, stores, open, chosen }: Props) {
         <ThemeSwitch />
       </div>
       <div className="foot">
-        <span className="email" title={user.email}>{user.email}</span>
+        <Link
+          href="/account"
+          className="email"
+          title={user.email}
+          prefetch={false}
+          aria-current={elsewhere ? "page" : undefined}
+          onClick={chosen}
+        >
+          <strong>Your account</strong>
+          <span>{user.email}</span>
+        </Link>
         <SignOutButton />
       </div>
     </>

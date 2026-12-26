@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { Deployments, Job, StoreVersion } from "@/lib/api";
-import { load, requireUser } from "@/lib/session";
+import type { Deployments, Job, StoreSteps, StoreVersion, Workspace } from "@/lib/api";
+import { load, loadIfPossible, requireUser } from "@/lib/session";
+import { DeleteStore } from "./DeleteStore";
 import { DeployWork } from "./DeployWork";
 
 export const metadata: Metadata = { title: "Publish" };
@@ -9,17 +10,25 @@ export const metadata: Metadata = { title: "Publish" };
 export default async function DeployPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
   const path = `/workspaces/${encodeURIComponent((await params).id)}`;
-  const [jobs, versions, deployments] = await Promise.all([
+  const [jobs, versions, deployments, steps] = await Promise.all([
     load<Job[]>(`${path}/jobs`),
     load<StoreVersion[]>(`${path}/versions`),
     load<Deployments>(`${path}/deployments`),
+    loadIfPossible<StoreSteps>(`${path}/steps`),
   ]);
+  const { name } = steps ?? (await load<Workspace>(path));
   return (
     <main className="page products-page slim">
       <h1>Publish</h1>
       <p>Put your store at an address that anyone can open.</p>
-      {versions[0] ? (
-        <DeployWork path={path} version={versions[0]} firstJob={jobs[0]} firstDeployments={deployments} />
+      {deployments.delete_at ? null : versions[0] ? (
+        <DeployWork
+          key={deployments.closed_for.join()}
+          path={path}
+          version={versions[0]}
+          firstJob={jobs[0]}
+          firstDeployments={deployments}
+        />
       ) : (
         <section className="card" aria-labelledby="missing">
           <h2 id="missing">Create your store first</h2>
@@ -29,6 +38,7 @@ export default async function DeployPage({ params }: { params: Promise<{ id: str
           </p>
         </section>
       )}
+      <DeleteStore path={path} name={name} deleteAt={deployments.delete_at} />
     </main>
   );
 }

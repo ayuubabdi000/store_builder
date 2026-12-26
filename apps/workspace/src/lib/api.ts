@@ -9,7 +9,11 @@ export type Workspace = {
   name: string;
   created_at: string;
   store_status: "draft" | "provisioned" | "live";
+  closed_for: ("owner" | "operator" | "deletion" | "contact")[]; // empty while shoppers can open it
+  delete_at: string | null;
 };
+
+export type Account = { email: string; created_at: string; delete_at: string | null };
 
 export type WorkspaceListItem = Workspace & { brief_submitted: boolean };
 
@@ -273,6 +277,8 @@ export type Deployments = {
   is_example: boolean;
   url: string | null;
   live_version: number | null;
+  closed_for: Workspace["closed_for"];
+  delete_at: string | null;
   deployments: {
     id: string;
     version: number;
@@ -326,5 +332,26 @@ export async function callApi<T>(method: string, path: string, body?: unknown): 
       : { ok: false, error: (content.error as ApiError) ?? unreachable };
   } catch {
     return { ok: false, error: unreachable };
+  }
+}
+
+/** Asks for a file, and saves it like any other download. Returns what went wrong, if anything did. */
+export async function saveFile(path: string, body: unknown, name: string): Promise<ApiError | null> {
+  try {
+    const response = await fetch(`/api/v1${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) return ((await response.json()).error as ApiError) ?? unreachable;
+    const address = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = address;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(address), 60_000);
+    return null;
+  } catch {
+    return unreachable;
   }
 }

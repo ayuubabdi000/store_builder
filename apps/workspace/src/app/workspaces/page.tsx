@@ -10,6 +10,8 @@ import { date } from "@/lib/texts";
 export const metadata: Metadata = { title: "Your stores" };
 
 const progress = (store: WorkspaceListItem) => {
+  if (store.delete_at) return `Deleted on ${date(store.delete_at)}`;
+  if (store.closed_for.length > 0) return "Offline";
   if (store.store_status === "live") return "Online";
   if (store.store_status !== "draft") return "Store created";
   return store.brief_submitted ? "Brief submitted" : "Brief not finished";
@@ -40,7 +42,7 @@ export default async function WorkspacesPage() {
                 </span>
                 <Link href={`/workspaces/${store.id}/${nextPage(store)}`}>{store.name}</Link>
                 <span className="store-state">
-                  <span className={store.store_status === "live" ? "tag good" : "tag"}>{progress(store)}</span>
+                  <span className={progress(store) === "Online" ? "tag good" : "tag"}>{progress(store)}</span>
                   <time className="hint" dateTime={store.created_at}>{date(store.created_at)}</time>
                 </span>
               </li>
