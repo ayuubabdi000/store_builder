@@ -35,6 +35,7 @@ x-settings: &settings
   SANDBOX_RUNNER: store-builder-runner:8002
   SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-runsc}
   STOREFRONT_ARCHIVE: /data/storefronts
+  MAIL_PROVIDER: ${MAIL_PROVIDER:-off}
 
 services:
   store-builder-mongo:
@@ -125,6 +126,11 @@ services:
       IMAGE_MODEL_ACCOUNT: ${IMAGE_MODEL_ACCOUNT:-}
       IMAGE_MODEL_TOKEN: ${IMAGE_MODEL_TOKEN:-}
       MARKETPLACE_TOKEN: ${MARKETPLACE_TOKEN:?}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     volumes: [storefronts:/data/storefronts]
     networks: [database, sandboxes, outside]
     mem_limit: 1500m
@@ -211,7 +217,9 @@ services:
       context: ../..
       dockerfile: infra/server/workspace.Dockerfile
       args: { API_URL: "http://store-builder-api:8000" }
-    environment: { API_URL: "http://store-builder-api:8000" }
+    environment:
+      API_URL: http://store-builder-api:8000
+      LANGUAGES: ${LANGUAGES:-en} # "en,so" once a Somali speaker has approved the texts
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     networks: [inside, dokploy-network]
