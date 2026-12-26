@@ -8,9 +8,9 @@ import logging
 from collections.abc import Awaitable, Callable, Iterable
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from uuid import NAMESPACE_URL, uuid5
+from uuid import NAMESPACE_URL, UUID, uuid5
 
-from store_builder.core.database import DuplicateRecord, Record
+from store_builder.core.database import Insert, Record
 from store_builder.jobs.queue import ClaimedJob, JobFailed
 from store_builder.marketplace.base import (
     MARKETPLACES,
@@ -98,28 +98,37 @@ async def get_details(job: ClaimedJob, candidate: Candidate) -> Listing | None:
 
 
 async def keep(job: ClaimedJob, found: Iterable[Candidate], group: str = "") -> None:
-    """Saves results. `group` is the plan's category that they were found for."""
+    """Saves results, all of them or none, because a restarted job takes them for the whole search.
+
+    `group` is the plan's category that they were found for.
+    """
     now = datetime.now(UTC)
+    records: dict[UUID, Record] = {}
     for position, item in enumerate(found):
-        key = f"{job.id}/{item.marketplace}/{item.listing_id}"
-        record: Record = {
-            "_id": uuid5(NAMESPACE_URL, key),
-            "job_id": job.id,
-            "marketplace": item.marketplace,
-            "listing_id": item.listing_id,
-            "details": {
-                "candidate": item.model_dump(),
-                "group": group,
-                "position": position,
-                "provider": job.services.marketplace.name,
+        record_id = uuid5(NAMESPACE_URL, f"{job.id}/{item.marketplace}/{item.listing_id}")
+        records.setdefault(
+            record_id,
+            {
+                "_id": record_id,
+                "job_id": job.id,
+                "marketplace": item.marketplace,
+                "listing_id": item.listing_id,
+                "details": {
+                    "candidate": item.model_dump(),
+                    "group": group,
+                    "position": position,
+                    "provider": job.services.marketplace.name,
+                },
+                "expires_at": now + KEEP,
+                "created_at": now,
             },
-            "expires_at": now + KEEP,
-            "created_at": now,
-        }
-        try:
-            await job.insert("product_candidates", record)
-        except DuplicateRecord:
-            pass  # kept before, just before a restart or for another category
+        )
+    # Kept before, just before a restart or for another category.
+    query = {"_id": {"$in": list(records)}}
+    for old in await job.store.find("product_candidates", query, limit=len(records) or 1):
+        del records[old["_id"]]
+    if records:
+        await job.save_together(Insert("product_candidates", list(records.values())))
 
 
 async def kept(job: ClaimedJob, group: str) -> list[Candidate]:

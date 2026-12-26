@@ -5,8 +5,9 @@ recorded. Another worker, which remembers nothing, then takes over.
 """
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -14,8 +15,10 @@ import pytest
 from store_builder.commerce.versions import CONFIG_FILE, checksum, rebuild
 from store_builder.core.database import JobQueueData, StoreData
 from store_builder.core.events import job_history
-from store_builder.jobs.queue import ClaimedJob
+from store_builder.jobs.queue import ClaimedJob, claim_next
 from store_builder.jobs.worker import Worker
+from store_builder.marketplace import finding
+from store_builder.marketplace.base import Candidate
 from store_builder.models_gateway.stand_in import StandInModel
 from tests.integration.test_deployments import Hosting, publish, view
 from tests.integration.test_images import make
@@ -158,6 +161,36 @@ def test_work_continues_after_a_restart(shop: Shop, kind: str, step: str, moment
         assert len(shop.records("brand_profiles")) == 1
         slugs = [product["slug"] for product in shop.records("products")]
         assert len(set(slugs)) == len(slugs) >= 6
+
+
+def test_half_of_a_search_is_never_taken_for_all_of_it(shop: Shop) -> None:
+    """Otherwise a store would get fewer products after a restart."""
+    shop.start()
+
+    async def work() -> None:
+        job = await claim_next(
+            JobQueueData(shop.db), timedelta(minutes=1), shop.services(StandInModel())
+        )
+        assert job
+        found = await shop.search.search_text("alibaba", "candle", None)
+        assert len(found) > 3
+
+        def stopped() -> Iterator[Candidate]:
+            yield from found[:2]
+            raise asyncio.CancelledError
+
+        with pytest.raises(asyncio.CancelledError):
+            await finding.keep(job, stopped(), "Candles")
+        assert await finding.kept(job, "Candles") == []
+
+        await finding.keep(job, found[:3], "Candles")
+        await finding.keep(job, found[:3], "Candles")  # repeated after a restart
+        assert await finding.kept(job, "Candles") == found[:3]
+        await finding.keep(job, [*found, found[-1]], "Gifts")  # the same results, and new ones
+        assert await finding.kept(job, "Gifts") == found[3:]
+        assert await finding.kept(job, "Candles") == found[:3]
+
+    shop.call(work)
 
 
 def test_an_old_version_can_be_made_again(shop: Shop) -> None:
