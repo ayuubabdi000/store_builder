@@ -21,6 +21,7 @@ The full task lists are in [tasks.md](specs/001-store-builder-mvp/tasks.md), and
 | 9. Final checks | The MVP is tested and accepted | 6 of 8 | Waiting for five testers, and for the last walk through the real server |
 | 10. New design | The workspace in a new look, with one menu for all steps | 43 of 46 | All parts are built. Left: the speed on the real server, a real phone, and the five testers. |
 | 11. Store admin | Owners run their store: orders, overview, stock, customers | 1 of 36 | Specified in [specs/003-store-admin](specs/003-store-admin/spec.md) and approved. See [admin-preview.html](admin-preview.html). |
+| 12. Real store owners | Real people can use Store Builder, in six small releases | 0 of 86 | Specified in [specs/004-real-users](specs/004-real-users/spec.md) and approved, with a plan and tasks. |
 
 ### What works today
 
@@ -250,6 +251,31 @@ Part 1: T201 to T211. Part 2: T212 to T219. Part 3: T220 to T227. Part 4: T228 t
 - Show me every changed page beside the preview, and wait for my answer before the next part.
 
 Done when: all tests pass, the changed words are listed, and I like what I see.
+```
+
+---
+
+## Phase 12: Real Store Owners
+
+**You will be able to**: let real people make stores, take them offline, delete them, and get back in after forgetting a password. You hear of
+problems first, and can step in.
+
+**Needs first**: nothing for Releases 1 to 3. Release 4 needs your country, a lawyer, and a Somali speaker. The first real owner needs a private AI
+service.
+
+Do the releases one after another. Copy this prompt, and write the number of the release into it.
+
+```text
+Follow the "Rules for Every Step" in PHASES.md. Build release [1 to 6] of specs/004-real-users.
+
+Release 1: T401 to T418. Release 2: T419 to T431. Release 3: T432 to T440. Release 4: T441 to T456. Release 5: T457 to T474.
+Release 6: T475 to T480, then the final checks T481 to T486.
+
+- Choose no service that costs money. Use the pretend ones, and tell me what I have to decide.
+- Do not change the shoppers' stores, the agents, or the safety rules.
+- Stop at every task that says "Needs the owner".
+
+Done when: all tests pass, every published store still opens, and I have looked at the new pages.
 ```
 
 ---
