@@ -8,7 +8,8 @@ website was unclear.
 ## Before the first person
 
 1. Press **Deploy** in Dokploy, so that the server has the newest version.
-2. Add each person's email address to `ALLOWED_EMAILS` in Dokploy, with commas between them, and deploy again.
+2. Make a personal invitation for each person, as in "More people" in [the server guide](../infra/server/README.md), and send it to them.
+   As long as there is no email service, also make a link to confirm their address, because nobody can publish without it.
 3. Try steps 1 to 4 yourself with a new store, to see that the AI service answers today.
 4. Invite one person at a time. The text service answers only 5 questions a minute, so two people at once wait longer.
 

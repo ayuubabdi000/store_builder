@@ -18,9 +18,9 @@ strangers, and shoppers cannot really buy anything.
 | # | Missing | Why it matters | Who |
 |---|---------|----------------|-----|
 | A1 | **A private AI text service.** The free one may learn from what people write. | Owners' business ideas are private | You choose and pay, I connect it |
-| A2 | **Forgotten passwords.** Nobody can reset or change one. | Somebody who forgets it loses all their stores for good | I build it. It needs A3. |
-| A3 | **Sending emails.** Store Builder cannot send any. | Needed for passwords, for confirming an address, and for news about orders | You choose a service, I connect it |
-| A4 | **Checking that an email address is real** | Anybody can sign up with somebody else's address | I build it |
+| ~~A2~~ | ~~Forgotten passwords~~ | **Built on 2026-12-26.** Until A3 is decided, you hand over the link yourself. | Done |
+| A3 | **Choosing an email service.** Sending is built, and works with nearly every service. | Without one you make each link on the server | You choose a service and enter its settings |
+| ~~A4~~ | ~~Checking that an email address is real~~ | **Built on 2026-12-26.** Without a confirmed address nobody can publish. | Done |
 | ~~A5~~ | ~~Taking a store offline, and deleting a store or an account~~ | **Built on 2026-12-26**, together with downloading one's own data | Done |
 | A6 | **Legal pages**: privacy, terms, and who runs the website | Required in many countries, for Store Builder and for each store | You, with a lawyer. I add the pages. |
 | A7 | **Copies of the database in another place.** They are made and tested every night, but lie on the same server. | If the server is lost, everything is lost | You turn on Hostinger's backups or Dokploy's "Volume Backups" |

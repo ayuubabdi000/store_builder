@@ -57,7 +57,7 @@ account's number only.
 | `token_hash` | The fingerprint, unique |
 | `kind` | `confirm`, `password`, `new_email`, `invite` |
 | `user_id` | The account. Nothing for `invite`. |
-| `email` | Only for `new_email` and `invite` |
+| `email` | The address that it is for. A link for confirming stops working when the address changes. |
 | `expires_at` | `password` 60 minutes, `confirm` and `new_email` 24 hours, `invite` 7 days. The database deletes it afterwards. |
 | `used_at` | A time, or nothing. Using it is one change with the condition "not used yet". |
 
@@ -65,8 +65,10 @@ A new link of the same kind ends the earlier ones. A new password ends all sessi
 
 ## Message (new collection `messages`, `0014`)
 
-`user_id` or `email`, `kind`, `language`, `state` (`waiting`, `sent`, `failed`), `tries` (at most 5), `created_at`. Deleted after 3 days. It never holds a link or a
-key. Kinds: `confirm`, `password`, `have_account`, `password_changed`, `email_changed`, `deletion_started`, `deletion_withdrawn`, `blocked`.
+`email`, `user_id` where it is known, `kind`, `state` (`waiting`, `sent`, `failed`), `tries` (at most 5), `created_at`, `next_at`. Deleted after 3 days. It never holds
+a link or a key. The language is the one of the account when it is sent. A message to an address without an account is deleted at
+once. Kinds: `confirm`, `password`, `new_email`, `password_changed`, `email_changed`, `deletion_started`, `deletion_withdrawn`, and later
+`have_account` and `blocked`.
 
 ## Signs of life (new collection `signs`, `0014`)
 
@@ -102,7 +104,7 @@ job. Giving back happens once, in the transaction that ends it. It belongs to th
 |--------|--------|
 | `settings`, one record | `sign_up` (`closed`, `open`), the normal limits, `updated_at` |
 | `grants` | `store_id`, `reason` (10 to 500 characters), `created_at`, `expires_at` one hour later |
-| `operator_log` | `at`, `action`, `account_id`, `store_id`, `reason`. Only adding is possible in code. |
+| `operator_log` (exists since `0014`) | `at`, `action`, `account_id`, `on_store`, `reason`. Only adding is possible in code. |
 | `proofs` | The session, `until`, and the last code that was used |
 
 Actions: `link_made`, `invited`, `blocked`, `unblocked`, `report_decided`, `private_opened`, `limits_changed`, `sign_up_changed`.

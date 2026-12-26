@@ -53,18 +53,18 @@
 
 **Independent Test**: confirm, forget the password, set a new one, and the second browser is signed out.
 
-- [ ] T419 [P] [US1] Write tests for links, the same answers for known and unknown addresses, ending sessions, and a changed address, in `apps/api/tests/integration/test_accounts.py` · FR-301 to FR-305, NFR-304
-- [ ] T420 [P] [US1] Write tests for messages, a mail service that is slow, wrong, or off, and a planted key, in `apps/api/tests/integration/test_mail.py` · FR-306, FR-307, NFR-304, NFR-306
-- [ ] T421 [P] [US1] Write the browser test in both languages in `tests/e2e/account.spec.ts` · FR-301 to FR-305, FR-339
-- [ ] T422 [US1] Write the migration for `Account.confirmed_at`, `Account.language`, `links`, `messages`, and `signs` of `data-model.md` in `apps/api/migrations/0014_accounts.py` · FR-301, FR-302
-- [ ] T423 [US1] Build links that work once in `apps/api/src/store_builder/accounts/links.py` · FR-302, NFR-304
-- [ ] T424 [P] [US1] Build the exchangeable part for email with `off`, `pretend`, and `smtp` in `apps/api/src/store_builder/mail/` · FR-306, NFR-306
-- [ ] T425 [US1] Let the worker make the link and send the message in `apps/api/src/store_builder/mail/sending.py`, with settings in `core/config.py`, `infra/server/compose.yaml`, `infra/server/make_settings.py`, and names only in `.env.example` · FR-306, NFR-304
-- [ ] T426 [US1] Build registering by invitation, "forgot", using a link, and confirming in `apps/api/src/store_builder/auth/routes.py` · FR-301 to FR-303
-- [ ] T427 [US1] Build changing password and address, and signing out everywhere, in `apps/api/src/store_builder/accounts/routes.py`, and refuse publishing without a confirmed address in `apps/api/src/store_builder/deployments/service.py` · FR-301, FR-304, FR-305
-- [ ] T428 [US1] Build the commands for an invitation and a link, with a record, in `apps/api/src/store_builder/operator/command.py` · FR-307
-- [ ] T429 [US1] Build the choice of language in `apps/workspace/src/lib/language.ts` and `apps/workspace/src/components/LanguageSwitch.tsx`, the texts in `apps/workspace/src/texts/{en,so}.ts`, and a check that none is missing. Somali stays off until T455. · FR-339
-- [ ] T430 [US1] Build or change `sign-in`, `register`, `forgot`, `link`, and `account` in `apps/workspace/src/app/`. The page to register says before the first field that shoppers cannot pay. · FR-301 to FR-305, FR-338, FR-339
+- [x] T419 [P] [US1] Write tests for links, the same answers for known and unknown addresses, ending sessions, and a changed address, in `apps/api/tests/integration/test_accounts.py` · FR-301 to FR-305, NFR-304
+- [x] T420 [P] [US1] Write tests for messages, a mail service that is slow, wrong, or off, and a planted key, in `apps/api/tests/integration/test_mail.py` · FR-306, FR-307, NFR-304, NFR-306
+- [x] T421 [P] [US1] Write the browser test in both languages in `tests/e2e/account.spec.ts` · FR-301 to FR-305, FR-339
+- [x] T422 [US1] Write the migration for `Account.confirmed_at`, `Account.language`, `links`, `messages`, and `signs` of `data-model.md` in `apps/api/migrations/0014_accounts.py` · FR-301, FR-302
+- [x] T423 [US1] Build links that work once in `apps/api/src/store_builder/accounts/links.py` · FR-302, NFR-304
+- [x] T424 [P] [US1] Build the exchangeable part for email with `off`, `pretend`, and `smtp` in `apps/api/src/store_builder/mail/` · FR-306, NFR-306
+- [x] T425 [US1] Let the worker make the link and send the message in `apps/api/src/store_builder/mail/sending.py`, with settings in `core/config.py`, `infra/server/compose.yaml`, `infra/server/make_settings.py`, and names only in `.env.example` · FR-306, NFR-304
+- [x] T426 [US1] Build registering by invitation, "forgot", using a link, and confirming in `apps/api/src/store_builder/auth/routes.py` · FR-301 to FR-303
+- [x] T427 [US1] Build changing password and address, and signing out everywhere, in `apps/api/src/store_builder/accounts/routes.py`, and refuse publishing without a confirmed address in `apps/api/src/store_builder/deployments/service.py` · FR-301, FR-304, FR-305
+- [x] T428 [US1] Build the commands for an invitation and a link, with a record, in `apps/api/src/store_builder/operator/command.py` · FR-307
+- [x] T429 [US1] Build the choice of language in `apps/workspace/src/lib/language.ts` and `apps/workspace/src/components/LanguageSwitch.tsx`, the texts in `apps/workspace/src/texts/{en,so}.ts`, and a check that none is missing. Somali stays off until T455. · FR-339
+- [x] T430 [US1] Build or change `sign-in`, `register`, `forgot`, `link`, and `account` in `apps/workspace/src/app/`. The page to register says before the first field that shoppers cannot pay. · FR-301 to FR-305, FR-338, FR-339
 - [ ] T431 [US1] Run all tests, and show the owner the pages · NFR-302
 
 **Checkpoint**: works without an email service, with links handed over personally.

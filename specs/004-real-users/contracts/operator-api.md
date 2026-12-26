@@ -23,9 +23,11 @@ operator without a second proof: 403 `proof_needed`, which only the operator can
 
 Lists never contain the name of a business, a text, a shopper, or a store's private address. The public address of a published store is allowed.
 
-**Before Release 5** two things work as commands on the server, and are recorded the same way:
+**Before Release 5** these things work as commands on the server, and are recorded the same way:
 
 ```text
 python -m store_builder.operator.command invite somebody@example.com
 python -m store_builder.operator.command link somebody@example.com password
+python -m store_builder.operator.command link somebody@example.com confirm
+python -m store_builder.operator.command address old@example.com new@example.com
 ```
