@@ -22,7 +22,12 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run mypy
-      - run: uv run pytest -q
+      # Names of failed tests are also written beside the run, where they can be read without the log.
+      - shell: bash
+        run: |
+          uv run pytest -q | tee "$RUNNER_TEMP/tests.txt" && exit 0
+          grep -E '^(FAILED|ERROR) ' "$RUNNER_TEMP/tests.txt" | cut -d' ' -f1,2 | head -10 | sed 's/^/::error::/'
+          exit 1
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 15
