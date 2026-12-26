@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-26
 
-**Status**: Draft. Waiting for the owner's answers to three questions, and for approval.
+**Status**: Draft. The three questions were answered on 2026-12-26. Waiting for the owner's approval.
 
 **Input**: User description: "Turn Store Builder from a demonstration into a product that real store owners can use. The first owners
 come from Somalia. Money is decided later."
@@ -78,7 +78,7 @@ Authority's own rules were not checked in the original.
 - Many will use a phone and a slow or costly connection (assumption: only partly supported by the figures that were found). So the new
   pages must be small and work on a phone.
 - Somali shillings are not among the ten currencies today. US dollars are. This feature adds no currency (assumption 9).
-- All pages are in English today. See question 1.
+- All pages are in English today. The pages that people must understand to trust Store Builder come in Somali too (decision 1).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -372,6 +372,8 @@ operator can change without a new version.
 | **FR-336** | With open sign-up, accounts that are not confirmed MUST NOT start AI work, searches, or pictures, and are deleted after ***7 days***. | A test makes 100 of them, and nothing is used. | 7 |
 | **FR-337** | Protection against fake accounts MUST NOT shut out people who share one internet address. | 50 people from one address within an hour can sign up. | 7 |
 | **FR-338** | The sign-up page MUST say that shoppers cannot pay yet, and that orders are tests. | It is visible before the first field. | 7 |
+| **FR-339** | Sign-up, sign-in, account, legal pages, and emails MUST exist in Somali and English. A person can switch at any time, and the choice is remembered. | Each of these pages and emails exists in both languages, and a Somali speaker has approved the Somali text. | 1, 4 |
+| **FR-340** | A store's contact page MUST be able to show a phone or WhatsApp number, only if the owner enters one. | It says that Store Builder takes no part in a sale agreed there. Removing the number removes it from the store within a minute. | 4 |
 
 **Proposed limits for each owner** (the operator can change them, also for one person)
 
@@ -470,7 +472,8 @@ place, legal texts from a lawyer, and one complete run on the real server.
 
 | Only you can do | I can do |
 |-----------------|----------|
-| Decide who is named as the operator, and give a public contact | Build the pages and keep all texts in one place |
+| Say in which country you run Store Builder, and give a public contact | Build the pages and keep all texts in one place |
+| Find a Somali speaker who checks the Somali texts (you, or somebody you trust) | Write the first version in both languages |
 | Find a lawyer, and approve every legal text | Write a list of what the texts must cover |
 | Ask the lawyer about registering with the Authority, a data protection officer, and sending data abroad | Make the list of data, services, and countries |
 | Choose and pay for services, sign their agreements, and put in their keys | Connect and test them |
@@ -492,15 +495,15 @@ Nothing was changed. Each point needs your yes before the plan is written.
 
 That would be version 1.4.0, because rules are added and none is removed.
 
-## Questions for You
+## Decisions
 
-1. **[NEEDS CLARIFICATION: Which language do the first owners need?]** Everything is in English today. *Suggestion*: sign-up, account,
-   legal pages, and emails in Somali and English, and the rest in English for now. A Somali speaker must check the texts.
-2. **[NEEDS CLARIFICATION: Who officially runs Store Builder, you as a person or a company, and in which country?]** It decides which
-   laws apply besides Somalia's, and whose name is on the pages. *Suggestion*: you as a person until a lawyer says otherwise.
-3. **[NEEDS CLARIFICATION: May a store show the owner's phone or WhatsApp number, so that shoppers can really reach them?]** Shoppers and
-   owners could then agree on a sale outside Store Builder. *Suggestion*: yes, as the owner's choice beside the email address, with a
-   line that Store Builder is not part of such a sale.
+The project owner answered on 2026-12-26.
+
+1. **Language**: sign-up, sign-in, account, legal pages, and emails come in Somali and English. Everything else stays in English for now.
+2. **Who runs Store Builder**: the project owner as a person, until a lawyer says otherwise. **Still open: the country.** It is needed
+   before the lawyer can say which laws apply besides Somalia's, and before the privacy page can be shown.
+3. **Phone or WhatsApp on a store**: allowed, if the store's owner wants it. A sale that is agreed there is between the owner and the
+   shopper.
 
 ## Assumptions
 

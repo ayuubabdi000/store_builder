@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,7 +31,8 @@
 
 ## Notes
 
-- Three questions are open: the language, who runs Store Builder, and phone numbers on stores. Each has a suggestion.
+- The three questions were answered on 2026-12-26. The country of the operator is still missing. It does not change what is built, but
+  the privacy page cannot be shown without it.
 - "Feature meets measurable outcomes" means that each outcome has requirements behind it. Nothing is built or measured yet.
 - The table about Somalia was made from the English text of the law. A lawyer has not checked it.
 - Changes to the constitution are only proposed. The plan must wait for the owner's yes.
