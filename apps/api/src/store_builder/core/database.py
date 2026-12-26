@@ -514,6 +514,173 @@ class AccountData:
         raise RuntimeError("could not count the attempt")
 
 
+LinkKind = Literal["confirm", "password", "new_email", "invite"]
+Language = Literal["en", "so"]
+
+
+class AccessData:
+    """One-time links, messages to owners, and changes to how somebody signs in."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def user(self, query: Mapping[str, Any]) -> Record | None:
+        return await self._database["users"].find_one(dict(query), {"password_hash": 0})
+
+    async def add_link(self, link: Record) -> None:
+        """A new link ends the earlier ones of the same kind for the same person."""
+        whose = {"user_id": link["user_id"]} if "user_id" in link else {"email": link["email"]}
+
+        async def work(session: AsyncClientSession) -> None:
+            links = self._database["links"]
+            await links.delete_many({**whose, "kind": link["kind"]}, session=session)
+            await links.insert_one(link, session=session)
+
+        await _together(self._database, work)
+
+    async def find_link(self, token_hash: bytes, now: datetime) -> Record | None:
+        """A link that can still be used."""
+        link = await self._database["links"].find_one(_usable(token_hash, now))
+        if link and "user_id" in link:
+            user = await self.user({"_id": link["user_id"]})
+            if user is None or (link["kind"] == "confirm" and user["email"] != link["email"]):
+                return None
+        return link
+
+    async def use_link(
+        self, token_hash: bytes, now: datetime, password_hash: str | None = None
+    ) -> Record | None:
+        """Uses it once, together with what it is for. None if it is over.
+
+        The answer also has the address that the account had before, as `old_email`."""
+
+        async def work(session: AsyncClientSession) -> Record | None:
+            link = await self._take(token_hash, now, session)
+            if link is None or "user_id" not in link:
+                await session.abort_transaction()
+                return None
+            who: Record = {"_id": link["user_id"]}
+            change: Record = {"confirmed_at": now}
+            if link["kind"] == "confirm":
+                who["email"] = link["email"]  # not if the address changed since
+            elif link["kind"] == "new_email":
+                change["email"] = link["email"]
+            else:
+                assert password_hash  # noqa: S101 (the caller asks for it first)
+                change = {"password_hash": password_hash}
+            old = await self._database["users"].find_one_and_update(
+                who, {"$set": change}, session=session
+            )
+            if old is None:
+                await session.abort_transaction()
+                return None
+            if link["kind"] == "password":
+                await self._end_access(old["_id"], None, session)
+            elif link["kind"] == "new_email":
+                await self._end_links(old["_id"], session)
+            return {**link, "old_email": old["email"]}
+
+        try:
+            return await _together(self._database, work)
+        except DuplicateKeyError:
+            return None  # somebody else has this address now
+
+    async def _take(
+        self, token_hash: bytes, now: datetime, session: AsyncClientSession
+    ) -> Record | None:
+        return await self._database["links"].find_one_and_update(
+            _usable(token_hash, now), {"$set": {"used_at": now}}, session=session
+        )
+
+    async def _end_links(self, user_id: UUID, session: AsyncClientSession) -> None:
+        open_ones = {"user_id": user_id, "used_at": {"$exists": False}}
+        await self._database["links"].delete_many(open_ones, session=session)
+
+    async def _end_access(
+        self, user_id: UUID, keep: bytes | None, session: AsyncClientSession
+    ) -> None:
+        await self._end_links(user_id, session)
+        others: Record = {"user_id": user_id}
+        if keep:
+            others["token_hash"] = {"$ne": keep}
+        await self._database["sessions"].delete_many(others, session=session)
+
+    async def set_password(self, user_id: UUID, password_hash: str, keep: bytes) -> None:
+        """Ends all sessions except the one to `keep`, and all open links."""
+
+        async def work(session: AsyncClientSession) -> None:
+            change = {"$set": {"password_hash": password_hash}}
+            await self._database["users"].update_one({"_id": user_id}, change, session=session)
+            await self._end_access(user_id, keep, session)
+
+        await _together(self._database, work)
+
+    async def end_sessions(self, user_id: UUID) -> None:
+        await self._database["sessions"].delete_many({"user_id": user_id})
+
+    async def set_language(self, user_id: UUID, language: Language) -> None:
+        change = {"$set": {"language": language}}
+        await self._database["users"].update_one({"_id": user_id}, change)
+
+    async def create_invited(self, user: Record, token_hash: bytes, now: datetime) -> bool:
+        """Makes the account and uses the invitation. False if it is over."""
+
+        async def work(session: AsyncClientSession) -> bool:
+            if await self._take(token_hash, now, session) is None:
+                await session.abort_transaction()
+                return False
+            await self._database["users"].insert_one(user, session=session)
+            return True
+
+        try:
+            return await _together(self._database, work)
+        except DuplicateKeyError as exc:
+            raise DuplicateRecord("users") from exc
+
+    async def tell(self, kind: str, email: str, user_id: UUID | None = None) -> None:
+        """Asks the worker to send a message."""
+        now = datetime.now(UTC)
+        message: Record = {
+            "_id": uuid4(),
+            "kind": kind,
+            "email": email,
+            "state": "waiting",
+            "tries": 0,
+            "created_at": now,
+            "next_at": now,
+        }
+        if user_id:
+            message["user_id"] = user_id
+        await self._database["messages"].insert_one(message)
+
+    async def next_message(self, now: datetime, again_at: datetime) -> Record | None:
+        """Takes the oldest one that is due. It is due again if nobody says how it went."""
+        return await self._database["messages"].find_one_and_update(
+            {"state": "waiting", "next_at": {"$lte": now}},
+            {"$inc": {"tries": 1}, "$set": {"next_at": again_at}},
+            sort=[("next_at", 1), ("_id", 1)],
+            return_document=ReturnDocument.AFTER,
+        )
+
+    async def message_done(self, message_id: UUID, state: str) -> None:
+        change = {"$set": {"state": state}}
+        await self._database["messages"].update_one({"_id": message_id}, change)
+
+    async def drop_message(self, message_id: UUID) -> None:
+        await self._database["messages"].delete_one({"_id": message_id})
+
+    async def note(self, action: str, account_id: UUID | None = None) -> None:
+        """Adds to the record of what the operator did. Nothing can change or remove it."""
+        entry: Record = {"_id": uuid4(), "at": datetime.now(UTC), "action": action}
+        if account_id:
+            entry["account_id"] = account_id
+        await self._database["operator_log"].insert_one(entry)
+
+
+def _usable(token_hash: bytes, now: datetime) -> Record:
+    return {"token_hash": token_hash, "expires_at": {"$gt": now}, "used_at": {"$exists": False}}
+
+
 class PhotoLinkData:
     """Finds a search photo by its secret link. The search service has no other identity."""
 
@@ -912,6 +1079,10 @@ class LeavingData:
             assert waiting  # noqa: S101 (it was just saved)
             await self._delete(waiting)
         await self._remove("workspaces", {"owner_id": user_id})
+        user = await self._database["users"].find_one({"_id": user_id}, {"email": 1})
+        whose = [{"user_id": user_id}, *([{"email": user["email"]}] if user else [])]
+        for name in ("links", "messages"):
+            await self._remove(name, {"$or": whose})
         await self._remove("sessions", {"user_id": user_id})
         await self._remove("users", {"_id": user_id})
 
@@ -936,7 +1107,8 @@ class LeavingData:
 
     async def clean_restored(self) -> None:
         """After restoring a backup: deletes again, closes again, and signs everybody out."""
-        await self._remove("sessions", {})
+        for name in ("sessions", "links", "messages"):
+            await self._remove(name, {})
         for entry in await self._database["deletions"].find({"state": "finished"}).to_list():
             await self._delete_again(entry)
 

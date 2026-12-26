@@ -24,6 +24,15 @@ class Settings(BaseSettings):
     workspace_origin: str = "http://localhost:3000"
     # Who may create an account, with commas between them. Everyone, if this is empty.
     allowed_emails: str = ""
+    # How messages are sent to owners. "pretend" writes them into a folder, for tests. "smtp" is
+    # what nearly every email service offers. Port 465 is safe from the start, others with STARTTLS.
+    mail_provider: Literal["off", "pretend", "smtp"] = "off"
+    mail_folder: str = ""
+    mail_host: str = ""
+    mail_port: int = Field(587, ge=1, le=65_535)
+    mail_user: str = ""
+    mail_password: SecretStr = SecretStr("")
+    mail_from: str = ""
     worker_concurrency: int = Field(2, ge=1, le=20)
     # The stand-in writes example answers without any AI, for development and tests.
     # "compatible" is any service that uses OpenAI's request format. Only that one needs the
@@ -87,6 +96,18 @@ class Settings(BaseSettings):
                 hide(secret, urlsplit(secret).password or "" if "://" in secret else "")
         return self
 
+    def mail_problem(self) -> str:
+        """What is missing for sending. Only the worker sends, so only it looks."""
+        needed = {
+            "smtp": ("mail_host", "mail_user", "mail_password", "mail_from"),
+            "pretend": ("mail_folder",),
+        }
+        for name in needed.get(self.mail_provider, ()):
+            value = getattr(self, name)
+            if not (value.get_secret_value() if isinstance(value, SecretStr) else value):
+                return f"Set {name.upper()} for MAIL_PROVIDER={self.mail_provider}."
+        return ""
+
     @model_validator(mode="after")
     def no_examples_for_customers(self) -> Self:
         if self.app_env == "production" and self.coding_model_provider == "stand_in":
@@ -97,6 +118,8 @@ class Settings(BaseSettings):
             raise ValueError("Choose a real IMAGE_MODEL_PROVIDER in production, or off.")
         if self.app_env == "production" and self.deployment_provider == "fake":
             raise ValueError("Choose a real DEPLOYMENT_PROVIDER in production, or off.")
+        if self.app_env == "production" and self.mail_provider == "pretend":
+            raise ValueError("Choose a real MAIL_PROVIDER in production, or off.")
         if self.app_env == "production" and not self.sandbox_runtime:
             raise ValueError("Choose a stronger SANDBOX_RUNTIME in production, such as runsc.")
         return self

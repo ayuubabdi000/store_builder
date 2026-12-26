@@ -2,6 +2,7 @@
 
 import os
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -37,6 +38,7 @@ class Shop:
         self.app, self.client, self.checkpoints = app, client, checkpoints
         account = {"email": email, "password": "a long test password"}
         assert client.post(f"{API}/auth/register", json=account).status_code == 201
+        self.call(self.confirm, email)
         workspace = client.post(f"{API}/workspaces", json={"name": "Shop"}).json()
         self.path = f"{API}/workspaces/{workspace['id']}"
         assert client.put(f"{self.path}/brief", json=BRIEF).status_code == 200
@@ -47,6 +49,11 @@ class Shop:
         # Its stores read the products from this very API.
         self.publisher: Any = FakePublisher(httpx.ASGITransport(app=app))
         self.supplier_photo: Any = PhotoUnavailable("none in tests")
+
+    async def confirm(self, email: str) -> None:
+        """As if the owner had opened the link in the message."""
+        change = {"$set": {"confirmed_at": datetime.now(UTC)}}
+        await self.db["users"].update_one({"email": email}, change)
 
     @property
     def db(self) -> Any:

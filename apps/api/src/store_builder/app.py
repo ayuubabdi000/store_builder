@@ -17,6 +17,7 @@ from store_builder.commerce.provisioning import router as store_router
 from store_builder.commerce.storefront_routes import router as storefront_router
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
+    AccessData,
     AccountData,
     HostedData,
     LeavingData,
@@ -57,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.mongo = client
             app.state.accounts = AccountData(client[settings.mongodb_database])
             app.state.hosted = HostedData(client[settings.mongodb_database])
+            app.state.access = AccessData(client[settings.mongodb_database])
             app.state.leaving = LeavingData(client[settings.mongodb_database])
             logger.info("api started", extra={"environment": settings.app_env})
             yield

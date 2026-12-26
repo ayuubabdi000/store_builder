@@ -78,7 +78,7 @@ def test_wrong_password_and_unknown_email_look_the_same(client: TestClient) -> N
 def test_email_ignores_letter_case_and_is_unique(client: TestClient) -> None:
     client.post(f"{API}/register", json=ACCOUNT)
     again = client.post(f"{API}/register", json={**ACCOUNT, "email": "OWNER@Example.com"})
-    assert (again.status_code, code(again)) == (409, "email_in_use")
+    assert (again.status_code, code(again)) == (403, "sign_up_closed")
 
 
 @pytest.mark.parametrize(
@@ -134,7 +134,8 @@ def test_cookie_is_protected(client: TestClient, app: FastAPI) -> None:
 
 
 def test_every_other_workspace_operation_needs_sign_in(app: FastAPI, client: TestClient) -> None:
-    public = {f"{API}/register", f"{API}/sign-in", f"{API}/sign-out"}
+    names = ("register", "sign-in", "sign-out", "forgot", "links", "links/look", "options")
+    public = {f"{API}/{name}" for name in names}
     public.add("/api/v1/search-photos/{token}")  # the secret in the link is the key
     checked = 0
     for path, operations in app.openapi()["paths"].items():

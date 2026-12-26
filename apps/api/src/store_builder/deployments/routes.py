@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Request
 
 from store_builder.agents.schemas import Strict
-from store_builder.auth.routes import CurrentUser
+from store_builder.auth.routes import Accounts, CurrentUser
 from store_builder.core.config import Settings
 from store_builder.core.database import HostedData
 from store_builder.core.errors import AppError, not_found
@@ -82,7 +82,11 @@ async def versions(workspace: Workspace) -> list[VersionView]:
 
 @router.post("/versions/{version_id}/deploy", status_code=202)
 async def deploy(
-    version_id: str, workspace: Workspace, user: CurrentUser, request: Request
+    version_id: str,
+    workspace: Workspace,
+    user: CurrentUser,
+    accounts: Accounts,
+    request: Request,
 ) -> Started:
     """Calling this is the owner's approval of exactly this version."""
     try:
@@ -96,6 +100,14 @@ async def deploy(
             "publishing_off",
             "Publishing is not connected yet.",
             "Your store is safe. You can publish it once a hosting service is connected.",
+            work_saved=True,
+        )
+    if "confirmed_at" not in (await accounts.about_user(user.id) or {}):
+        raise AppError(
+            409,
+            "not_confirmed",
+            "Confirm your email address first.",
+            "Open the link in our message, or ask for a new one under “Your account”.",
             work_saved=True,
         )
     hosted: HostedData = request.app.state.hosted

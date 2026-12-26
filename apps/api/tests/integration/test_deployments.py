@@ -158,6 +158,20 @@ def test_publishing_an_approved_version(shop: Shop) -> None:
     assert again.status_code == 409 and again.json()["error"]["code"] == "already_live"
 
 
+def test_publishing_needs_a_confirmed_address(shop: Shop) -> None:
+    version = created(shop)
+
+    async def forget() -> None:
+        await shop.db["users"].update_many({}, {"$unset": {"confirmed_at": 1}})
+
+    shop.call(forget)
+    refused = deploy(shop, version)
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "not_confirmed"
+    assert not shop.records("deployments")
+    shop.call(shop.confirm, "owner@example.com")
+    assert deploy(shop, version).status_code == 202
+
+
 def test_only_a_checked_version_of_this_store(shop: Shop) -> None:
     created(shop)
     unchecked = add_version(shop, passed=False)
@@ -183,6 +197,7 @@ def test_another_owner_reaches_nothing(app: FastAPI, shop: Shop) -> None:
     with TestClient(create_app(app.state.settings), headers={"Origin": ORIGIN}) as other:
         account = {"email": "other@example.com", "password": "a long test password"}
         assert other.post(f"{API}/auth/register", json=account).status_code == 201
+        shop.call(shop.confirm, account["email"])
         assert other.post(f"{shop.path}/versions/{version}/deploy").status_code == 404
         assert other.get(f"{shop.path}/versions").status_code == 404
         assert other.get(f"{shop.path}/deployments").status_code == 404

@@ -16,8 +16,17 @@ from tests.shop import API
 
 PASSWORD = "a long test password"
 # Everything else in the database, and whether it belongs to somebody.
-OF_PEOPLE = {"users", "sessions", "workspaces", "stores", "checkpoints", "checkpoint_writes"}
-OF_NOBODY = {"migrations", "rate_limits", "deletions", "server"}
+OF_PEOPLE = {
+    "users",
+    "sessions",
+    "links",
+    "messages",
+    "workspaces",
+    "stores",
+    "checkpoints",
+    "checkpoint_writes",
+}
+OF_NOBODY = {"migrations", "rate_limits", "deletions", "server", "signs", "operator_log"}
 
 
 @dataclass

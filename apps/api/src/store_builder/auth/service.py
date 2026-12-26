@@ -10,7 +10,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 from pydantic import BaseModel
 
-from store_builder.core.database import AccountData, DuplicateRecord
+from store_builder.core.database import AccountData, DuplicateRecord, Language, Record
 from store_builder.core.errors import AppError
 
 SESSION_LENGTH = timedelta(days=7)
@@ -59,27 +59,42 @@ async def limit_attempts(accounts: AccountData, *limits: tuple[str, str, int]) -
             )
 
 
-async def register(accounts: AccountData, email: str, password: str) -> User:
+def closed() -> AppError:
+    """The same for everybody without an invitation, so it never says who has an account."""
+    return AppError(
+        403,
+        "sign_up_closed",
+        "You need an invitation to make an account.",
+        "If you have an account already, sign in. If not, ask the person who runs Store Builder.",
+    )
+
+
+async def hash_password(password: str) -> str:
     async with _hashing:
-        password_hash = await asyncio.to_thread(_hasher.hash, password)
-    user = User(id=uuid4(), email=email)
+        return await asyncio.to_thread(_hasher.hash, password)
+
+
+async def new_user(email: str, password: str, language: Language) -> Record:
+    return {
+        "_id": uuid4(),
+        "email": email,
+        "password_hash": await hash_password(password),
+        "language": language,
+        "created_at": datetime.now(UTC),
+    }
+
+
+async def register(
+    accounts: AccountData, email: str, password: str, language: Language = "en"
+) -> User:
+    if await accounts.find_user_by_email(email):
+        raise closed()
+    record = await new_user(email, password, language)
     try:
-        await accounts.create_user(
-            {
-                "_id": user.id,
-                "email": email,
-                "password_hash": password_hash,
-                "created_at": datetime.now(UTC),
-            }
-        )
+        await accounts.create_user(record)
     except DuplicateRecord:
-        raise AppError(
-            409,
-            "email_in_use",
-            "An account with this email already exists.",
-            "Sign in, or use a different email.",
-        ) from None
-    return user
+        raise closed() from None
+    return User(id=record["_id"], email=email)
 
 
 async def check_password(accounts: AccountData, email: str, password: str) -> User:

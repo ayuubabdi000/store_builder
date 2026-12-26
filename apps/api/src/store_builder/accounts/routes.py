@@ -13,10 +13,19 @@ from store_builder.accounts.deleting import DeletionView, change_mind, delete_ac
 from store_builder.accounts.export import make_file
 from store_builder.accounts.password import Password, confirm_password
 from store_builder.agents.schemas import Strict
-from store_builder.auth.routes import Accounts, CurrentUser
-from store_builder.auth.service import attempt_key
-from store_builder.core.database import LeavingData
+from store_builder.auth.routes import (
+    Access,
+    Accounts,
+    CurrentUser,
+    Email,
+    NewPassword,
+    need_mail,
+    session_key,
+)
+from store_builder.auth.service import User, attempt_key, hash_password, limit_attempts
+from store_builder.core.database import AccountData, Language, LeavingData
 from store_builder.core.errors import AppError, not_found
+from store_builder.mail.messages import mail_works, tell
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/account", tags=["account"])
@@ -26,8 +35,23 @@ PIECE = 64 * 1024
 
 class AccountView(Strict):
     email: str
+    confirmed: bool
+    language: Language
     created_at: datetime
     delete_at: datetime | None
+    mail: bool  # Store Builder can send messages
+
+
+class ChangeAccount(Strict):
+    language: Language
+
+
+class ChangePassword(Password):
+    new: NewPassword
+
+
+class ChangeEmail(Password):
+    email: Email
 
 
 def _leaving(request: Request) -> LeavingData:
@@ -37,14 +61,51 @@ def _leaving(request: Request) -> LeavingData:
 
 @router.get("")
 async def read(user: CurrentUser, accounts: Accounts, request: Request) -> AccountView:
+    return await _view(user, accounts, request)
+
+
+async def _view(user: User, accounts: AccountData, request: Request) -> AccountView:
     record = await accounts.about_user(user.id)
     if record is None:
         raise not_found()
     return AccountView(
-        email=user.email,
+        email=record["email"],
+        confirmed="confirmed_at" in record,
+        language=record.get("language", "en"),
+        mail=mail_works(request),
         created_at=record["created_at"],
         delete_at=await _leaving(request).waiting(user.id),
     )
+
+
+@router.patch("")
+async def change(
+    body: ChangeAccount, user: CurrentUser, accounts: Accounts, access: Access, request: Request
+) -> AccountView:
+    await access.set_language(user.id, body.language)
+    return await _view(user, accounts, request)
+
+
+@router.post("/password", status_code=204)
+async def change_password(
+    body: ChangePassword, user: CurrentUser, accounts: Accounts, access: Access, request: Request
+) -> None:
+    """Every other device is signed out, and this one stays."""
+    await confirm_password(accounts, user, body.password)
+    await access.set_password(user.id, await hash_password(body.new), session_key(request))
+    await tell(request, "password_changed", user.email, user.id)
+    logger.info("password changed", extra={"user_id": user.id})
+
+
+@router.post("/email", status_code=202)
+async def change_email(
+    body: ChangeEmail, user: CurrentUser, accounts: Accounts, request: Request
+) -> None:
+    """The new address counts once its link was opened. Never says that somebody else has it."""
+    need_mail(request)
+    await confirm_password(accounts, user, body.password)
+    await limit_attempts(accounts, ("new-email", str(user.id), 5))
+    await tell(request, "new_email", body.email, user.id)
 
 
 @router.post("/deletion")
@@ -52,7 +113,9 @@ async def ask(
     body: Password, user: CurrentUser, accounts: Accounts, request: Request
 ) -> DeletionView:
     await confirm_password(accounts, user, body.password)
-    return DeletionView(delete_at=await delete_account(_leaving(request), user.id))
+    due = await delete_account(_leaving(request), user.id)
+    await tell(request, "deletion_started", user.email, user.id)
+    return DeletionView(delete_at=due)
 
 
 @router.delete("/deletion")
@@ -60,6 +123,7 @@ async def keep(user: CurrentUser, request: Request) -> DeletionView:
     leaving = _leaving(request)
     if await leaving.waiting(user.id):
         await change_mind(leaving, user.id)
+        await tell(request, "deletion_withdrawn", user.email, user.id)
         logger.info("deletion withdrawn", extra={"user_id": user.id})
     return DeletionView(delete_at=None)
 

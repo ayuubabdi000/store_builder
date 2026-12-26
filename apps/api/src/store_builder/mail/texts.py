@@ -1,0 +1,109 @@
+"""The words of every message, in English and Somali.
+
+The Somali ones must be checked by a Somali speaker before they are used for real people.
+"""
+
+from store_builder.core.database import Language
+from store_builder.mail.base import Letter
+
+KINDS = (
+    "confirm",
+    "password",
+    "new_email",
+    "password_changed",
+    "email_changed",
+    "deletion_started",
+    "deletion_withdrawn",
+)
+# kind: (subject, text). {link} is a one-time link, and {home} the address of Store Builder.
+TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
+    "en": {
+        "confirm": (
+            "Confirm your email address",
+            "Hello,\n\nopen this link to confirm your email address. After that you can publish "
+            "your store.\n\n{link}\n\nThe link works once, for 24 hours. If you did not make an "
+            "account, you can ignore this message.\n",
+        ),
+        "password": (
+            "Set a new password",
+            "Hello,\n\nsomebody asked for a new password for your account. Open this link to "
+            "choose one.\n\n{link}\n\nThe link works once, for 60 minutes. If it was not you, "
+            "ignore this message. Your password stays as it is.\n",
+        ),
+        "new_email": (
+            "Confirm your new email address",
+            "Hello,\n\nopen this link to use this address for your account.\n\n{link}\n\nThe link "
+            "works once, for 24 hours. If you did not ask for it, you can ignore this message.\n",
+        ),
+        "password_changed": (
+            "Your password was changed",
+            "Hello,\n\nthe password of your account was changed, and all other devices were "
+            "signed out.\n\nIf it was not you, set a new password now: {home}/forgot\n",
+        ),
+        "email_changed": (
+            "Your email address was changed",
+            "Hello,\n\nyour account now uses another email address. This one no longer works for "
+            "signing in.\n\nIf it was not you, tell the person who runs Store Builder at once.\n",
+        ),
+        "deletion_started": (
+            "Something will be deleted in 14 days",
+            "Hello,\n\nyou asked to delete a store or your whole account. It is offline now, and "
+            "will be deleted for good in 14 days.\n\nUntil then you can change your mind: "
+            "{home}/account\n\nIf it was not you, change your password there too.\n",
+        ),
+        "deletion_withdrawn": (
+            "Nothing will be deleted",
+            "Hello,\n\nyou changed your mind, so nothing will be deleted. Your store stays offline "
+            "until you put it back: {home}/workspaces\n",
+        ),
+    },
+    "so": {
+        "confirm": (
+            "Xaqiiji ciwaanka iimaylkaaga",
+            "Salaan,\n\nfur linkigan si aad u xaqiijiso ciwaanka iimaylkaaga. Kaddib waxaad "
+            "daabici kartaa dukaankaaga.\n\n{link}\n\nLinkigu hal mar ayuu shaqeeyaa, muddo 24 "
+            "saacadood ah. Haddii aanad akoon samaysan, iska dhaaf fariintan.\n",
+        ),
+        "password": (
+            "Samee furaha sirta ah oo cusub",
+            "Salaan,\n\nqof ayaa codsaday furaha sirta ah oo cusub oo akoonkaaga ah. Fur linkigan "
+            "si aad mid u doorato.\n\n{link}\n\nLinkigu hal mar ayuu shaqeeyaa, muddo 60 daqiiqo "
+            "ah. Haddii aanad adigu codsan, iska dhaaf fariintan. Furahaaga sirta ah isma "
+            "beddelayo.\n",
+        ),
+        "new_email": (
+            "Xaqiiji ciwaanka iimaylka cusub",
+            "Salaan,\n\nfur linkigan si ciwaankan loogu isticmaalo akoonkaaga.\n\n{link}\n\n"
+            "Linkigu hal mar ayuu shaqeeyaa, muddo 24 saacadood ah. Haddii aanad codsan, iska "
+            "dhaaf fariintan.\n",
+        ),
+        "password_changed": (
+            "Furahaaga sirta ah waa la beddelay",
+            "Salaan,\n\nfuraha sirta ah ee akoonkaaga waa la beddelay, qalabkii kale oo dhanna waa "
+            "laga saaray.\n\nHaddii aanad adigu beddelin, hadda samee mid cusub: {home}/forgot\n",
+        ),
+        "email_changed": (
+            "Ciwaanka iimaylkaaga waa la beddelay",
+            "Salaan,\n\nakoonkaagu hadda wuxuu isticmaalaa ciwaan iimayl oo kale. Kan laguma geli "
+            "karo mar dambe.\n\nHaddii aanad adigu beddelin, isla markiiba u sheeg qofka maamula "
+            "Store Builder.\n",
+        ),
+        "deletion_started": (
+            "Wax ayaa la tirtiri doonaa 14 maalmood gudahood",
+            "Salaan,\n\nwaxaad codsatay in la tirtiro dukaan ama akoonkaaga oo dhan. Hadda waa "
+            "xiran yahay, 14 maalmood kaddibna si joogto ah ayaa loo tirtiri doonaa.\n\nIlaa "
+            "markaas waad ka noqon kartaa: {home}/account\n\nHaddii aanad adigu codsan, halkaas "
+            "ka beddel furahaaga sirta ah.\n",
+        ),
+        "deletion_withdrawn": (
+            "Waxba lama tirtiri doono",
+            "Salaan,\n\nwaad ka noqotay, markaa waxba lama tirtiri doono. Dukaankaagu wuu xirnaan "
+            "doonaa ilaa aad dib u furto: {home}/workspaces\n",
+        ),
+    },
+}
+
+
+def write(kind: str, language: Language, to: str, link: str, home: str) -> Letter:
+    subject, text = TEXTS[language][kind]
+    return Letter(to, subject, text.format(link=link, home=home) + "\nStore Builder\n")

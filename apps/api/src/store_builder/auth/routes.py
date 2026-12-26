@@ -1,28 +1,52 @@
 """Account routes, and the sign-in check that other routes depend on."""
 
 import logging
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
 
+from store_builder.accounts.links import link_over
 from store_builder.auth import service
 from store_builder.auth.service import User
 from store_builder.core.config import Settings
-from store_builder.core.database import AccountData
+from store_builder.core.database import (
+    AccessData,
+    AccountData,
+    DuplicateRecord,
+    Language,
+    LinkKind,
+)
 from store_builder.core.errors import AppError
+from store_builder.mail.messages import mail_works, tell
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["accounts"])
 
 Email = Annotated[EmailStr, Field(max_length=254), AfterValidator(str.lower)]
 
+NewPassword = Annotated[str, Field(min_length=12, max_length=128)]
+
 
 class NewAccount(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     email: Email
-    password: str = Field(min_length=12, max_length=128)
+    password: NewPassword
+    invite: str | None = Field(None, max_length=200)
+    language: Language = "en"
+
+
+class Forgot(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: Email
+
+
+class Options(BaseModel):
+    mail: bool  # Store Builder can send messages
+    by_invitation: bool
 
 
 class SignIn(BaseModel):
@@ -38,6 +62,14 @@ def get_accounts(request: Request) -> AccountData:
 
 
 Accounts = Annotated[AccountData, Depends(get_accounts)]
+
+
+def get_access(request: Request) -> AccessData:
+    access: AccessData = request.app.state.access
+    return access
+
+
+Access = Annotated[AccessData, Depends(get_access)]
 
 
 def cookie_name(settings: Settings) -> str:
@@ -81,24 +113,27 @@ async def _begin(request: Request, response: Response, accounts: AccountData, us
     )
 
 
-def _address(request: Request) -> str:
+def visitor(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
 @router.post("/register", status_code=201)
 async def register(
-    body: NewAccount, request: Request, response: Response, accounts: Accounts
+    body: NewAccount,
+    request: Request,
+    response: Response,
+    accounts: Accounts,
+    access: Access,
 ) -> User:
-    await service.limit_attempts(accounts, ("register", _address(request), 20))
+    await service.limit_attempts(accounts, ("register", visitor(request), 20))
     settings: Settings = request.app.state.settings
-    if not settings.may_join(body.email):
-        raise AppError(
-            403,
-            "sign_up_closed",
-            "New accounts are closed here.",
-            "Ask the owner of this Store Builder to add your email.",
-        )
-    user = await service.register(accounts, body.email, body.password)
+    if body.invite:
+        user = await _register_invited(access, body)
+    elif settings.may_join(body.email):
+        user = await service.register(accounts, body.email, body.password, body.language)
+    else:
+        raise service.closed()
+    await tell(request, "confirm", user.email, user.id)
     await _begin(request, response, accounts, user)
     logger.info("account created", extra={"user_id": user.id})
     return user
@@ -106,7 +141,7 @@ async def register(
 
 @router.post("/sign-in")
 async def sign_in(body: SignIn, request: Request, response: Response, accounts: Accounts) -> User:
-    address = _address(request)
+    address = visitor(request)
     await service.limit_attempts(
         accounts,
         ("sign-in", f"{address}\n{body.email}", 10),
@@ -132,6 +167,119 @@ async def sign_out(request: Request, response: Response, accounts: Accounts) -> 
         httponly=True,
         samesite="lax",
     )
+
+
+async def _register_invited(access: AccessData, body: NewAccount) -> User:
+    key = service.hash_token(body.invite or "")
+    invitation = await access.find_link(key, datetime.now(UTC))
+    if invitation is None or invitation["kind"] != "invite":
+        raise link_over()
+    if invitation["email"] != body.email:
+        raise service.closed()
+    record = await service.new_user(body.email, body.password, body.language)
+    try:
+        if not await access.create_invited(record, key, datetime.now(UTC)):
+            raise link_over()
+    except DuplicateRecord:
+        raise service.closed() from None
+    return User(id=record["_id"], email=body.email)
+
+
+@router.get("/options")
+async def options(request: Request) -> Options:
+    settings: Settings = request.app.state.settings
+    return Options(mail=mail_works(request), by_invitation=bool(settings.allowed_emails.strip()))
+
+
+@router.post("/forgot", status_code=202)
+async def forgot(body: Forgot, request: Request, accounts: Accounts) -> None:
+    """Never says whether the account exists. The worker finds out, a moment later."""
+    await service.limit_attempts(accounts, ("forgot", visitor(request), 20))
+    try:
+        await service.limit_attempts(accounts, ("forgot-email", body.email, 3))
+    except AppError:
+        return  # nobody can fill somebody else's mailbox, and nobody learns that it was tried
+    await tell(request, "password", body.email)
+
+
+class LinkKey(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    key: str = Field(min_length=1, max_length=200)
+
+
+class UseLink(LinkKey):
+    password: NewPassword | None = None
+
+
+class LinkSeen(BaseModel):
+    kind: LinkKind
+    email: str
+
+
+async def _look(body: LinkKey, request: Request, accounts: Accounts, access: Access) -> LinkSeen:
+    await service.limit_attempts(accounts, ("link", visitor(request), 60))
+    found = await access.find_link(service.hash_token(body.key), datetime.now(UTC))
+    if found is None:
+        raise link_over()
+    return LinkSeen(kind=found["kind"], email=found["email"])
+
+
+@router.post("/links/look")
+async def look(body: LinkKey, request: Request, accounts: Accounts, access: Access) -> LinkSeen:
+    """What a link is for. It can still be used afterwards."""
+    return await _look(body, request, accounts, access)
+
+
+@router.post("/links")
+async def use(body: UseLink, request: Request, accounts: Accounts, access: Access) -> LinkSeen:
+    """Works without signing in, because a message is often opened on another device."""
+    seen = await _look(body, request, accounts, access)
+    password_hash = None
+    if seen.kind == "password":
+        if body.password is None:
+            raise AppError(
+                422,
+                "invalid_input",
+                "Some details need fixing.",
+                "Choose a new password.",
+                fields={"password": "Use between 12 and 128 characters."},
+            )
+        password_hash = await service.hash_password(body.password)
+    used = await access.use_link(service.hash_token(body.key), datetime.now(UTC), password_hash)
+    if used is None:
+        raise link_over()
+    logger.info("link used", extra={"user_id": used["user_id"], "kind": seen.kind})
+    if seen.kind == "password":
+        await tell(request, "password_changed", used["old_email"], used["user_id"])
+    elif seen.kind == "new_email":
+        await tell(request, "email_changed", used["old_email"], used["user_id"])
+    return seen
+
+
+@router.post("/confirm", status_code=202)
+async def confirm(user: CurrentUser, request: Request, accounts: Accounts) -> None:
+    """Sends the confirming link again."""
+    need_mail(request)
+    await service.limit_attempts(accounts, ("confirm", str(user.id), 3))
+    await tell(request, "confirm", user.email, user.id)
+
+
+def need_mail(request: Request) -> None:
+    if not mail_works(request):
+        raise AppError(
+            409,
+            "mail_off",
+            "Store Builder cannot send emails yet.",
+            "Ask the person who runs Store Builder for a link.",
+            work_saved=True,
+        )
+
+
+@router.post("/sign-out-everywhere", status_code=204)
+async def sign_out_everywhere(user: CurrentUser, response: Response, access: Access) -> None:
+    await access.end_sessions(user.id)
+    logger.info("signed out everywhere", extra={"user_id": user.id})
 
 
 @router.get("/me")

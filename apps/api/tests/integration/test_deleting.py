@@ -64,6 +64,18 @@ async def test_every_collection_is_known(admin_db: Database) -> None:
     assert names == STORE_COLLECTIONS | OF_PEOPLE | OF_NOBODY
 
 
+async def leave_a_link(owner: Owner) -> None:
+    now = datetime.now(UTC)
+    link = {"token_hash": b"x", "kind": "password", "user_id": owner.id, "email": owner.email}
+    await owner.db["links"].insert_one(
+        {"_id": uuid4(), **link, "created_at": now, "expires_at": now + timedelta(hours=1)}
+    )
+    message = {"kind": "password", "email": owner.email, "state": "waiting", "tries": 0}
+    await owner.db["messages"].insert_one(
+        {"_id": uuid4(), **message, "created_at": now, "next_at": now}
+    )
+
+
 def test_a_deleted_store_leaves_nothing(owner: Owner, other: Owner) -> None:
     before = owner.call(counts, owner.db)
     keep, gone = owner.add_store("Keep"), owner.add_store("Gone")
@@ -80,7 +92,7 @@ def test_a_deleted_store_leaves_nothing(owner: Owner, other: Owner) -> None:
     pass_time(owner)
     assert owner.record(gone) is None and owner.record(keep) is not None
     left = owner.call(counts, owner.db)
-    for name in STORE_COLLECTIONS | OF_PEOPLE - {"users", "sessions"}:
+    for name in STORE_COLLECTIONS | OF_PEOPLE - {"users", "sessions", "links", "messages"}:
         assert left[name] == before[name] + 1, name
     text = owner.call(everything, owner.db)
     assert "Gone" not in text and gone.address not in text and "Keep" in text
@@ -94,6 +106,7 @@ def test_a_deleted_account_leaves_nothing(owner: Owner, other: Owner) -> None:
     assert refused.status_code == 403 and code(refused) == "wrong_password"
     assert owner.post(ACCOUNT, {"password": PASSWORD}).status_code == 200
     assert all(owner.record(one)["closed_for"] == ["deletion"] for one in stores)
+    owner.call(leave_a_link, owner)
     # No new store, but the person can still look at what they have.
     assert code(owner.post(f"{API}/workspaces", {"name": "New"})) == "being_deleted"
     assert owner.client.get(f"{API}/account").json()["delete_at"]
@@ -294,7 +307,8 @@ def test_a_restored_backup_brings_nothing_back(owner: Owner, other: Owner) -> No
     async def restore() -> None:
         for name, records in backup.items():
             await owner.db[name].delete_many({})
-            await owner.db[name].insert_many(records)
+            if records:
+                await owner.db[name].insert_many(records)
         assert await clean_after_restore(owner.db) is False  # nothing to do without the mark
         assert await owner.db["stores"].find_one({"_id": gone.id})
         await owner.db["server"].insert_one({"_id": "restored", "count": 1})

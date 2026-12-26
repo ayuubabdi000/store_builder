@@ -17,6 +17,7 @@ from store_builder.core.database import DuplicateRecord, LeavingData, StoreData
 from store_builder.core.errors import AppError
 from store_builder.core.events import new_event
 from store_builder.jobs.queue import cancel, unfinished_job
+from store_builder.mail.messages import tell
 from store_builder.workspaces.access import LeavingWorkspace, being_deleted
 from store_builder.workspaces.text import clean_line
 
@@ -70,6 +71,7 @@ async def ask(
     due = await _request(leaving, "store", workspace.store.store_id)
     event = new_event("deletion.requested", user_id=user.id)
     await workspace.store.insert("events", event)
+    await tell(request, "deletion_started", user.email, user.id)
     logger.info("deletion requested", extra={"store_id": workspace.store.store_id})
     return DeletionView(delete_at=due)
 
@@ -82,6 +84,7 @@ async def keep(workspace: LeavingWorkspace, user: CurrentUser, request: Request)
         await change_mind(leaving, workspace.store.store_id)
         event = new_event("deletion.withdrawn", user_id=user.id)
         await workspace.store.insert("events", event)
+        await tell(request, "deletion_withdrawn", user.email, user.id)
     return DeletionView(delete_at=await leaving.waiting(user.id))
 
 

@@ -11,6 +11,7 @@ from store_builder.accounts.deleting import delete_what_is_due
 from store_builder.commerce.retention import forget_old_shoppers
 from store_builder.core.config import get_settings
 from store_builder.core.database import (
+    AccessData,
     DatabaseUnavailable,
     HostedData,
     JobQueueData,
@@ -26,6 +27,8 @@ from store_builder.jobs.kinds import JobKind, Waiting
 from store_builder.jobs.queue import ClaimedJob, ClaimLost, JobFailed, claim_next
 from store_builder.jobs.registry import KINDS
 from store_builder.jobs.services import Services
+from store_builder.mail.providers import open_mail
+from store_builder.mail.sending import send_messages
 from store_builder.marketplace.providers import open_marketplace
 from store_builder.models_gateway.images import open_image_model
 from store_builder.models_gateway.providers import open_coding_model
@@ -161,6 +164,7 @@ async def _stop(task: asyncio.Future[Waiting | None] | asyncio.Task[None]) -> No
 async def main() -> None:
     settings = get_settings()
     configure_logging()
+    mail = open_mail(settings)  # says at once what is missing
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for name in ("SIGINT", "SIGTERM", "SIGBREAK"):  # the last exists only on Windows
@@ -196,20 +200,23 @@ async def main() -> None:
                     "search": search.name,
                     "images": images.name if images else "off",
                     "publisher": publisher.name if publisher else "off",
+                    "mail": mail.name if mail else "off",
                 }
                 logger.info("worker started", extra=started)
                 worker = Worker(queue, services=services, concurrency=settings.worker_concurrency)
-                forgetting = asyncio.create_task(
-                    forget_old_shoppers(RetentionData(client[settings.mongodb_database]))
-                )
-                deleting = asyncio.create_task(
-                    delete_what_is_due(LeavingData(client[settings.mongodb_database]))
-                )
+                database = client[settings.mongodb_database]
+                beside = [
+                    asyncio.create_task(forget_old_shoppers(RetentionData(database))),
+                    asyncio.create_task(delete_what_is_due(LeavingData(database))),
+                ]
+                if mail:
+                    access, home = AccessData(database), settings.workspace_origin
+                    beside.append(asyncio.create_task(send_messages(access, mail, home)))
                 try:
                     await worker.run(stop)
                 finally:
-                    await _stop(forgetting)
-                    await _stop(deleting)
+                    for task in beside:
+                        await _stop(task)
         logger.info("worker stopped")
     finally:
         await client.close()

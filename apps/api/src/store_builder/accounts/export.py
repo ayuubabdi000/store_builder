@@ -37,7 +37,7 @@ async def make_file(
                 for workspace in sorted(workspaces, key=lambda one: one["created_at"]):
                     folder = _folder(workspace["name"], used)
                     stores.append(await _store(archive, folder, workspace, open_store(workspace)))
-                account = {"email": user["email"], "created_at": _plain(user["created_at"])}
+                account = _plain(user)
                 everything = {"account": account, "stores": stores}
                 archive.writestr("data.json", json.dumps(everything, indent=2, ensure_ascii=False))
                 archive.writestr("index.html", _page(account, stores))
