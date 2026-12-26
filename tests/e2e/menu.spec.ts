@@ -123,3 +123,96 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/sign-in/);
 });
+
+test("light or dark follows the device until somebody chooses, and the choice stays", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const open = async (colorScheme: "light" | "dark") => {
+    const context = await browser.newContext({ baseURL: "http://localhost:3100", colorScheme });
+    return { context, page: await context.newPage() };
+  };
+  const isDark = (page: Page) =>
+    page.evaluate(() => {
+      const [red] = getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.map(Number);
+      return red! < 60;
+    });
+  const mode = (page: Page, name: "Light" | "Dark") => page.getByRole("button", { name, exact: true });
+
+  // Before any script runs, the page is already as the device wants it.
+  const still = await browser.newContext({ baseURL: "http://localhost:3100", colorScheme: "dark", javaScriptEnabled: false });
+  const plain = await still.newPage();
+  await plain.goto("/");
+  await expect(plain.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "light dark");
+  await expect(plain.locator("body")).toHaveCSS("background-color", "rgb(11, 14, 19)");
+
+  const { context, page } = await open("dark");
+  await page.goto("/");
+  expect(await isDark(page)).toBe(true);
+  await expect(mode(page, "Dark")).toHaveAttribute("aria-pressed", "true");
+  await page.emulateMedia({ colorScheme: "light" }); // the device changes, and nothing was chosen
+  await expect(mode(page, "Light")).toHaveAttribute("aria-pressed", "true");
+  expect(await isDark(page)).toBe(false);
+
+  // Chosen before signing in, against the device. The server knows it before it sends the next page.
+  await mode(page, "Dark").click();
+  expect(await isDark(page)).toBe(true);
+  expect(await (await context.request.get("/sign-in")).text()).toContain('data-theme="dark"');
+  const cookie = (await context.cookies()).find((one) => one.name === "theme")!;
+  expect([cookie.value, cookie.sameSite, cookie.path]).toEqual(["dark", "Lax", "/"]);
+  expect(cookie.expires).toBeGreaterThan(Date.now() / 1000 + 360 * 86_400);
+
+  // It stays while signing in, on every page, and after signing out.
+  await page.goto("/register");
+  await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
+  await page.getByLabel("Password").fill("a long test password");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByLabel("Store name")).toBeVisible();
+  expect(await isDark(page)).toBe(true);
+  await page.setViewportSize({ width: 360, height: 700 });
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Light", exact: true }).click();
+  expect(await isDark(page)).toBe(false);
+  await page.getByRole("dialog").getByRole("button", { name: "Dark", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/sign-in/);
+  expect(await isDark(page)).toBe(true);
+
+  // Anything else in the cookie counts as not chosen.
+  await context.addCookies([{ name: "theme", value: "<b>", url: "http://localhost:3100" }]);
+  await page.reload();
+  expect(await page.locator("html").getAttribute("data-theme")).toBeNull();
+  expect(await isDark(page)).toBe(false);
+});
+
+test("long names, many stores, enlarged pages, and no motion", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/register");
+  await page.getByLabel("Email").fill(`a.very.long.name.for.an.address.${crypto.randomUUID()}@example.com`);
+  await page.getByLabel("Password").fill("a long test password");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByLabel("Store name")).toBeVisible();
+  const long = "Handgemachtebienenwachskerzenmanufaktur".repeat(2).slice(0, 78);
+  for (let i = 0; i < 14; i++) {
+    const made = await page.request.post("/api/v1/workspaces", { data: { name: i ? `Store ${i}` : long }, headers: { Origin: "http://localhost:3100" } });
+    expect(made.status()).toBe(201);
+  }
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  await page.goto("/workspaces");
+  expect(await fits()).toBe(0);
+  const stores = page.getByRole("navigation", { name: "Stores" });
+  await stores.getByRole("link", { name: long }).click();
+  await expect(page.getByRole("heading", { name: long })).toBeVisible();
+  // The last store and the last button can still be reached.
+  for (const last of [stores.getByRole("link", { name: "Store 1", exact: true }), page.getByRole("button", { name: "Sign out" })]) {
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+  }
+  // A computer whose page is enlarged to 200% has half the room, so the menu is the one for phones.
+  for (const [width, height] of [[720, 450], [360, 700], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    expect(await fits(), `at ${width}`).toBe(0);
+    await expect(page.getByRole("button", { name: "Menu" })).toBeVisible({ visible: width < 860 });
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const moving = await page.evaluate(() => [...document.querySelectorAll("*")].filter((one) => getComputedStyle(one).transitionDuration.split(",").some((time) => parseFloat(time) > 0)).length);
+  expect(moving).toBe(0);
+});

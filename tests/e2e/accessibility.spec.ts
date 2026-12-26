@@ -34,17 +34,25 @@ async function check(page: Page, name: string) {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     if (extra > 0) problems.push(`${name} at ${width}: ${extra} pixels too wide`);
-    // A color that is still fading is not the one that people read.
-    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((one) => one.finished)));
     // Stores have designs of their own, so these sizes are only for the workspace.
-    if (page.url().startsWith("http://localhost:3100"))
+    const ours = page.url().startsWith("http://localhost:3100");
+    if (ours)
       for (const problem of await page.evaluate(sizes)) problems.push(`${name} at ${width}: ${problem}`);
-    if (process.env.PICTURES && width !== 768)
-      await page.screenshot({ path: `${process.env.PICTURES}/${name.replace(":", "")}-${width}.png`, fullPage: true });
-    // The preview is a store of its own, which is checked at its public address.
-    const found = await new AxeBuilder({ page }).withTags(RULES).exclude("iframe").analyze();
-    for (const { id, impact, nodes } of found.violations)
-      problems.push(`${name} at ${width}: ${impact} ${id} ${nodes.map((n) => n.target.join(" ")).join(" | ")}`);
+    for (const mode of ours ? (["dark", "light"] as const) : (["light"] as const)) {
+      await page.emulateMedia({ colorScheme: mode });
+      // A color that is still fading is not the one that people read. A turning sign never ends.
+      await page.evaluate(() =>
+        Promise.allSettled(
+          document.getAnimations().filter((one) => one.effect?.getComputedTiming().endTime !== Infinity).map((one) => one.finished),
+        ),
+      );
+      if (process.env.PICTURES && width !== 768)
+        await page.screenshot({ path: `${process.env.PICTURES}/${name.replace(":", "")}-${width}${mode === "dark" ? "-dark" : ""}.png`, fullPage: true });
+      // The preview is a store of its own, which is checked at its public address.
+      const found = await new AxeBuilder({ page }).withTags(RULES).exclude("iframe").analyze();
+      for (const { id, impact, nodes } of found.violations)
+        problems.push(`${name} at ${width}, ${mode}: ${impact} ${id} ${nodes.map((n) => n.target.join(" ")).join(" | ")}`);
+    }
   }
 }
 
@@ -85,6 +93,8 @@ test("the whole journey works with only a keyboard, and every page is accessible
   test.setTimeout(900_000);
   page.setDefaultTimeout(15_000);
   const button = (name: string | RegExp) => page.getByRole("button", { name });
+  const asked = new Set<string>();
+  page.on("request", (one) => /^https?:/.test(one.url()) && asked.add(new URL(one.url()).host));
   const link = (name: string | RegExp) => page.getByRole("main").getByRole("link", { name });
 
   await page.goto("/");
@@ -222,5 +232,7 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await page.setViewportSize({ width: 1440, height: 800 });
   await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /^Publish.*done$/ })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /^Test orders.*1 order$/ })).toBeVisible();
+  // Nothing is loaded from any other website. The second address shows the store in its frame.
+  expect([...asked].filter((host) => host !== "localhost:3100" && !host.endsWith("preview.localhost:8101"))).toEqual([]);
   expect(problems, problems.join("\n")).toEqual([]);
 });
