@@ -41,7 +41,7 @@
 - [ ] T308 [US1] Build the changes of state (`Order.state`, `Order.revision`) in `apps/api/src/store_builder/commerce/order_states.py` · FR-201 to FR-203, FR-207
 - [ ] T309 [US1] Build the list with pages and counts, the search, and one order, as in `contracts/admin-api.md`, in `apps/api/src/store_builder/commerce/order_routes.py` · FR-204 to FR-206
 - [ ] T310 [US1] Give the steps route the marks of `contracts/admin-api.md` in `apps/api/src/store_builder/workspaces/steps.py`, and update `apps/api/tests/integration/test_steps.py` · FR-220
-- [ ] T311 [US1] Split the menu into two groups as in `contracts/menu-ui.md`, with the look, the search, and the bell of `admin-preview.html`, in `apps/workspace/src/lib/steps.ts`, `apps/workspace/src/components/Menu.tsx`, and `Frame.tsx`. Entries appear when their story is built. · FR-220
+- [ ] T311 [US1] Give the admin its own menu, without the steps, as in `contracts/menu-ui.md`, with the look, the search, and the bell of `admin-preview.html`, in `apps/workspace/src/lib/steps.ts`, `apps/workspace/src/components/Menu.tsx`, and `Frame.tsx`. Entries appear when their story is built. · FR-220
 - [ ] T312 [US1] Build "Orders" with numbers, tabs, search, and pages in `apps/workspace/src/app/workspaces/[id]/orders/page.tsx`, and one order in `orders/[number]/page.tsx` · FR-202, FR-204 to FR-206, FR-221
 - [ ] T313 [US1] Update the tests that say "Test orders", nine steps, or "it can only be read", in `tests/e2e/`, and FR-041 in `specs/001-store-builder-mvp/spec.md` with a note · FR-207, FR-220
 - [ ] T314 [US1] Run all tests, and show the owner the pages beside `admin-preview.html` · NFR-204

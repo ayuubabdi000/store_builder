@@ -170,7 +170,7 @@ specifications.
 | **FR-217** | Shoppers MUST NOT see how many pieces exist, unless they ask for more than there are. | No page or answer for shoppers contains the number. | 3 |
 | **FR-218** | Owners MUST be able to see the customers of the last 30 days with their number of orders, sum, and last order, and open each one. | They match the orders. | 4 |
 | **FR-219** | Owners MUST be able to delete a customer's name and email address from all their orders after confirming. The orders MUST stay. | Both are gone everywhere, and all sums are unchanged. | 4 |
-| **FR-220** | The menu of a store MUST have two groups: the eight steps to make the store, and Dashboard, Orders, Customers, and Stock to run it. "Test orders" becomes "Orders" in the second group. | Every page can be reached from every other page, also on a phone. | 1 to 4 |
+| **FR-220** | A store MUST have two separate menus: one with the eight steps to make it, and one for its admin with only Dashboard, Orders, Customers, and Stock. Each MUST have one button to the other. "Test orders" becomes "Orders" in the admin. | The admin's menu shows none of the steps. Every page can be reached with at most two choices, or three on a phone. | 1 to 4 |
 | **FR-221** | Every page with orders MUST say that all orders are unpaid tests. | The sentence is on each of them. | 1, 2, 4 |
 | **FR-222** | The owner of a published store MUST arrive at its overview when they open the store. | The cards and the menu lead there. | 2 |
 
@@ -217,6 +217,7 @@ The owner accepted these with the approval on 2026-12-26.
    arrangement and did not like it, saw a second one in the kit's green, and chose this.
    [admin-preview.html](../../admin-preview.html) decides how the pages look: numbers in cards, a chart with a label, tables with
    product pictures, page numbers, and details in a panel beside the list. The menu and the top bar of all owner pages get this look.
+   The admin's menu does not show the steps for making a store (decided by the owner on 2026-12-26).
 3. **Three states are enough**: new, done, canceled. "Paid", "shipped", and "delivered" would promise something that a test order
    does not have.
 4. **Customers are visible for 30 days only**, because Store Builder promises shoppers that their details are deleted then.

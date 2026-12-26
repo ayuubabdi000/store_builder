@@ -89,8 +89,10 @@ readers (FR-210).
 
 ### 5. Menu
 
-Two groups: "Make your store" with eight steps, and "Run your store" with four pages. `Step 4 of 8` replaces `Step 4 of 9`. The route for the steps
-keeps its answer, and gets the marks for the new pages. See [contracts/menu-ui.md](contracts/menu-ui.md).
+Two menus in the same frame. The pages for making a store keep their menu with eight steps, and `Step 4 of 8` replaces
+`Step 4 of 9`. The admin has a menu of its own with four pages. "Edit your store" and "Run your store" lead from one to the other.
+The address decides which menu is shown. The route for the steps keeps its answer, and gets the marks for the new pages.
+See [contracts/menu-ui.md](contracts/menu-ui.md).
 
 ## Risks
 
