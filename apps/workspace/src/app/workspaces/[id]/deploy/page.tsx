@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { Deployments, Job, StoreSteps, StoreVersion, Workspace } from "@/lib/api";
+import type { Account, Deployments, Job, StoreSteps, StoreVersion, Workspace } from "@/lib/api";
 import { load, loadIfPossible, requireUser } from "@/lib/session";
 import { DeleteStore } from "./DeleteStore";
 import { DeployWork } from "./DeployWork";
@@ -10,11 +10,12 @@ export const metadata: Metadata = { title: "Publish" };
 export default async function DeployPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
   const path = `/workspaces/${encodeURIComponent((await params).id)}`;
-  const [jobs, versions, deployments, steps] = await Promise.all([
+  const [jobs, versions, deployments, steps, account] = await Promise.all([
     load<Job[]>(`${path}/jobs`),
     load<StoreVersion[]>(`${path}/versions`),
     load<Deployments>(`${path}/deployments`),
     loadIfPossible<StoreSteps>(`${path}/steps`),
+    load<Account>("/account"),
   ]);
   const { name } = steps ?? (await load<Workspace>(path));
   return (
@@ -28,6 +29,7 @@ export default async function DeployPage({ params }: { params: Promise<{ id: str
           version={versions[0]}
           firstJob={jobs[0]}
           firstDeployments={deployments}
+          account={account}
         />
       ) : (
         <section className="card" aria-labelledby="missing">

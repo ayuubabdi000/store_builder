@@ -3,6 +3,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { answer } from "./steps";
+import { newestLink } from "./letters";
 
 const BUILDING = 200_000;
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -40,6 +41,9 @@ async function check(page: Page, name: string) {
       for (const problem of await page.evaluate(sizes)) problems.push(`${name} at ${width}: ${problem}`);
     for (const mode of ours ? (["dark", "light"] as const) : (["light"] as const)) {
       await page.emulateMedia({ colorScheme: mode });
+      // "Skip to content" covers the menu while it has the focus, which is right. When this tool closes its
+      // helper page, the browser can give that link the focus, although nobody pressed a key.
+      await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.matches(".skip") && document.activeElement.blur());
       // A color that is still fading is not the one that people read. A turning sign never ends.
       await page.evaluate(() =>
         Promise.allSettled(
@@ -106,11 +110,37 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await check(page, "Sign in");
   await page.goto("/register");
   await check(page, "Register");
-  await write(page, page.getByLabel("Email"), `e2e-${crypto.randomUUID()}@example.com`);
+  await press(page, button("Soomaali"));
+  await expect(page.getByRole("heading", { level: 1, name: "Samee akoonkaaga" })).toBeVisible();
+  await check(page, "Register in Somali");
+  await press(page, button("English"));
+  await expect(page.getByRole("heading", { level: 1, name: "Create your account" })).toBeVisible();
+  const email = `e2e-${crypto.randomUUID()}@example.com`;
+  await write(page, page.getByLabel("Email"), email);
   await write(page, page.getByLabel("Password"), "a long test password");
   await press(page, button("Create account"));
   await expect(page.getByLabel("Store name")).toBeVisible();
   await check(page, "Your stores");
+  await page.goto("/account");
+  await press(page, button("Change password…"));
+  await check(page, "Account before confirming");
+  await page.goto(await newestLink(email));
+  await expect(button("Yes, confirm it")).toBeVisible();
+  await check(page, "Link");
+  await press(page, button("Yes, confirm it"));
+  await expect(page.getByRole("heading", { name: "Your email address is confirmed." })).toBeFocused();
+  await check(page, "Link used");
+  await page.goto("/link#nothing");
+  await expect(page.getByRole("heading", { name: "This link does not work any more" })).toBeVisible();
+  await page.goto("/forgot");
+  await check(page, "Forgot");
+  await write(page, page.getByLabel("Email"), email);
+  await press(page, button("Send me a link"));
+  await expect(page.getByRole("heading", { name: "Look into your mailbox" })).toBeFocused();
+  await page.goto(await newestLink(email, 2));
+  await expect(page.getByLabel("New password")).toBeVisible();
+  await check(page, "New password");
+  await page.goto("/workspaces");
   await write(page, page.getByLabel("Store name"), "Candle shop");
   await press(page, button("Create store"));
 
@@ -236,10 +266,10 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await check(page, "Publish");
   await press(page, page.getByRole("button", { name: "Take offline…" }));
   await press(page, page.getByRole("button", { name: "Yes, take it offline" }));
-  await expect(page.getByRole("heading", { name: "Your store is offline" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your store is offline" })).toBeFocused();
   await check(page, "Publish");
   await press(page, page.getByRole("button", { name: "Put it back online" }));
-  await expect(page.getByRole("heading", { name: "Your store is online" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your store is online" })).toBeFocused();
   await page.goto("/account");
   await press(page, page.getByRole("button", { name: "Delete my account…" }));
   await check(page, "Your account");

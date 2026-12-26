@@ -1,26 +1,37 @@
 import type { Metadata } from "next";
 import { Frame } from "@/components/Frame";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import type { Account, WorkspaceListItem } from "@/lib/api";
+import { thisLanguage } from "@/lib/here";
+import { dayIn, fill } from "@/lib/language";
 import { load, requireUser } from "@/lib/session";
-import { date } from "@/lib/texts";
 import { AccountWork } from "./AccountWork";
 
-export const metadata: Metadata = { title: "Your account" };
+export const generateMetadata = async (): Promise<Metadata> => ({ title: (await thisLanguage()).t.account.title });
 
 export default async function AccountPage() {
   const user = await requireUser();
-  const [account, stores] = await Promise.all([
+  const [account, stores, { language, languages, t }] = await Promise.all([
     load<Account>("/account"),
     load<WorkspaceListItem[]>("/workspaces"),
+    thisLanguage(),
   ]);
   return (
     <Frame user={user} stores={stores} title="Your account">
-      <main className="page products-page slim">
-        <h1>Your account</h1>
+      <main className="page products-page slim" lang={language}>
+        <div className="title-row">
+          <h1>{t.account.title}</h1>
+          <LanguageSwitch language={language} languages={languages} signedIn />
+        </div>
         <p>
-          <span className="address">{account.email}</span>, since {date(account.created_at)}
+          <span className="address">{account.email}</span>,{" "}
+          {fill(t.account.since, { date: dayIn(language, account.created_at) })}
         </p>
-        <AccountWork deleteAt={account.delete_at} />
+        <AccountWork
+          account={account}
+          language={language}
+          deleteDay={account.delete_at && dayIn(language, account.delete_at)}
+        />
       </main>
     </Frame>
   );

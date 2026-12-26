@@ -13,7 +13,14 @@ export type Workspace = {
   delete_at: string | null;
 };
 
-export type Account = { email: string; created_at: string; delete_at: string | null };
+export type Account = {
+  email: string;
+  confirmed: boolean;
+  language: "en" | "so";
+  created_at: string;
+  delete_at: string | null;
+  mail: boolean; // Store Builder can send messages
+};
 
 export type WorkspaceListItem = Workspace & { brief_submitted: boolean };
 

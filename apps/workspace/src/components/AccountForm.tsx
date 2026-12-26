@@ -3,66 +3,55 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ColoredSide } from "@/components/ColoredSide";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type User } from "@/lib/api";
-import { HOW } from "@/lib/texts";
-
-const text = {
-  "sign-in": {
-    title: "Sign in",
-    button: "Sign in",
-    busy: "Signing in…",
-    question: "New here?",
-    link: "Create an account",
-    href: "/register",
-  },
-  register: {
-    title: "Create your account",
-    button: "Create account",
-    busy: "Creating account…",
-    question: "Already have an account?",
-    link: "Sign in",
-    href: "/sign-in",
-  },
-} as const;
+import { explain, textsFor, type Language } from "@/lib/language";
 
 type Fields = { email?: string; password?: string };
+type Props = {
+  mode: "sign-in" | "register";
+  language: Language;
+  /** From a personal invitation: its key, and the address that it is for. */
+  invitation?: { key: string; email: string };
+  byInvitation?: boolean;
+};
 
-function check(email: string, password: string, isNew: boolean): Fields {
-  const problems: Fields = {};
-  if (!/^\S+@\S+\.\S+$/.test(email)) problems.email = "Enter an email address, like name@example.com.";
-  if (!password) problems.password = "Enter your password.";
-  else if (isNew && password.length < 12) problems.password = "Use at least 12 characters.";
-  return problems;
-}
-
-export function AccountForm({ mode }: { mode: keyof typeof text }) {
+export function AccountForm({ mode, language, invitation, byInvitation }: Props) {
   const router = useRouter();
   const [fields, setFields] = useState<Fields>({});
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const form = useRef<HTMLFormElement>(null);
+  const t = textsFor(language);
   const isNew = mode === "register";
-  const words = text[mode];
+  const words = isNew ? t.register : t.signIn;
 
   // Move to the first field that needs fixing, so keyboard and screen reader users find it.
   useEffect(() => {
     form.current?.querySelector<HTMLInputElement>("[aria-invalid=true]")?.focus();
   }, [fields]);
 
+  function check(email: string, password: string): Fields {
+    const problems: Fields = {};
+    if (!/^\S+@\S+\.\S+$/.test(email)) problems.email = t.form.wrongEmail;
+    if (!password) problems.password = t.form.noPassword;
+    else if (isNew && password.length < 12) problems.password = t.form.twelve;
+    return problems;
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const email = String(data.get("email")).trim();
+    const email = invitation?.email ?? String(data.get("email")).trim();
     const password = String(data.get("password"));
-    const problems = check(email, password, isNew);
+    const problems = check(email, password);
     setFields(problems);
     setError(null);
     if (problems.email || problems.password) return;
 
     setBusy(true);
-    const result = await callApi<User>("POST", `/auth/${mode}`, { email, password });
+    const more = isNew ? { language, ...(invitation ? { invite: invitation.key } : {}) } : {};
+    const result = await callApi<User>("POST", `/auth/${mode}`, { email, password, ...more });
     if (result.ok) {
       router.replace("/workspaces");
       router.refresh();
@@ -71,69 +60,66 @@ export function AccountForm({ mode }: { mode: keyof typeof text }) {
     setBusy(false);
     if (result.error.fields) {
       setFields({
-        email: result.error.fields.email && "Enter a valid email address.",
-        password: result.error.fields.password && "Use between 12 and 128 characters.",
+        email: result.error.fields.email && t.form.wrongEmail,
+        password: result.error.fields.password && t.form.wrongLength,
       });
     }
-    setError(result.error);
+    setError(explain(t, result.error));
   }
 
   return (
-    <main className="split">
-      <ColoredSide>
-        <p className="welcome-title">Your idea, open for business</p>
-        <p className="bubble" aria-hidden="true">A calm little shop for handmade ceramics…</p>
-        <ol>
-          {HOW.map(([, title, what]) => (
-            <li key={title}>
-              <strong>{title}</strong>
-              <span>{what}</span>
-            </li>
-          ))}
-        </ol>
-      </ColoredSide>
-      <div className="account">
-        <h1>{words.title}</h1>
-        <form ref={form} method="post" onSubmit={submit} noValidate>
-          {error && <Notice error={error} />}
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            aria-invalid={Boolean(fields.email)}
-            aria-describedby={fields.email ? "email-problem" : undefined}
-          />
-          {fields.email && <p id="email-problem" className="problem">{fields.email}</p>}
-
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            maxLength={128}
-            autoComplete={isNew ? "new-password" : "current-password"}
-            aria-invalid={Boolean(fields.password)}
-            aria-describedby={fields.password ? "password-problem" : isNew ? "password-hint" : undefined}
-          />
-          {fields.password ? (
-            <p id="password-problem" className="problem">{fields.password}</p>
-          ) : (
-            isNew && (
-              <p id="password-hint" className="hint">
-                At least 12 characters. Save it somewhere safe, because it cannot be reset yet.
-              </p>
-            )
-          )}
-          <button type="submit" disabled={busy}>
-            {busy ? words.busy : words.button}
-          </button>
-        </form>
-        <p className="hint">
-          {words.question} <Link href={words.href}>{words.link}</Link>
+    <div className="account">
+      <h1>{words.title}</h1>
+      {isNew && (
+        <p className="success">
+          {t.register.honest}
+          {byInvitation && !invitation && ` ${t.register.byInvitation}`}
         </p>
-      </div>
-    </main>
+      )}
+      <form ref={form} method="post" onSubmit={submit} noValidate>
+        {error && <Notice error={error} />}
+        {invitation ? (
+          <p>
+            {t.register.invited} <strong className="address">{invitation.email}</strong>
+          </p>
+        ) : (
+          <>
+            <label htmlFor="email">{t.form.email}</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              aria-invalid={Boolean(fields.email)}
+              aria-describedby={fields.email ? "email-problem" : undefined}
+            />
+            {fields.email && <p id="email-problem" className="problem">{fields.email}</p>}
+          </>
+        )}
+
+        <label htmlFor="password">{t.form.password}</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          maxLength={128}
+          autoComplete={isNew ? "new-password" : "current-password"}
+          aria-invalid={Boolean(fields.password)}
+          aria-describedby={fields.password ? "password-problem" : isNew ? "password-hint" : undefined}
+        />
+        {fields.password ? (
+          <p id="password-problem" className="problem">{fields.password}</p>
+        ) : (
+          isNew && <p id="password-hint" className="hint">{t.form.twelve}</p>
+        )}
+        <button type="submit" disabled={busy}>
+          {busy ? words.busy : words.button}
+        </button>
+      </form>
+      {!isNew && <Link href="/forgot" className="text-link">{t.signIn.forgot}</Link>}
+      <p className="hint">
+        {words.question} <Link href={isNew ? "/sign-in" : "/register"}>{words.link}</Link>
+      </p>
+    </div>
   );
 }

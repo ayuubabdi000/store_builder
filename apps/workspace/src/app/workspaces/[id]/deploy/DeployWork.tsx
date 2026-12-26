@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { ConfirmAddress } from "@/components/ConfirmAddress";
 import { Notice } from "@/components/Notice";
 import { Progress } from "@/components/Progress";
-import { failureOf, isUnfinished, type Deployments, type Job, type StoreVersion } from "@/lib/api";
+import { failureOf, isUnfinished, type Account, type Deployments, type Job, type StoreVersion } from "@/lib/api";
 import { CHECKS, day } from "@/lib/texts";
 import { useStoreWork } from "@/lib/useStoreWork";
 
@@ -13,6 +14,7 @@ type Props = {
   version: StoreVersion;
   firstJob: Job | undefined;
   firstDeployments: Deployments;
+  account: Account;
 };
 
 const KIND = "publish_store";
@@ -27,7 +29,7 @@ const STATES: Record<Deployments["deployments"][number]["status"], string> = {
   cancelled: "Cancelled",
 };
 
-export function DeployWork({ path, version, firstJob, firstDeployments }: Props) {
+export function DeployWork({ path, version, firstJob, firstDeployments, account }: Props) {
   const { job, content, error, busy, working, act } = useStoreWork(
     path,
     "/deployments",
@@ -37,6 +39,14 @@ export function DeployWork({ path, version, firstJob, firstDeployments }: Props)
   const [asking, setAsking] = useState(false);
   const [closing, setClosing] = useState(false);
   const closed = content.closed_for.length > 0;
+  const headline = useRef<HTMLHeadingElement>(null);
+
+  /** The pressed button goes away, so the focus moves to the line that says what is true now. */
+  async function move(target: "/offline" | "/online") {
+    const problem = await act("POST", target);
+    setClosing(false);
+    if (!problem) headline.current?.focus();
+  }
   const publishing = working?.kind === KIND ? working : null;
   const failure = failureOf(job, [KIND]);
   const isLive = content.live_version === version.number;
@@ -60,7 +70,7 @@ export function DeployWork({ path, version, firstJob, firstDeployments }: Props)
 
       {content.url && (
         <section className="card" aria-labelledby="online">
-          <h2 id="online">
+          <h2 id="online" ref={headline} tabIndex={-1}>
             {closed ? "Your store is offline" : content.is_example ? "Published as practice" : "Your store is online"}
           </h2>
           <p>
@@ -74,7 +84,7 @@ export function DeployWork({ path, version, firstJob, firstDeployments }: Props)
                 <p>It was closed by the people who run Store Builder. Ask them why, and what you can do.</p>
               ) : (
                 <div className="actions">
-                  <button type="button" disabled={busy} onClick={() => act("POST", "/online")}>
+                  <button type="button" disabled={busy} onClick={() => move("/online")}>
                     Put it back online
                   </button>
                   <Link className="pill light" href={`${path}/orders`}>See the test orders</Link>
@@ -109,10 +119,7 @@ export function DeployWork({ path, version, firstJob, firstDeployments }: Props)
                     type="button"
                     autoFocus
                     disabled={busy}
-                    onClick={async () => {
-                      await act("POST", "/offline");
-                      setClosing(false);
-                    }}
+                    onClick={() => move("/offline")}
                   >
                     Yes, take it offline
                   </button>
@@ -162,6 +169,11 @@ export function DeployWork({ path, version, firstJob, firstDeployments }: Props)
               </p>
             ) : version.checks.length === 0 ? (
               <p>This version did not pass its checks, so it cannot be published.</p>
+            ) : !account.confirmed ? (
+              <>
+                <h3>Confirm your email address first</h3>
+                <ConfirmAddress language="en" mail={account.mail} />
+              </>
             ) : (
               <>
                 <ul className="tags" aria-label="Checks it passed">

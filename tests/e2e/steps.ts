@@ -1,12 +1,23 @@
 /** Steps that several journeys start with. */
 
 import { expect, type Page } from "@playwright/test";
+import { newestLink } from "./letters";
+
+/** Opens the link in the message that every new owner gets, and goes to the owner's stores. */
+export async function confirmAddress(page: Page, email: string) {
+  await page.goto(await newestLink(email));
+  await page.getByRole("button", { name: "Yes, confirm it" }).click();
+  await page.getByRole("link", { name: "Go to your stores" }).click();
+}
 
 export async function submitBrief(page: Page) {
+  const email = `e2e-${crypto.randomUUID()}@example.com`;
   await page.goto("/register");
-  await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
+  await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByLabel("Store name")).toBeVisible();
+  await confirmAddress(page, email);
   await page.getByLabel("Store name").fill("Candle shop");
   await page.getByRole("button", { name: "Create store" }).click();
   await page.getByLabel("What is your business?").fill("Hand-poured candles made from beeswax.");
