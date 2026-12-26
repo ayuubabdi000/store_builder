@@ -20,6 +20,7 @@ The full task lists are in [tasks.md](specs/001-store-builder-mvp/tasks.md), and
 | 8. Cart and test orders | Shoppers can place unpaid test orders | 9 of 9 | **Done** |
 | 9. Final checks | The MVP is tested and accepted | 6 of 8 | Waiting for five testers, and for the last walk through the real server |
 | 10. New design | The workspace in a new look, with one menu for all steps | 43 of 46 | All parts are built. Left: the speed on the real server, a real phone, and the five testers. |
+| 11. Store admin | Owners run their store: orders, overview, stock, customers | 1 of 36 | Specified in [specs/003-store-admin](specs/003-store-admin/spec.md) and approved. See [admin-preview.html](admin-preview.html). |
 
 ### What works today
 
