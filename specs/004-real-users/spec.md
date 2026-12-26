@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-26
 
-**Status**: Draft. The three questions were answered on 2026-12-26. Waiting for the owner's approval.
+**Status**: Draft. The three questions were answered on 2026-12-26. Approved by the project owner on 2026-12-26, with the changes to the
+constitution.
 
 **Input**: User description: "Turn Store Builder from a demonstration into a product that real store owners can use. The first owners
 come from Somalia. Money is decided later."
@@ -484,7 +485,7 @@ place, legal texts from a lawyer, and one complete run on the real server.
 
 ## What Must Change in the Constitution
 
-Nothing was changed. Each point needs your yes before the plan is written.
+The project owner approved these four points on 2026-12-26. They are in version 1.4.0 of the constitution.
 
 | Where | Today | Proposal | Why |
 |-------|-------|----------|-----|
@@ -493,7 +494,7 @@ Nothing was changed. Each point needs your yes before the plan is written.
 | Technology and Scope | Speaks only of the MVP | Say which limits stay after the MVP: no payments and no outside commerce platform. Add email and alarm services, through parts that can be exchanged. | The project is growing beyond the MVP |
 | Release gate | Only for the MVP | Add: "Before the first real owner" and "Before open sign-up", as above | So that nobody opens too early |
 
-That would be version 1.4.0, because rules are added and none is removed.
+It is version 1.4.0, because rules were added and none was removed.
 
 ## Decisions
 

@@ -40,6 +40,9 @@
   against that store on the server.
 - Store-owned data MUST be reached only through the shared data layer, which always applies the store filter.
 - Isolation MUST be covered by automated tests that use at least two stores.
+- **The one exception is the operator**, the person who runs Store Builder. The operator MAY see counts and states of all stores and
+  accounts. Private content MUST stay closed to the operator, except for one store at a time, for a limited time, and after writing a
+  reason. Each such access MUST be recorded, and the store's owner MUST be able to see it.
 
 **Rationale**: Showing one store's data in another is the most damaging failure Store Builder can have.
 
@@ -63,6 +66,15 @@
 
 **Rationale**: Agreement is cheaper to reach on paper than in code.
 
+### VII. People's Data Belongs to Them
+
+- People MUST be able to get a copy of their data and to have it deleted, without asking the operator.
+- Deleted data MUST NOT return when a backup is restored.
+- Before personal data is collected, people MUST be told who collects it, why, who receives it, and for how long.
+- A service that may learn from owners' texts MUST NOT be used for real owners.
+
+**Rationale**: Real people trust Store Builder with their plans and their customers. The law gives them these rights too.
+
 ## Technology and Scope Constraints
 
 The following is the proposed baseline. It is not final until reviewed, and any change MUST be
@@ -83,6 +95,11 @@ recorded and justified in `plan.md` before implementation.
 Read-only product discovery on marketplaces is allowed, through a replaceable interface (added on 2026-12-23).
 Marketplaces MUST NOT hold store data, take orders, or be called by live stores.
 
+Services for sending emails and for alarms are allowed, each through a replaceable interface (added on 2026-12-26).
+
+After the MVP, these limits stay until a specification of their own is approved: no payments from shoppers, no external commerce
+platform, no mobile apps, and no autonomous backend or database changes.
+
 The MVP MUST NOT include any other external commerce-platform integrations, market or trend research agents,
 production-grade payment processing, advanced analytics, mobile apps, or autonomous backend or
 database changes.
@@ -97,6 +114,9 @@ database changes.
    Principles II and IV.
 4. **Release gate**: the MVP is complete when every MVP acceptance criterion in `spec.md` passes end
    to end with a small, controlled example store.
+5. **First real owner gate**: no real owner is invited before the list "Before the first real owner" in
+   `specs/004-real-users/spec.md` is done.
+6. **Open sign-up gate**: sign-up stays closed before the list "Before open sign-up" in the same file is done.
 
 Repository documentation MUST list environment variable names only, never secret values.
 
@@ -110,4 +130,4 @@ Repository documentation MUST list environment variable names only, never secret
 - **Compliance** MUST be checked in every plan and code review. Any exception MUST be documented
   with its justification in `plan.md`.
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-25
+**Version**: 1.4.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-26
