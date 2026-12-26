@@ -6,6 +6,9 @@ Prompts for seeing every screen in a design tool, such as Lovable, before it is 
 order in the same chat. The result is a picture of the product, not the product. It has no real accounts, AI, or data.
 [spec.md](specs/001-store-builder-mvp/spec.md) stays the source of truth.
 
+The look is based on "Thinkery, AI Research Workspace UI Kit" by Mansi Oza, CC BY 4.0. [HOW-IT-FITS.md](HOW-IT-FITS.md) has
+all values, and [design-preview.html](design-preview.html) shows every screen.
+
 ## All Screens
 
 | # | Screen | Who sees it | Status | Prompt |
@@ -23,17 +26,17 @@ order in the same chat. The result is a picture of the product, not the product.
 | 11 | Store images | Owner | **Built** | 3 |
 | 12 | Create and preview the store | Owner | **Built** | 4 |
 | 13 | Publish | Owner | **Built** | 4 |
-| 14 | Ask for a change | Owner | Phase 7 | 4 |
-| 15 | Review a change | Owner | Phase 7 | 4 |
-| 16 | Test orders | Owner | Phase 8 | 4 |
+| 14 | Ask for a change | Owner | **Built** | 4 |
+| 15 | Review a change | Owner | **Built** | 4 |
+| 16 | Test orders | Owner | **Built** | 4 |
 | 17 | Store home | Shopper | **Built** | 5 |
 | 18 | All products | Shopper | **Built** | 5 |
 | 19 | Collection | Shopper | **Built** | 5 |
 | 20 | Product | Shopper | **Built** | 5 |
-| 21 | Cart | Shopper | Phase 8 | 5 |
-| 22 | Test order form | Shopper | Phase 8 | 5 |
-| 23 | Order confirmation | Shopper | Phase 8 | 5 |
-| 24 | Error and "not found" | Everyone | **Built** for owners | 6 |
+| 21 | Cart | Shopper | **Built** | 5 |
+| 22 | Test order form | Shopper | **Built** | 5 |
+| 23 | Order confirmation | Shopper | **Built** | 5 |
+| 24 | Error and "not found" | Everyone | **Built** | 6 |
 
 ## Prompt 1: Style, Home, Accounts, and Your Stores
 
@@ -44,14 +47,15 @@ previews and publishes the store. Use invented data only: no backend, no real si
 screens in later messages, so keep one shared style.
 
 STYLE
-- Calm, simple, and friendly, with a lot of empty space. Light mode only.
-- Page background #fcfbf8, cards white, text #1c1c1c, secondary text #5f5e5b, thin borders #e6e3dc, errors #b3202c.
-- Font: Instrument Sans. Large, tight headings with weight 600.
-- Main buttons are black pills with white text. Secondary buttons are light pills with a thin border.
-- Cards have rounded corners and a very soft shadow.
-- The home page and the top of "Your stores" have a soft glow rising from the bottom: orange #ff6a2b, pink #ff4a8d, and
-  blue #628fff. Every other screen is plain.
-- Logo: a small shop awning in a blue, pink, and orange gradient, beside the words "Store Builder".
+- Calm, simple, and friendly, with a lot of empty space. Light and dark mode, with a switch between them.
+- Light: page #fbfcfd, cards white, headings #10151c, text #4e5865, thin borders #e3e7ec, errors #b4232b.
+- Dark: page #0b0e13, cards #111721, headings #e9edf3, text #a6aebb, thin borders #232b37, errors #f19399.
+- Fonts: Geist for headings with weight 600, and Inter for text.
+- Main buttons have a gradient from blue #1f66c7 to green #0f7a70 with white text. Secondary buttons look like cards.
+- Cards have corners of 12 pixels, buttons and fields 10, and a very soft shadow.
+- The home page, one half of the account pages, and the top of "Your stores" have a deep blue and green gradient.
+- Pages of a store have a menu on the left with nine steps and their state. On a phone it is behind a "Menu" button.
+- Logo: a small white shop awning on a blue and green square, beside the words "Store Builder".
 
 RULES FOR EVERY SCREEN
 - Works from 360 to 1440 pixels wide with no sideways scrolling. Buttons are at least 44 pixels tall.

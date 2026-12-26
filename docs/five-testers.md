@@ -63,8 +63,9 @@ Then ask them:
 1. What was the hardest part?
 2. Was there a moment when you did not know what would happen next?
 3. Did you know, before ordering, that the order was only a test?
+4. Open your shop's page again and look at the menu. What would you do next, and how do you know?
 
 ## Afterwards
 
 Send me the five tables. I put them into [measurements.md](measurements.md) and fix what confused people. The targets are:
-at least 4 of 5 people finish without help, in under 30 minutes.
+at least 4 of 5 people finish without help, in under 30 minutes, and at least 4 of 5 name the right next step.

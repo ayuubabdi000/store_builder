@@ -116,10 +116,10 @@ Everything that all stories need.
 
 **Independent Test**: switch to dark, open every page, sign out, and come back.
 
-- [ ] T237 [P] [US5] Extend `tests/e2e/accessibility.spec.ts` to both modes, and add the switch, the device's setting, coming back, and no flash to `tests/e2e/menu.spec.ts` · FR-114, FR-115, NFR-101
-- [ ] T238 [US5] Read and write the cookie `theme` as in the section "Light or dark" of `data-model.md`, in `apps/workspace/src/lib/theme.ts`, and put it onto the page in `apps/workspace/src/app/layout.tsx`. Let `color-scheme` follow it in `apps/workspace/src/app/tokens.css`. · FR-114, FR-115
-- [ ] T239 [US5] Build the switch in `apps/workspace/src/components/ThemeSwitch.tsx`, and use it in the menu, the top bar of the home page, and the account pages · FR-114
-- [ ] T240 [US5] Check every page in dark, and correct what is hard to see in `apps/workspace/src/app/tokens.css` and `globals.css`. Stores and pictures keep their colors. · NFR-101, SC-103
+- [x] T237 [P] [US5] Extend `tests/e2e/accessibility.spec.ts` to both modes, and add the switch, the device's setting, coming back, and no flash to `tests/e2e/menu.spec.ts` · FR-114, FR-115, NFR-101
+- [x] T238 [US5] Read and write the cookie `theme` as in the section "Light or dark" of `data-model.md`, in `apps/workspace/src/lib/theme.ts`, and put it onto the page in `apps/workspace/src/app/layout.tsx`. Let `color-scheme` follow it in `apps/workspace/src/app/tokens.css`. · FR-114, FR-115
+- [x] T239 [US5] Build the switch in `apps/workspace/src/components/ThemeSwitch.tsx`, and use it in the menu, the top bar of the home page, and the account pages · FR-114
+- [x] T240 [US5] Check every page in dark, and correct what is hard to see in `apps/workspace/src/app/tokens.css` and `globals.css`. Stores and pictures keep their colors. · NFR-101, SC-103
 
 **Checkpoint**: both modes are complete.
 
@@ -127,9 +127,9 @@ Everything that all stories need.
 
 ## Phase 8: Final Checks
 
-- [ ] T241 Confirm that nothing changed in `storefront/`, `sandbox/`, `apps/api/migrations/`, and `apps/api/src/store_builder/agents/`, with the command in `quickstart.md` · FR-116
-- [ ] T242 [P] Check long names, many stores, text at 200%, and motion turned off, in `tests/e2e/menu.spec.ts` · edge cases in the spec
-- [ ] T243 [P] Update the screens and the style in `SCREENS.md`, and the pages in `HOW-IT-WORKS.md` if the owner wants it · FR-117
+- [x] T241 Confirm that nothing changed in `storefront/`, `sandbox/`, `apps/api/migrations/`, and `apps/api/src/store_builder/agents/`, with the command in `quickstart.md` · FR-116
+- [x] T242 [P] Check long names, many stores, text at 200%, and motion turned off, in `tests/e2e/menu.spec.ts` · edge cases in the spec
+- [x] T243 [P] Update the screens and the style in `SCREENS.md`, and the pages in `HOW-IT-WORKS.md` if the owner wants it · FR-117
 - [ ] T244 Measure the speed on the real server with `tests/evaluation/page_times.cjs`, and record it in `docs/measurements.md` · NFR-106
 - [ ] T245 Go through `quickstart.md` on a computer and on a real phone, and record the result in `docs/acceptance.md`. **Needs the owner.** · SC-101, SC-104, SC-106
 - [ ] T246 Ask at least five people which step comes next. They can be the same five as before. Add the question to `docs/five-testers.md`. **Needs the owner.** · SC-105
