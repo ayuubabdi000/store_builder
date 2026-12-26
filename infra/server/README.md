@@ -151,7 +151,7 @@ If your server was installed before stores could be published on it, do this fir
   **Environment**, save, and press **Deploy**.
 - **Credits**: a product search on the server uses real API.SH credits.
 - **More people**: add their emails to `ALLOWED_EMAILS`, with commas between them.
-- **Backups**: made every night at 02:30 UTC, tested by restoring them into a separate database, and kept for 14 days. They
+- **Backups**: made every night at 02:30 UTC, tested by restoring them into a separate database, and deleted after 14 days. They
   are on the same server, so they do not help if the whole server is lost. Turn on Hostinger's own VPS backups too, or
   use Dokploy's **Volume Backups** to send the `backups` volume somewhere else.
 - **Certificates**: each new store version and each published store gets its own free certificate, at most 50 a week
@@ -171,7 +171,12 @@ ls /backups
 read -rs P && RESTORE_URI="mongodb://root:$P@store-builder-mongo:27017/?directConnection=true&authSource=admin" backup.sh restore /backups/THE-FILE.archive.gz; unset P
 ```
 
-It waits silently for the `MONGO_ROOT_PASSWORD` from your password manager. Paste it and press Enter.
+It waits silently for the `MONGO_ROOT_PASSWORD` from your password manager. Paste it and press Enter. At the end it must say "RESTORED".
+
+Then press **Deploy**. Before anything opens, `store-builder-migrate` deletes again what people had deleted since that backup, and
+everybody has to sign in again. Its log must say "A backup was restored. What had been deleted is deleted again."
+
+**On an empty server** nobody knows what was deleted after the newest backup, which is at most a day. Those people must ask again.
 
 The storefront files that old store versions need are in the file with the same name that ends in `.storefronts.tar.gz`.
 They are only needed on a new server.

@@ -6,7 +6,7 @@
 #   backup.sh restore <file>     replaces the real database (needs the administrator address)
 set -euo pipefail
 umask 077
-KEEP=14
+KEEP=14 # days. As long as an owner has to change their mind about deleting.
 NAME=store_builder
 COPY=store_builder_restore_test
 
@@ -48,11 +48,33 @@ now() {
   tar -czf "$file.storefronts.tar.gz" -C /data/storefronts .
   check "$file.new"
   mv "$file.new" "$file.archive.gz" # only a copy that was tested gets its final name
-  ls -1t /backups/*.archive.gz | tail -n +$((KEEP + 1)) | while read -r old; do
+  # Old copies go by age, so that deleted data does not live on in them. The new one always stays.
+  find /backups -maxdepth 1 -name '*.archive.gz' -mmin "+$((KEEP * 24 * 60))" \
+    ! -path "$file.archive.gz" | while read -r old; do
     rm -f "$old" "${old%.archive.gz}.storefronts.tar.gz"
   done
   rm -f /backups/*.new
   echo "BACKUP OK: $file.archive.gz ($(du -h "$file.archive.gz" | cut -f1))"
+}
+
+# What people asked to delete is newer than the copy, so it is laid aside and put back afterwards.
+# The mark tells store-builder-migrate to delete it all again before any other program starts.
+keep_deletions() {
+  mongosh --quiet --nodb --eval '
+    const server = connect(process.env.RESTORE_URI);
+    server.getSiblingDB("'"$NAME"'").deletions.aggregate([{ $out: { db: "'"$COPY"'", coll: "kept" } }]);'
+}
+
+return_deletions() {
+  mongosh --quiet --nodb --eval '
+    const server = connect(process.env.RESTORE_URI);
+    const real = server.getSiblingDB("'"$NAME"'"), copy = server.getSiblingDB("'"$COPY"'");
+    // Finished and withdrawn ones first, because only one request for each may be waiting.
+    for (const which of [{ state: { $ne: "waiting" } }, { state: "waiting" }])
+      copy.kept.aggregate([{ $match: which }, { $merge: { into: { db: "'"$NAME"'", coll: "deletions" },
+        on: "_id", whenMatched: "replace", whenNotMatched: "insert" } }]);
+    real.server.updateOne({ _id: "restored" }, { $set: { count: 1 } }, { upsert: true });
+    copy.dropDatabase();' > /dev/null
 }
 
 case "${1:-}" in
@@ -68,8 +90,11 @@ case "${1:-}" in
   check) check "$2" ;;
   restore)
     settings=$(config "$RESTORE_URI")
+    keep_deletions
     mongorestore --config="$settings" --archive="$2" --gzip --drop --nsInclude="$NAME.*"
     rm -f "$settings"
+    return_deletions
+    echo "RESTORED. Now press Deploy in Dokploy. It deletes again what had been deleted."
     ;;
   *) echo "use: backup.sh nightly | now | check <file> | restore <file>" && exit 2 ;;
 esac
