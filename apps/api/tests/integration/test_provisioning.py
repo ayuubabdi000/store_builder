@@ -70,6 +70,10 @@ def test_a_store_is_created_once(shop: Shop) -> None:
         "name": shop.brand()["name"],
         "products": len(shop.catalog()["products"]),
         "needs": [],
+        "language": "en",
+        "languages": ["en"],
+        "listed": False,
+        "can_be_listed": False,
     }
     products = shop.records("products")
     job = build(shop)

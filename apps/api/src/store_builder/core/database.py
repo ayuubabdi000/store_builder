@@ -186,6 +186,8 @@ _STORE_FIELDS = frozenset(
         "live_deployment_id",
         "public_access",
         "testing_until",
+        "language",
+        "listed",
         "closed_for",
     }
 )
@@ -992,7 +994,8 @@ class TrustData:
     async def open_store(self, name: str) -> Record | None:
         """What shoppers may know about the open store at an address."""
         query = {"public_name": name, "public_access": True, **_NOT_CLOSED}
-        return await self._database["stores"].find_one(query, {"contact": 1})
+        fields = {"contact": 1, "language": 1, "public_name": 1}
+        return await self._database["stores"].find_one(query, fields)
 
     async def add_report(self, store_id: UUID, report: Record, now: datetime) -> None:
         about = {"_id": uuid4(), "on_store": store_id, "created_at": now, "state": "new"}

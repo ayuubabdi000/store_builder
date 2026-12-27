@@ -13,7 +13,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from store_builder.agents.code import run_code
 from store_builder.agents.design import DesignAnswer, run_design
-from store_builder.agents.schemas import TEST_NOTICE, DesignSpec
+from store_builder.agents.schemas import TEST_NOTICES, DesignSpec
 from store_builder.agents.tools import Toolbox
 from store_builder.commerce.storefront_routes import APPROVED, approved_products
 from store_builder.commerce.versions import (
@@ -113,7 +113,7 @@ class Workshop:
                         public_id,
                         read,
                         await self._pages(),
-                        TEST_NOTICE,
+                        TEST_NOTICES[self._config["settings"].get("language", "en")],
                     )
                 )
         except SandboxUnavailable as problem:

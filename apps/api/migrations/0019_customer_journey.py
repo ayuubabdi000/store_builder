@@ -149,7 +149,9 @@ async def _add(database: Database, name: str, fields: dict[str, Any], **rules: A
 
 async def up(database: Database) -> None:
     await _add(database, "orders", ORDER, anyOf=TEST_OR_COMPLETE)
-    await _add(database, "stores", {"real": REAL})
+    await _add(
+        database, "stores", {"real": REAL, "language": {"enum": ["en", "so"]}, "listed": BOOL}
+    )
     await _add(database, "products", {"pictures": PICTURES})
     selling = {"$jsonSchema": SELLING}
     if "selling" in await database.list_collection_names():

@@ -294,3 +294,18 @@ def test_two_stores_cannot_have_one_address(hosted: Shop) -> None:
     with pytest.raises(DuplicateRecord):
         hosted.call(data.show, theirs, name)
     assert hosted.call(data.find_shown, name) == deployment["_id"]
+
+
+def test_words_in_an_address_arrive_unchanged(
+    hosted: Shop, shops: TestClient, store: FakeStore
+) -> None:
+    publish(hosted, made(hosted))
+    host = view(hosted)["url"].removeprefix("http://")
+    path = "/search/50%25%20off%3F%20a%2Fb%20%23dambiisha%20caf%C3%A9"
+    assert (
+        open_page(shops, host, f"{path}?sort=name", **{"X-Store-Address": "x"}).status_code == 200
+    )
+    asked = store.sent[-1]
+    assert asked["path"] == f"{path}?sort=name"
+    # Messengers need the whole address of a picture. Only we say what it is.
+    assert asked["headers"]["x-store-address"] == f"http://{host}"

@@ -96,7 +96,11 @@ def test_the_owner_sees_the_store(shop: Shop, gateway: TestClient, store: FakeSt
     assert page.text == "the store" and page.status_code == 200
     # The store learns nothing about the visitor, and cannot set a cookie.
     asked = store.sent[-1]
-    assert asked["path"] == "/products?sort=price" and asked["headers"].keys() <= {"accept", "rsc"}
+    assert asked["path"] == "/products?sort=price" and asked["headers"].keys() <= {
+        "accept",
+        "rsc",
+        "x-store-address",
+    }
     assert "set-cookie" not in page.headers and "x-other" not in page.headers
     assert page.headers["cache-control"] == "no-store"
     assert f"frame-ancestors {ORIGIN}" in page.headers["content-security-policy"]

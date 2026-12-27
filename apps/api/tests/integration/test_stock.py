@@ -209,6 +209,8 @@ def test_asking_for_more_than_there_are(
     late = shopper.order()
     assert late.status_code == 409 and f"Only 1 left of {first['name']}." in late.text
     assert shop.records("orders") == [] and left(shop, first) == 1
+    # The cart says how many there are, because the shopper wants more (FR-442).
+    assert [line.pop("left") for line in cart["items"]] == [1]
     # Nowhere else does a shopper find a number.
     for text in (json.dumps(cart), json.dumps(seen_by_shoppers(shop, client, first))):
         assert not any(word in text for word in ("stock", "pieces", "left"))
@@ -324,3 +326,24 @@ def test_the_owners_download_and_other_people(
     refused = write(shop, products[0], 1, 7)
     assert refused.status_code == 403 and code(refused) == "blocked"
     assert listed(shop)[products[0]["name"]] == [("", 7, "enough")]  # looking is allowed
+
+
+def test_the_cart_offers_what_is_left(shop: Shop, shopper: Shopper, products: list[dict]) -> None:
+    [candle, soap, *_] = products
+    assert write(shop, candle, 5).status_code == 200
+    shopper.put(candle, 3)
+    shopper.put(soap, 2)
+    assert [line["left"] for line in shopper.get()["items"]] == [None, None]
+    assert write(shop, candle, 2, seen=5).status_code == 200
+    first, second = shopper.get()["items"]
+    assert (first["available"], first["left"]) == (False, 2)
+    assert (second["available"], second["left"]) == (True, None)  # never without a reason
+    refused = shopper.order().json()["error"]
+    assert "Only 2 left" in refused["message"] and refused["next_action"].startswith("Take fewer")
+    shopper.put(candle, 2)
+    assert [line["left"] for line in shopper.get()["items"]] == [None, None]
+    assert shopper.order().status_code == 201
+    # Nothing left is not "only 0 left".
+    shopper.put(soap, 1)
+    assert write(shop, soap, 0).status_code == 200
+    assert [(line["available"], line["left"]) for line in shopper.get()["items"]] == [(False, None)]

@@ -36,12 +36,15 @@ from store_builder.images.storage import (
     HELD,
     IMAGES,
     MOST,
+    MOST_MORE,
     SIZES,
     find_image,
     find_public_image,
     in_a_version,
     place,
+    show_more,
     show_on_product,
+    without,
 )
 from store_builder.jobs.queue import FAILURES, enqueue
 from store_builder.usage.limits import Needs
@@ -86,6 +89,7 @@ class PlaceView(Strict):
     current: ImageView | None
     draft: ImageView | None
     earlier: list[ImageView]  # kept before, newest first. They can be used again.
+    more: list[UUID]  # those of them that a product shows too, in the owner's order
     supplier_photo: bool  # one is there, and the owner confirmed that they may use it
 
 
@@ -125,6 +129,7 @@ async def _view(store: StoreData, settings: Settings) -> ImagesView:
             current=next((_image_view(i) for i in here if i["current"]), None),
             draft=next((_image_view(i) for i in here if i["status"] == "draft"), None),
             earlier=[_image_view(i) for i in here if i["status"] == "kept" and not i["current"]],
+            more=[UUID(one["ref"]) for one in (product or {}).get("pictures", [])],
             supplier_photo=product_id in usable,
         )
 
@@ -301,6 +306,30 @@ async def keep(
     return await _view(store, _settings(request))
 
 
+class MorePictures(Strict):
+    pictures: list[UUID] = Field(max_length=MOST_MORE)
+
+
+@router.put("/more/{product_id}")
+async def more(
+    product_id: UUID, body: MorePictures, workspace: Workspace, request: Request
+) -> ImagesView:
+    """The other pictures of a product, in this order. Shoppers see them at once (FR-438)."""
+    store = workspace.store
+    product = await _product(store, product_id)
+    mine = {"_id": {"$in": body.pictures}, "product_id": product_id, "status": "kept"}
+    found = {
+        one["_id"]: one
+        for one in await store.aggregate(
+            IMAGES, [{"$match": {**mine, "current": False}}, {"$unset": "data"}]
+        )
+    }
+    if set(found) != set(body.pictures) or len(found) != len(body.pictures):
+        raise _changed()
+    await _save(store, [show_more(product, [found[one] for one in body.pictures])])
+    return await _view(store, _settings(request))
+
+
 @router.post("/{image_id}/discard")
 async def discard(image_id: str, workspace: Workspace, request: Request) -> ImagesView:
     """Deletes a picture. If it was in use, its place shows a placeholder again.
@@ -326,21 +355,31 @@ async def discard(image_id: str, workspace: Workspace, request: Request) -> Imag
         product = await store.find_one("products", {"_id": image["product_id"], **ACTIVE})
         if product:
             parts.append(show_on_product(product, None))
+    elif image["product_id"]:
+        product = await store.find_one("products", {"_id": image["product_id"], **ACTIVE})
+        if product and (left := without(product, image)):
+            same = {"_id": product["_id"], "revision": product["revision"]}
+            update = {"$set": left, "$inc": {"revision": 1}}
+            parts.append(Change("products", same, update, required=True))
     await _save(store, parts)
     return await _view(store, _settings(request))
+
+
+def _changed() -> AppError:
+    return AppError(
+        409,
+        "image_changed",
+        "This picture changed since you opened it.",
+        "Refresh the page and check it again.",
+        work_saved=True,
+    )
 
 
 async def _save(store: StoreData, parts: list[Insert | Change]) -> None:
     try:
         await store.save_together(*parts)
     except (ConditionFailed, DuplicateRecord):
-        raise AppError(
-            409,
-            "image_changed",
-            "This picture changed since you opened it.",
-            "Refresh the page and check it again.",
-            work_saved=True,
-        ) from None
+        raise _changed() from None
 
 
 def _file(image: Record, cache: str) -> Response:

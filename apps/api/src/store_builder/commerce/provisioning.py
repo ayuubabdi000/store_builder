@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from typing import Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from store_builder.agents.edit_steps import CHANGES, design_new_store
 from store_builder.agents.schemas import Strict
@@ -23,6 +23,7 @@ from store_builder.commerce.store_config import (
     StoreConfig,
     brand_settings,
     config_problems,
+    with_choices,
 )
 from store_builder.commerce.storefront_routes import APPROVED, approved_products
 from store_builder.commerce.versions import (
@@ -34,6 +35,7 @@ from store_builder.commerce.versions import (
     rebuild,
     version_record,
 )
+from store_builder.core.config import Settings
 from store_builder.core.database import Change, Insert, Record, StoreChange, StoreData
 from store_builder.core.errors import AppError
 from store_builder.jobs.kinds import JobKind
@@ -44,6 +46,7 @@ from store_builder.workspaces.access import Workspace
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/workspaces/{workspace_id}/store", tags=["store"])
+Language = Literal["en", "so"]
 Needed = Literal["brand", "products"]
 NEXT = {
     ("brand",): "Approve your brand first.",
@@ -61,6 +64,15 @@ class StoreView(Strict):
     name: str  # from the approved brand, or empty
     products: int  # how many are approved
     needs: list[Needed]  # what the owner still has to approve
+    language: Language
+    languages: list[Language]  # what it can be. Only approved ones.
+    listed: bool  # whether search engines may show it
+    can_be_listed: bool  # only a store with real orders
+
+
+class StoreChoices(Strict):
+    language: Language
+    listed: bool = False
 
 
 async def approvals_needed(store: StoreData) -> list[Needed]:
@@ -73,8 +85,9 @@ async def approvals_needed(store: StoreData) -> list[Needed]:
 
 
 @router.get("")
-async def read(workspace: Workspace) -> StoreView:
-    store = workspace.store
+async def read(workspace: Workspace, request: Request) -> StoreView:
+    store, settings = workspace.store, request.app.state.settings
+    about = await store.about()
     brand = await store.find_one("brand_profiles", APPROVED)
     needs = await approvals_needed(store)
     version = await _current_version(store)
@@ -87,7 +100,42 @@ async def read(workspace: Workspace) -> StoreView:
         name=brand["name"] if brand else "",
         products=len(await approved_products(store)),
         needs=needs,
+        language=about.get("language", "en"),
+        languages=_languages(settings),
+        listed=bool(about.get("listed")),
+        can_be_listed=_is_real(about),
     )
+
+
+def _languages(settings: Settings) -> list[Language]:
+    return ["en", "so"] if "so" in settings.languages.split(",") else ["en"]
+
+
+def _is_real(about: Record) -> bool:
+    return (about.get("real") or {}).get("state") == "given"
+
+
+@router.put("/settings")
+async def choose(body: StoreChoices, workspace: Workspace, request: Request) -> StoreView:
+    """Shoppers see it with the next version, which the owner makes and publishes."""
+    if body.language not in _languages(request.app.state.settings):
+        raise AppError(
+            409,
+            "language_not_ready",
+            "This language is not ready yet.",
+            "Choose another one.",
+            work_saved=True,
+        )
+    if body.listed and not _is_real(await workspace.store.about()):
+        raise AppError(
+            409,
+            "only_real_stores",
+            "Search engines never show a test store.",
+            "Your store can be found by them once it takes real orders.",
+            work_saved=True,
+        )
+    await workspace.store.save_together(StoreChange(body.model_dump()))
+    return await read(workspace, request)
 
 
 async def _current_version(store: StoreData) -> Record | None:
@@ -121,7 +169,8 @@ async def _refreshed(store: StoreData, settings: StoreConfig) -> StoreConfig:
         heading = brand.tagline if len(brand.tagline) <= 80 else brand.name
         section = Section(type="banner", heading=heading, image=pictures["banner"])
         home.insert(len(home) - (home[-1].type == "about"), section)
-    return settings.model_copy(update={"brand": brand, "home": home})
+    refreshed = settings.model_copy(update={"brand": brand, "home": home})
+    return with_choices(refreshed, await store.about())
 
 
 async def _is_older(store: StoreData, version: Record) -> bool:
@@ -244,7 +293,7 @@ async def _arrange(job: ClaimedJob, old: Record | None = None) -> Record:
         return saved
     settings = await _refreshed(job.store, await _settings_of(job.store, old)) if old else None
     if settings is None or config_problems(settings, await approved_products(job.store)):
-        settings = await arrange_store(job)
+        settings = with_choices(await arrange_store(job), await job.store.about())
     earlier = await job.store.find("store_configs", {}, sort=[("revision", -1)], limit=1)
     config: Record = {
         "_id": config_id,

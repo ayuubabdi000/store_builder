@@ -7,12 +7,14 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
+from store_builder.agents.schemas import TEST_NOTICES
 from store_builder.agents.store_builder_agent import Arrangement, build_config, question
 from store_builder.commerce.store_config import (
     SCHEMA_FILE,
     StoreConfig,
     config_problems,
     schema,
+    with_choices,
 )
 from store_builder.models_gateway.stand_in import _arrange
 
@@ -137,3 +139,21 @@ def test_code_and_payments_are_never_settings() -> None:
     ):
         with pytest.raises(ValidationError):
             change(**changes)
+
+
+def test_a_store_changes_its_language_and_back() -> None:
+    first = arranged(GOODS)
+    own = [*first.navigation, first.navigation[-1].model_copy(update={"label": "Our story"})]
+    first = first.model_copy(update={"navigation": own})
+    assert with_choices(first, {}) == first  # nothing changes without a choice
+    somali = with_choices(first, {"language": "so", "listed": True})
+    assert somali.language == "so" and somali.pages.notices == [TEST_NOTICES["so"]]
+    assert somali.listed is False  # search engines never show a test store
+    labels = [item.label for item in somali.navigation]
+    assert "Dhammaan alaabta" in labels and "Ku saabsan" in labels
+    assert "Shop all" not in labels and "About" not in labels
+    # The owner's own words stay, and nothing else changes.
+    assert "Our story" in labels and somali.home == first.home
+    assert config_problems(somali, GOODS) == []
+    assert with_choices(somali, {"language": "en"}) == first
+    assert with_choices(first, {"listed": True, "real": {"state": "given"}}).listed is True

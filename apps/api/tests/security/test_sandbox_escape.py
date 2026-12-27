@@ -5,11 +5,12 @@ the sandbox has to hold without them. Build the image first, as the README says.
 """
 
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
 
-from store_builder.agents.schemas import TEST_NOTICE
+from store_builder.agents.schemas import TEST_NOTICE, TEST_NOTICES
 from store_builder.commerce.versions import Files
 from store_builder.sandbox.checks import CheckResult
 from store_builder.sandbox.code_policy import code_problems
@@ -72,6 +73,11 @@ export async function Footer() {
   return <footer>{"Report " + results.join(" ")}</footer>;
 }
 """
+OLDER_FOLDER = Path(__file__).parents[1] / "fakes" / "older_design"
+OLDER = {
+    f"src/{path.relative_to(OLDER_FOLDER).as_posix()}": path.read_bytes().replace(b"\r\n", b"\n")
+    for path in OLDER_FOLDER.rglob("*.tsx")
+}
 NAMES = [line.split('"')[1] for line in ATTACK.splitlines() if line.startswith("    tried(")]
 
 
@@ -99,6 +105,7 @@ async def show(files: Files, must_show: str, paths: list[str]) -> tuple[CheckRes
 async def test_the_standard_store_shows_the_notice_on_every_page(files: Files) -> None:
     settings = json.loads(files["store.config.json"])
     paths = ["/", "/products", "/products/tall-candle", "/about", "/cart", "/checkout"]
+    paths += ["/search", "/search/candle", "/search/zzzz"]
     paths += [f"/collections/{one['slug']}" for one in settings["collections"][:1]]
     result, asked = await show(files, TEST_NOTICE, paths)
     assert result.passed, result
@@ -120,3 +127,26 @@ async def test_a_page_that_fails_is_noticed(files: Files) -> None:
     broken = b"export function Footer() {\n  const x = [] as string[];\n  return x[0]!.length;\n}\n"
     result, _ = await show({**files, FOOTER: broken}, TEST_NOTICE, ["/"])
     assert not result.passed and "The page / failed" in result.problems[0], result
+
+
+async def test_older_designs_still_work(files: Files) -> None:
+    """Parts that AI rewrote before there was a search, a gallery, or a language (NFR-408)."""
+    assert len(OLDER) == 7 and all(path in files for path in OLDER)
+    settings = json.loads(files["store.config.json"])
+    settings |= {"language": "so"}
+    settings["pages"]["notices"] = [TEST_NOTICES["so"]]
+    config = {"store.config.json": json.dumps(settings).encode()}
+    paths = ["/", "/products", "/products/tall-candle", "/cart", "/search", "/search/slim%20candle"]
+    result, _ = await show({**files, **OLDER, **config}, TEST_NOTICES["so"], paths)
+    assert result.passed, result
+
+
+async def test_a_store_in_somali_finds_products(files: Files) -> None:
+    settings = json.loads(files["store.config.json"]) | {"language": "so"}
+    config = {"store.config.json": json.dumps(settings).encode()}
+    for path, shown in (
+        ("/search/slim%20candle", "alaab oo “slim candle” ah"),
+        ("/search/50%25%20off%3F", "Wax lagama helin “50% off?”"),
+    ):
+        result, _ = await show({**files, **config}, shown, [path])
+        assert result.passed, result

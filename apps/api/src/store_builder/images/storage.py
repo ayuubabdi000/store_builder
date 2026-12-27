@@ -5,7 +5,8 @@ one product. It has at most one draft and one picture in use. A kept picture tha
 follows stays, because a published version of the store may still show it.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import Any
 from uuid import UUID
 
@@ -22,6 +23,7 @@ SIZES = {
     "banner": (1536, 656),
 }
 MOST = 200  # pictures that one store can hold
+MOST_MORE = 4  # pictures of one product, after the first one
 DROP: Mapping[str, Any] = {"$set": {"status": "discarded", "current": False}, "$unset": {"data": 1}}
 HELD: Record = {"status": {"$in": ["draft", "kept"]}}
 
@@ -66,6 +68,25 @@ def placeholder(product: Record) -> Record:
     }
 
 
+def without(product: Record, *images: Record | None) -> Record:
+    """The product's other pictures, if some of these were among them."""
+    gone = {str(image["_id"]) for image in images if image}
+    more = product.get("pictures", [])
+    left = [one for one in more if one["ref"] not in gone]
+    return {"pictures": left} if len(left) != len(more) else {}
+
+
+def show_more(product: Record, images: Sequence[Record]) -> Change:
+    """The other pictures of a product, in the owner's order."""
+    pictures = [{"ref": str(one["_id"]), "alt": one["alt"][:200]} for one in images]
+    return Change(
+        "products",
+        {"_id": product["_id"], "revision": product["revision"], "status": {"$ne": "archived"}},
+        {"$set": {"pictures": pictures}, "$inc": {"revision": 1}},
+        required=True,
+    )
+
+
 def show_on_product(product: Record, image: Record | None) -> Change:
     """Makes the product refer to this picture, or to a placeholder."""
     reference = (
@@ -76,7 +97,7 @@ def show_on_product(product: Record, image: Record | None) -> Change:
     return Change(
         "products",
         {"_id": product["_id"], "revision": product["revision"], "status": {"$ne": "archived"}},
-        {"$set": {"image": reference}, "$inc": {"revision": 1}},
+        {"$set": {"image": reference, **without(product, image)}, "$inc": {"revision": 1}},
         required=True,
     )
 
@@ -86,6 +107,18 @@ async def supplier_photo_withdrawn(store: StoreData, product: Record) -> list[Ch
     mine: Record = {"product_id": product["_id"], "from_supplier": True}
     used = await store.find_one(IMAGES, {**mine, "current": True})
     changes = [Change(IMAGES, {**mine, **HELD}, DROP)]
+    gone = await store.find(IMAGES, {**mine, **HELD}, limit=MOST)
+    left = without(product, *gone)
     if used:
-        changes.append(show_on_product(product, None))
+        shown = show_on_product(product, None)
+        changes.append(replace(shown, update=_with(shown.update, left)))
+    elif left:
+        same = {"_id": product["_id"], "revision": product["revision"]}
+        changes.append(
+            Change("products", same, {"$set": left, "$inc": {"revision": 1}}, required=True)
+        )
     return changes
+
+
+def _with(update: Mapping[str, Any], fields: Record) -> Record:
+    return {**update, "$set": {**update["$set"], **fields}}

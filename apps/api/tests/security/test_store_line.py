@@ -5,13 +5,13 @@ import re
 import pytest
 
 from store_builder.sandbox.code_policy import code_problems
-from store_builder.trust.line import NAME, line, with_line
+from store_builder.trust.line import NAME, line, lines, with_line
 
 PAGE = b"<!DOCTYPE html><html><head></head><body class='x'><a>Skip</a></body></html>"
 
 
 def test_it_comes_first_and_once() -> None:
-    page = with_line(PAGE + b"<body>", line(privacy=True)).decode()
+    page = with_line(PAGE + b"<body>", lines(privacy=True)).decode()
     assert page.index("<body class='x'>") < page.index(f"<{NAME}") < page.index("<a>Skip")
     assert page.count(f"<{NAME} ") == 1
     for name in ("contact", "privacy", "report"):
@@ -52,3 +52,13 @@ def test_the_present_storefront_is_fine(storefront_files: dict[str, str]) -> Non
         if path.startswith(("src/components/", "src/sections/", "src/styles/"))
     }
     assert design and code_problems(design) == []
+
+
+def test_it_speaks_the_language_of_the_page() -> None:
+    added = lines(privacy=True)
+    somali = with_line(b'<!DOCTYPE html><html lang="so" style="x"><body>', added).decode()
+    assert "La xiriir" in somali and 'href="/-/contact?lang=so"' in somali
+    assert "Contact<" not in somali
+    # A text that only looks like it, further down, changes nothing.
+    other = with_line(b'<html lang="en"><body>&lt;html lang="so"&gt;', added).decode()
+    assert ">Contact<" in other

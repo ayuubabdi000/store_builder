@@ -8,13 +8,13 @@ import html
 import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, quote, urlsplit
 
 from fastapi import APIRouter, Request, Response
 from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from store_builder.core.config import Settings
-from store_builder.core.database import AccountData, Language, Record, TrustData
+from store_builder.core.database import AccountData, HostedData, Language, Record, TrustData
 from store_builder.core.limits import visitor_of
 from store_builder.previews.pages import protected
 from store_builder.workspaces.text import clean_line, clean_text
@@ -24,6 +24,7 @@ MOST_BYTES = 10_000
 MOST_REPORTS = 5  # an hour, from one address for one store
 MOST_FOR_STORE = 50
 _EMAIL = TypeAdapter(EmailStr)
+QUESTION = {"en": "Hello, I have a question about", "so": "Salaan, waxaan wax ka weydiinayaa"}
 REASONS = ("fraud", "forbidden", "copied", "harmful", "personal_data", "other")
 STYLE = """body{margin:0;font:1rem/1.6 system-ui,sans-serif;color:#26302c;background:#f6f7f5}
 main{max-width:38rem;margin:0 auto;padding:1.5rem 1rem 3rem}
@@ -141,7 +142,7 @@ def _page(settings: Settings, language: Language, name: str, title: str, body: s
     links = "".join(f'<a href="/-/{page}{query}">{words[page]}</a> ' for page in pages)
     if "so" in languages(settings):
         links += (
-            f'<a href="/-/{name}" lang="en">English</a>'
+            f'<a href="/-/{name}?lang=en" lang="en">English</a>'
             if language == "so"
             else f'<a href="/-/{name}?lang=so" lang="so">Soomaali</a>'
         )
@@ -242,7 +243,8 @@ def trust_routes(settings: Settings) -> APIRouter:
         host = address.fullmatch(request.headers.get("host", ""))
         trust: TrustData = request.app.state.trust
         store = await trust.open_store(host[1]) if host else None
-        wanted = request.query_params.get("lang")
+        # Its own language, until the visitor chooses.
+        wanted = request.query_params.get("lang") or (store or {}).get("language")
         return store, "so" if wanted == "so" and "so" in languages(settings) else "en"
 
     def nothing() -> Response:
@@ -252,6 +254,24 @@ def trust_routes(settings: Settings) -> APIRouter:
             "<main><h1>There is nothing here</h1></main></html>"
         )
         return answer(page, 404)
+
+    @router.get("/ask")
+    async def ask(request: Request, product: str = "") -> Response:
+        """Leads to the owner, with the product's name already written (FR-440)."""
+        store, language = await store_at(request)
+        if store is None:
+            return nothing()
+        contact, place = store.get("contact") or {}, "/-/contact"
+        if contact.get("phone") and contact.get("whatsapp"):
+            hosted: HostedData = request.app.state.hosted
+            shop = await hosted.open_shop(store["public_name"])
+            wanted = {"slug": product[:140], "status": "approved"}
+            found = await shop.find_one("products", wanted) if shop else None
+            if found:
+                own = f"{scheme}://{request.headers['host']}/products/{found['slug']}"
+                text = f"{QUESTION[language]} {found['name']}\n{own}"
+                place = f"https://wa.me/{contact['phone'].removeprefix('+')}?text={quote(text)}"
+        return protected(Response(status_code=303, headers={"Location": place}), POLICY)
 
     @router.get("/{name}")
     async def show(name: str, request: Request) -> Response:

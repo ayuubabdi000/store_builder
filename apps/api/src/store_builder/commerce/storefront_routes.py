@@ -46,6 +46,7 @@ class PublicProduct(Strict):
     currency: str
     category: str
     image: PublicImage
+    pictures: list[PublicImage]  # more of them, after the first one
     attributes: list[NameValue]
     options: list[ProductOption]
     variants: list[PublicVariant]
@@ -63,7 +64,7 @@ async def open_public_store(public_id: str, request: Request) -> StoreData:
 
 def public_product(product: Record, pieces: Pieces = NOTHING_COUNTED) -> PublicProduct:
     """What is sold out is not available. How many pieces there are is never in the answer."""
-    apart = {"id", "image", "attributes", "options", "variants", "availability"}
+    apart = {"id", "image", "pictures", "attributes", "options", "variants", "availability"}
     same = set(PublicProduct.model_fields) - apart
 
     def offered(own: str, variant_id: UUID | None) -> Availability:
@@ -88,6 +89,7 @@ def public_product(product: Record, pieces: Pieces = NOTHING_COUNTED) -> PublicP
             ref=str(image.get("ref", "general")),
             alt=image.get("alt") or product["name"],
         ),
+        pictures=[PublicImage(kind="image", **one) for one in product.get("pictures", [])],
     )
 
 

@@ -13,7 +13,7 @@ from uuid import UUID
 from pydantic import Field
 
 from store_builder.agents.brand import look_problems
-from store_builder.agents.schemas import TEST_NOTICE, Colors, Line, Name, Phrase, Strict, Text
+from store_builder.agents.schemas import TEST_NOTICES, Colors, Line, Name, Phrase, Strict, Text
 from store_builder.core.database import Record
 
 SCHEMA_VERSION = 1
@@ -95,6 +95,8 @@ class StoreConfig(Strict):
     pages: Pages
     commerce: Commerce
     footer: Short = ""
+    language: Literal["en", "so"] = "en"  # of all words that are not the owner's own
+    listed: bool = False  # whether search engines may show it. Never for a test store.
 
 
 def _members(collection: Collection, products: Sequence[Record]) -> set[UUID]:
@@ -150,7 +152,7 @@ def config_problems(config: StoreConfig, products: Sequence[Record]) -> list[str
             problems.append(f'catalog.filters: no product has "{one.name}".')
     if any(product["currency"] != config.commerce.currency for product in products):
         problems.append("commerce.currency: it must be the currency of the products.")
-    if TEST_NOTICE not in config.pages.notices:
+    if TEST_NOTICES[config.language] not in config.pages.notices:
         problems.append("pages.notices: shoppers must see that this is a test store.")
     look = look_problems(config.brand.colors.model_dump(), config.brand.font)
     return problems + [f"brand.{name}: {text}" for name, text in look.items()]
@@ -161,6 +163,34 @@ def brand_settings(brand: Record) -> Brand:
     return Brand.model_validate(
         {key: brand[key] for key in ("name", "tagline", "description", "colors", "font")}
     )
+
+
+# The usual words for pages that every store has. A menu may have others, which nobody changes.
+MENU = {
+    "en": {"home": "Home", "products": "Shop all", "about": "About"},
+    "so": {"home": "Bogga hore", "products": "Dhammaan alaabta", "about": "Ku saabsan"},
+}
+ALSO_USUAL = {"en": {"all", "all products", "shop", "about us"}, "so": set[str]()}
+
+
+def _in_language(item: MenuItem, language: Literal["en", "so"]) -> MenuItem:
+    other = "en" if language == "so" else "so"
+    usual = {word.casefold() for word in MENU[other].values()} | ALSO_USUAL[other]
+    if item.page == "collection" or item.label.casefold() not in usual:
+        return item
+    return item.model_copy(update={"label": MENU[language][item.page]})
+
+
+def with_choices(settings: StoreConfig, about: Record) -> StoreConfig:
+    """The owner's language, with the notice in it, and whether search engines may come."""
+    language: Literal["en", "so"] = about.get("language", "en")
+    others = [one for one in settings.pages.notices if one not in TEST_NOTICES.values()]
+    pages = settings.pages.model_copy(update={"notices": [TEST_NOTICES[language], *others]})
+    real = (about.get("real") or {}).get("state") == "given"
+    listed = real and bool(about.get("listed"))
+    menu = [_in_language(item, language) for item in settings.navigation]
+    changes = {"language": language, "listed": listed, "pages": pages, "navigation": menu}
+    return settings.model_copy(update=changes)
 
 
 def schema() -> dict[str, Any]:

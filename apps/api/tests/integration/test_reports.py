@@ -206,3 +206,37 @@ def test_a_deleted_store_takes_its_reports_along(
     owner.post(f"{honey.path}/deletion", body)
     pass_time(owner)
     assert saved(owner) == []
+
+
+def test_a_question_about_a_product(web: TestClient, owner: Owner, honey: Store) -> None:
+    async def prepare() -> None:
+        change = {"$set": {"slug": "raw-honey", "name": "Raw honey & wax"}}
+        await owner.db["products"].update_one({"store_id": honey.id}, change)
+
+    def ask(product: str) -> str:
+        host = {"Host": f"{honey.address}.{BASE}"}
+        path = f"/-/ask?product={product}"
+        answer = web.get(path, headers=host, follow_redirects=False)
+        assert answer.status_code == 303
+        return answer.headers["location"]
+
+    owner.call(prepare)
+    chat = ask("raw-honey")
+    assert chat.startswith("https://wa.me/252612345678?text=Hello%2C")
+    assert "Raw%20honey%20%26%20wax%0Ahttp%3A//honey-" in chat
+    assert ask("unknown") == ask("") == "/-/contact"
+    without = {**CONTACT, "whatsapp": False}
+    assert owner.client.put(f"{honey.path}/contact", json=without).status_code == 200
+    assert ask("raw-honey") == "/-/contact"
+    assert get(web, honey, "/-/ask", Host=f"nobody.{BASE}").status_code == 404
+
+
+def test_the_pages_speak_the_language_of_the_store(
+    web: TestClient, owner: Owner, honey: Store
+) -> None:
+    async def somali() -> None:
+        await owner.db["stores"].update_one({"_id": honey.id}, {"$set": {"language": "so"}})
+
+    owner.call(somali)
+    assert "Cidda leh dukaankan" in get(web, honey, "/-/contact").text
+    assert "Who is behind this store" in get(web, honey, "/-/contact?lang=en").text

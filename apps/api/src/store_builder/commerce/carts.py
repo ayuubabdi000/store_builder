@@ -47,6 +47,7 @@ class CartLine(Strict):
     quantity: int
     line_total_minor: int
     available: bool
+    left: int | None = None  # how many there are, only if the shopper wants more than that
 
 
 class CartView(Strict):
@@ -92,6 +93,11 @@ def _line(product: Record, item: Record, pieces: Pieces) -> CartLine:
     offered = [product["availability"], *([chosen["availability"]] if chosen else [])]
     price = (chosen or product)["price_minor"]
     shown = public_product(product)
+    offered_now = (
+        fits and product["status"] == "approved" and all(one == "available" for one in offered)
+    )
+    there = enough(pieces, product["_id"], item["variant_id"], item["quantity"])
+    left = pieces.get((product["_id"], item["variant_id"]), 0)
     return CartLine(
         product_id=product["_id"],
         variant_id=item["variant_id"],
@@ -102,12 +108,8 @@ def _line(product: Record, item: Record, pieces: Pieces) -> CartLine:
         unit_price_minor=price,
         quantity=item["quantity"],
         line_total_minor=price * item["quantity"],
-        available=(
-            fits
-            and product["status"] == "approved"
-            and all(one == "available" for one in offered)
-            and enough(pieces, product["_id"], item["variant_id"], item["quantity"])
-        ),
+        available=offered_now and there,
+        left=left if offered_now and not there and left else None,
     )
 
 

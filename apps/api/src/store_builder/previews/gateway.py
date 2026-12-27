@@ -34,7 +34,7 @@ from store_builder.previews import pages
 from store_builder.previews.links import LASTS, Kind, Pass, Signer
 from store_builder.previews.running import AllBusy, Previews
 from store_builder.sandbox.provider import SandboxProvider, open_sandboxes
-from store_builder.trust.line import line
+from store_builder.trust.line import lines
 
 logger = logging.getLogger(__name__)
 COOKIE = "__Host-preview"  # browsers accept this name only from this exact address
@@ -166,6 +166,9 @@ def create_gateway(
         visit = await allowed(request, "view", request.cookies.get(COOKIE, ""))
         if visit is None:
             return refused()
+        if request.url.path.startswith("/-/"):
+            text = "Shoppers can use it once your store is published."
+            return note(404, "This is only a preview", text)
         try:
             preview = previews.show(visit.store, visit.permission.version_id)
         except AllBusy:
@@ -184,7 +187,7 @@ def create_gateway(
                 request,
                 workspace,
                 "private, max-age=1800",
-                line(privacy=bool(settings.terms_version), links=False),
+                lines(privacy=bool(settings.terms_version), links=False),
             )
         )
 

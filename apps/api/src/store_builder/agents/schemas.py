@@ -10,6 +10,8 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 from store_builder.workspaces.text import clean_line, clean_text
 
 TEST_NOTICE = "This is a test store. Orders are not real."  # on every page of every store
+# The same in each language that a store can have.
+TEST_NOTICES = {"en": TEST_NOTICE, "so": "Kani waa dukaan tijaabo ah. Dalabyadu run maaha."}
 Agent = Literal["supervisor", "business", "brand", "product", "store_builder", "design", "code"]
 Artifact = Literal["business_spec", "brand", "catalog", "store_config", "design", "code"]
 

@@ -110,7 +110,7 @@ async def _not_available(store: StoreData, seen: CartView) -> AppError:
         409,
         "not_available",
         " ".join(words),
-        "Remove it from your cart, then order again.",
+        "Remove it from your cart, then order again." if gone else "Take fewer, then order again.",
         work_saved=True,
     )
 

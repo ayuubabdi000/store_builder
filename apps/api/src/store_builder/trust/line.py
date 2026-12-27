@@ -26,20 +26,43 @@ STYLE = f"""<style>@layer locked {{
 {NAME} a:focus-visible {{ outline: 3px solid #0b4f8a !important; outline-offset: 1px !important; }}
 {NAME}::before, {NAME}::after, {NAME} *::before, {NAME} *::after {{ content: none !important; }}
 }}</style>"""
-NOTE = "If you order, the owner of this store sees your name and email address for 30 days."
+# The Somali words must be approved by a Somali speaker, like all others.
+WORDS = {
+    "en": (
+        "Contact",
+        "Privacy",
+        "Report this store",
+        "If you order, the owner of this store sees your name and email address for 30 days.",
+    ),
+    "so": (
+        "La xiriir",
+        "Asturnaanta",
+        "Ka warbixi dukaankan",
+        "Haddii aad dalbato, milkiilaha dukaankan wuxuu arkaa magacaaga iyo iimaylkaaga 30 "
+        "maalmood.",
+    ),
+}
+SOMALI = re.compile(rb"<html\b[^>]*\slang=[\"']so[\"']")
 
 
-def line(*, privacy: bool, links: bool = True) -> bytes:
-    pages = [("Contact", "contact"), *([("Privacy", "privacy")] if privacy else [])]
-    pages.append(("Report this store", "report"))
+def lines(*, privacy: bool, links: bool = True) -> dict[str, bytes]:
+    """The line in each language that a store can have."""
+    return {one: line(privacy=privacy, links=links, language=one) for one in WORDS}
+
+
+def line(*, privacy: bool, links: bool = True, language: str = "en") -> bytes:
+    contact, private, report, note = WORDS[language]
+    asked = "?lang=so" if language == "so" else ""
+    pages = [(contact, "contact"), *([(private, "privacy")] if privacy else []), (report, "report")]
     # In a preview they lead nowhere, because nobody else sees it.
     shown = "".join(
-        f'<a href="/-/{page}">{name}</a>' if links else f"<span>{name} </span>"
+        f'<a href="/-/{page}{asked}">{name}</a>' if links else f"<span>{name} </span>"
         for name, page in pages
     )
-    return f'<{NAME} role="note">{STYLE}{shown}<span> {NOTE}</span></{NAME}>'.encode()
+    return f'<{NAME} role="note">{STYLE}{shown}<span> {note}</span></{NAME}>'.encode()
 
 
-def with_line(page: bytes, added: bytes) -> bytes:
-    """Directly after the beginning of the page, and only once."""
-    return BODY.sub(lambda found: found[0] + added, page, count=1)
+def with_line(page: bytes, added: dict[str, bytes]) -> bytes:
+    """Directly after the beginning of the page, only once, and in the page's own language."""
+    mine = added["so" if SOMALI.search(page[:2000]) else "en"]
+    return BODY.sub(lambda found: found[0] + mine, page, count=1)

@@ -54,11 +54,18 @@ def note(status: int, title: str, text: str, frames: str, *, refresh: bool = Fal
 
 
 async def store_page(
-    preview: Preview, request: Request, frames: str, keep: str, added: bytes
+    preview: Preview, request: Request, frames: str, keep: str, added: dict[str, bytes]
 ) -> Response:
     """`keep` is how long a browser may keep files that never change. `added` is our own line."""
-    target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    # As it was asked for: words in an address may have signs of their own, such as a question mark.
+    path = request.scope.get("raw_path", b"").partition(b"?")[0].decode("ascii", "replace")
+    target = (path or request.url.path) + (f"?{request.url.query}" if request.url.query else "")
     headers = {name: request.headers[name] for name in ASKED if name in request.headers}
+    # A store does not know where it is shown. Messengers need the whole address of a picture.
+    scheme = (
+        "http" if request.url.hostname and request.url.hostname.endswith("localhost") else "https"
+    )
+    headers["x-store-address"] = f"{scheme}://{request.headers.get('host', '')}"
     try:
         page = await preview.read(request.method, target, headers)
     except PageFailed as problem:

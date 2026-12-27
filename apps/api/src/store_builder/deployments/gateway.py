@@ -37,7 +37,7 @@ from store_builder.deployments.smoke import STAMP, stamp
 from store_builder.previews.pages import note, store_page
 from store_builder.previews.running import Preview
 from store_builder.sandbox.provider import SandboxProvider, open_sandboxes
-from store_builder.trust.line import line
+from store_builder.trust.line import lines
 from store_builder.trust.pages import trust_routes
 
 logger = logging.getLogger(__name__)
@@ -203,7 +203,7 @@ def create_shops(
         store = app.state.shops.get(deployment_id)
         if store and store.state == "ready":
             return await store_page(
-                store, request, FRAMES, KEEP, line(privacy=bool(settings.terms_version))
+                store, request, FRAMES, KEEP, lines(privacy=bool(settings.terms_version))
             )
         if testing and store and store.state == "failed":
             return note(NOT_STARTED, "It could not be started", "", FRAMES)

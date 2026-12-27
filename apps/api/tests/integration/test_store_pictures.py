@@ -2,16 +2,19 @@
 
 import io
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from PIL import Image
 
+from store_builder.agents.schemas import TEST_NOTICES
 from store_builder.agents.store_builder_agent import possible_sections
 from store_builder.models_gateway.coding import ModelRefused
 from store_builder.models_gateway.stand_in import StandInModel, _arrange
 from tests.fakes.coding_model import FakeModel
-from tests.fakes.sandbox import FakeSandboxes
+from tests.fakes.sandbox import FakeSandboxes, page
 from tests.integration.test_deployments import created, publish, shoppers_see
 from tests.integration.test_deployments import view as published
 from tests.integration.test_images import Watched, code, file, make, places, spot
@@ -228,3 +231,75 @@ def test_a_banner_needs_its_picture(shop: Shop) -> None:
     shop.make_products()
     approve(shop)
     assert "banner" not in possible_sections(shop.records("products"), [])
+
+
+def test_the_owner_chooses_the_language(shop: Shop, app: FastAPI) -> None:
+    created(shop)
+
+    def choose(**body: Any) -> Any:
+        return shop.client.put(f"{shop.path}/store/settings", json=body)
+
+    assert view(shop)["languages"] == ["en"] and not view(shop)["changed"]
+    # Only words that a speaker has approved may be used.
+    assert code(choose(language="so")) == "language_not_ready"
+    app.state.settings.languages = "en,so"
+    assert code(choose(language="en", listed=True)) == "only_real_stores"
+    assert choose(language="fr").status_code == 422
+    now = choose(language="so").json()
+    assert now["language"] == "so" and now["changed"]  # shoppers see it after an update
+
+    shop.sandboxes.page = lambda _: page(TEST_NOTICES["so"])
+    assert update(shop)["status"] == "succeeded"
+    [version] = shop.records("store_versions", {"number": 2})
+    [config] = shop.records("store_configs", {"_id": version["config_id"]})
+    settings = config["settings"]
+    assert settings["language"] == "so" and settings["listed"] is False
+    assert settings["pages"]["notices"] == [TEST_NOTICES["so"]]
+    assert not view(shop)["changed"]
+
+
+def test_a_product_shows_several_pictures(shop: Shop, client: TestClient) -> None:
+    created(shop)
+    [first, second, *_] = [str(one["_id"]) for one in shop.records("products")]
+
+    def another(product: str) -> str:
+        picture = make(shop, "product", product)
+        assert shop.post(f"images/{picture['id']}/keep").status_code == 200
+        return str(picture["id"])
+
+    def show(*pictures: str, product: str = first) -> Any:
+        body = {"pictures": list(pictures)}
+        return shop.client.put(f"{shop.path}/images/more/{product}", json=body)
+
+    def seen() -> tuple[str, list[str]]:
+        [record] = shop.records("products", {"_id": UUID(first)})
+        return record["image"]["ref"], [one["ref"] for one in record.get("pictures", [])]
+
+    one, two, three = another(first), another(first), another(first)
+    foreign = another(second)
+    assert seen() == (three, [])
+    assert show(two, one).status_code == 200
+    assert seen() == (three, [two, one])
+    assert spot(shop, "product", first)["more"] == [two, one]
+    # The one in use, another product's, one that is there twice, and too many are refused.
+    for wrong in ([three], [foreign], [one, one], [str(uuid4())]):
+        assert code(show(*wrong)) == "image_changed"
+    assert show(*[str(uuid4()) for _ in range(5)]).status_code == 422
+    assert seen() == (three, [two, one])
+
+    # A picture is never shown twice, and a deleted one is not shown at all.
+    assert shop.post(f"images/{two}/keep").status_code == 200
+    assert seen() == (two, [one])
+    assert shop.post(f"images/{one}/discard").status_code == 200
+    assert seen() == (two, [])
+    assert show(three).status_code == 200
+    [store] = shop.records("stores")
+    slug = shop.records("products", {"_id": UUID(first)})[0]["slug"]
+
+    async def open_it() -> None:
+        await shop.db["stores"].update_one({}, {"$set": {"public_access": True}})
+
+    shop.call(open_it)
+    path = f"/storefront/v1/stores/{store['public_id']}/products/{slug}"
+    public = client.get(path).json()
+    assert [one["ref"] for one in public["pictures"]] == [three]
