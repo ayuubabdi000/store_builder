@@ -18,6 +18,8 @@ from fastapi.responses import JSONResponse
 from store_builder.auth.routes import CurrentUser
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import Client, SignData, connect, is_ready
+from store_builder.usage.limits import COUNTED, NEAR, use_of
+from store_builder.workspaces.access import allowance
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -127,14 +129,22 @@ async def read(request: Request) -> JSONResponse:
 
 
 @owner_router.get("")
-async def notes(_: CurrentUser, request: Request) -> dict[str, list[str]]:
+async def notes(user: CurrentUser, request: Request) -> dict[str, object]:
     """What an owner should know while working. The page has the words for it."""
     settings: Settings = request.app.state.settings
     signs = await SignData(request.app.state.mongo[settings.mongodb_database]).read()
     worker = next((one for one in signs if one[0] == "worker"), None)
     if worker is None or datetime.now(UTC) - worker[1] >= ALIVE:
-        return {"trouble": ["worker"]}
-    return {"trouble": [name for name in worker[2] if name in FOR_OWNERS]}
+        trouble = ["worker"]
+    else:
+        trouble = [name for name in worker[2] if name in FOR_OWNERS]
+    use = await use_of(request.app.state.usage, await allowance(request, user))
+    near = [
+        {"what": name, "used": one["used"], "limit": one["limit"]}
+        for name, one in use.items()
+        if name in COUNTED and one["used"] >= one["limit"] * NEAR
+    ]
+    return {"trouble": trouble, "near": near}
 
 
 def in_words(parts: list[str]) -> str:

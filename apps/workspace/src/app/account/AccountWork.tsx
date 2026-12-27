@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ConfirmAddress } from "@/components/ConfirmAddress";
 import { Notice } from "@/components/Notice";
+import { Use } from "@/components/Use";
 import { PasswordForm } from "@/components/PasswordForm";
 import { callApi, saveFile, type Account, type ApiError } from "@/lib/api";
 import { explain, fill, textsFor, type Language } from "@/lib/language";
@@ -99,6 +100,8 @@ export function AccountWork({ account, language, deleteDay }: Props) {
             </PasswordForm>
           ))}
       </section>
+
+      <Use use={account.use} language={language} />
 
       <section className="card" aria-labelledby="password-title">
         <h2 id="password-title">{t.passwordTitle}</h2>

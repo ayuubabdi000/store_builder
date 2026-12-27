@@ -155,7 +155,26 @@ class StoreChange:
     when: Mapping[str, Any] = field(default_factory=dict)
 
 
-Part = Insert | Change | StoreChange
+class LimitReached(Exception):
+    """An owner has used all of something. Nothing was saved."""
+
+    def __init__(self, what: str, limit: int) -> None:
+        super().__init__(what)
+        self.what, self.limit = what, limit
+
+
+@dataclass(frozen=True)
+class Take:
+    """Takes a share of what an owner may use in this month. Nothing is saved if it is not left."""
+
+    account_id: UUID
+    month: str
+    amounts: Mapping[str, int]
+    limits: Mapping[str, int]
+    publishes: bool = False  # the store will be online, which is limited too
+
+
+Part = Insert | Change | StoreChange | Take
 # Everything else about a store is decided when it is created.
 _STORE_FIELDS = frozenset(
     {
@@ -180,6 +199,8 @@ class StoreData:
             raise UnsafeQuery("A store is required.")
         self._database = database
         self._store_id = store_id
+        # What its owner may use. Set where a request begins. None means that nothing is limited.
+        self.allowance: Any = None
 
     @property
     def store_id(self) -> UUID:
@@ -297,8 +318,16 @@ class StoreData:
             ):
                 raise UnsafeQuery("The record belongs to another store.")
 
+        usage = UsageData(self._database)
+        for part in parts:
+            if isinstance(part, Take):
+                await usage.begin(part.account_id, part.month)
+
         async def work(session: AsyncClientSession) -> None:
             for part in parts:
+                if isinstance(part, Take):
+                    await usage.take(part, self._store_id, session)
+                    continue
                 if isinstance(part, StoreChange):
                     result = await self._database["stores"].update_one(
                         {**part.when, "_id": self._store_id},
@@ -347,6 +376,18 @@ class StoreData:
             raise UnsafeQuery("Use update operators such as $set.")
         if any("store_id" in fields or "store_id" in fields.values() for fields in update.values()):
             raise UnsafeQuery("A record cannot move to another store.")
+
+    async def used(self, name: str, allowance: Any, month: str) -> int:
+        found = await self._database["usage"].find_one(
+            {"account_id": allowance.account_id, "month": month}
+        )
+        return int(found[name]) if found else 0
+
+    async def settle(self, job_id: UUID) -> None:
+        """Gives back what a finished job took and did not use. Safe to repeat."""
+        job = await self.find_one("jobs", {"_id": job_id, "settled": False})
+        if job:
+            await UsageData(self._database).settle(job)
 
     async def forget_progress(self, job_id: UUID) -> None:
         """Deletes the workflow checkpoints of this store's job, once it has finished."""
@@ -457,13 +498,25 @@ class AccountData:
     async def delete_session(self, token_hash: bytes) -> None:
         await self._database["sessions"].delete_one({"token_hash": token_hash})
 
-    async def create_workspace(self, workspace: Record, store: Record, brief: Record) -> None:
+    async def create_workspace(
+        self, workspace: Record, store: Record, brief: Record, within: Take | None = None
+    ) -> None:
         """Saves all three or none, so a workspace always has its store and brief."""
-        async with self._database.client.start_session() as session:
-            async with await session.start_transaction():
-                await self._database["workspaces"].insert_one(workspace, session=session)
-                await self._database["stores"].insert_one(store, session=session)
-                await self._database["briefs"].insert_one(brief, session=session)
+        if within:
+            await UsageData(self._database).begin(within.account_id, within.month)
+
+        async def work(session: AsyncClientSession) -> None:
+            if within:
+                await UsageData(self._database).take(within, store["_id"], session)
+                mine = {"owner_id": within.account_id}
+                count = await self._database["workspaces"].count_documents(mine, session=session)
+                if count >= within.limits["stores"]:
+                    raise LimitReached("stores", within.limits["stores"])
+            await self._database["workspaces"].insert_one(workspace, session=session)
+            await self._database["stores"].insert_one(store, session=session)
+            await self._database["briefs"].insert_one(brief, session=session)
+
+        await _together(self._database, work)
 
     async def list_workspaces(self, owner_id: UUID) -> list[Record]:
         """The owner's workspaces, newest first, each with its store and submission date."""
@@ -684,6 +737,117 @@ class AccessData:
 
 def _usable(token_hash: bytes, now: datetime) -> Record:
     return {"token_hash": token_hash, "expires_at": {"$gt": now}, "used_at": {"$exists": False}}
+
+
+class UsageData:
+    """What owners used in each month, and their own limits."""
+
+    COUNTED = ("ai", "searches", "pictures")
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def limits_of(self, account_id: UUID) -> dict[str, int]:
+        """The numbers that the operator set, for everybody and for this person."""
+        everybody = await self._database["settings"].find_one({"_id": "owners"}) or {}
+        user = await self._database["users"].find_one({"_id": account_id}, {"limits": 1}) or {}
+        return {**everybody.get("limits", {}), **user.get("limits", {})}
+
+    async def begin(self, account_id: UUID, month: str) -> None:
+        """Makes sure that there is a record to change."""
+        zero = {"_id": uuid4(), **dict.fromkeys(self.COUNTED, 0), "turn": 0}
+        try:
+            await self._database["usage"].update_one(
+                {"account_id": account_id, "month": month}, {"$setOnInsert": zero}, upsert=True
+            )
+        except DuplicateKeyError:
+            pass  # another request was faster
+
+    async def take(self, part: Take, store_id: UUID, session: AsyncClientSession) -> None:
+        """Everybody who takes changes the same record, so two requests cannot pass a limit."""
+        whose = {"account_id": part.account_id, "month": part.month}
+        fits = {
+            name: {"$lte": part.limits[name] - amount}
+            for name, amount in part.amounts.items()
+            if amount
+        }
+        changed = await self._database["usage"].update_one(
+            {**whose, **fits}, {"$inc": {**part.amounts, "turn": 1}}, session=session
+        )
+        if changed.matched_count == 0:
+            found = await self._database["usage"].find_one(whose, session=session) or {}
+            for name, amount in part.amounts.items():
+                if amount and found.get(name, 0) + amount > part.limits[name]:
+                    raise LimitReached(name, part.limits[name])
+            raise ConditionFailed("usage")
+        if part.publishes:
+            await self.check_online(part.account_id, part.limits["online"], store_id, session)
+
+    async def check_online(
+        self, account_id: UUID, limit: int, store_id: UUID, session: AsyncClientSession
+    ) -> None:
+        """Counts the owner's other stores that are online, or on their way there."""
+        await self._database["server"].update_one(
+            {"_id": "places"}, {"$inc": {"count": 1}}, upsert=True, session=session
+        )
+        spaces = self._database["workspaces"].find({"owner_id": account_id}, session=session)
+        ids = [one["_id"] for one in await spaces.to_list()]
+        stores = await (
+            self._database["stores"]
+            .find({"workspace_id": {"$in": ids}, "_id": {"$ne": store_id}}, session=session)
+            .to_list()
+        )
+        online = {
+            one["_id"] for one in stores if one["public_access"] and not one.get("closed_for")
+        }
+        coming = self._database["jobs"].find(
+            {
+                "store_id": {"$in": [one["_id"] for one in stores]},
+                "kind": "publish_store",
+                "status": {"$in": ["queued", "running"]},
+            },
+            session=session,
+        )
+        online |= {one["store_id"] for one in await coming.to_list()}
+        if len(online) >= limit:
+            raise LimitReached("online", limit)
+
+    async def read(self, account_id: UUID, month: str) -> dict[str, int]:
+        whose = {"account_id": account_id, "month": month}
+        found: Record = await self._database["usage"].find_one(whose) or {}
+        spaces = await self._database["workspaces"].find({"owner_id": account_id}).to_list()
+        query = {"workspace_id": {"$in": [one["_id"] for one in spaces]}, "public_access": True}
+        online = await self._database["stores"].count_documents({**query, **_NOT_CLOSED})
+        counted = {name: int(found.get(name, 0)) for name in self.COUNTED}
+        return {**counted, "stores": len(spaces), "online": online}
+
+    async def settle(self, job: Record) -> None:
+        """A failure costs nothing. Otherwise only what was really used counts."""
+        taken, used = job["reserved"], job.get("usage", {})
+        counts = {
+            "ai": min(taken["ai"], 1 if used.get("calls") else 0),
+            "searches": min(taken["searches"], used.get("searches", 0)),
+            "pictures": min(taken["pictures"], used.get("images", 0)),
+        }
+        if job["status"] == "failed":
+            counts = dict.fromkeys(counts, 0)
+        back = {name: counts[name] - taken[name] for name in counts}
+
+        async def work(session: AsyncClientSession) -> None:
+            changed = await self._database["jobs"].update_one(
+                {"_id": job["_id"], "settled": False, "status": {"$in": _OVER}},
+                {"$set": {"settled": True}},
+                session=session,
+            )
+            if changed.modified_count:
+                whose = {"account_id": taken["account_id"], "month": taken["month"]}
+                await self._database["usage"].update_one(whose, {"$inc": back}, session=session)
+
+        if job["status"] in _OVER:
+            await _together(self._database, work)
+
+
+_OVER = ["succeeded", "failed", "cancelled"]
 
 
 class TrustData:
@@ -973,8 +1137,11 @@ class LeavingData:
         *,
         places: int | None = None,
         event: Record | None = None,
+        owned: tuple[UUID, int] | None = None,
     ) -> bool:
-        """Takes one reason away. False if the store would open, but all places are taken."""
+        """Takes one reason away. False if the store would open, but all places are taken.
+
+        `owned` is the owner and how many of their stores may be online. Raises LimitReached."""
 
         async def work(session: AsyncClientSession) -> bool:
             stores = self._database["stores"]
@@ -985,6 +1152,9 @@ class LeavingData:
             )
             if changed.modified_count == 0:
                 return True
+            if owned:
+                usage = UsageData(self._database)
+                await usage.check_online(owned[0], owned[1], store_id, session)
             if places is not None:
                 # Everybody who wants a place changes this record, so only one can count at a time.
                 await self._database["server"].update_one(
@@ -1195,6 +1365,7 @@ class LeavingData:
         whose = [{"user_id": user_id}, *([{"email": user["email"]}] if user else [])]
         for name in ("links", "messages"):
             await self._remove(name, {"$or": whose})
+        await self._remove("usage", {"account_id": user_id})
         await self._remove("sessions", {"user_id": user_id})
         await self._remove("users", {"_id": user_id})
 
@@ -1242,6 +1413,14 @@ class RetentionData:
 
     def __init__(self, database: Database) -> None:
         self._database = database
+
+    async def settle_finished(self) -> int:
+        """Gives back what finished jobs still hold, if a program stopped just before."""
+        query = {"settled": False, "status": {"$in": _OVER}}
+        found = await self._database["jobs"].find(query).limit(500).to_list()
+        for job in found:
+            await UsageData(self._database).settle(job)
+        return len(found)
 
     async def forget_shoppers(self, now: datetime) -> int:
         """Removes the name and email address from old orders. Returns how many it changed."""

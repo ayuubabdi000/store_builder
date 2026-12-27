@@ -25,6 +25,8 @@ export type Account = {
   created_at: string;
   delete_at: string | null;
   mail: boolean; // Store Builder can send messages
+  /** Empty for somebody without limits. */
+  use: Partial<Record<"stores" | "online" | "ai" | "searches" | "pictures", { used: number; limit: number; resets_at: string | null }>>;
 };
 
 export type WorkspaceListItem = Workspace & { brief_submitted: boolean };

@@ -17,13 +17,24 @@ from store_builder.core.database import (
     DuplicateRecord,
     Insert,
     JobQueueData,
+    LimitReached,
     Part,
     Record,
     StoreData,
+    Take,
 )
 from store_builder.core.errors import AppError
 from store_builder.core.events import EventType, new_event
 from store_builder.jobs.services import Services
+from store_builder.usage.limits import (
+    COUNTED,
+    NEEDS,
+    NOTHING,
+    Allowance,
+    Needs,
+    limit_reached,
+    month_of,
+)
 
 POINT_OF_NO_RETURN = "go_live"  # stopping during this step could leave a store half changed
 UNFINISHED = ["queued", "running", "waiting_for_approval"]
@@ -219,6 +230,7 @@ async def enqueue(
     details: Record | None = None,
     job_id: UUID | None = None,
     together: Sequence[Part] = (),
+    needs: Needs | None = None,
 ) -> Record:
     """Adds a job, unless the store already has an unfinished one (FR-012).
 
@@ -238,11 +250,40 @@ async def enqueue(
         "created_at": datetime.now(UTC),
     }
     event = new_event("job.queued", job_id=job["_id"], user_id=user_id, kind=kind)
+    taken = await _share(store, kind, needs or NEEDS.get(kind, NOTHING))
+    if taken:
+        job["reserved"] = {
+            **{name: taken.amounts.get(name, 0) for name in COUNTED},
+            "account_id": taken.account_id,
+            "month": taken.month,
+        }
+        job["settled"] = False
+        together = [taken, *together]
     try:
         await store.save_together(Insert("jobs", [job]), Insert("events", [event]), *together)
     except DuplicateRecord:
         raise job_running(await unfinished_job(store)) from None
+    except LimitReached as reached:
+        # The work that runs already is the better answer, also for a second click.
+        if running := await unfinished_job(store):
+            raise job_running(running) from None
+        raise limit_reached(reached) from None
     return job
+
+
+async def _share(store: StoreData, kind: str, needs: Needs) -> Take | None:
+    """What this work takes from the owner's month. None if nothing is limited or needed."""
+    allowance: Allowance | None = store.allowance
+    publishes = kind == "publish_store"
+    if allowance is None or (needs == NOTHING and not publishes):
+        return None
+    month = month_of(datetime.now(UTC))
+    amounts = {"ai": needs.ai, "searches": needs.searches, "pictures": needs.pictures}
+    if needs.searches:
+        # Fewer searches still give a result, so what is left is enough.
+        left = allowance.limits["searches"] - await store.used("searches", allowance, month)
+        amounts["searches"] = max(needs.least, min(needs.searches, left))
+    return Take(allowance.account_id, month, amounts, allowance.limits, publishes)
 
 
 async def resume(
@@ -319,6 +360,7 @@ async def cancel(store: StoreData, job_id: UUID, user_id: UUID) -> Record:
             "Refresh the page to see the result.",
             work_saved=True,
         )
+    await store.settle(job_id)
     await store.forget_progress(job_id)
     return job
 
@@ -343,6 +385,7 @@ class ClaimedJob:
         self.lease = lease
         self._services = services
         self.usage: Record = dict(record.get("usage", {}))
+        self._searches: float = record.get("reserved", {}).get("searches", float("inf"))
         self._handoffs: list[Record] = list(record.get("handoffs", []))
         self._claim_id: UUID = record["claim_id"]
         self._steps: list[Record] = list(record.get("steps", []))
@@ -423,7 +466,7 @@ class ClaimedJob:
         """Counts one marketplace call before it is made. False once the limit is reached."""
         async with self._saving:
             done = self.usage.get("searches", 0)
-            if done >= self.services.search_limit:
+            if done >= min(self.services.search_limit, self._searches):
                 return False
             usage = {**self.usage, "searches": done + 1}
             await self._change({"usage": usage})
@@ -499,6 +542,7 @@ class ClaimedJob:
     async def _finish(self, status: str, code: str | None, event: Record, **more: Any) -> None:
         fields = {"status": status, "error_code": code, "finished_at": datetime.now(UTC), **more}
         await self._change({**fields, "claim_id": None, "claimed_until": None}, event)
+        await self.store.settle(self.id)
 
     async def wait_for(self, question: str, key: str, questions: list[str]) -> None:
         """Pauses until the owner answers. No worker is used in the meantime."""
@@ -540,6 +584,7 @@ async def claim_next(
         ),
     ):
         store, job = given_up
+        await store.settle(job["_id"])
         await store.forget_progress(job["_id"])
     taken = await queue.take_next(
         {"$or": [{"status": "queued"}, {**abandoned, "attempts": {"$lt": MAX_CLAIMS}}]},

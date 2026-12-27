@@ -7,11 +7,12 @@ from fastapi import APIRouter, Request
 from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import CurrentUser
 from store_builder.core.config import Settings
-from store_builder.core.database import LeavingData
+from store_builder.core.database import LeavingData, LimitReached
 from store_builder.core.errors import AppError
 from store_builder.core.events import new_event
 from store_builder.sandbox.provider import MOST_SHOPS
 from store_builder.trust.contact import need_contact
+from store_builder.usage.limits import Allowance, limit_reached
 from store_builder.workspaces.access import OwnedWorkspace, Workspace, closed_for
 
 logger = logging.getLogger(__name__)
@@ -64,12 +65,17 @@ async def put_back(workspace: Workspace, user: CurrentUser, request: Request) ->
         need_contact(workspace.record["store"])
     leaving: LeavingData = request.app.state.leaving
     settings: Settings = request.app.state.settings
-    opened = await leaving.lift(
-        workspace.store.store_id,
-        "owner",
-        places=MOST_SHOPS if settings.deployment_provider == "server" else None,
-        event=new_event("store.opened", user_id=user.id, reason="owner"),
-    )
+    share: Allowance | None = workspace.store.allowance
+    try:
+        opened = await leaving.lift(
+            workspace.store.store_id,
+            "owner",
+            places=MOST_SHOPS if settings.deployment_provider == "server" else None,
+            event=new_event("store.opened", user_id=user.id, reason="owner"),
+            owned=(share.account_id, share.limits["online"]) if share else None,
+        )
+    except LimitReached as reached:
+        raise limit_reached(reached) from None
     if not opened:
         raise AppError(
             409,

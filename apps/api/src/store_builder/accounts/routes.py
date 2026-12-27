@@ -29,11 +29,19 @@ from store_builder.core.database import AccountData, Language, LeavingData, Trus
 from store_builder.core.errors import AppError, not_found
 from store_builder.mail.messages import mail_works, tell
 from store_builder.trust.terms import check
+from store_builder.usage.limits import use_of
+from store_builder.workspaces.access import allowance
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/account", tags=["account"])
 MOST_DOWNLOADS = 3  # a day
 PIECE = 64 * 1024
+
+
+class Use(Strict):
+    used: int
+    limit: int
+    resets_at: datetime | None  # when it begins again
 
 
 class AccountView(Strict):
@@ -43,6 +51,7 @@ class AccountView(Strict):
     created_at: datetime
     delete_at: datetime | None
     mail: bool  # Store Builder can send messages
+    use: dict[str, Use]  # empty if nothing is limited
 
 
 class ChangeAccount(Strict):
@@ -76,11 +85,15 @@ async def _view(user: User, accounts: AccountData, request: Request) -> AccountV
     record = await accounts.about_user(user.id)
     if record is None:
         raise not_found()
+    share = await allowance(request, user)
     return AccountView(
         email=record["email"],
         confirmed="confirmed_at" in record,
         language=record.get("language", "en"),
         mail=mail_works(request),
+        use={
+            name: Use(**one) for name, one in (await use_of(request.app.state.usage, share)).items()
+        },
         created_at=record["created_at"],
         delete_at=await _leaving(request).waiting(user.id),
     )

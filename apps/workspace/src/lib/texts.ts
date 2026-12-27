@@ -22,6 +22,13 @@ export const TROUBLE: Record<string, string> = {
   mail: "Our messages may take longer to arrive at the moment.",
 };
 
+/** What runs out at the end of a month. */
+export const NEAR: Record<string, string> = {
+  ai: "AI work this month",
+  searches: "Product searches this month",
+  pictures: "Pictures this month",
+};
+
 export const date = (when: string) => new Date(when).toLocaleDateString("en", { dateStyle: "medium" });
 
 export const day = (date: string) =>

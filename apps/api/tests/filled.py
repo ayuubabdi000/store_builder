@@ -22,6 +22,7 @@ OF_PEOPLE = {
     "links",
     "messages",
     "reports",
+    "usage",
     "workspaces",
     "stores",
     "checkpoints",

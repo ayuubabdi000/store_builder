@@ -6,7 +6,8 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel
 
-from store_builder.core.database import AccountData, Record
+from store_builder.core.database import AccountData, LimitReached, Record, Take
+from store_builder.usage.limits import Allowance, limit_reached, month_of
 from store_builder.workspaces.access import closed_for
 
 
@@ -34,7 +35,9 @@ def view(record: Record) -> WorkspaceView:
     )
 
 
-async def create_workspace(accounts: AccountData, owner_id: UUID, name: str) -> WorkspaceView:
+async def create_workspace(
+    accounts: AccountData, owner_id: UUID, name: str, allowance: Allowance | None = None
+) -> WorkspaceView:
     now = datetime.now(UTC)
     workspace: Record = {"_id": uuid4(), "owner_id": owner_id, "name": name, "created_at": now}
     store: Record = {
@@ -46,7 +49,11 @@ async def create_workspace(accounts: AccountData, owner_id: UUID, name: str) -> 
         "created_at": now,
     }
     brief: Record = {"_id": uuid4(), "store_id": store["_id"], "updated_at": now}
-    await accounts.create_workspace(workspace, store, brief)
+    within = Take(owner_id, month_of(now), {}, allowance.limits) if allowance else None
+    try:
+        await accounts.create_workspace(workspace, store, brief, within)
+    except LimitReached as reached:
+        raise limit_reached(reached) from None
     return view({**workspace, "store": store})
 
 

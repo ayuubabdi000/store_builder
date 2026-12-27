@@ -105,6 +105,18 @@ export const en = {
     deletingText: "Your stores are offline. Until then you can change your mind. The stores stay offline until you put them back.",
     keep: "Keep my account",
   },
+  use: {
+    title: "What you have used",
+    of: "{used} of {limit}",
+    again: "AI work, searches, and pictures begin again on {date}. What failed does not count.",
+    names: {
+      stores: "Stores",
+      online: "Stores online",
+      ai: "AI work this month",
+      searches: "Product searches this month",
+      pictures: "Pictures this month",
+    },
+  },
   legal: {
     nav: "Legal",
     privacy: "Privacy",

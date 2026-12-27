@@ -44,6 +44,7 @@ from store_builder.images.storage import (
     show_on_product,
 )
 from store_builder.jobs.queue import FAILURES, enqueue
+from store_builder.usage.limits import Needs
 from store_builder.workspaces.access import Workspace
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/images", tags=["store images"])
@@ -173,7 +174,13 @@ async def _check_room(store: StoreData) -> None:
 
 
 async def _start(
-    store: StoreData, settings: Settings, user: Any, job: str, request: str, details: Record
+    store: StoreData,
+    settings: Settings,
+    user: Any,
+    job: str,
+    request: str,
+    details: Record,
+    pictures: int = 0,
 ) -> None:
     kinds = {
         "create_image": CREATE_IMAGE,
@@ -184,7 +191,8 @@ async def _start(
     if job != "use_supplier_photo" and settings.image_model_provider == "off":
         raise _refuse("images_off")
     await _check_room(store)
-    await enqueue(store, job, kinds[job].version, user.id, request or None, details)
+    needs = Needs(pictures=pictures) if pictures else None
+    await enqueue(store, job, kinds[job].version, user.id, request or None, details, needs=needs)
 
 
 @router.get("")
@@ -217,7 +225,8 @@ async def create_missing(workspace: Workspace, user: CurrentUser, request: Reque
     if await latest_brand(store) is None:
         raise _refuse("brand_missing")
     await _check_room(store)
-    if not await missing_places(store):
+    missing = await missing_places(store)
+    if not missing:
         raise AppError(
             409,
             "no_images_missing",
@@ -225,7 +234,7 @@ async def create_missing(workspace: Workspace, user: CurrentUser, request: Reque
             "Open a picture to change it.",
             work_saved=True,
         )
-    await _start(store, _settings(request), user, "create_missing_images", "", {})
+    await _start(store, _settings(request), user, "create_missing_images", "", {}, len(missing))
 
 
 @router.post("/supplier-photo", status_code=202)

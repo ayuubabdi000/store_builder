@@ -9,7 +9,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 from store_builder.auth.routes import Accounts, CurrentUser
 from store_builder.core.database import LeavingData
 from store_builder.workspaces import service
-from store_builder.workspaces.access import Workspace, being_deleted
+from store_builder.workspaces.access import Workspace, allowance, being_deleted
 from store_builder.workspaces.service import WorkspaceListItem, WorkspaceView
 from store_builder.workspaces.text import clean_line
 
@@ -39,7 +39,9 @@ async def create(
     leaving: LeavingData = request.app.state.leaving
     if await leaving.waiting(user.id):
         raise being_deleted()
-    workspace = await service.create_workspace(accounts, user.id, body.name)
+    workspace = await service.create_workspace(
+        accounts, user.id, body.name, await allowance(request, user)
+    )
     logger.info("workspace created", extra={"user_id": user.id, "workspace_id": workspace.id})
     return workspace
 

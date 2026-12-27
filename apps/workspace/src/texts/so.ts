@@ -24,6 +24,7 @@ export const so: Texts = {
     unreachable: ["Store Builder lama gaari karo.", "Hubi xiriirkaaga internetka, kaddib isku day mar kale."],
     signed_out: ["Waad ka baxday.", "Soo gal si aad u sii waddo."],
     unexpected: ["Wax baa naga khaldamay.", "Isku day mar kale waxyar kaddib."],
+    limit_reached: ["Xadka laguu oggol yahay waad gaartay.", "Eeg bogga \"Akoonkaaga\" si aad u aragto goorta uu dib u bilaabmayo."],
     terms_needed: ["Marka hore akhri oo oggolow shuruudahayaga.", "Kaddib waad sii wadi kartaa."],
   },
   form: {
@@ -127,6 +128,18 @@ export const so: Texts = {
     deletingTitle: "Akoonkaaga waxaa la tirtiri doonaa {date}",
     deletingText: "Dukaamadaadu way xiran yihiin. Ilaa markaas waad ka noqon kartaa. Dukaamadu way xirnaan doonaan ilaa aad dib u furto.",
     keep: "Hay akoonkayga",
+  },
+  use: {
+    title: "Waxa aad isticmaashay",
+    of: "{used} ka mid ah {limit}",
+    again: "Shaqada AI, raadinta, iyo sawirradu waxay dib uga bilaabmayaan {date}. Wixii fashilmay lama tiriyo.",
+    names: {
+      stores: "Dukaamo",
+      online: "Dukaamo online ah",
+      ai: "Shaqada AI ee bishan",
+      searches: "Raadinta alaabta ee bishan",
+      pictures: "Sawirrada bishan",
+    },
   },
   legal: {
     nav: "Sharciga",

@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     # The version of the terms and privacy texts that the operator has approved. While it is empty,
     # nobody sees or agrees to them.
     terms_version: str = Field("", max_length=40)
+    # The email address of the operator's own account. It has no limits, and opens the overview.
+    operator_account: str = ""
+    owner_limits: Literal["on", "off"] = "on"
     worker_concurrency: int = Field(2, ge=1, le=20)
     # The stand-in writes example answers without any AI, for development and tests.
     # "compatible" is any service that uses OpenAI's request format. Only that one needs the

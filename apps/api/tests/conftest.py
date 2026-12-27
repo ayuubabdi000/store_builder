@@ -63,6 +63,7 @@ def app() -> FastAPI:
             mongodb_uri=APP_URI,
             mongodb_database=NAME,
             workspace_origin=ORIGIN,
+            owner_limits="off",  # one owner makes many stores in most tests
         )
     )
 

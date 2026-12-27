@@ -7,8 +7,11 @@ from uuid import UUID
 from fastapi import Depends, Request
 
 from store_builder.auth.routes import Accounts, CurrentUser
+from store_builder.auth.service import User
+from store_builder.core.config import Settings
 from store_builder.core.database import Record, StoreData
 from store_builder.core.errors import AppError, not_found
+from store_builder.usage.limits import Allowance, allowance_of
 
 
 @dataclass(frozen=True)
@@ -44,10 +47,20 @@ def being_deleted() -> AppError:
     )
 
 
-async def lasting_workspace(found: LeavingWorkspace, request: Request) -> OwnedWorkspace:
-    if request.method != "GET" and "deletion" in closed_for(found.record["store"]):
-        raise being_deleted()
+async def lasting_workspace(
+    found: LeavingWorkspace, request: Request, user: CurrentUser
+) -> OwnedWorkspace:
+    if request.method != "GET":
+        if "deletion" in closed_for(found.record["store"]):
+            raise being_deleted()
+        found.store.allowance = await allowance(request, user)
     return found
+
+
+async def allowance(request: Request, user: User) -> Allowance | None:
+    """What this owner may use."""
+    settings: Settings = request.app.state.settings
+    return await allowance_of(settings, request.app.state.usage, user.id, user.email)
 
 
 def closed_for(store: Record) -> list[str]:

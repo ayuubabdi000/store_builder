@@ -98,6 +98,7 @@ def test_a_deleted_store_leaves_nothing(owner: Owner, other: Owner) -> None:
         "links",
         "messages",
         "reports",
+        "usage",
     }:
         assert left[name] == before[name] + 1, name
     text = owner.call(everything, owner.db)

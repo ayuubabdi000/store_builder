@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AgreeTerms } from "@/components/AgreeTerms";
@@ -8,10 +9,12 @@ import { Menu, MenuTop } from "@/components/Menu";
 import { callApi, type StoreSteps, type User, type WorkspaceListItem } from "@/lib/api";
 import type { Language } from "@/lib/language";
 import { onNews, STEPS } from "@/lib/steps";
-import { TROUBLE } from "@/lib/texts";
+import { NEAR, TROUBLE } from "@/lib/texts";
 
 const TOGETHER = 150; // several pieces of news at once need only one look
 const WIDE = "(min-width: 53.75em)"; // the same as in globals.css
+
+type Near = { what: string; used: number; limit: number };
 
 type Props = {
   user: User;
@@ -31,13 +34,16 @@ export function Frame({ user, stores, store, language, title, children }: Props)
   const phone = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState(store?.first ?? null);
   const [trouble, setTrouble] = useState<string[]>([]);
+  const [near, setNear] = useState<Near[]>([]);
   const id = store?.id;
 
   // Whether something that the owner needs has stopped. Without an answer the page says nothing.
   useEffect(() => {
     let left = false;
-    void callApi<{ trouble: string[] }>("GET", "/notes").then((notes) => {
-      if (!left && notes.ok) setTrouble(notes.data.trouble);
+    void callApi<{ trouble: string[]; near?: Near[] }>("GET", "/notes").then((notes) => {
+      if (left || !notes.ok) return;
+      setTrouble(notes.data.trouble);
+      setNear(notes.data.near ?? []);
     });
     return () => {
       left = true;
@@ -101,6 +107,11 @@ export function Frame({ user, stores, store, language, title, children }: Props)
         <div id="content" tabIndex={-1}>
           <div role="status">
             {trouble.map((name) => TROUBLE[name] && <p key={name} className="service-note">{TROUBLE[name]}</p>)}
+            {near.map(({ what, used, limit }) => (
+              <p key={what} className="service-note">
+                {NEAR[what]}: {used} of {limit} are used. <Link href="/account">See all your limits</Link>
+              </p>
+            ))}
           </div>
           {user.terms_needed && <AgreeTerms language={language} />}
           {children}
