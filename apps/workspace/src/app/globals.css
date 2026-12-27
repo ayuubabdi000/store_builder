@@ -2172,6 +2172,12 @@ aside.side,
   overflow-wrap: anywhere;
 }
 
+.plain-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .legal-links nav {
   display: flex;
   flex-wrap: wrap;

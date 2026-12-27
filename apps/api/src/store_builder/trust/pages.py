@@ -245,7 +245,12 @@ def trust_routes(settings: Settings) -> APIRouter:
         return store, "so" if wanted == "so" and "so" in languages(settings) else "en"
 
     def nothing() -> Response:
-        return answer("<!doctype html><title>404</title><h1>There is nothing here</h1>", 404)
+        page = (
+            '<!doctype html><html lang="en"><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width"><title>404</title>'
+            "<main><h1>There is nothing here</h1></main></html>"
+        )
+        return answer(page, 404)
 
     @router.get("/{name}")
     async def show(name: str, request: Request) -> Response:
