@@ -22,7 +22,9 @@ Data Protection Act asks for the list of services.
 | Counts of tries, as fingerprints of internet addresses | Everybody | Stopping attacks | 15 minutes to a day |
 | Internet addresses in the programs' logs | Everybody | Finding mistakes and attacks | Until the log is full: about 30 MB for each program |
 | Who asked to delete what, as numbers without names | Owners | So that a restored backup brings nothing back | For good |
-| What the operator did, as numbers without names | Owners | Control | For good |
+| What the operator did, as numbers without names, and the reasons that the operator wrote | Owners | Control | For good |
+| What was used in each month | Owners | Fair limits | Until the account is deleted |
+| Why an account or store is blocked | Owners | The owner must know it | Until the block is lifted |
 
 Every night everything is copied. Copies are deleted after 14 days.
 

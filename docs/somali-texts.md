@@ -307,3 +307,25 @@ Words in braces, such as `{email}`, are filled in by the website and must stay. 
 | 233 | You can delete a store or your account at any time. If we end Store Builder, we tell you at least [30 days] before. | Dukaan ama akoonkaaga waad tirtiri kartaa goor kasta. Haddii aan joojinno Store Builder, waxaan kuu sheegaynaa ugu yaraan [30 maalmood] ka hor. | |
 | 234 | Changes, and which law applies | Isbeddellada, iyo sharciga khuseeya | |
 | 235 | If these terms change, we show you what is new and ask you again. [The lawyer names the law and the court.] | Haddii shuruudahani isbeddelaan, waxaan ku tusinaynaa waxa cusub, mar kalena waan ku weydiinaynaa. [Qareenku wuxuu magacaabayaa sharciga iyo maxkamadda.] | |
+
+## Limits and blocking
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 236 | Your account is blocked | Akoonkaaga waa la xannibay | |
+| 237 | The reason: {reason} Your stores are offline. If you do not agree, write to us. You can still download your data and delete your account. | Sababta: {reason} Dukaamadaadu way xiran yihiin. Haddii aanad ku raacsanayn, noo soo qor. Weli waad soo dejisan kartaa xogtaada oo tirtiri kartaa akoonkaaga. | |
+| 238 | Who looked at private content | Cidda eegtay waxyaabaha gaarka ah | |
+| 239 | The person who runs Store Builder can only open it with a reason, for one store and one hour. | Qofka maamula Store Builder wuxuu furi karaa oo keliya sabab, hal dukaan, iyo hal saac. | |
+| 240 | Nobody so far. | Ilaa hadda cidna. | |
+| 241 | What you have used | Waxa aad isticmaashay | |
+| 242 | {used} of {limit} | {used} ka mid ah {limit} | |
+| 243 | AI work, searches, and pictures begin again on {date}. What failed does not count. | Shaqada AI, raadinta, iyo sawirradu waxay dib uga bilaabmayaan {date}. Wixii fashilmay lama tiriyo. | |
+| 244 | Stores | Dukaamo | |
+| 245 | Stores online | Dukaamo online ah | |
+| 246 | AI work this month | Shaqada AI ee bishan | |
+| 247 | Product searches this month | Raadinta alaabta ee bishan | |
+| 248 | Pictures this month | Sawirrada bishan | |
+| 249 | Your account is blocked. You can see the reason under Your account. | Akoonkaaga waa la xannibay. Sababta waxaad ka arki kartaa bogga "Akoonkaaga". | |
+| 250 | You have reached a limit. See Your account. | Xadka laguu oggol yahay waad gaartay. Eeg bogga "Akoonkaaga" si aad u aragto goorta uu dib u bilaabmayo. | |
+| 251 | Your account is blocked | Akoonkaaga waa la xannibay | |
+| 252 | Hello,<br>your account is blocked, and your stores are offline. The reason, and what you can do, is on your account page: {home}/account<br>You can still download your data and delete your account.<br> | Salaan,<br>akoonkaaga waa la xannibay, dukaamadaaduna waa xiran yihiin. Sababta, iyo waxa aad samayn karto, waxay ku yaalliin bogga akoonkaaga: {home}/account<br>Weli waad soo dejisan kartaa xogtaada oo tirtiri kartaa akoonkaaga.<br> | |

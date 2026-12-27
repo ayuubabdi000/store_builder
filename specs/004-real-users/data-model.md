@@ -90,12 +90,14 @@ Reports are deleted one year after the decision, and the email address of the re
 
 One record for each account and month: `ai`, `searches`, `pictures`. Stores are counted when needed.
 
+Searching for a product and adding it take only from the searches, although both also use a little AI.
+
 A job gets `reserved` (`ai`, `searches`, `pictures`) and `settled` (yes or no). Taking is one change with the condition "still fits", in the transaction that starts the
 job. Giving back happens once, in the transaction that ends it. It belongs to the month in which the job started.
 
 | End of a job | What counts |
 |--------------|-------------|
-| Succeeded, or canceled by the owner | One piece of AI work, and what was really used |
+| Succeeded, or canceled by the owner | One piece of AI work if the AI was asked, and what was really used |
 | Failed | Nothing |
 
 ## Operator (`0017`)
@@ -105,7 +107,7 @@ job. Giving back happens once, in the transaction that ends it. It belongs to th
 | `settings`, one record | `sign_up` (`closed`, `open`), the normal limits, `updated_at` |
 | `grants` | `store_id`, `reason` (10 to 500 characters), `created_at`, `expires_at` one hour later |
 | `operator_log` (exists since `0014`) | `at`, `action`, `account_id`, `on_store`, `reason`. Only adding is possible in code. |
-| `proofs` | The session, `until`, and the last code that was used |
+| `proofs` | The session and `until`. The last code that was used is a note in `server`. |
 
 Actions: `link_made`, `invited`, `blocked`, `unblocked`, `report_decided`, `private_opened`, `limits_changed`, `sign_up_changed`.
 

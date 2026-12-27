@@ -112,7 +112,7 @@
 - [x] T453 [US4] Build reports, with a command to read them until the overview exists, in `apps/api/src/store_builder/trust/reports.py` · FR-326
 - [x] T454 [P] [US4] Write the plan for a leak in `docs/leak-plan.md`, build the command that lists affected people, and practice it once · FR-327
 - [ ] T455 [US4] Get the legal texts approved by a lawyer and the Somali texts by a Somali speaker, and then set their marks in `apps/workspace/src/texts/`. **Needs the owner.** · FR-320, FR-321, FR-339
-- [ ] T456 [US4] Run all tests, open every store that is online, and show the owner the pages · NFR-302, NFR-305
+- [x] T456 [US4] Run all tests, open every store that is online, and show the owner the pages · NFR-302, NFR-305
 
 **Checkpoint**: more testers can be invited.
 
@@ -124,12 +124,12 @@
 
 **Independent Test**: small limits, and 20 requests at the same moment.
 
-- [ ] T457 [P] [US5] Write tests for taking, giving back once, failures, a month's end, and 20 requests at once, in `apps/api/tests/integration/test_usage.py` · FR-328 to FR-330
-- [ ] T458 [US5] Write the migration for `usage`, `Account.limits`, and `reserved` and `settled` of jobs from `data-model.md` in `apps/api/migrations/0016_usage.py` · FR-328
-- [ ] T459 [US5] Build the limits in `apps/api/src/store_builder/usage/limits.py`, and use them where jobs start and end in `apps/api/src/store_builder/jobs/queue.py` · FR-328, FR-330
-- [ ] T460 [US5] Say for each kind of job what it may need in `apps/api/src/store_builder/jobs/kinds.py` and `registry.py`, and limit new stores in `apps/api/src/store_builder/workspaces/service.py` · FR-328
-- [ ] T461 [US5] Show use, the note from 80 of 100, and the page for a reached limit with `apps/workspace/src/components/Use.tsx` · FR-329
-- [ ] T462 [US5] Run all tests, and show the owner the pages · FR-329, NFR-302
+- [x] T457 [P] [US5] Write tests for taking, giving back once, failures, a month's end, and 20 requests at once, in `apps/api/tests/integration/test_usage.py` · FR-328 to FR-330
+- [x] T458 [US5] Write the migration for `usage`, `Account.limits`, and `reserved` and `settled` of jobs from `data-model.md` in `apps/api/migrations/0016_usage.py` · FR-328
+- [x] T459 [US5] Build the limits in `apps/api/src/store_builder/usage/limits.py`, and use them where jobs start and end in `apps/api/src/store_builder/jobs/queue.py` · FR-328, FR-330
+- [x] T460 [US5] Say for each kind of job what it may need in `apps/api/src/store_builder/jobs/kinds.py` and `registry.py`, and limit new stores in `apps/api/src/store_builder/workspaces/service.py` · FR-328
+- [x] T461 [US5] Show use, the note from 80 of 100, and the page for a reached limit with `apps/workspace/src/components/Use.tsx` · FR-329
+- [x] T462 [US5] Run all tests, and show the owner the pages · FR-329, NFR-302
 
 ---
 
@@ -139,17 +139,17 @@
 
 **Independent Test**: a normal owner finds nothing there. Block and lift a store and an account.
 
-- [ ] T463 [P] [US6] Write tests for the second proof, blocking, the record, and the answer 404 at every address, in `apps/api/tests/integration/test_operator.py` · FR-331, FR-332, FR-334
-- [ ] T464 [P] [US6] Plant private words in every store collection, and look for them in all answers without a grant, in `apps/api/tests/security/test_operator_privacy.py` · FR-333, NFR-301
-- [ ] T465 [P] [US6] Write the browser test in `tests/e2e/operator.spec.ts` · FR-331 to FR-333
-- [ ] T466 [US6] Write the migration for `settings`, `grants`, `operator_log`, `proofs`, and `Account.blocked` of `data-model.md` in `apps/api/migrations/0017_operator.py` · FR-331 to FR-334
-- [ ] T467 [US6] Build `OperatorData`, which names each field that it may return, in `apps/api/src/store_builder/core/database.py` · FR-331, FR-333
-- [ ] T468 [US6] Build the second proof in `apps/api/src/store_builder/operator/proof.py`, with the secret made by `infra/server/make_settings.py` · FR-331, NFR-304
-- [ ] T469 [US6] Build accounts, search, blocking, reports, limits, leaks, and the record as in `contracts/operator-api.md` in `apps/api/src/store_builder/operator/routes.py` · FR-326, FR-327, FR-331, FR-332, FR-334
-- [ ] T470 [US6] Build opening private content with a reason in `apps/api/src/store_builder/operator/private.py`, and show it to the owner in `apps/workspace/src/app/account/page.tsx` · FR-333
-- [ ] T471 [US6] Build the pages in `apps/workspace/src/app/operator/`, and what a blocked person sees · FR-331, FR-332
-- [ ] T472 [US6] Move invitations and links from the command to the overview in `apps/api/src/store_builder/operator/routes.py` · FR-307, FR-335
-- [ ] T473 [US6] Run all tests, and show the owner the pages · NFR-302
+- [x] T463 [P] [US6] Write tests for the second proof, blocking, the record, and the answer 404 at every address, in `apps/api/tests/integration/test_operator.py` · FR-331, FR-332, FR-334
+- [x] T464 [P] [US6] Plant private words in every store collection, and look for them in all answers without a grant, in `apps/api/tests/security/test_operator_privacy.py` · FR-333, NFR-301
+- [x] T465 [P] [US6] Write the browser test in `tests/e2e/operator.spec.ts` · FR-331 to FR-333
+- [x] T466 [US6] Write the migration for `settings`, `grants`, `operator_log`, `proofs`, and `Account.blocked` of `data-model.md` in `apps/api/migrations/0017_operator.py` · FR-331 to FR-334
+- [x] T467 [US6] Build `OperatorData`, which names each field that it may return, in `apps/api/src/store_builder/core/database.py` · FR-331, FR-333
+- [x] T468 [US6] Build the second proof in `apps/api/src/store_builder/operator/proof.py`, with the secret made by `infra/server/make_settings.py` · FR-331, NFR-304
+- [x] T469 [US6] Build accounts, search, blocking, reports, limits, leaks, and the record as in `contracts/operator-api.md` in `apps/api/src/store_builder/operator/routes.py` · FR-326, FR-327, FR-331, FR-332, FR-334
+- [x] T470 [US6] Build opening private content with a reason in `apps/api/src/store_builder/operator/private.py`, and show it to the owner in `apps/workspace/src/app/account/page.tsx` · FR-333
+- [x] T471 [US6] Build the pages in `apps/workspace/src/app/operator/`, and what a blocked person sees · FR-331, FR-332
+- [x] T472 [US6] Move invitations and links from the command to the overview in `apps/api/src/store_builder/operator/routes.py` · FR-307, FR-335
+- [x] T473 [US6] Run all tests, and show the owner the pages · NFR-302
 - [ ] T474 [US6] Go through "Before the first real owner" in `specs/004-real-users/spec.md`, and record each point in `docs/acceptance.md`. **Needs the owner.** · SC-309
 
 **Checkpoint**: the first real owners, by invitation, if every point of T474 is done.

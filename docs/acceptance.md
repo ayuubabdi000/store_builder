@@ -61,3 +61,22 @@ people: the whole demonstration on the real server, and five testers.
    place a test order. This closes AX-05, AX-06, and AX-11 there. (T103)
 2. **Owner**: watch five people with [five-testers.md](five-testers.md). (T101)
 3. **Owner**: write one or two sentences on why MongoDB was chosen.
+
+## Before the first real owner
+
+The list from [the specification of real store owners](../specs/004-real-users/spec.md), looked at on 2026-12-27.
+
+| Point | State | Who |
+|-------|-------|-----|
+| Releases 1 to 5 are built and tested | **Done** on the development computer and by GitHub's tests | Claude |
+| Releases 1 to 5 run on the real server, and somebody looked at them there | **Open** | Owner presses Deploy and looks |
+| Private AI text service | **Open.** The present one may learn from texts. | Owner decides, about money |
+| Links handed over personally, or an email service | **Done**: links work. An email service is a decision for later. | |
+| Backups in another place | **Open.** They lie on the same server. | Owner |
+| Legal texts from a lawyer | **Open.** The drafts have gaps in [brackets]. | Owner, with a lawyer |
+| The operator's name, country, and address | **Open** | Owner enters them in Dokploy |
+| Somali texts, checked by a Somali speaker | **Open.** Until then the pages stay in English. | Owner, or somebody trusted |
+| The alarm | **Open.** Built, but nobody has switched it on. | Owner agrees |
+| One complete run on the real server | **Open** | Owner |
+
+**Result: not yet.** No real owner may be invited before every point is done (gate 5 of the constitution). Testers with invented businesses may.

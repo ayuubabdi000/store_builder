@@ -33,10 +33,10 @@ strangers, and shoppers cannot really buy anything.
 |---|---------|----------------|-----|
 | B1 | **More room for online stores.** At most 6 can be online at once. | The seventh owner cannot publish | A bigger server, or stores that share one program. I plan it with you. |
 | B2 | **A faster AI service.** Today it allows 5 requests a minute for everybody together. | Two owners at once already wait for each other | Comes with A1 |
-| B3 | **Limits for each owner**: number of stores, AI jobs, searches, and pictures each month | One person could use up everything you pay for. There are limits for each job, but none for each person. | I build it, you decide the numbers |
+| ~~B3~~ | ~~Limits for each owner~~ | **Built on 2026-12-27.** You can change the numbers in your overview. | Done |
 | B4 | **Paying for Store Builder** | You pay for AI, searches, and the server | You decide the prices, I build it |
-| B5 | **An overview for you** of all accounts, stores, jobs, and costs, and a way to block somebody | Today you would have to look into the database | I build it |
-| B6 | **Checking what people sell**, and a way to report a store | Forbidden goods, fraud, and copied brands would be at your address | You write the rules, I build the button |
+| ~~B5~~ | ~~An overview for you, and a way to block somebody~~ | **Built on 2026-12-27** | Done |
+| B6 | **Rules about what may be sold.** Reporting and blocking are built. | Forbidden goods, fraud, and copied brands would be at your address | You write the rules, with the lawyer |
 | B7 | **Security test by somebody else** | I tested my own work. A second person finds other things. | You hire somebody |
 | B8 | **A second server**, or a tested plan for moving within an hour | One server means that everything stops together | We plan it |
 | B9 | **Trying updates first.** Today a new version goes straight to the real website. | A mistake reaches everybody at once | I set up a copy for testing |
