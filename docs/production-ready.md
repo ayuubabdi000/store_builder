@@ -48,7 +48,7 @@ strangers, and shoppers cannot really buy anything.
 | C1 | Real payments, refunds, and receipts, with a payment company for each owner | You choose the company, I build it |
 | C2 | Shipping: addresses, costs, and states such as "sent" | I build it |
 | C3 | Taxes for each country | You, with an accountant |
-| C4 | Stock, so that nobody buys what does not exist | Already specified: [store admin](../specs/003-store-admin/spec.md) |
+| ~~C4~~ | ~~Stock, so that nobody buys what does not exist~~ | **Built on 2026-12-27** |
 | C5 | Emails to shoppers about their order | Needs A3 |
 | C6 | Each owner's own web address, such as `honeywick.com` | I build it |
 | C7 | Stores in Google. Today they ask search engines to stay away, because they are test stores. | I change it, together with C1 |

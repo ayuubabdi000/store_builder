@@ -72,14 +72,14 @@
 
 **Independent Test**: 2 pieces, order 2, not available. Cancel, available again.
 
-- [ ] T320 [US3] Look at how a store that is published already words it when only a part of the wanted pieces is left, and write the result into `research.md` · FR-215, NFR-206
-- [ ] T321 [P] [US3] Write tests for 20 shoppers and 5 pieces, canceling with `Order.stock_taken`, versions, products that are not counted, two windows, removed products and sizes, and no number in any answer for shoppers, in `apps/api/tests/integration/test_stock.py` · FR-213 to FR-217
-- [ ] T322 [US3] Build the numbers (`Stock.quantity`), the levels, and the one place that decides about "available", in `apps/api/src/store_builder/commerce/stock.py` · FR-213, FR-215, FR-217
-- [ ] T323 [US3] Use it in `apps/api/src/store_builder/commerce/carts.py`, `storefront_routes.py`, and for the preview in `apps/api/src/store_builder/sandbox/proxy.py` · FR-215, FR-217
-- [ ] T337 [US3] Add the stock to the owner's download in `apps/api/src/store_builder/accounts/export.py`, and test that deleting a store or account deletes it, and that a blocked account cannot change it, in `apps/api/tests/integration/test_stock.py` · FR-213, NFR-201
-- [ ] T324 [US3] Take the pieces in the transaction of an order in `apps/api/src/store_builder/commerce/orders.py`, and return them when canceling in `order_states.py` · FR-214, FR-216
-- [ ] T325 [US3] Build the page in `apps/workspace/src/app/workspaces/[id]/stock/page.tsx`, its mark in the menu, and the numbers of sold-out and almost sold-out products under "What needs you" on the dashboard · FR-212, FR-213
-- [ ] T326 [US3] Add stock to `tests/e2e/order.spec.ts`, run all tests, and show the owner the page beside the preview · FR-213 to FR-217, NFR-204, NFR-206
+- [x] T320 [US3] Look at how a store that is published already words it when only a part of the wanted pieces is left, and write the result into `research.md` · FR-215, NFR-206
+- [x] T321 [P] [US3] Write tests for 20 shoppers and 5 pieces, canceling with `Order.stock_taken`, versions, products that are not counted, two windows, removed products and sizes, and no number in any answer for shoppers, in `apps/api/tests/integration/test_stock.py` · FR-213 to FR-217
+- [x] T322 [US3] Build the numbers (`Stock.quantity`), the levels, and the one place that decides about "available", in `apps/api/src/store_builder/commerce/stock.py` · FR-213, FR-215, FR-217
+- [x] T323 [US3] Use it in `apps/api/src/store_builder/commerce/carts.py`, `storefront_routes.py`, and for the preview in `apps/api/src/store_builder/sandbox/proxy.py` · FR-215, FR-217
+- [x] T337 [US3] Add the stock to the owner's download in `apps/api/src/store_builder/accounts/export.py`, and test that deleting a store or account deletes it, and that a blocked account cannot change it, in `apps/api/tests/integration/test_stock.py` · FR-213, NFR-201
+- [x] T324 [US3] Take the pieces in the transaction of an order in `apps/api/src/store_builder/commerce/orders.py`, and return them when canceling in `order_states.py` · FR-214, FR-216
+- [x] T325 [US3] Build the page in `apps/workspace/src/app/workspaces/[id]/stock/page.tsx`, its mark in the menu, and the numbers of sold-out and almost sold-out products under "What needs you" on the dashboard · FR-212, FR-213
+- [x] T326 [US3] Add stock to `tests/e2e/order.spec.ts`, run all tests, and show the owner the page beside the preview · FR-213 to FR-217, NFR-204, NFR-206
 
 **Checkpoint**: stock and orders always agree.
 

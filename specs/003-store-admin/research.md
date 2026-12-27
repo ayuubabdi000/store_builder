@@ -33,8 +33,12 @@
 Its maker and license are not written in the file, and two searches did not find them. So on 2026-12-27 the owner decided to go on without it. The
 first preview, which was arranged like the kit, was replaced.
 
+## How a published store words it (T320, 2026-12-27)
+
+A published store shows the server's own message when a product cannot be put into the cart, or an order is refused. So "Only 2 left." appears in
+stores that were published before, without publishing them again. A line in the cart that has become too large says "This is not available any
+more. Remove it to continue.", because the store itself knows only available or not. The shopper can then add fewer pieces.
+
 ## Not checked yet
 
-- How an old published store words it when only a part of the wanted pieces is left. It probably says "not available any more". The
-  first task of Story 3 looks at it.
 - The speed with 5,000 orders.

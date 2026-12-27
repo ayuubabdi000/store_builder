@@ -143,7 +143,7 @@ apps/api/
 ├── src/store_builder/commerce/
 │   ├── order_routes.py                               # list, search, one order, state
 │   ├── order_states.py                               # new: allowed changes, canceling
-│   ├── stock.py                                      # new: numbers, availability, routes
+│   ├── stock.py, stock_routes.py                     # new: numbers and availability, and the owner's routes
 │   ├── overview.py                                   # new
 │   ├── customers.py                                  # new
 │   └── orders.py, carts.py, storefront_routes.py     # use stock.py

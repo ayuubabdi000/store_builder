@@ -20,7 +20,8 @@ canceled).
 ## Dashboard
 
 `GET /overview?days=7&zone=Africa/Nairobi`. `days` is 7 or 30, and `zone` a time zone that the database knows. Otherwise: 422. `currency` is nothing before the
-first order. `sold_out` and `almost_sold_out` come with the stock (Story 3).
+first order. `sold_out` and `almost_sold_out` count products of which at least one
+version is.
 
 ```json
 {
@@ -38,7 +39,7 @@ first order. `sold_out` and `almost_sold_out` come with the stock (Story 3).
 
 | Request | Answer |
 |---------|--------|
-| `GET /stock` | Every approved product with its versions, the number of pieces or nothing, and `level`: `not_counted`, `sold_out`, `low`, `enough` |
+| `GET /stock` | Every approved product with its versions, as `lines`, the number of pieces or nothing, and `level`: `not_counted`, `sold_out`, `low`, `enough` |
 | `PUT /stock` with `{"product_id": "…", "variant_id": null, "quantity": 10, "seen": 5}` | The same list. `quantity` nothing: stop counting. `seen` is the number that the owner saw. |
 
 Problems: `stock_changed` (409, the number is no longer the one that was seen), 404 for a product or version that this store does not have.

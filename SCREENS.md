@@ -30,6 +30,7 @@ all values, and [design-preview.html](design-preview.html) shows every screen.
 | 15 | Review a change | Owner | **Built** | 4 |
 | 16 | Orders and one order, in the store's admin | Owner | **Built** again, as in [admin-preview.html](admin-preview.html) | 4 |
 | 16b | Dashboard of a store | Owner | **Built**, as in [admin-preview.html](admin-preview.html) | None |
+| 16c | Stock of a store | Owner | **Built**, as in [admin-preview.html](admin-preview.html) | None |
 | 17 | Store home | Shopper | **Built** | 5 |
 | 18 | All products | Shopper | **Built** | 5 |
 | 19 | Collection | Shopper | **Built** | 5 |
