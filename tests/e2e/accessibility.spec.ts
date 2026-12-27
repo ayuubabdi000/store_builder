@@ -226,7 +226,13 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await expect(shopper.getByRole("heading", { name: "Thank you" })).toBeVisible();
 
   await page.goto(`${store}/orders`);
-  await check(page, "Test orders");
+  await check(page, "Orders");
+  await press(page, page.getByRole("button", { name: "Cancel… order 1" }));
+  await check(page, "Orders: before canceling");
+  await press(page, page.getByRole("button", { name: "No, keep it" }));
+  await press(page, page.getByRole("link", { name: "Order 1", exact: true }));
+  await expect(page.getByRole("heading", { level: 1, name: "Order 1" })).toBeVisible();
+  await check(page, "One order");
 
   // Closing, deleting, and the account.
   await page.goto(`${store}/deploy`);
@@ -246,10 +252,10 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await page.goto("/account");
   await press(page, page.getByRole("button", { name: "Delete my account…" }));
   await check(page, "Your account");
-  await page.goto(`${store}/orders`);
+  await page.goto(`${store}/deploy`);
   await page.setViewportSize({ width: 1440, height: 800 });
   await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /^Publish.*done$/ })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /^Test orders.*1 new.*waiting for you$/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Run your store.*1 new$/ })).toBeVisible();
   // Nothing is loaded from any other website. The second address shows the store in its frame.
   expect([...asked].filter((host) => host !== "localhost:3100" && !host.endsWith("preview.localhost:8101"))).toEqual([]);
   expect(problems, problems.join("\n")).toEqual([]);

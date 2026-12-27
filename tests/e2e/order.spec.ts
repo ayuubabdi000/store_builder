@@ -80,6 +80,8 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await expect(shopper.getByText("Something in your cart changed.")).toBeVisible();
   await expect(shopper.locator(".summary li").first()).toContainText("$150");
   await expect(shopper.getByLabel("Name")).toHaveValue("Asha Noor");
+  // For more orders later, without the pages.
+  const bought = await shopper.evaluate(async () => ((await (await fetch("/shop-api/cart")).json()) as { items: { product_id: string }[] }).items[0]!.product_id);
   await shopper.screenshot({ path: "test-results/checkout.png", fullPage: true });
   await fits(shopper);
 
@@ -94,23 +96,99 @@ test("a shopper places a test order, which only that store's owner sees", async 
   expect(await shopper.evaluate(() => document.cookie)).toBe("");
   expect(asked.filter((one) => !one.startsWith(address) && !one.startsWith("data:"))).toEqual([]);
 
+  // Two more shoppers.
+  for (const name of ["Yusuf Ali", "Hodan Warsame"]) {
+    const made = await shopper.evaluate(
+      async ([product_id, name]) => {
+        const send = (method: string, path: string, body: unknown) =>
+          fetch(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        await send("PUT", "/shop-api/cart/items", { product_id, variant_id: null, quantity: 1 });
+        const { price_check } = await (await fetch("/shop-api/cart")).json();
+        return (await send("POST", "/shop-api/orders", { name, email: `${name!.split(" ")[0]!.toLowerCase()}@example.com`, price_check })).status;
+      },
+      [bought, name],
+    );
+    expect(made).toBe(201);
+  }
+
+  // The owner runs the store in its admin.
+  await page.goto(`${store}/deploy`);
+  await page.getByRole("link", { name: /^Run your store.*3 new$/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Orders" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: /^Orders/ })).toHaveAccessibleName("Orders 3 new waiting for you");
+  await expect(page.getByText("Every order is a test.")).toBeVisible();
+  const cards = page.locator(".order-card");
+  const show = (name: string) => page.getByRole("navigation", { name: "Show" }).getByRole("link", { name: new RegExp(`^${name}`) });
+  await expect(cards).toHaveCount(3);
+  await expect(cards.last()).toContainText("3 × Morning candle");
+  await expect(cards.first()).toContainText("Hodan Warsame"); // the newest first
+  await page.screenshot({ path: "test-results/orders-1440.png", fullPage: true });
+
+  // Done, and back. What happened is said, and the keyboard is there.
+  await page.getByRole("button", { name: "Mark as done order 3" }).click();
+  await expect(page.getByText("Order 3 is done.")).toBeVisible();
+  await expect(page.locator(".said")).toBeFocused();
+  await expect(cards).toHaveCount(2);
+  await expect(show("Done")).toHaveText("Done 1");
+  await show("Done").click();
+  await expect(cards).toHaveCount(1);
+  await expect(show("Done")).toHaveAttribute("aria-current", "true");
+  await page.getByRole("button", { name: "Put back to new order 3" }).click();
+  await expect(page.getByText("There is nothing here at the moment.")).toBeVisible();
+
+  // Canceling asks first, and the question follows the keyboard.
+  await show("New").click();
+  await page.getByRole("button", { name: "Cancel… order 2" }).click();
+  await expect(page.getByRole("button", { name: "No, keep it" })).toBeFocused();
+  await page.screenshot({ path: "test-results/orders-cancel.png", fullPage: true });
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Cancel… order 2" })).toBeFocused();
+
+  // Another window was faster.
+  const second_window = await page.context().newPage();
+  await second_window.goto(`${store}/orders/2`);
+  await second_window.getByRole("button", { name: "Mark as done order 2" }).click();
+  await expect(second_window.getByText("Marked as done")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel… order 2" }).click();
+  await page.getByRole("button", { name: "Yes, cancel it" }).click();
+  await expect(show("Done")).toHaveText("Done 1");
+  await expect(page.getByText("This order was changed in the meantime.")).toBeVisible(); // although its card is gone
+  await expect(show("Canceled")).toHaveText("Canceled 0");
+  await second_window.getByRole("button", { name: "Put back to new order 2" }).click();
+  await second_window.getByRole("button", { name: "Cancel… order 2" }).click();
+  await second_window.getByRole("button", { name: "Yes, cancel it" }).click();
+  await expect(second_window.locator("main .tag")).toHaveText("Canceled");
+  await expect(second_window.getByRole("button", { name: /^(Mark as|Put back|Cancel…)/ })).toHaveCount(0);
+  await second_window.close();
+
+  // Finding an order. What was typed is in no address.
   await page.goto(`${store}/orders`);
-  await expect(page.getByRole("row", { name: /^Order 1 Test/ })).toBeVisible();
-  await expect(page.locator(".orders tbody tr")).toHaveCount(1);
-  await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /^Test orders/ })).toHaveAccessibleName("Test orders 1 new waiting for you");
-  await expect(page.getByText("asha@example.com")).toBeVisible();
-  await expect(page.getByText("3 × Morning candle")).toBeVisible();
-  // A table on a computer, and one block for each order on a phone.
-  const shape = () => page.locator(".orders tbody tr").evaluate((row) => getComputedStyle(row).display);
-  await page.setViewportSize({ width: 1440, height: 800 });
-  await expect(page.getByRole("columnheader")).toHaveText(["Order", "Shopper", "Products", "When", "Total"]);
-  expect(await shape()).toBe("table-row");
-  await page.setViewportSize({ width: 360, height: 800 });
-  expect(await shape()).toBe("grid");
-  await expect(page.getByRole("cell")).toHaveCount(4);
-  await expect(page.locator("main button, main input")).toHaveCount(1); // only the details can be deleted
-  await page.screenshot({ path: "test-results/orders.png", fullPage: true });
+  const field = page.getByRole("searchbox", { name: "Find an order" });
+  await field.fill("ASHA");
+  await field.press("Enter");
+  await expect(page.getByText("1 order found for “ASHA”.")).toBeVisible();
+  await expect(cards).toHaveCount(1);
+  expect(page.url()).not.toMatch(/asha/i);
+  await field.fill("#2");
+  await field.press("Enter");
+  await expect(cards).toContainText("Yusuf Ali");
+  await field.fill("nobody");
+  await field.press("Enter");
+  await expect(page.getByText("0 orders found")).toBeVisible();
+  await page.getByRole("button", { name: "Show all again" }).click();
+  await expect(cards).toHaveCount(2);
   await fits(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.screenshot({ path: "test-results/orders-360.png", fullPage: true });
+
+  // One order.
+  await page.getByRole("link", { name: "Order 1", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Order 1" })).toBeVisible();
+  await expect(page.getByText("asha@example.com")).toBeVisible();
+  await expect(page.locator("main input")).toHaveCount(0); // products, prices, and sums cannot be changed
+  await page.screenshot({ path: "test-results/order-360.png", fullPage: true });
+  await fits(page);
+  await page.screenshot({ path: "test-results/order-1440.png", fullPage: true });
 
   // Removing the product from the store does not change the order.
   await page.goto(`${store}/products`);
@@ -118,14 +196,14 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await page.getByRole("button", { name: "Remove Morning candle" }).click();
   await expect(page.getByRole("heading", { name: "Morning candle" })).toBeHidden();
   expect((await shopper.goto(product))!.status()).toBe(404);
-  await page.goto(`${store}/orders`);
-  await expect(page.getByText("3 × Morning candle")).toBeVisible();
+  await page.goto(`${store}/orders/1`);
+  await expect(page.getByRole("rowheader", { name: "Morning candle" })).toBeVisible();
 
   // The owner deletes the shopper's details early. The order stays.
   await page.getByRole("button", { name: "Delete details of order 1" }).click();
   await expect(page.getByText("Name and email deleted")).toBeVisible();
   await expect(page.getByText("asha@example.com")).toBeHidden();
-  await expect(page.getByRole("row", { name: /^Order 1 Test/ })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Morning candle" })).toBeVisible();
 
   // Another owner cannot see any of it.
   const other = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
@@ -134,5 +212,5 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await other.getByLabel("Password").fill("a long test password");
   await other.getByRole("button", { name: "Create account" }).click();
   await expect(other.getByLabel("Store name")).toBeVisible();
-  expect((await other.goto(`${store}/orders`))!.status()).toBe(404);
+  for (const path of ["orders", "orders/1"]) expect((await other.goto(`${store}/${path}`))!.status()).toBe(404);
 });

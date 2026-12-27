@@ -8,7 +8,7 @@ import { Icon } from "@/components/Icon";
 import { Menu, MenuTop } from "@/components/Menu";
 import { callApi, type StoreSteps, type User, type WorkspaceListItem } from "@/lib/api";
 import { fill, textsFor, type Language } from "@/lib/language";
-import { onNews, STEPS } from "@/lib/steps";
+import { ADMIN, onNews, STEPS } from "@/lib/steps";
 import { NEAR, TROUBLE } from "@/lib/texts";
 
 const TOGETHER = 150; // several pieces of news at once need only one look
@@ -84,8 +84,9 @@ export function Frame({ user, stores, store, language, title, children }: Props)
   const page = path.split("/")[3];
   const at = id ? STEPS.findIndex((step) => page === step.page || page === step.also) : -1;
   const step = STEPS[at];
+  const admin = id ? ADMIN.find((one) => page === one.page) : undefined; // the address decides which menu is shown
   const name = state?.name ?? stores.find((one) => one.id === id)?.name ?? "Your store";
-  const open = id ? { id, name, here: step?.id, steps: state?.steps ?? null } : null;
+  const open = id ? { id, name, here: (admin ?? step)?.id, admin: Boolean(admin), steps: state?.steps ?? null } : null;
   const close = () => phone.current?.close();
 
   return (
@@ -101,7 +102,7 @@ export function Frame({ user, stores, store, language, title, children }: Props)
             <Icon name="menu" /> Menu
           </button>
           {open && <span className="tag open-store">{name}</span>}
-          <strong>{step?.name ?? title ?? "Your stores"}</strong>
+          <strong>{(admin ?? step)?.name ?? title ?? "Your stores"}</strong>
           {step && <span className="hint">Step {at + 1} of {STEPS.length}</span>}
         </header>
         <div id="content" tabIndex={-1}>

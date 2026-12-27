@@ -1,18 +1,18 @@
-/** The menu with a store's nine steps, as described in contracts/menu-ui.md (FR-105 to FR-110). */
+/** The menu with a store's eight steps, as described in contracts/menu-ui.md (FR-105 to FR-110). */
 
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { OPERATOR } from "./operator";
 import { confirmPlan } from "./steps";
 
-const NAMES = ["Brief", "Plan", "Brand", "Products", "Pictures", "Your store", "Change the look", "Publish", "Test orders"];
+const NAMES = ["Brief", "Plan", "Brand", "Products", "Pictures", "Your store", "Change the look", "Publish"];
 const menu = (page: Page) => page.getByRole("navigation", { name: "Steps" });
 const step = (page: Page, name: string) => menu(page).getByRole("link", { name: new RegExp(`^${name}\\b`) });
 
 test("the menu shows every step, leads everywhere, and follows the work", async ({ page, browser }) => {
   test.setTimeout(120_000);
   await confirmPlan(page);
-  await expect(menu(page).getByRole("link")).toHaveCount(9);
+  await expect(menu(page).getByRole("link")).toHaveCount(8);
   for (const [at, name] of NAMES.entries()) await expect(menu(page).getByRole("link").nth(at)).toContainText(name);
 
   // Each state has words, not only a sign, and the open step is marked.
@@ -20,7 +20,7 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
   await expect(step(page, "Brand")).toHaveAccessibleName("Brand waiting for you");
   await expect(step(page, "Publish")).toHaveAccessibleName("Publish not possible yet");
   await expect(menu(page).locator('[aria-current="page"]')).toHaveText(/^Brand/);
-  await expect(page.getByRole("banner")).toContainText("Step 3 of 9");
+  await expect(page.getByRole("banner")).toContainText("Step 3 of 8");
 
   // It changes without loading the page again.
   await page.evaluate(() => Object.assign(window, { same: true }));
@@ -28,7 +28,7 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
   await expect(step(page, "Brand")).toHaveAccessibleName("Brand done");
   await step(page, "Products").click();
   await expect(page.getByRole("heading", { name: /^\d+ products$/ })).toBeVisible();
-  await expect(page.getByRole("banner")).toContainText("Step 4 of 9");
+  await expect(page.getByRole("banner")).toContainText("Step 4 of 8");
   expect(await page.evaluate(() => "same" in window)).toBe(true);
 
   // Every step that is not possible yet says what to do first.
@@ -36,14 +36,23 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
     ["Your store", "Approve your brand and products first"],
     ["Change the look", "Create your store first"],
     ["Publish", "Create your store first"],
-    ["Test orders", "There are no orders yet."],
   ] as const) {
     await step(page, name).click();
     await expect(page.getByRole("main").getByText(first)).toBeVisible();
     await expect(step(page, name)).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible(); // one name for one thing
   }
-  const orders = page.url();
+  const publish = page.url();
+
+  // The admin of a store has a menu of its own. The way to it appears once the store was published.
+  await expect(page.getByRole("link", { name: /^Run your store/ })).toHaveCount(0);
+  await page.goto(publish.replace(/deploy$/, "orders"));
+  await expect(page.getByText("There are no orders yet.")).toBeVisible();
+  await expect(menu(page)).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link")).toHaveText([/^Orders/]);
+  await expect(page.getByRole("banner").getByText(/^Step/)).toHaveCount(0);
+  await page.getByRole("link", { name: "Edit your store" }).click();
+  await expect(menu(page).getByRole("link")).toHaveCount(8);
 
   // Another store, and back.
   const stores = page.getByRole("navigation", { name: "Stores" });
@@ -59,16 +68,16 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
   await expect(stores.getByRole("link", { name: "Second shop" })).toBeVisible();
 
   // On a phone, with only a keyboard.
-  await page.goto(orders);
+  await page.goto(publish);
   await page.setViewportSize({ width: 360, height: 700 });
   await expect(menu(page)).toHaveCount(0);
-  await expect(page.getByRole("banner")).toContainText("Test orders");
-  await expect(page.getByRole("banner").getByText("Step 9 of 9")).toBeVisible();
+  await expect(page.getByRole("banner")).toContainText("Publish");
+  await expect(page.getByRole("banner").getByText("Step 8 of 8")).toBeVisible();
   const button = page.getByRole("button", { name: "Menu" });
   await button.focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Menu" });
-  await expect(menu(page).getByRole("link")).toHaveCount(9);
+  await expect(menu(page).getByRole("link")).toHaveCount(8);
   for (let presses = 0; presses < 30; presses++) {
     await page.keyboard.press("Tab");
     // Between the last and the first entry, the browser itself may have the focus, but never the page behind.
@@ -98,7 +107,7 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
   await step(page, "Brand").click();
   await expect(page.getByRole("heading", { name: "Name and words" })).toBeVisible();
   await expect(menu(page).getByText("done")).toHaveCount(0);
-  await expect(menu(page).getByRole("link")).toHaveCount(9);
+  await expect(menu(page).getByRole("link")).toHaveCount(8);
 
   // Somebody else sees neither the store nor its name.
   const other = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
@@ -108,7 +117,7 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
   await other.getByRole("button", { name: "Create account" }).click();
   await expect(other.getByRole("link", { name: "All stores" })).toBeVisible();
   await expect(other.getByText("Candle shop")).toHaveCount(0);
-  expect((await other.goto(orders))!.status()).toBe(404);
+  expect((await other.goto(publish))!.status()).toBe(404);
   await expect(other.getByText("Candle shop")).toHaveCount(0);
 
   // The cards say how far each store is, and open it.

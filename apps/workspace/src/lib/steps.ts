@@ -1,4 +1,4 @@
-/** The nine steps of a store, in the order of the work, and news for the menu that shows them. */
+/** The eight steps for making a store, the pages for running it, and news for the menu that shows them. */
 
 import type { IconName } from "@/components/Icon";
 import type { StoreSteps, WorkspaceListItem } from "@/lib/api";
@@ -14,8 +14,10 @@ export const STEPS: { id: Step["id"]; name: string; page: string; also?: string;
   { id: "store", name: "Your store", page: "preview", icon: "store" },
   { id: "change", name: "Change the look", page: "edit", also: "changes", icon: "change" },
   { id: "publish", name: "Publish", page: "deploy", icon: "publish" },
-  { id: "orders", name: "Test orders", page: "orders", icon: "orders" },
 ];
+
+/** The admin of a store. Its other pages follow (specs/003-store-admin). */
+export const ADMIN: typeof STEPS = [{ id: "orders", name: "Orders", page: "orders", icon: "orders" }];
 
 /** What a number beside a step means. */
 export const COUNTED: Partial<Record<Step["id"], (count: number) => string>> = {

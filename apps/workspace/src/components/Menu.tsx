@@ -4,13 +4,20 @@ import { Logo } from "@/components/Logo";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import type { StoreSteps, User, WorkspaceListItem } from "@/lib/api";
-import { COUNTED, nextPage, STEPS } from "@/lib/steps";
+import { ADMIN, COUNTED, nextPage, STEPS } from "@/lib/steps";
 
 type Props = {
   user: User;
   stores: WorkspaceListItem[];
   /** The open store, if there is one. Its steps are null when they could not be read. */
-  open: { id: string; name: string; here: string | undefined; steps: StoreSteps["steps"] | null } | null;
+  open: {
+    id: string;
+    name: string;
+    here: string | undefined;
+    /** The pages for running the store are open, not those for making it. */
+    admin: boolean;
+    steps: StoreSteps["steps"] | null;
+  } | null;
   /** On a page that is neither a store nor the list of stores. */
   elsewhere?: boolean;
   /** Called after a choice, also when that page is open already. */
@@ -22,16 +29,27 @@ const WORDS = { done: "done", waiting: "waiting for you", locked: "not possible 
 /** The same menu for computers and for phones. Steps that are not possible yet explain themselves on their page. */
 export function Menu({ user, stores, open, elsewhere, chosen }: Props) {
   const others = stores.filter((store) => store.id !== open?.id);
+  // Possible once the store was published.
+  const orders = open?.steps?.find((one) => one.id === "orders");
+  const runs = open && !open.admin && orders !== undefined && orders.state !== "locked";
   return (
     <>
-      <Link href="/workspaces#new" className="pill" prefetch={false} onClick={chosen}>
-        <Icon name="plus" /> New store
-      </Link>
+      {runs && (
+        <Link href={`/workspaces/${open.id}/${ADMIN[0]!.page}`} className="pill" prefetch={false} onClick={chosen}>
+          <Icon name="shop" /> Run your store
+          {orders.count !== null && <span className="news">{COUNTED.orders?.(orders.count)}</span>}
+        </Link>
+      )}
+      {!open?.admin && (
+        <Link href="/workspaces#new" className={runs ? "pill light" : "pill"} prefetch={false} onClick={chosen}>
+          <Icon name="plus" /> New store
+        </Link>
+      )}
       {open && (
-        <nav aria-label="Steps">
+        <nav aria-label={open.admin ? "Admin" : "Steps"}>
           <span className="over">{open.name}</span>
           <ol>
-            {STEPS.map(({ id, name, page, icon }) => {
+            {(open.admin ? ADMIN : STEPS).map(({ id, name, page, icon }) => {
               const step = open.steps?.find((one) => one.id === id);
               const count = step?.count != null ? COUNTED[id]?.(step.count) : undefined;
               const state = step?.state ?? "open";
@@ -59,6 +77,11 @@ export function Menu({ user, stores, open, elsewhere, chosen }: Props) {
             })}
           </ol>
         </nav>
+      )}
+      {open?.admin && (
+        <Link href={`/workspaces/${open.id}/preview`} className="pill light" prefetch={false} onClick={chosen}>
+          <Icon name="change" /> Edit your store
+        </Link>
       )}
       <nav aria-label="Stores">
         <ul>

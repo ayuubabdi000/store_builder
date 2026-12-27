@@ -272,24 +272,26 @@ export type OrderState = "new" | "done" | "canceled";
 export type Orders = {
   counts: Record<OrderState, number>; // of all orders of the store
   total: number; // on all pages
-  orders: {
-    number: number;
-    state: OrderState;
-    revision: number; // named again with each change
-    state_changed_at: string | null;
-    customer_name: string | null; // both are deleted after 30 days
-    customer_email: string | null;
-    currency: string;
-    items: {
-      product_name: string;
-      variant_label: string;
-      unit_price_minor: number;
-      quantity: number;
-      line_total_minor: number;
-    }[];
-    total_minor: number;
-    created_at: string;
+  orders: Order[];
+};
+
+export type Order = {
+  number: number;
+  state: OrderState;
+  revision: number; // named again with each change
+  state_changed_at: string | null;
+  customer_name: string | null; // both are deleted after 30 days
+  customer_email: string | null;
+  currency: string;
+  items: {
+    product_name: string;
+    variant_label: string;
+    unit_price_minor: number;
+    quantity: number;
+    line_total_minor: number;
   }[];
+  total_minor: number;
+  created_at: string;
 };
 
 export type Deployments = {

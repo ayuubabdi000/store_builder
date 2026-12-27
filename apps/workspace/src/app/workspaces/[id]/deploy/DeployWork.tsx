@@ -94,7 +94,7 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
                   <button type="button" disabled={busy} onClick={() => move("/online")}>
                     Put it back online
                   </button>
-                  <Link className="pill light" href={`${path}/orders`}>See the test orders</Link>
+                  <Link className="pill light" href={`${path}/orders`}>See the orders</Link>
                 </div>
               )}
             </>
@@ -108,12 +108,12 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
               <a className="pill" href={content.url} target="_blank" rel="noreferrer">
                 Open my store
               </a>
-              <Link className="pill light" href={`${path}/orders`}>See the test orders</Link>
+              <Link className="pill light" href={`${path}/orders`}>See the orders</Link>
             </div>
           )}
           {content.is_example && !closed && (
             <p>
-              <Link href={`${path}/orders`}>See the test orders</Link>
+              <Link href={`${path}/orders`}>See the orders</Link>
             </p>
           )}
           {!closed &&
