@@ -97,6 +97,7 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await page.goto(`${store}/orders`);
   await expect(page.getByRole("row", { name: /^Order 1 Test/ })).toBeVisible();
   await expect(page.locator(".orders tbody tr")).toHaveCount(1);
+  await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /^Test orders/ })).toHaveAccessibleName("Test orders 1 new waiting for you");
   await expect(page.getByText("asha@example.com")).toBeVisible();
   await expect(page.getByText("3 × Morning candle")).toBeVisible();
   // A table on a computer, and one block for each order on a phone.

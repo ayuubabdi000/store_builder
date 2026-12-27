@@ -249,7 +249,7 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await page.goto(`${store}/orders`);
   await page.setViewportSize({ width: 1440, height: 800 });
   await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /^Publish.*done$/ })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /^Test orders.*1 new$/ })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /^Test orders.*1 new.*waiting for you$/ })).toBeVisible();
   // Nothing is loaded from any other website. The second address shows the store in its frame.
   expect([...asked].filter((host) => host !== "localhost:3100" && !host.endsWith("preview.localhost:8101"))).toEqual([]);
   expect(problems, problems.join("\n")).toEqual([]);
