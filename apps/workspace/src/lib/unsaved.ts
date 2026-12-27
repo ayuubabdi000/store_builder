@@ -1,6 +1,6 @@
 /** Text kept in this browser tab until the server has it. It survives a reload. */
 
-import type { BriefContent } from "@/lib/api";
+import type { Brief, BriefContent } from "@/lib/api";
 
 function kept<T>(key: string) {
   return {
@@ -28,4 +28,10 @@ export const unsavedBrief = {
   read: (path: string) => kept<Partial<BriefContent>>(`unsaved:${path}`).read(),
   write: (path: string, content: Partial<BriefContent> | null) =>
     kept<Partial<BriefContent>>(`unsaved:${path}`).write(content),
+};
+
+/** The newest copy that the server has confirmed. A page can be older, if it was prepared just before the save. */
+export const savedBrief = {
+  read: (path: string) => kept<Brief>(`saved:${path}`).read(),
+  write: (path: string, brief: Brief) => kept<Brief>(`saved:${path}`).write(brief),
 };

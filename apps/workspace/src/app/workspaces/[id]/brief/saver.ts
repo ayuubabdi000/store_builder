@@ -1,5 +1,5 @@
 import { callApi, type ApiError, type Brief, type BriefContent } from "@/lib/api";
-import { unsavedBrief } from "@/lib/unsaved";
+import { savedBrief, unsavedBrief } from "@/lib/unsaved";
 
 const TYPING_PAUSE = 800;
 const RETRY_AFTER = 5000;
@@ -42,6 +42,8 @@ export class BriefSaver {
 
   /** Continues with text that had not been saved when the page was closed or reloaded. */
   restore() {
+    const newer = savedBrief.read(this.path);
+    if (newer) this.adopt(newer);
     const content = unsavedBrief.read(this.path);
     if (!content) return;
     this.#set({ content: { ...this.#state.content, ...content }, status: "saving" });
@@ -107,6 +109,7 @@ export class BriefSaver {
         this.#later(RETRY_AFTER);
         return result.error;
       }
+      savedBrief.write(this.path, result.data);
       this.#remember(result.data, sent);
     }
     unsavedBrief.write(this.path, null);

@@ -68,6 +68,30 @@ test("text survives leaving at once by link, Back button, and reload", async ({ 
   await expect(products).toHaveValue("Beeswax candles");
 });
 
+test("a page that was prepared just before a save shows the saved text", async ({ page }) => {
+  await openNewBrief(page);
+  await fill(page);
+  await expect(page.getByText("All changes saved")).toBeVisible();
+  const products = page.getByLabel("What kind of products?");
+  const address = page.url();
+  // The new page is prepared first, then the open one saves, and only then the new one arrives.
+  await page.route(address, async (route) => {
+    const early = await route.fetch();
+    await saved;
+    await route.fulfill({ response: early });
+  });
+  const saved = page.waitForResponse((one) => one.request().method() === "PUT" && one.ok()).then((one) => one.finished());
+  await products.fill("Beeswax candles");
+  await page.reload();
+  await expect(products).toHaveValue("Beeswax candles");
+  await page.getByLabel("Who are your customers?").fill("Everybody");
+  await expect(page.getByText("All changes saved")).toBeVisible();
+  await page.unroute(address);
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await expect(products).toHaveValue("Beeswax candles");
+});
+
 test("a failed save says so, then recovers by itself", async ({ page }) => {
   await openNewBrief(page);
   await page.route("**/brief", (route) =>
