@@ -104,6 +104,11 @@ export const en = {
     deletingTitle: "Your account will be deleted on {date}",
     deletingText: "Your stores are offline. Until then you can change your mind. The stores stay offline until you put them back.",
     keep: "Keep my account",
+    blockedTitle: "Your account is blocked",
+    blocked: "The reason: {reason} Your stores are offline. If you do not agree, write to us. You can still download your data and delete your account.",
+    accessTitle: "Who looked at private content",
+    accessText: "The person who runs Store Builder can only open it with a reason, for one store and one hour.",
+    accessNone: "Nobody so far.",
   },
   use: {
     title: "What you have used",

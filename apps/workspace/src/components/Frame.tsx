@@ -7,7 +7,7 @@ import { AgreeTerms } from "@/components/AgreeTerms";
 import { Icon } from "@/components/Icon";
 import { Menu, MenuTop } from "@/components/Menu";
 import { callApi, type StoreSteps, type User, type WorkspaceListItem } from "@/lib/api";
-import type { Language } from "@/lib/language";
+import { fill, textsFor, type Language } from "@/lib/language";
 import { onNews, STEPS } from "@/lib/steps";
 import { NEAR, TROUBLE } from "@/lib/texts";
 
@@ -113,6 +113,12 @@ export function Frame({ user, stores, store, language, title, children }: Props)
               </p>
             ))}
           </div>
+          {user.blocked && (
+            <section className="card agree" aria-labelledby="blocked-title" lang={language}>
+              <h2 id="blocked-title">{textsFor(language).account.blockedTitle}</h2>
+              <p>{fill(textsFor(language).account.blocked, { reason: user.blocked })}</p>
+            </section>
+          )}
           {user.terms_needed && <AgreeTerms language={language} />}
           {children}
         </div>

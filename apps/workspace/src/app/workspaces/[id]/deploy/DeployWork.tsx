@@ -85,7 +85,10 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
                 <p>It opens again as soon as you say below who is behind it.</p>
               )}
               {content.closed_for.includes("operator") ? (
-                <p>It was closed by the people who run Store Builder. Ask them why, and what you can do.</p>
+                <p>
+                  <strong>This store is blocked.</strong> The reason: {content.blocked ?? "not given"} If you do not agree, write to
+                  the people who run Store Builder.
+                </p>
               ) : (
                 <div className="actions">
                   <button type="button" disabled={busy} onClick={() => move("/online")}>

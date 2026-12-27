@@ -11,9 +11,10 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 
 export default async function AccountPage() {
   const user = await requireUser();
-  const [account, stores, { language, languages, t }] = await Promise.all([
+  const [account, stores, accesses, { language, languages, t }] = await Promise.all([
     load<Account>("/account"),
     load<WorkspaceListItem[]>("/workspaces"),
+    load<{ at: string; store: string; reason: string }[]>("/account/accesses"),
     thisLanguage(),
   ]);
   return (
@@ -32,6 +33,21 @@ export default async function AccountPage() {
           language={language}
           deleteDay={account.delete_at && dayIn(language, account.delete_at)}
         />
+        <section className="card" aria-labelledby="accesses">
+          <h2 id="accesses">{t.account.accessTitle}</h2>
+          <p>{t.account.accessText}</p>
+          {accesses.length === 0 ? (
+            <p className="hint">{t.account.accessNone}</p>
+          ) : (
+            <ul>
+              {accesses.map((one) => (
+                <li key={one.at}>
+                  {dayIn(language, one.at)}, {one.store}: {one.reason}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </main>
     </Frame>
   );

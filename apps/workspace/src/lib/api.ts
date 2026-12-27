@@ -2,7 +2,7 @@
 
 import { tellMenu } from "@/lib/steps";
 
-export type User = { id: string; email: string; terms_needed: boolean };
+export type User = { id: string; email: string; terms_needed: boolean; blocked: string | null };
 
 export type StoreContact = {
   contact: { name: string; email: string; phone: string; whatsapp: boolean } | null;
@@ -293,6 +293,7 @@ export type Deployments = {
   live_version: number | null;
   closed_for: Workspace["closed_for"];
   delete_at: string | null;
+  blocked: string | null; // why the operator closed it
   deployments: {
     id: string;
     version: number;

@@ -1,0 +1,38 @@
+import Link from "next/link";
+import { askOperator } from "@/lib/operator";
+import { OperatorForm } from "./OperatorForm";
+import { Overview, ProofPage } from "./Overview";
+
+type Numbers = Record<"accounts" | "stores" | "online" | "work" | "failures" | "new_reports", number> & { parts: string[] };
+const NAMES: [keyof Omit<Numbers, "parts">, string][] = [
+  ["accounts", "Accounts"],
+  ["stores", "Stores"],
+  ["online", "Online now"],
+  ["work", "Work in 24 hours"],
+  ["failures", "Of these failed"],
+  ["new_reports", "New reports"],
+];
+
+export default async function OperatorPage() {
+  const found = await askOperator<Numbers>("/overview");
+  if ("needs" in found) return <ProofPage />;
+  const { parts } = found.data;
+  return (
+    <Overview here="Overview" title="Overview">
+      {parts.length === 0 ? (
+        <p className="success">Everything runs.</p>
+      ) : (
+        <p className="notice"><strong>Needs you:</strong> {parts.join(", ")}. The server guide says what to do first.</p>
+      )}
+      <ul className="numbers">
+        {NAMES.map(([key, name]) => <li key={key}><strong>{found.data[key]}</strong> {name}</li>)}
+      </ul>
+      {found.data.new_reports > 0 && <p><Link href="/operator/reports">Read the new reports</Link></p>}
+      <section className="card" aria-labelledby="invite">
+        <h2 id="invite">Invite somebody</h2>
+        <p>The link works once, for 7 days, and only for this address. Send it to the person yourself.</p>
+        <OperatorForm path="/invitations" fields={[{ name: "email", label: "Email address", type: "email" }]} button="Make an invitation" />
+      </section>
+    </Overview>
+  );
+}

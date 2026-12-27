@@ -2096,6 +2096,82 @@ aside.side,
   color: inherit;
 }
 
+.operator .page {
+  padding-top: 1.5rem;
+}
+
+.operator > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.operator > header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.25rem;
+}
+
+.operator > header nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  border-radius: var(--round-s);
+  color: var(--second);
+  text-decoration: none;
+}
+
+.operator > header nav a[aria-current="page"] {
+  background: var(--tint);
+  color: var(--link);
+  font-weight: 600;
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.numbers li {
+  display: grid;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--round-m);
+  background: var(--surface);
+}
+
+.numbers strong {
+  color: var(--ink);
+  font-size: 1.5rem;
+}
+
+.plain-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain-list > li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--round-m);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
 .legal-links nav {
   display: flex;
   flex-wrap: wrap;

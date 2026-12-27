@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
 import { MAILBOX } from "./letters";
+import { OPERATOR } from "./operator";
 
 // Uses the separate test database, and its own ports so that a running copy is left alone.
 const mongo = "127.0.0.1:27018/?directConnection=true";
@@ -19,13 +20,15 @@ const settings = {
   DEPLOYMENT_PROVIDER: "fake",
   PUBLIC_API_URL: "http://127.0.0.1:8100",
   LANGUAGES: "en,so",
+  OPERATOR_ACCOUNT: OPERATOR.email,
+  OPERATOR_SECRET: OPERATOR.secret,
   MAIL_PROVIDER: "pretend",
   MAIL_FOLDER: MAILBOX,
 };
 
 export default defineConfig({
   testDir: ".",
-  testIgnore: ["order.spec.ts", "accessibility.spec.ts", "menu.spec.ts", "closing.spec.ts", "account.spec.ts", "plan.spec.ts", "trust.spec.ts"], // they need published.config.ts
+  testIgnore: ["order.spec.ts", "accessibility.spec.ts", "menu.spec.ts", "closing.spec.ts", "account.spec.ts", "plan.spec.ts", "trust.spec.ts", "operator.spec.ts"], // they need published.config.ts
   timeout: 45_000,
   workers: 1,
   // On GitHub, a failure is also written beside the run, where it can be read without the log.

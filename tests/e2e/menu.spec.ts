@@ -2,6 +2,7 @@
 
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { OPERATOR } from "./operator";
 import { confirmPlan } from "./steps";
 
 const NAMES = ["Brief", "Plan", "Brand", "Products", "Pictures", "Your store", "Change the look", "Publish", "Test orders"];
@@ -187,7 +188,8 @@ test("light or dark follows the device until somebody chooses, and the choice st
 test("long names, many stores, enlarged pages, and no motion", async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto("/register");
-  await page.getByLabel("Email").fill(`a.very.long.name.for.an.address.${crypto.randomUUID()}@example.com`);
+  // The operator's own account, because others may have only a few stores.
+  await page.getByLabel("Email").fill(OPERATOR.email);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByLabel("Store name")).toBeVisible();
