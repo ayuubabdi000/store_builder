@@ -1614,6 +1614,74 @@ ul.tags {
   grid-column: 1 / -1;
 }
 
+/* The stock */
+
+.rows {
+  display: grid;
+  gap: 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row,
+.size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.25rem;
+}
+
+.row {
+  padding: 0.875rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--round-l);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.row h2 {
+  font-size: 1.0625rem;
+}
+
+.row > .named:has(+ .size),
+.size {
+  flex: 1 0 100%;
+}
+
+.count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.count input {
+  width: 6.75rem;
+  text-align: center;
+}
+
+.count .step {
+  width: 2.75rem;
+  padding: 0;
+  font-size: 1.25rem;
+}
+
+.row > .notice,
+.news-here:not(:empty) {
+  flex: 1 0 100%;
+}
+
+.news-here {
+  color: var(--link);
+  font-weight: 500;
+}
+
+.count .problem {
+  flex: 1 0 100%;
+}
+
 /* The dashboard */
 
 .week {

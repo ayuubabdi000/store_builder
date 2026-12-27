@@ -225,6 +225,66 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await fits(page);
   await page.screenshot({ path: "test-results/order-1440.png", fullPage: true });
 
+  // Counting pieces. Order 2 was canceled before anything was counted.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const admin = page.getByRole("navigation", { name: "Admin" });
+  await admin.getByRole("link", { name: "Stock" }).click();
+  await page.getByRole("button", { name: "Start counting Morning candle" }).click();
+  const pieces = page.getByLabel("Pieces of Morning candle");
+  await expect(pieces).toBeFocused();
+  await shopper.goto(product);
+  await expect(shopper.getByRole("button", { name: "Add to cart" })).toBeEnabled(); // nothing is sold out before a number is written
+  await pieces.fill("many");
+  await expect(page.getByText("Write a whole number")).toBeVisible();
+  await pieces.fill("4");
+  await expect(page.getByText("Saved: Morning candle, 4 pieces.")).toBeVisible();
+  for (let press = 0; press < 2; press++) await page.getByRole("button", { name: "One less of Morning candle" }).click();
+  await expect(page.getByText("Saved: Morning candle, 2 pieces.")).toBeVisible(); // two quick presses
+  await expect(page.locator(".row").filter({ hasText: "Morning candle" })).toContainText("Almost sold out");
+
+  // The store is still the version from the beginning, and follows at once.
+  await shopper.goto(product);
+  await shopper.getByLabel("Quantity").selectOption("3");
+  await shopper.getByRole("button", { name: "Add to cart" }).click();
+  await expect(shopper.getByText("Only 2 left.")).toBeVisible();
+  await shopper.getByLabel("Quantity").selectOption("2");
+  await shopper.getByRole("button", { name: "Add to cart" }).click();
+  await shopper.getByRole("link", { name: "View cart" }).click();
+  await shopper.getByRole("link", { name: "Go to checkout" }).click();
+  await shopper.getByLabel("Name").fill("Omar Jama");
+  await shopper.getByLabel("Email").fill("omar@example.com");
+  await shopper.getByRole("button", { name: "Place test order" }).click();
+  await expect(shopper.getByRole("heading", { name: "Test order 4 is recorded" })).toBeVisible();
+  await shopper.goto(product);
+  await expect(shopper.getByText("This product is not available now.")).toBeVisible();
+  await expect(shopper.getByRole("button", { name: "Add to cart" })).toBeDisabled();
+
+  // The owner's page still shows 2. Changing it does not overwrite the order.
+  await page.getByRole("button", { name: "One more of Morning candle" }).click();
+  await expect(page.getByText("This number changed in the meantime")).toBeVisible();
+  await expect(pieces).toHaveValue("0");
+  await expect(admin.getByRole("link", { name: "Stock" })).toHaveAccessibleName("Stock 1 out waiting for you");
+  await page.screenshot({ path: "test-results/stock-1440.png", fullPage: true });
+  await fits(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.screenshot({ path: "test-results/stock-360.png", fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await admin.getByRole("link", { name: "Dashboard" }).click();
+  await page.getByRole("link", { name: /^1 product is sold out/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Stock" })).toBeVisible();
+
+  // Canceling returns the two pieces.
+  await page.goto(`${store}/orders/4`);
+  await page.getByRole("button", { name: "Cancel… order 4" }).click();
+  await page.getByRole("button", { name: "Yes, cancel it" }).click();
+  await expect(page.locator("main .tag")).toHaveText("Canceled");
+  await page.goto(`${store}/stock`);
+  await expect(pieces).toHaveValue("2");
+  await shopper.goto(product);
+  await expect(shopper.getByRole("button", { name: "Add to cart" })).toBeEnabled();
+  await page.getByRole("button", { name: "Stop counting Morning candle" }).click();
+  await expect(page.getByText("Morning candle is not counted any more.")).toBeVisible();
+
   // Removing the product from the store does not change the order.
   await page.goto(`${store}/products`);
   page.on("dialog", (dialog) => dialog.accept());

@@ -20,6 +20,7 @@ export const STEPS: { id: Step["id"]; name: string; page: string; also?: string;
 export const ADMIN: { id: Step["id"] | "overview"; name: string; page: string; icon: IconName }[] = [
   { id: "overview", name: "Dashboard", page: "overview", icon: "computer" },
   { id: "orders", name: "Orders", page: "orders", icon: "orders" },
+  { id: "stock", name: "Stock", page: "stock", icon: "products" },
 ];
 
 /** What a number beside a step means. */
@@ -28,6 +29,7 @@ export const COUNTED: Partial<Record<Step["id"], (count: number) => string>> = {
   pictures: (count) => (count === 1 ? "1 draft" : `${count} drafts`),
   change: (count) => `${count} ready`,
   orders: (count) => `${count} new`,
+  stock: (count) => `${count} out`,
 };
 
 /** Where an owner continues with a store. */

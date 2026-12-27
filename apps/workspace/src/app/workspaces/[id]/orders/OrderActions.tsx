@@ -49,7 +49,7 @@ export function OrderActions({ path, order, changed }: Props) {
       {asks ? (
         <div className="sure" role="group" aria-label={`Cancel order ${number}`}>
           <p>
-            <strong>Cancel order {number}?</strong> It stays canceled for good, and no longer counts as sold.
+            <strong>Cancel order {number}?</strong> It stays canceled for good. Pieces that you count go back into your stock.
           </p>
           <div className="does">
             <button type="button" disabled={busy} onClick={() => to("canceled")}>Yes, cancel it</button>

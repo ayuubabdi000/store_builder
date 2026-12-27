@@ -233,6 +233,14 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await press(page, page.getByRole("button", { name: "Last 30 days" }));
   await expect(page.getByText("in the 30 days before")).toBeVisible();
   await check(page, "Dashboard: 30 days");
+  await press(page, page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Stock" }));
+  await press(page, page.getByRole("button", { name: "Start counting Morning candle" }));
+  await expect(page.getByLabel("Pieces of Morning candle")).toBeFocused();
+  await page.keyboard.type("0");
+  await expect(page.getByText("Saved: Morning candle, 0 pieces.")).toBeVisible();
+  await check(page, "Stock");
+  await press(page, page.getByRole("link", { name: "Dashboard" }));
+  await expect(page.getByRole("link", { name: /^1 product is sold out/ })).toBeVisible();
   await press(page, page.getByRole("link", { name: /^1 new order/ }));
   await expect(page.getByRole("heading", { level: 1, name: "Orders" })).toBeVisible();
   await press(page, page.getByRole("button", { name: "Cancel… order 1" }));

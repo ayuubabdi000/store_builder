@@ -96,6 +96,12 @@ function Numbers({ path, seen }: { path: string; seen: Overview }) {
       : more === 0
         ? `That is as much as in the ${days} days before.`
         : `That is ${money(Math.abs(more))} ${more > 0 ? "more" : "less"} than in the ${days} days before.`;
+  const some = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`);
+  const needs = [
+    { count: attention.new_orders, to: "orders?state=new", what: some(attention.new_orders, "new order", "new orders"), act: attention.new_orders === 1 ? "Work on it" : "Work on them" },
+    { count: attention.sold_out, to: "stock", what: some(attention.sold_out, "product is sold out", "products are sold out"), act: "Look at the stock" },
+    { count: attention.almost_sold_out, to: "stock", what: some(attention.almost_sold_out, "product is almost sold out", "products are almost sold out"), act: "Look at the stock" },
+  ].filter((one) => one.count > 0);
   return (
     <>
       <section className="week glow" aria-labelledby="sales">
@@ -125,16 +131,13 @@ function Numbers({ path, seen }: { path: string; seen: Overview }) {
       <div className="two">
         <section className="card" aria-labelledby="needs">
           <h2 id="needs">What needs you</h2>
-          {attention.new_orders === 0 ? (
+          {needs.length === 0 ? (
             <p>Nothing. Everything is done.</p>
           ) : (
             <ul className="needs">
-              <li>
-                <Link href={`${path}/orders?state=new`}>
-                  <span>{attention.new_orders === 1 ? "1 new order" : `${attention.new_orders} new orders`}</span>
-                  <span>Work on {attention.new_orders === 1 ? "it" : "them"}</span>
-                </Link>
-              </li>
+              {needs.map(({ to, what, act }) => (
+                <li key={what}><Link href={`${path}/${to}`}><span>{what}</span><span>{act}</span></Link></li>
+              ))}
             </ul>
           )}
         </section>

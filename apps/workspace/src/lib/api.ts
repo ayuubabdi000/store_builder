@@ -34,7 +34,7 @@ export type WorkspaceListItem = Workspace & { brief_submitted: boolean };
 export type StoreSteps = {
   name: string;
   steps: {
-    id: "brief" | "plan" | "brand" | "products" | "pictures" | "store" | "change" | "publish" | "orders";
+    id: "brief" | "plan" | "brand" | "products" | "pictures" | "store" | "change" | "publish" | "orders" | "stock";
     state: "done" | "waiting" | "open" | "locked"; // waiting: the owner has something to do
     count: number | null;
   }[];
@@ -294,6 +294,15 @@ export type Order = {
   created_at: string;
 };
 
+export type StockLine = {
+  variant_id: string | null;
+  label: string; // empty for a product without versions
+  quantity: number | null; // nothing: not counted
+  level: "not_counted" | "sold_out" | "low" | "enough";
+};
+
+export type Stock = { products: { product_id: string; name: string; lines: StockLine[] }[] };
+
 export type Overview = {
   published: boolean;
   currency: string | null; // nothing before the first order
@@ -303,7 +312,8 @@ export type Overview = {
   by_day: { day: string; sales: number; orders: number }[];
   best_sellers: { product_id: string; name: string; pieces: number; sales: number }[];
   latest: Pick<Order, "number" | "state" | "total_minor" | "created_at">[];
-  attention: { new_orders: number };
+  /** Products count as sold out when at least one version is. */
+  attention: { new_orders: number; sold_out: number; almost_sold_out: number };
 };
 
 export type Deployments = {
