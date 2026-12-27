@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from tests.filled import PASSWORD, Owner, new_owner
-from tests.shop import API
+from tests.shop import API, CONTACT
 
 DOWNLOAD = f"{API}/account/download"
 
@@ -42,6 +42,7 @@ def change(owner: Owner, collection: str, query: dict, fields: dict) -> None:
 
 def test_all_that_belongs_to_a_person(app: FastAPI, client: TestClient, owner: Owner) -> None:
     honey, wax = owner.add_store("Honey"), owner.add_store("Wax", online=False)
+    assert owner.client.put(f"{honey.path}/contact", json=CONTACT).status_code == 200
     stranger = new_owner(app, client, "stranger@example.com")
     secret = stranger.add_store("Strangers")
     change(owner, "orders", {"store_id": honey.id}, {"customer_name": "=1+1 <b>Asha</b>"})
@@ -55,6 +56,7 @@ def test_all_that_belongs_to_a_person(app: FastAPI, client: TestClient, owner: O
     [first, _] = data["stores"]
     assert first["address"].endswith(f"{honey.address}.shops.localhost:8003")
     assert first["brief"]["description"] == "secret plan"
+    assert first["contact"]["name"] == CONTACT["name"]
     assert first["brand"]["name"] == "Honey" and first["products"][0]["name"] == "Hat"
     assert first["orders"][0]["total"] == "2.00"
     # The pictures themselves, and not only their names.

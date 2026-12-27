@@ -97,6 +97,7 @@ async def _store(
         "folder": folder,
         "created_at": _plain(workspace["created_at"]),
         "address": live["url"] if live else None,
+        "contact": _plain(workspace["store"].get("contact")),
         "brief": _plain(brief),
         "brand": _plain(brands[0]) if brands else None,
         "products": products,
@@ -201,7 +202,11 @@ def _page(account: Record, stores: list[Record]) -> str:
         parts.append(f"<h2>{e(store['name'])}</h2>")
         if store["address"]:
             parts.append(f"<p>Address: {e(store['address'])}</p>")
-        for title, record in (("Brief", store["brief"]), ("Brand", store["brand"])):
+        for title, record in (
+            ("Contact", store["contact"]),
+            ("Brief", store["brief"]),
+            ("Brand", store["brand"]),
+        ):
             parts.append(f"<h3>{title}</h3><table>")
             for key, value in (record or {}).items():
                 if value not in (None, "", [], {}):
