@@ -51,7 +51,7 @@ jobs:
       - run: npm run build
   browser:
     runs-on: ubuntu-latest # includes Chrome
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
