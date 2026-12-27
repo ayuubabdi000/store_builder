@@ -1,0 +1,21 @@
+# Every week, GitHub looks for new versions of everything that Store Builder is built from, and proposes them.
+# Each proposal goes through all tests, and changes nothing before somebody accepts it.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /apps/api
+    schedule: { interval: weekly }
+    groups: { python: { patterns: ["*"], update-types: [minor, patch] } }
+  - package-ecosystem: npm
+    # The sandbox uses the storefront's packages, so both change together.
+    directories: [/apps/workspace, /storefront, /tests/e2e]
+    schedule: { interval: weekly }
+    groups: { web: { patterns: ["*"], update-types: [minor, patch] } }
+  - package-ecosystem: docker
+    directories: [/infra/server, /sandbox]
+    schedule: { interval: weekly }
+    groups: { images: { patterns: ["*"] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups: { actions: { patterns: ["*"] } }

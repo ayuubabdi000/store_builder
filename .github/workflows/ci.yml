@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Apart, because one address may only create 20 accounts in 15 minutes.
+        # Apart, because one address may only create 60 accounts in 15 minutes.
         journeys: [test, "test:published"]
     env:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
