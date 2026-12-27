@@ -139,6 +139,8 @@ def test_quantities_and_totals(shop: Shop, shopper: Shopper, products: list[dict
         "total_minor": 0,
         "can_order": False,
         "price_check": "empty",
+        "delivery_from_minor": None,
+        "collect": False,
     }
     added = shopper.put(first, 2)
     assert added.status_code == 200, added.text
