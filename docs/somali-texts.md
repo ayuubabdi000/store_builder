@@ -329,3 +329,18 @@ Words in braces, such as `{email}`, are filled in by the website and must stay. 
 | 250 | You have reached a limit. See Your account. | Xadka laguu oggol yahay waad gaartay. Eeg bogga "Akoonkaaga" si aad u aragto goorta uu dib u bilaabmayo. | |
 | 251 | Your account is blocked | Akoonkaaga waa la xannibay | |
 | 252 | Hello,<br>your account is blocked, and your stores are offline. The reason, and what you can do, is on your account page: {home}/account<br>You can still download your data and delete your account.<br> | Salaan,<br>akoonkaaga waa la xannibay, dukaamadaaduna waa xiran yihiin. Sababta, iyo waxa aad samayn karto, waxay ku yaalliin bogga akoonkaaga: {home}/account<br>Weli waad soo dejisan kartaa xogtaada oo tirtiri kartaa akoonkaaga.<br> | |
+
+## Open sign-up
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 253 | Is your account new? Then open the link in our message first. | Akoonkaagu ma cusub yahay? Marka hore fur linkiga ku jira fariintayada. | |
+| 254 | We send a message to {email}. Open the link in it to finish. | Fariin ayaan u diraynaa {email}. Fur linkiga ku jira si aad u dhammaystirto. | |
+| 255 | It can take a few minutes. Look into your spam folder too. The link works for 24 hours. | Dhowr daqiiqo ayay qaadan kartaa. Eeg sidoo kale galka spam-ka. Linkigu wuxuu shaqeeyaa 24 saacadood. | |
+| 256 | Finish your sign-up | Dhammaystir samaynta akoonka | |
+| 257 | Type the password that you chose for {email}. | Qor furaha sirta ah ee aad u dooratay {email}. | |
+| 258 | Finish | Dhammaystir | |
+| 259 | Finish your sign-up | Dhammaystir samaynta akoonka | |
+| 260 | Hello,<br>open this link and type your password to finish your sign-up.<br>{link}<br>The link works once, for 24 hours. If you did not ask for an account, you can ignore this message. The account disappears after 7 days.<br> | Salaan,<br>fur linkigan oo qor furahaaga sirta ah si aad u dhammaystirto samaynta akoonka.<br>{link}<br>Linkigu hal mar ayuu shaqeeyaa, muddo 24 saacadood ah. Haddii aanad akoon codsan, iska dhaaf fariintan. Akoonku wuu baaba'ayaa 7 maalmood kaddib.<br> | |
+| 261 | You already have an account | Hore ayaad akoon u leedahay | |
+| 262 | Hello,<br>somebody tried to make an account with this address, but you already have one. Nothing has changed.<br>Sign in: {home}/sign-in<br>New password: {home}/forgot<br>If it was not you, you can ignore this message.<br> | Salaan,<br>qof ayaa isku dayay inuu akoon ku sameeyo ciwaankan, laakiin hore ayaad mid u leedahay. Waxba isma beddelin.<br>Soo gal: {home}/sign-in<br>Furaha sirta ah oo cusub: {home}/forgot<br>Haddii aanad adigu ahayn, iska dhaaf fariintan.<br> | |

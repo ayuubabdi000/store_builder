@@ -8,6 +8,7 @@ Data Protection Act asks for the list of services.
 | Data | Of whom | Why | How long |
 |------|---------|-----|----------|
 | Email address, language | Owners | Signing in, and messages about the account | Until the account is deleted |
+| Address and password of a sign-up that nobody confirmed | Whoever typed it, or the owner of that address | Finishing the sign-up | 7 days |
 | Password | Owners | Signing in. Kept in a form that nobody can read. | The same |
 | When the address was confirmed, and which terms were agreed to when | Owners | Proof | The same |
 | Sessions | Owners | Staying signed in | 7 days |

@@ -49,16 +49,17 @@ account's number only.
 | `terms` | A list of `version` and `agreed_at` | Not agreed yet. Asked at the next sign-in (from `0015`). |
 | `blocked` | `reason` (1 to 500 characters) and `at` (`0017`) | Not blocked |
 | `limits` | Own numbers for some limits (`0016`) | The normal limits |
+| `waiting` | `true` from an open sign-up until its first link is used (`0018`). Nobody can sign in, and it is deleted after 7 days. | Not waiting |
 
 ## One-time link (new collection `links`, `0014`)
 
 | Field | Values |
 |-------|--------|
 | `token_hash` | The fingerprint, unique |
-| `kind` | `confirm`, `password`, `new_email`, `invite` |
+| `kind` | `confirm`, `password`, `new_email`, `invite`, `join` (`0018`) |
 | `user_id` | The account. Nothing for `invite`. |
 | `email` | The address that it is for. A link for confirming stops working when the address changes. |
-| `expires_at` | `password` 60 minutes, `confirm` and `new_email` 24 hours, `invite` 7 days. The database deletes it afterwards. |
+| `expires_at` | `password` 60 minutes, `confirm`, `new_email`, and `join` 24 hours, `invite` 7 days. The database deletes it afterwards. |
 | `used_at` | A time, or nothing. Using it is one change with the condition "not used yet". |
 
 A new link of the same kind ends the earlier ones. A new password ends all sessions and all links of the account.
@@ -104,7 +105,7 @@ job. Giving back happens once, in the transaction that ends it. It belongs to th
 
 | Record | Fields |
 |--------|--------|
-| `settings`, one record | `sign_up` (`closed`, `open`), the normal limits, `updated_at` |
+| `settings`, one record | `sign_up` (`closed`, `open`), the normal limits, `updated_at`, `flooded_at` when it closed itself (`0018`) |
 | `grants` | `store_id`, `reason` (10 to 500 characters), `created_at`, `expires_at` one hour later |
 | `operator_log` (exists since `0014`) | `at`, `action`, `account_id`, `on_store`, `reason`. Only adding is possible in code. |
 | `proofs` | The session and `until`. The last code that was used is a note in `server`. |

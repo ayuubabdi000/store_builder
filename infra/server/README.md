@@ -202,6 +202,8 @@ If your server was installed before stores could be published on it, do this fir
   5. Sign in, open the address above, and type the code from the app.
 
   Whoever has the secret and your password can see all accounts, so never send it to anybody. Your own account has no limits.
+- **Who may join**: only people that you invite. "Settings" in your overview has a switch for everybody. It needs an email service, and first every
+  point of "Before open sign-up" in `docs/acceptance.md`. If more than 200 people sign up within an hour, it closes itself and sends an alarm.
 - **Reports about stores**: look at "Reports" in your overview once a day.
 - **Somali**: sign-in, sign-up, the account page, and emails exist in Somali too. When a Somali speaker has approved the texts, set
   `LANGUAGES=en,so`, save, and press **Deploy**.

@@ -68,8 +68,8 @@ The list from [the specification of real store owners](../specs/004-real-users/s
 
 | Point | State | Who |
 |-------|-------|-----|
-| Releases 1 to 5 are built and tested | **Done** on the development computer and by GitHub's tests | Claude |
-| Releases 1 to 5 run on the real server, and somebody looked at them there | **Open** | Owner presses Deploy and looks |
+| Releases 1 to 6 are built and tested | **Done** on the development computer. GitHub's tests must also be green for the version that you deploy. | Claude |
+| Releases 1 to 6 run on the real server, and somebody looked at them there | **Open** | Owner presses Deploy and looks |
 | Private AI text service | **Open.** The present one may learn from texts. | Owner decides, about money |
 | Links handed over personally, or an email service | **Done**: links work. An email service is a decision for later. | |
 | Backups in another place | **Open.** They lie on the same server. | Owner |
@@ -80,3 +80,15 @@ The list from [the specification of real store owners](../specs/004-real-users/s
 | One complete run on the real server | **Open** | Owner |
 
 **Result: not yet.** No real owner may be invited before every point is done (gate 5 of the constitution). Testers with invented businesses may.
+
+## Before open sign-up
+
+The switch is built, and closed. Open it only when all of this is done. (T479)
+
+| Point | State | Who |
+|-------|-------|-----|
+| Every point of "Before the first real owner" | **Open** | See above |
+| An email service | **Open.** Without one the switch refuses to move. | Owner decides, about money |
+| Room for more than 6 stores online | **Open** | Owner decides, about money |
+
+**Result: not yet.** Until then, invite people one by one.

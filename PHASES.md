@@ -21,7 +21,7 @@ The full task lists are in [tasks.md](specs/001-store-builder-mvp/tasks.md), and
 | 9. Final checks | The MVP is tested and accepted | 6 of 8 | Waiting for five testers, and for the last walk through the real server |
 | 10. New design | The workspace in a new look, with one menu for all steps | 43 of 46 | All parts are built. Left: the speed on the real server, a real phone, and the five testers. |
 | 11. Store admin | Owners run their store: orders, overview, stock, customers | 1 of 36 | Specified in [specs/003-store-admin](specs/003-store-admin/spec.md) and approved. See [admin-preview.html](admin-preview.html). |
-| 12. Real store owners | Real people can use Store Builder, in six small releases | 68 of 86 | Releases 1 to 5 are built. Before the first real owner, see [docs/acceptance.md](docs/acceptance.md). Needed: a lawyer for the legal drafts, the owner's country and address, a yes to the alarm's timer, and a Somali speaker for [the Somali texts](docs/somali-texts.md). Plan: [specs/004-real-users](specs/004-real-users/spec.md). |
+| 12. Real store owners | Real people can use Store Builder, in six small releases | 72 of 86 | All six releases are built, and open sign-up stays switched off. Before the first real owner, see [docs/acceptance.md](docs/acceptance.md). Needed: a lawyer for the legal drafts, the owner's country and address, a yes to the alarm's timer, and a Somali speaker for [the Somali texts](docs/somali-texts.md). Plan: [specs/004-real-users](specs/004-real-users/spec.md). |
 
 ### What works today
 

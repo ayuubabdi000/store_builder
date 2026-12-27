@@ -21,11 +21,11 @@ While a store is being deleted, every other change answers 409 `being_deleted`, 
 
 | Request | Answer |
 |---------|--------|
-| `POST /auth/register` with `invite`, `email`, `password`, `language` | 201. Without a valid invitation, or an address on the server's own list, always 403 `sign_up_closed`, whatever the address is. |
+| `POST /auth/register` with `invite`, `email`, `password`, `language` | 201. Without a valid invitation, or an address on the server's own list, always 403 `sign_up_closed`, whatever the address is. While sign-up is open: always an empty 202, and a message has the rest. |
 | `POST /auth/forgot` with `email` | Always 202 with the same text |
 | `POST /auth/links/look` with `key` | What a link is for: `kind` and `email`. Uses nothing. |
-| `POST /auth/links` with `key` and, for a password, `password` | 200 with the same. 410 `link_over` when used, old, or unknown. |
-| `GET /auth/options` | `mail`: messages can be sent. `by_invitation`: sign-up is closed. |
+| `POST /auth/links` with `key` and, for `password` and `join`, `password` | 200 with the same. `join` needs the password that was chosen at sign-up (403 `wrong_password`), and signs in. 410 `link_over` when used, old, or unknown. |
+| `GET /auth/options` | `mail`: messages can be sent. `by_invitation`: sign-up is closed. `open`: everybody may join. |
 | `POST /auth/confirm` | 202. Sends the confirming link again, 3 times in 15 minutes at most. 409 `mail_off` without an email service. |
 | `POST /account/password` with password and `new` | 204. All other sessions end. |
 | `POST /account/email` with password and `email` | 202, always the same |

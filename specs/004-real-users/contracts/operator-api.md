@@ -17,7 +17,7 @@ operator without a second proof: 403 `proof_needed`, which only the operator can
 | `GET /stores/{id}/private` | Brief, texts, unpublished pictures, and orders, only to read. 403 `reason_needed` without a valid grant. |
 | `POST /invitations` with `email` | The link, shown once |
 | `POST /accounts/{id}/link` with `kind` | A confirming or password link, shown once |
-| `GET` and `PUT /settings` | Sign-up and the normal limits. `open` without a working email service: 409 `mail_needed`. |
+| `GET` and `PUT /settings` | Sign-up and the normal limits. `open` without a working email service: 409 `mail_needed`. `closed_itself`: more than 200 people signed up within an hour. Saving `sign_up` ends that alarm. |
 | `GET /log?page=1` | What was done. There is no address to change or delete it. |
 | `GET` and `POST /leaks` | The record of leaks |
 

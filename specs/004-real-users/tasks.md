@@ -162,10 +162,10 @@
 
 **Independent Test**: accounts made by a program and by hand, also many from one address.
 
-- [ ] T475 [P] [US7] Write tests for closed and open, 50 people behind one address, 1,000 fakes, and closing by itself, in `apps/api/tests/integration/test_sign_up.py` · FR-335 to FR-337, FR-303
-- [ ] T476 [US7] Build the switch and the open sign-up in `apps/api/src/store_builder/auth/routes.py` and `apps/api/src/store_builder/operator/routes.py` · FR-303, FR-335
-- [ ] T477 [US7] Refuse everything before confirming, delete such accounts after 7 days, and close at 200 an hour, in `apps/api/src/store_builder/accounts/routes.py` and `apps/api/src/store_builder/accounts/deleting.py` · FR-336, FR-337
-- [ ] T478 [US7] Change `apps/workspace/src/app/register/page.tsx` for closed and open, and try it with a keyboard only · FR-335, FR-337, FR-338
+- [x] T475 [P] [US7] Write tests for closed and open, 50 people behind one address, 1,000 fakes, and closing by itself, in `apps/api/tests/integration/test_sign_up.py` · FR-335 to FR-337, FR-303
+- [x] T476 [US7] Build the switch and the open sign-up in `apps/api/src/store_builder/auth/routes.py` and `apps/api/src/store_builder/operator/routes.py` · FR-303, FR-335
+- [x] T477 [US7] Refuse everything before confirming, delete such accounts after 7 days, and close at 200 an hour, in `apps/api/src/store_builder/accounts/routes.py` and `apps/api/src/store_builder/accounts/deleting.py` · FR-336, FR-337
+- [x] T478 [US7] Change `apps/workspace/src/app/register/page.tsx` for closed and open, and try it with a keyboard only · FR-335, FR-337, FR-338
 - [ ] T479 [US7] Go through "Before open sign-up" in `specs/004-real-users/spec.md`. **Needs the owner.** The switch stays closed until then. · FR-335
 - [ ] T480 [US7] Run all tests, and show the owner the page · NFR-302
 

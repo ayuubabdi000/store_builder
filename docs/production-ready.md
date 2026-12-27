@@ -122,7 +122,8 @@ These are not mistakes. They are how it is built now.
 - Code that an AI writes is built in a sealed box without secrets, checked, shown to the owner, and only then used.
 - A failed publication leaves the earlier version online.
 - Copies of the database are made every night, and each one is tested by restoring it.
-- Sign-ups are closed. Only email addresses on your list can make an account.
+- Sign-ups are closed. Only people that you invite, or on your list, can make an account. You can open it in your overview, but it
+  needs an email service first.
 
 ## The order I suggest
 
