@@ -264,6 +264,10 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await expect(page.getByText("This number changed in the meantime")).toBeVisible();
   await expect(pieces).toHaveValue("0");
   await expect(admin.getByRole("link", { name: "Stock" })).toHaveAccessibleName("Stock 1 out waiting for you");
+  // On a computer, all buttons stand below each other at the right.
+  await page.setViewportSize({ width: 1440, height: 800 });
+  const ends = await page.locator(".count").evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().right)));
+  expect(new Set(ends).size).toBe(1);
   await page.screenshot({ path: "test-results/stock-1440.png", fullPage: true });
   await fits(page);
   await page.setViewportSize({ width: 360, height: 800 });

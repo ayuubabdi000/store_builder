@@ -1678,6 +1678,11 @@ ul.tags {
   font-weight: 500;
 }
 
+/* Without words it must not push the others out of line. */
+.news-here:empty {
+  position: absolute;
+}
+
 .count .problem {
   flex: 1 0 100%;
 }
