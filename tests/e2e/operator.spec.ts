@@ -123,6 +123,15 @@ test("the operator helps, limits, and blocks, and nobody else finds the overview
   await expect(amina.getByRole("heading", { name: "Your account is blocked" })).toHaveCount(0);
 
   await page.getByRole("link", { name: "Reports" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Reports" })).toBeVisible();
+  // Other tests may have sent some before.
+  const waiting = page.getByRole("button", { name: "Decide" });
+  for (let left = await waiting.count(); left > 0; left--) {
+    if (left === 1) await look(page, "reports");
+    await page.getByLabel("Why? (the owner sees it if you block)").first().fill("Only a test.");
+    await waiting.first().click();
+    await expect(waiting).toHaveCount(left - 1);
+  }
   await expect(page.getByText("There are no new reports.")).toBeVisible();
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByLabel("AI work a month")).toHaveValue("30");
