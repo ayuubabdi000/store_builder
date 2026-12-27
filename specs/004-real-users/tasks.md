@@ -85,7 +85,7 @@
 - [ ] T437 [US3] Build the watcher in `infra/watch/watch.py`, and propose its first place in `.github/workflows/watch.yml`. **Needs the owner's yes** before it is switched on. · FR-316
 - [x] T438 [US3] Say it to owners in plain words when an outside service does not answer, in `apps/workspace/src/components/Notice.tsx` · NFR-306
 - [x] T439 [US3] Restore a backup on an empty server with the steps of `infra/server/README.md` only, correct the steps, and record the time in `docs/measurements.md` · FR-319
-- [ ] T440 [US3] Run all tests, stop each part on the development computer, and show the owner an alarm · FR-315, FR-316
+- [x] T440 [US3] Run all tests, stop each part on the development computer, and show the owner an alarm · FR-315, FR-316
 
 **Checkpoint**: you hear of problems first.
 
@@ -97,20 +97,20 @@
 
 **Independent Test**: as a shopper, find the owner's name and the report in three presses.
 
-- [ ] T441 [US4] **First of all**: try the added line on a published store with its own design, on a phone, while moving between pages, and look for errors. Write the result into `specs/004-real-users/research.md`. If it does not hold, stop and ask the owner about the fallback. · FR-324, NFR-305
-- [ ] T442 [P] [US4] Write tests for terms, legal texts without approval, contact, and the 30 days, in `apps/api/tests/integration/test_trust.py` · FR-320 to FR-323, FR-340
-- [ ] T443 [P] [US4] Write tests for reports, many reports, and planted code in texts, in `apps/api/tests/integration/test_reports.py` · FR-326
-- [ ] T444 [P] [US4] Write tests with AI changes that try to hide the line in `apps/api/tests/security/test_store_line.py` · FR-324, FR-325, NFR-307
-- [ ] T445 [P] [US4] Write the browser test in `tests/e2e/trust.spec.ts`, and add it to `tests/e2e/published.config.ts` · FR-320, FR-323 to FR-326
-- [ ] T446 [US4] Write the migration for `Store.contact`, `Store.contact_due`, `Account.terms`, `reports`, and `leaks` of `data-model.md` in `apps/api/migrations/0015_contact.py` · FR-322, FR-323, FR-326, FR-327
-- [ ] T447 [P] [US4] Write the list of all personal data, reasons, times, services, and countries in `docs/personal-data.md`, checked against the code · FR-321
-- [ ] T448 [US4] Build the legal pages with version and approval in `apps/workspace/src/app/{privacy,terms,contact}/page.tsx`, `apps/workspace/src/texts/legal/`, and `apps/workspace/src/components/LegalLinks.tsx`, with drafts that say "draft" · FR-320, FR-321, FR-339
-- [ ] T449 [US4] Build agreeing to the terms and being 18 in `apps/api/src/store_builder/trust/terms.py` and the pages `register` and `account` · FR-322
-- [ ] T450 [US4] Build the contact with its form, the condition for publishing, and the 30 days for stores that are online, in `apps/api/src/store_builder/trust/contact.py` and `apps/workspace/src/app/workspaces/[id]/deploy/DeployWork.tsx` · FR-323, FR-340
-- [ ] T451 [US4] Add the locked line in `apps/api/src/store_builder/trust/line.py` and `apps/api/src/store_builder/previews/pages.py`, and forbid its name in `apps/api/src/store_builder/sandbox/code_policy.py` · FR-324, FR-325, NFR-307
-- [ ] T452 [US4] Build the three pages of a store in `apps/api/src/store_builder/trust/pages.py`, answered by `apps/api/src/store_builder/deployments/gateway.py` · FR-323 to FR-325, FR-339, FR-340
-- [ ] T453 [US4] Build reports, with a command to read them until the overview exists, in `apps/api/src/store_builder/trust/reports.py` · FR-326
-- [ ] T454 [P] [US4] Write the plan for a leak in `docs/leak-plan.md`, build the command that lists affected people, and practice it once · FR-327
+- [x] T441 [US4] **First of all**: try the added line on a published store with its own design, on a phone, while moving between pages, and look for errors. Write the result into `specs/004-real-users/research.md`. If it does not hold, stop and ask the owner about the fallback. · FR-324, NFR-305
+- [x] T442 [P] [US4] Write tests for terms, legal texts without approval, contact, and the 30 days, in `apps/api/tests/integration/test_trust.py` · FR-320 to FR-323, FR-340
+- [x] T443 [P] [US4] Write tests for reports, many reports, and planted code in texts, in `apps/api/tests/integration/test_reports.py` · FR-326
+- [x] T444 [P] [US4] Write tests with AI changes that try to hide the line in `apps/api/tests/security/test_store_line.py` · FR-324, FR-325, NFR-307
+- [x] T445 [P] [US4] Write the browser test in `tests/e2e/trust.spec.ts`, and add it to `tests/e2e/published.config.ts` · FR-320, FR-323 to FR-326
+- [x] T446 [US4] Write the migration for `Store.contact`, `Store.contact_due`, `Account.terms`, `reports`, and `leaks` of `data-model.md` in `apps/api/migrations/0015_contact.py` · FR-322, FR-323, FR-326, FR-327
+- [x] T447 [P] [US4] Write the list of all personal data, reasons, times, services, and countries in `docs/personal-data.md`, checked against the code · FR-321
+- [x] T448 [US4] Build the legal pages with version and approval in `apps/workspace/src/app/{privacy,terms,contact}/page.tsx`, `apps/workspace/src/texts/legal/`, and `apps/workspace/src/components/LegalLinks.tsx`, with drafts that say "draft" · FR-320, FR-321, FR-339
+- [x] T449 [US4] Build agreeing to the terms and being 18 in `apps/api/src/store_builder/trust/terms.py` and the pages `register` and `account` · FR-322
+- [x] T450 [US4] Build the contact with its form, the condition for publishing, and the 30 days for stores that are online, in `apps/api/src/store_builder/trust/contact.py` and `apps/workspace/src/app/workspaces/[id]/deploy/DeployWork.tsx` · FR-323, FR-340
+- [x] T451 [US4] Add the locked line in `apps/api/src/store_builder/trust/line.py` and `apps/api/src/store_builder/previews/pages.py`, and forbid its name in `apps/api/src/store_builder/sandbox/code_policy.py` · FR-324, FR-325, NFR-307
+- [x] T452 [US4] Build the three pages of a store in `apps/api/src/store_builder/trust/pages.py`, answered by `apps/api/src/store_builder/deployments/gateway.py` · FR-323 to FR-325, FR-339, FR-340
+- [x] T453 [US4] Build reports, with a command to read them until the overview exists, in `apps/api/src/store_builder/trust/reports.py` · FR-326
+- [x] T454 [P] [US4] Write the plan for a leak in `docs/leak-plan.md`, build the command that lists affected people, and practice it once · FR-327
 - [ ] T455 [US4] Get the legal texts approved by a lawyer and the Somali texts by a Somali speaker, and then set their marks in `apps/workspace/src/texts/`. **Needs the owner.** · FR-320, FR-321, FR-339
 - [ ] T456 [US4] Run all tests, open every store that is online, and show the owner the pages · NFR-302, NFR-305
 

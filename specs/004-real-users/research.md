@@ -42,8 +42,10 @@
 
 - GitHub can [start a program at set times](https://docs.github.com/en/enterprise-server@3.13/actions/reference/events-that-trigger-workflows), at the earliest every 5 minutes, and says that it can be late. In public
   projects, [it stops after 60 days without changes](https://docs.github.com/en/actions/reference/usage-limits-billing-and-administration). So it is a beginning, and not the final watcher.
-- **Not confirmed**: whether React leaves lines alone that it did not make. Articles say so for version 19. The official text was not found.
-  Task T441 tries it with real stores before anything is built on it.
+- **Tried on 2026-12-27 (T441)**: the added line stays in a real published store on a phone, while loading, moving between pages, in the
+  cart, going back, and against a style that tries to hide everything. The browser reports no error. The first try failed: as a `<div>`, the
+  store's own program took it for one of its parts and removed it. As a tag of its own, `<sb-line>`, it is skipped. `tests/e2e/trust.spec.ts`
+  repeats this with every change.
 - Somalia's law: see the table in [spec.md](spec.md).
 
 ## Still open, for the owner

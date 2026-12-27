@@ -180,3 +180,130 @@ Words in braces, such as `{email}`, are filled in by the website and must stay. 
 | 126 | Hello,<br>you asked to delete a store or your whole account. It is offline now, and will be deleted for good in 14 days.<br>Until then you can change your mind: {home}/account<br>If it was not you, change your password there too.<br> | Salaan,<br>waxaad codsatay in la tirtiro dukaan ama akoonkaaga oo dhan. Hadda waa xiran yahay, 14 maalmood kaddibna si joogto ah ayaa loo tirtiri doonaa.<br>Ilaa markaas waad ka noqon kartaa: {home}/account<br>Haddii aanad adigu codsan, halkaas ka beddel furahaaga sirta ah.<br> | |
 | 127 | Nothing will be deleted | Waxba lama tirtiri doono | |
 | 128 | Hello,<br>you changed your mind, so nothing will be deleted. Your store stays offline until you put it back: {home}/workspaces<br> | Salaan,<br>waad ka noqotay, markaa waxba lama tirtiri doono. Dukaankaagu wuu xirnaan doonaa ilaa aad dib u furto: {home}/workspaces<br> | |
+
+## Around the legal pages
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 129 | Read and agree to our terms first. Then you can go on where you were. | Marka hore akhri oo oggolow shuruudahayaga. Kaddib waad sii wadi kartaa. | |
+| 130 | Legal | Sharciga | |
+| 131 | Privacy | Asturnaanta | |
+| 132 | Terms | Shuruudaha | |
+| 133 | Contact | Xiriir | |
+| 134 | Store Builder is run by: | Store Builder waxaa maamula: | |
+| 135 | Questions about a store? Each store has a contact page of its own. | Su'aalo ku saabsan dukaan? Dukaan kasta wuxuu leeyahay bog xiriir oo u gaar ah. | |
+| 136 | This page is still being written. It appears here as soon as it is ready. | Boggan weli waa la qorayaa. Halkan ayuu ka soo muuqan doonaa marka uu diyaar noqdo. | |
+| 137 | This is a draft. It is not in force, and a lawyer has not checked it. | Kani waa qabyo. Ma dhaqan gelin, qareenna ma hubin. | |
+| 138 | Version of {date} | Nooca {date} | |
+| 139 | I am 18 or older, and I agree to the terms and the privacy page. | Waxaan ahay 18 sano ama ka badan, waanan oggolahay shuruudaha iyo bogga asturnaanta. | |
+| 140 | I agree | Waan oggolahay | |
+| 141 | Please read our terms | Fadlan akhri shuruudahayaga | |
+| 142 | You can look at everything, but changes need your agreement first. If you do not agree, you can download your data and delete your account. | Wax walba waad eegi kartaa, laakiin isbeddeladu waxay u baahan yihiin oggolaanshahaaga. Haddii aanad oggolayn, waad soo dejisan kartaa xogtaada oo tirtiri kartaa akoonkaaga. | |
+| 143 | What is new: | Waxa cusub: | |
+| 144 | Please tick the box first. | Fadlan marka hore calaamadee sanduuqa. | |
+
+## The pages of a store: contact, privacy, report
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 145 | Back to the store | Ku noqo dukaanka | |
+| 146 | Contact | Xiriir | |
+| 147 | Privacy | Asturnaanta | |
+| 148 | Report this store | Ka warbixi dukaankan | |
+| 149 | Who is behind this store | Cidda leh dukaankan | |
+| 150 | Name | Magac | |
+| 151 | Email | Iimayl | |
+| 152 | Phone | Telefoon | |
+| 153 | WhatsApp | WhatsApp | |
+| 154 | The owner of this store has not said yet who they are. | Milkiilaha dukaankani weli ma sheegin cidda uu yahay. | |
+| 155 | This store belongs to its owner, and not to Store Builder. Store Builder takes no part in anything that you agree on with the owner. | Dukaankan waxaa leh milkiilihiisa, ma aha Store Builder. Store Builder kuma jiro waxa aad milkiilaha kula heshiiso. | |
+| 156 | Orders in this store are only tests. Nobody pays, and nothing is sent. | Dalabyada dukaankani waa tijaabo keliya. Cidna lacag ma bixiso, waxbana lama diro. | |
+| 157 | Tell the people who run Store Builder what is wrong. The owner of the store does not see who wrote. | U sheeg dadka maamula Store Builder waxa khaldan. Milkiilaha dukaanku ma arko cidda qortay. | |
+| 158 | What is wrong? | Maxaa khaldan? | |
+| 159 | Fraud | Khiyaano | |
+| 160 | Forbidden goods | Alaab mamnuuc ah | |
+| 161 | Copied brand or pictures | Astaan ama sawirro la koobiyeeyay | |
+| 162 | Harmful or hateful | Waxyeello ama nacayb | |
+| 163 | Wrong use of personal data | Si khaldan u isticmaalka xogta shakhsiga ah | |
+| 164 | Something else | Wax kale | |
+| 165 | What did you see? | Maxaad aragtay? | |
+| 166 | Your email address (only if you want an answer) | Ciwaanka iimaylkaaga (haddii aad jawaab rabto oo keliya) | |
+| 167 | Send | Dir | |
+| 168 | Thank you | Mahadsanid | |
+| 169 | Your report has arrived. A person will read it. | Warbixintaadu way soo gaartay. Qof ayaa akhriyi doona. | |
+| 170 | Please choose a reason, and write up to 1,000 letters. An email address must look like name@example.com. | Fadlan dooro sabab, qorna ilaa 1,000 xaraf. Ciwaanka iimaylku waa inuu u ekaado magac@example.com. | |
+| 171 | There were too many reports from here. Please try again in an hour. | Warbixinno badan ayaa halkan ka yimid. Fadlan isku day mar kale saacad kaddib. | |
+| 172 | That is too long. | Aad bay u dheer tahay. | |
+| 173 | Please open the store and try again. | Fadlan fur dukaanka oo isku day mar kale. | |
+| 174 | What is collected | Waxa la ururiyo | |
+| 175 | If you place a test order: your name, your email address, and the products. If you use the cart: what is in it, for up to 7 days. If you report the store: what you write. | Haddii aad dalab tijaabo ah samayso: magacaaga, ciwaanka iimaylkaaga, iyo alaabta. Haddii aad isticmaasho dambiisha: waxa ku jira, ilaa 7 maalmood. Haddii aad dukaanka ka warbixiso: waxa aad qorto. | |
+| 176 | Why | Sababta | |
+| 177 | So that the owner of the store can see the order. A report is read by the people who run Store Builder. | Si milkiilaha dukaanku u arko dalabka. Warbixinta waxaa akhriya dadka maamula Store Builder. | |
+| 178 | Who sees it | Cidda aragta | |
+| 179 | The owner of this store: {owner}. Store Builder keeps it for them. It is not sold, and not used for advertising. | Milkiilaha dukaankan: {owner}. Store Builder ayaa u hayta. Lama iibiyo, xayeysiisna looma isticmaalo. | |
+| 180 | How long | Muddada | |
+| 181 | Your name and email address are deleted after 30 days, and up to 14 days later from safety copies. The order stays without them. | Magacaaga iyo iimaylkaaga waxaa la tirtiraa 30 maalmood kaddib, nuqullada badbaadadana ilaa 14 maalmood oo dheeraad ah. Dalabku wuu sii jiraa iyada oo aanay ku jirin. | |
+| 182 | Your rights | Xuquuqdaada | |
+| 183 | You can ask the owner for a copy, for a correction, or to delete your name and email address at once. Use the address on the contact page. | Waxaad milkiilaha weydiisan kartaa nuqul, sixid, ama inuu isla markiiba tirtiro magacaaga iyo iimaylkaaga. Isticmaal ciwaanka bogga xiriirka. | |
+| 184 | Cookies | Cookies | |
+| 185 | One cookie, which remembers your cart. Nobody follows you. | Hal cookie oo xasuusta dambiishaada. Cidna kuma raacdo. | |
+
+## Privacy page (draft)
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 186 | Privacy | Asturnaanta | |
+| 187 | Who is responsible | Cidda mas'uulka ka ah | |
+| 188 | {name}, {country}, runs Store Builder. You can write to {email}. | {name}, {country}, ayaa maamula Store Builder. Waxaad u qori kartaa {email}. | |
+| 189 | What we collect from store owners | Waxa aan ka ururino milkiilayaasha dukaamada | |
+| 190 | Your email address, your password in a form that nobody can read, your language, and when you agreed to our terms. Everything you write or upload for your stores: briefs, brands, products, pictures, and requests to change something. The name, email address, and phone number that you give for a store's contact page. These are public. | Ciwaanka iimaylkaaga, furahaaga sirta ah oo qaab aan cidna akhrin karin ah, luqaddaada, iyo goorta aad oggolaatay shuruudahayaga. Wax kasta oo aad u qorto ama u soo geliso dukaamadaada: sharaxaado, summado, alaabo, sawirro, iyo codsiyo isbeddel. Magaca, iimaylka, iyo telefoonka aad u bixiso bogga xiriirka ee dukaanka. Kuwaas dadweynaha ayaa arka. | |
+| 191 | What we collect from shoppers | Waxa aan ka ururino macaamiisha | |
+| 192 | Name and email address of a test order, for the owner of that store. Its owner is responsible for them, and we keep them for the owner. If somebody reports a store, we keep what they write. | Magaca iyo iimaylka dalabka tijaabada ah, oo loogu talagalay milkiilaha dukaanka. Milkiilaha ayaa mas'uul ka ah, annaguna waan u haynaa. Haddii qof dukaan ka warbixiyo, waxaan haynaa waxa uu qoro. | |
+| 193 | What we collect from everybody | Waxa aan ka ururino qof kasta | |
+| 194 | Your internet address, for a short time, to stop attacks. Two cookies that keep you signed in and remember your language and colors. We do not follow you, show no advertising, and sell nothing. | Ciwaankaaga internetka, muddo gaaban, si loo joojiyo weerarrada. Cookies ku haya inaad ku jirto oo xasuusta luqaddaada iyo midabbada. Kuma raacno, xayeysiis ma tusno, waxbana ma iibinno. | |
+| 195 | Why, and on which basis | Sababta, iyo saldhigga sharciga | |
+| 196 | To give you the service that you signed up for (contract). To keep it safe (our duty to protect data). For everything else we would ask you first. [The lawyer confirms the basis under article 14 of Somalia's Data Protection Act.] | Si aan kuu siinno adeegga aad isku qortay (heshiis). Si aan u ilaalino (waajibkayaga ilaalinta xogta). Wax kasta oo kale marka hore waan ku weydiin lahayn. [Qareenku wuxuu xaqiijinayaa saldhigga qodobka 14 ee Xeerka Ilaalinta Xogta Soomaaliya.] | |
+| 197 | Who receives data | Cidda hesha xogta | |
+| 198 | Our server: Hostinger. Texts for your brand and products: [the AI service, which must not learn from them]. Pictures: Cloudflare. Product search: API.SH, which asks Alibaba. Emails: [the email service]. They get only what they need, and never your password. | Server-kayaga: Hostinger. Qoraallada summaddaada iyo alaabtaada: [adeegga AI, oo aan ka baran karin]. Sawirrada: Cloudflare. Raadinta alaabta: API.SH, oo weydiisa Alibaba. Iimaylada: [adeegga iimaylka]. Waxay helaan oo keliya waxa ay u baahan yihiin, furahaaga sirta ahna marna ma helaan. | |
+| 199 | In which countries | Waddamada | |
+| 200 | [The country of the server and of each service. The lawyer chooses the condition under articles 30 and 31 for sending data out of Somalia.] | [Waddanka server-ka iyo adeeg kasta. Qareenku wuxuu dooranayaa shuruudda qodobbada 30 iyo 31 ee xogta looga diro Soomaaliya.] | |
+| 201 | How long we keep it | Muddada aan hayno | |
+| 202 | Your account and stores: until you delete them. After you ask, you have 14 days to change your mind. Safety copies are gone 14 days later. Names of shoppers: 30 days. Reports: one year after we decided. | Akoonkaaga iyo dukaamadaada: ilaa aad tirtirto. Markaad codsato kaddib, waxaad haysataa 14 maalmood oo aad kaga noqon karto. Nuqullada badbaadada waxaa la tirtiraa 14 maalmood kaddib. Magacyada macaamiisha: 30 maalmood. Warbixinnada: hal sano go'aankeenna kaddib. | |
+| 203 | Your rights | Xuquuqdaada | |
+| 204 | You can see, correct, download, and delete your data yourself, under "Your account", free of charge. For anything else, write to {email}. You can also complain to the Data Protection Authority of Somalia. | Xogtaada adiga ayaa arki kara, sixi kara, soo dejisan kara, oo tirtiri kara, bogga "Akoonkaaga", lacag la'aan. Wax kale, u qor {email}. Waxaad sidoo kale u cabban kartaa Hay'adda Ilaalinta Xogta Soomaaliya. | |
+| 205 | If something goes wrong | Haddii wax khaldamaan | |
+| 206 | If data is lost or seen by somebody else and that is a risk for you, we tell the authority within 72 hours, and you without delay. | Haddii xog lunto ama qof kale arko oo ay khatar kugu tahay, waxaan hay'adda ku wargelinaynaa 72 saacadood gudahood, adigana dib u dhac la'aan. | |
+| 207 | Age | Da'da | |
+| 208 | Only adults, from 18 years on, may have an account. | Dadka waaweyn oo keliya, 18 sano iyo ka badan, ayaa akoon yeelan kara. | |
+| 209 | Decisions by computers | Go'aannada kombiyuutarka | |
+| 210 | The AI makes suggestions. You decide about each of them. No computer decides about your account. | AI-gu wuxuu bixiyaa talooyin. Adiga ayaa mid kasta go'aan ka gaara. Kombiyuutar kama gaaro go'aan akoonkaaga. | |
+
+## Terms (draft)
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 211 | Terms | Shuruudaha | |
+| 212 | Between whom | Labada dhinac | |
+| 213 | These terms are between you and {name}, {country}, who runs Store Builder. | Shuruudahani waxay u dhexeeyaan adiga iyo {name}, {country}, oo maamula Store Builder. | |
+| 214 | What you get | Waxa aad hesho | |
+| 215 | Tools to design an online store with the help of an AI, and an address where others can see it. **Shoppers cannot pay yet, and every order is only a test.** Do not count on income from it. | Qalab aad ku naqshadayso dukaan online ah adigoo AI kaa caawinayo, iyo ciwaan dadka kale ka arki karaan. **Macaamiishu weli lacag ma bixin karaan, dalab kastaana waa tijaabo keliya.** Ha ku xisaabtamin dakhli. | |
+| 216 | Who may join | Cidda ku biiri karta | |
+| 217 | You are 18 or older, your details are true, and you keep your password to yourself. | Waxaad tahay 18 sano ama ka badan, faahfaahintaadu waa run, furahaaga sirta ahna cidna ma siinaysid. | |
+| 218 | Your store is yours | Dukaankaagu waa kaaga | |
+| 219 | Your texts, pictures, and products stay yours. We may show and store them only to run your store. You are responsible for what your store says and shows. | Qoraalladaada, sawirradaada, iyo alaabtaadu adiga ayay kuu sii ahaanayaan. Waxaan u muujin karnaa oo u kaydin karnaa oo keliya si dukaankaagu u shaqeeyo. Adiga ayaa mas'uul ka ah waxa dukaankaagu sheego oo muujiyo. | |
+| 220 | What is forbidden | Waxa mamnuuca ah | |
+| 221 | Fraud, stolen or copied goods and brands, weapons, drugs, adult content, hate, and everything else that is against the law. [The operator completes this list.] | Khiyaano, alaab ama astaamo la xaday ama la koobiyeeyay, hub, daroogo, waxyaabo dadka waaweyn, nacayb, iyo wax kasta oo sharciga ka soo horjeeda. [Maamuluhu wuxuu dhammaystirayaa liiskan.] | |
+| 222 | Pictures and texts of others | Sawirrada iyo qoraallada dadka kale | |
+| 223 | Use only what you may use. That is also true for photos that suppliers offer. | Isticmaal oo keliya waxa laguu oggol yahay. Taasi waxay khusaysaa sidoo kale sawirrada ay bixiyaan alaab-qeybiyeyaashu. | |
+| 224 | The AI can be wrong | AI-gu wuu khaldami karaa | |
+| 225 | Read everything before you approve it, also prices and descriptions. We do not promise that a suggestion is right, or that nobody else gets a similar one. | Akhri wax kasta ka hor intaadan oggolaan, xitaa qiimaha iyo sharaxaadda. Ma ballan qaadayno in taladu sax tahay, ama in qof kale aanu helin mid la mid ah. | |
+| 226 | Who is behind your store | Cidda leh dukaankaaga | |
+| 227 | Your store shows your name and a way to reach you. If you agree on a sale with somebody outside of Store Builder, it is only between the two of you. | Dukaankaagu wuxuu muujiyaa magacaaga iyo hab lagula soo xiriiro. Haddii aad qof kula heshiiso iib ka baxsan Store Builder, wuxuu u dhexeeyaa labadiina oo keliya. | |
+| 228 | If somebody reports your store | Haddii qof ka warbixiyo dukaankaaga | |
+| 229 | A person looks at it. We can take a store offline or block an account, and we say why. You can object by writing to {email}. Even then you can download your data. | Qof ayaa eegaya. Waan xiri karnaa dukaan ama waan joojin karnaa akoon, sababtana waan sheegnaa. Waad diidi kartaa adigoo u qoraya {email}. Xitaa markaas waad soo dejisan kartaa xogtaada. | |
+| 230 | If something does not work | Haddii wax aanay shaqayn | |
+| 231 | We try to keep everything running and make copies every night, but we cannot promise that it never fails. [The lawyer writes what we are liable for.] | Waxaan isku dayeynaa in wax walba shaqeeyaan, habeen kastana nuqul ayaan samaynaa, laakiin ma ballan qaadi karno inaanay marna fashilmin. [Qareenku wuxuu qorayaa waxa aan mas'uul ka nahay.] | |
+| 232 | Leaving | Ka bixidda | |
+| 233 | You can delete a store or your account at any time. If we end Store Builder, we tell you at least [30 days] before. | Dukaan ama akoonkaaga waad tirtiri kartaa goor kasta. Haddii aan joojinno Store Builder, waxaan kuu sheegaynaa ugu yaraan [30 maalmood] ka hor. | |
+| 234 | Changes, and which law applies | Isbeddellada, iyo sharciga khuseeya | |
+| 235 | If these terms change, we show you what is new and ask you again. [The lawyer names the law and the court.] | Haddii shuruudahani isbeddelaan, waxaan ku tusinaynaa waxa cusub, mar kalena waan ku weydiinaynaa. [Qareenku wuxuu magacaabayaa sharciga iyo maxkamadda.] | |

@@ -22,7 +22,7 @@ strangers, and shoppers cannot really buy anything.
 | A3 | **Choosing an email service.** Sending is built, and works with nearly every service. | Without one you make each link on the server | You choose a service and enter its settings |
 | ~~A4~~ | ~~Checking that an email address is real~~ | **Built on 2026-12-26.** Without a confirmed address nobody can publish. | Done |
 | ~~A5~~ | ~~Taking a store offline, and deleting a store or an account~~ | **Built on 2026-12-26**, together with downloading one's own data | Done |
-| A6 | **Legal pages**: privacy, terms, and who runs the website | Required in many countries, for Store Builder and for each store | You, with a lawyer. I add the pages. |
+| A6 | **Legal texts, approved by a lawyer.** Pages, drafts in two languages, a contact page for each store, and reports are built. | Nobody outside sees the drafts until you approve them | You, with a lawyer. The gaps are in [brackets]. |
 | A7 | **Copies of the database in another place.** They are made and tested every night, but lie on the same server. | If the server is lost, everything is lost | You turn on Hostinger's backups or Dokploy's "Volume Backups" |
 | A8 | **Switching the alarm on.** It is built: a status address, and a watcher that can run on GitHub. | Until then nobody is told when something stops | You agree to the timer, or choose a service that watches addresses |
 | A9 | **Proof with people**: five testers, and one complete run on the real server | No stranger has used it yet | You |

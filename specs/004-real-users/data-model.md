@@ -81,8 +81,8 @@ backup writes the time of its last good copy into a file of its own.
 |--------|--------|
 | Store: `contact` | `name` (2 to 80), `email`, `phone` (nothing, or `+` and 7 to 15 digits), `whatsapp` (yes or no), `updated_at` |
 | Store: `contact_due` | For stores that are online at the time of the migration: 30 days later |
-| `reports` | `store_id`, `reason` (`fraud`, `forbidden`, `copied`, `harmful`, `personal_data`, `other`), `text` (up to 1,000), `email` (optional), `created_at`, `state` (`new`, `kept`, `blocked`), `decided_at`, `note` |
-| `leaks` | `found_at`, `what`, `who` (stores or accounts), `consequences`, `measures`, `authority_told_at`, `people_told_at` |
+| `reports` | `on_store`, `reason` (`fraud`, `forbidden`, `copied`, `harmful`, `personal_data`, `other`), `text` (up to 1,000), `email` (optional), `created_at`, `state` (`new`, `kept`, `blocked`), `decided_at`, `note` |
+| `leaks` | `found_at`, `what`. The rest follows with the overview in Release 5. |
 
 Reports are deleted one year after the decision, and the email address of the reporter after 30 days.
 

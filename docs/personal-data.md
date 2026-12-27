@@ -1,0 +1,50 @@
+# Personal Data in Store Builder
+
+**Checked against the code on 2026-12-27.** This is the list behind the privacy page. The lawyer needs it, and article 19 of Somalia's
+Data Protection Act asks for the list of services.
+
+## What is kept
+
+| Data | Of whom | Why | How long |
+|------|---------|-----|----------|
+| Email address, language | Owners | Signing in, and messages about the account | Until the account is deleted |
+| Password | Owners | Signing in. Kept in a form that nobody can read. | The same |
+| When the address was confirmed, and which terms were agreed to when | Owners | Proof | The same |
+| Sessions | Owners | Staying signed in | 7 days |
+| Fingerprints of one-time links | Owners and invited people | Password, confirming, invitation | 60 minutes to 7 days |
+| Messages that wait to be sent: address and kind, never the link | Owners | Sending them | 3 days |
+| Briefs, plans, brands, products, pictures, wishes for changes | Owners | The store itself | Until the store is deleted |
+| Name, email address, and phone of a store's contact page | Owners | **Public**, so that shoppers know who is behind a store | Until it is changed, or the store is deleted |
+| Name and email address of a test order | Shoppers | For the owner of that store | 30 days, or earlier if the owner deletes them |
+| Carts, without a name | Shoppers | The cart | 7 days |
+| A photo to search with | Owners | Product search | 24 hours |
+| Reports: reason, text, and an email address if given | Anybody | Deciding about a store | One year after the decision, the address 30 days |
+| Counts of tries, as fingerprints of internet addresses | Everybody | Stopping attacks | 15 minutes to a day |
+| Internet addresses in the programs' logs | Everybody | Finding mistakes and attacks | Until the log is full: about 30 MB for each program |
+| Who asked to delete what, as numbers without names | Owners | So that a restored backup brings nothing back | For good |
+| What the operator did, as numbers without names | Owners | Control | For good |
+
+Every night everything is copied. Copies are deleted after 14 days.
+
+## Who receives it
+
+| Service | What it gets | Country | Agreement |
+|---------|--------------|---------|-----------|
+| Hostinger (server) | Everything, on its computers | **Not known. You see it in Hostinger.** | **Open** |
+| AI service for texts | Briefs, brands, products, wishes. No email addresses, no shoppers. | **Open: the service is not decided** | **Open** |
+| Cloudflare (pictures) | A description of a picture, or a picture to change | Several countries | **Open** |
+| API.SH (product search), which asks Alibaba | Search words, or a photo by a secret link | **Not known** | **Open** |
+| Email service | Address and text of a message | **Open: not decided** | **Open** |
+| Let's Encrypt (certificates) | The addresses of stores, which become public | United States | Not needed for personal data |
+| GitHub (watcher, if switched on) | Only that something has stopped | United States | Not needed |
+
+## Not kept
+
+Payment details, addresses of homes, dates of birth, identity papers, places, and what somebody looks at in a store.
+
+## To decide with the lawyer
+
+1. The basis for each row (article 14), and the condition for each country (articles 30 and 31).
+2. Whether you must register with the Authority and name a data protection officer (articles 32 and 34).
+3. Whether each owner is responsible for the shoppers of their store, and what must be agreed between you and them (article 19).
+4. How long logs may be kept.
