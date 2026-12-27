@@ -56,6 +56,7 @@ export const so: Texts = {
     question: "Ma ku cusub tahay?",
     link: "Samee akoon",
     forgot: "Ma ilowday furahaaga sirta ah?",
+    first: "Akoonkaagu ma cusub yahay? Marka hore fur linkiga ku jira fariintayada.",
   },
   register: {
     title: "Samee akoonkaaga",
@@ -66,6 +67,8 @@ export const so: Texts = {
     honest: "Macaamiishu weli lacag ma bixin karaan. Dalab kasta oo dukaankaaga ku yimaadda waa tijaabo keliya.",
     invited: "Waxaa lagugu casuumay ciwaankan:",
     byInvitation: "Hadda waxaad u baahan tahay casuumaad si aad akoon u samayso.",
+    sent: "Fariin ayaan u diraynaa {email}. Fur linkiga ku jira si aad u dhammaystirto.",
+    sentHint: "Dhowr daqiiqo ayay qaadan kartaa. Eeg sidoo kale galka spam-ka. Linkigu wuxuu shaqeeyaa 24 saacadood.",
   },
   forgot: {
     title: "Ma ilowday furahaaga sirta ah?",
@@ -89,6 +92,9 @@ export const so: Texts = {
     passwordText: "Akoonka {email}. Qalabka oo dhan waa laga saari doonaa.",
     passwordButton: "Kaydi furaha cusub",
     saved: "Furahaaga sirta ah ee cusub waa la kaydiyay.",
+    joinTitle: "Dhammaystir samaynta akoonka",
+    joinText: "Qor furaha sirta ah ee aad u dooratay {email}.",
+    joinButton: "Dhammaystir",
     toSignIn: "Soo gal",
     overTitle: "Linkigan mar dambe ma shaqeeyo",
     over: "Hal mar oo keliya ayuu shaqeeyaa, waqti kooban.",

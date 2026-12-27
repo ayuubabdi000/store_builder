@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { TermsBox } from "@/components/AgreeTerms";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type User } from "@/lib/api";
-import { explain, textsFor, type Language } from "@/lib/language";
+import { explain, fill, textsFor, type Language } from "@/lib/language";
 
 type Fields = { email?: string; password?: string };
 type Props = {
@@ -15,15 +15,19 @@ type Props = {
   /** From a personal invitation: its key, and the address that it is for. */
   invitation?: { key: string; email: string };
   byInvitation?: boolean;
+  /** Everybody may join, and finishes with a link from a message. */
+  open?: boolean;
   /** The version of the terms that is in force. */
   terms?: string | null;
 };
 
-export function AccountForm({ mode, language, invitation, byInvitation, terms }: Props) {
+export function AccountForm({ mode, language, invitation, byInvitation, open, terms }: Props) {
   const router = useRouter();
   const [fields, setFields] = useState<Fields>({});
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState("");
+  const sentTitle = useRef<HTMLHeadingElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const t = textsFor(language);
   const isNew = mode === "register";
@@ -33,6 +37,10 @@ export function AccountForm({ mode, language, invitation, byInvitation, terms }:
   useEffect(() => {
     form.current?.querySelector<HTMLInputElement>("[aria-invalid=true]")?.focus();
   }, [fields]);
+
+  useEffect(() => {
+    if (sentTo) sentTitle.current?.focus();
+  }, [sentTo]);
 
   function check(email: string, password: string): Fields {
     const problems: Fields = {};
@@ -58,7 +66,8 @@ export function AccountForm({ mode, language, invitation, byInvitation, terms }:
 
     setBusy(true);
     const more = isNew ? { language, ...(invitation ? { invite: invitation.key } : {}), ...(terms ? { terms, adult: true } : {}) } : {};
-    const result = await callApi<User>("POST", `/auth/${mode}`, { email, password, ...more });
+    const result = await callApi<User | null>("POST", `/auth/${mode}`, { email, password, ...more });
+    if (result.ok && !result.data) return setSentTo(email); // the rest is in a message
     if (result.ok) {
       router.replace("/workspaces");
       router.refresh();
@@ -74,9 +83,20 @@ export function AccountForm({ mode, language, invitation, byInvitation, terms }:
     setError(explain(t, result.error));
   }
 
+  if (sentTo)
+    return (
+      <div className="account">
+        <h1 ref={sentTitle} tabIndex={-1}>{t.forgot.sentTitle}</h1>
+        <p>{fill(t.register.sent, { email: sentTo })}</p>
+        <p className="hint">{t.register.sentHint}</p>
+        <Link href="/sign-in" className="text-link">{t.forgot.back}</Link>
+      </div>
+    );
+
   return (
     <div className="account">
       <h1>{words.title}</h1>
+      {!isNew && open && <p className="hint">{t.signIn.first}</p>}
       {isNew && (
         <p className="success">
           {t.register.honest}

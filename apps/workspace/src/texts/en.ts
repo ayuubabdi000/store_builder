@@ -31,6 +31,7 @@ export const en = {
     question: "New here?",
     link: "Create an account",
     forgot: "Forgot your password?",
+    first: "Is your account new? Then open the link in our message first.",
   },
   register: {
     title: "Create your account",
@@ -41,6 +42,8 @@ export const en = {
     honest: "Shoppers cannot pay yet. Every order in your store is only a test.",
     invited: "You are invited with this address:",
     byInvitation: "At the moment you need an invitation to make an account.",
+    sent: "We send a message to {email}. Open the link in it to finish.",
+    sentHint: "It can take a few minutes. Look into your spam folder too. The link works for 24 hours.",
   },
   forgot: {
     title: "Forgot your password?",
@@ -64,6 +67,9 @@ export const en = {
     passwordText: "For the account {email}. All devices will be signed out.",
     passwordButton: "Save the new password",
     saved: "Your new password is saved.",
+    joinTitle: "Finish your sign-up",
+    joinText: "Type the password that you chose for {email}.",
+    joinButton: "Finish",
     toSignIn: "Sign in",
     overTitle: "This link does not work any more",
     over: "It works once, and only for a while.",

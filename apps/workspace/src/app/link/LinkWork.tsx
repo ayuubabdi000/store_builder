@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AccountForm } from "@/components/AccountForm";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError } from "@/lib/api";
 import { explain, fill, textsFor, type Language } from "@/lib/language";
 
-type Seen = { kind: "confirm" | "password" | "new_email" | "invite"; email: string };
+type Seen = { kind: "confirm" | "password" | "new_email" | "invite" | "join"; email: string };
 type State =
   | { at: "looking" }
   | { at: "over" }
@@ -17,6 +18,7 @@ type State =
 export function LinkWork({ language, terms }: { language: Language; terms?: string | null }) {
   const all = textsFor(language);
   const t = all.link;
+  const router = useRouter();
   const [state, setState] = useState<State>({ at: "looking" });
   const [error, setError] = useState<ApiError | null>(null);
   const [short, setShort] = useState(false);
@@ -54,6 +56,10 @@ export function LinkWork({ language, terms }: { language: Language; terms?: stri
     setError(null);
     const body = { key: state.key, ...(password === undefined ? {} : { password }) };
     const result = await callApi<Seen>("POST", "/auth/links", body);
+    if (result.ok && result.data.kind === "join") {
+      router.replace("/workspaces");
+      return router.refresh();
+    }
     setBusy(false);
     if (result.ok) setState({ ...state, at: "used" });
     else if (result.error.code === "link_over") setState({ at: "over" });
@@ -102,30 +108,32 @@ export function LinkWork({ language, terms }: { language: Language; terms?: stri
         )}
       </div>
     );
-  if (kind === "password")
+  const joins = kind === "join";
+  if (kind === "password" || joins)
     return (
       <div className="account">
-        {heading(t.passwordTitle)}
-        <p>{fill(t.passwordText, { email })}</p>
+        {heading(joins ? t.joinTitle : t.passwordTitle)}
+        <p>{fill(joins ? t.joinText : t.passwordText, { email })}</p>
         <form method="post" onSubmit={save} noValidate>
           {error && <Notice error={error} />}
           {/* Lets a password manager save it for the right account. */}
           <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
-          <label htmlFor="password">{all.form.newPassword}</label>
+          <label htmlFor="password">{joins ? all.form.yourPassword : all.form.newPassword}</label>
           <input
             id="password"
             name="password"
             type="password"
             maxLength={128}
-            autoComplete="new-password"
+            autoComplete={joins ? "current-password" : "new-password"}
             aria-invalid={short}
             aria-describedby="password-hint"
           />
           <p id="password-hint" className={short ? "problem" : "hint"}>
             {short ? all.form.wrongLength : all.form.twelve}
           </p>
-          <button type="submit" disabled={busy}>{busy ? all.form.busy : t.passwordButton}</button>
+          <button type="submit" disabled={busy}>{busy ? all.form.busy : joins ? t.joinButton : t.passwordButton}</button>
         </form>
+        {joins && <Link href="/forgot" className="text-link">{all.signIn.forgot}</Link>}
       </div>
     );
   return (
