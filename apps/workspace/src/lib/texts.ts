@@ -13,6 +13,15 @@ export const CHECKS: Record<string, string> = {
   pages: "Its pages open and say that it is a test store",
 };
 
+/** What stopped, for somebody who is working. The names come from the server. */
+export const TROUBLE: Record<string, string> = {
+  worker: "New work waits at the moment, because a part of Store Builder has stopped. Everything is saved.",
+  text: "The AI service is not answering well at the moment. Your work is saved, and you can edit by hand.",
+  pictures: "Pictures cannot be made at the moment. Everything else works.",
+  search: "The product search is not answering at the moment. You can still write products yourself.",
+  mail: "Our messages may take longer to arrive at the moment.",
+};
+
 export const date = (when: string) => new Date(when).toLocaleDateString("en", { dateStyle: "medium" });
 
 export const day = (date: string) =>

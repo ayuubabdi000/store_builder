@@ -217,3 +217,32 @@ test("long names, many stores, enlarged pages, and no motion", async ({ page }) 
   const moving = await page.evaluate(() => [...document.querySelectorAll("*")].filter((one) => getComputedStyle(one).transitionDuration.split(",").some((time) => parseFloat(time) > 0)).length);
   expect(moving).toBe(0);
 });
+
+test("an owner is told when a part of Store Builder does not answer", async ({ page }) => {
+  await page.goto("/register");
+  await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
+  await page.getByLabel("Password").fill("a long test password");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByLabel("Store name")).toBeVisible();
+  const note = page.locator(".service-note");
+  await expect(note).toHaveCount(0);
+  await page.route("**/api/v1/notes", (route) => route.fulfill({ json: { trouble: ["text", "mail", "unknown"] } }));
+  await page.reload();
+  await expect(note).toHaveCount(2); // a name without words is not shown
+  await expect(note.first()).toContainText("Your work is saved");
+  for (const width of [360, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme });
+      const found = await new AxeBuilder({ page }).include(".service-note").withTags(["wcag2a", "wcag2aa"]).analyze();
+      expect(found.violations.map((one) => one.id)).toEqual([]);
+    }
+    const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(extra).toBe(0);
+    if (width !== 768) await page.screenshot({ path: `test-results/note-${width}.png` });
+  }
+  await page.unroute("**/api/v1/notes");
+  await page.reload();
+  await expect(page.getByLabel("Store name")).toBeVisible();
+  await expect(note).toHaveCount(0);
+});

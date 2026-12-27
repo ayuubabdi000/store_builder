@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { Menu, MenuTop } from "@/components/Menu";
 import { callApi, type StoreSteps, type User, type WorkspaceListItem } from "@/lib/api";
 import { onNews, STEPS } from "@/lib/steps";
+import { TROUBLE } from "@/lib/texts";
 
 const TOGETHER = 150; // several pieces of news at once need only one look
 const WIDE = "(min-width: 53.75em)"; // the same as in globals.css
@@ -25,7 +26,19 @@ export function Frame({ user, stores, store, title, children }: Props) {
   const path = usePathname();
   const phone = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState(store?.first ?? null);
+  const [trouble, setTrouble] = useState<string[]>([]);
   const id = store?.id;
+
+  // Whether something that the owner needs has stopped. Without an answer the page says nothing.
+  useEffect(() => {
+    let left = false;
+    void callApi<{ trouble: string[] }>("GET", "/notes").then((notes) => {
+      if (!left && notes.ok) setTrouble(notes.data.trouble);
+    });
+    return () => {
+      left = true;
+    };
+  }, [path]);
 
   // The menu follows the work without loading the page again.
   useEffect(() => {
@@ -81,7 +94,12 @@ export function Frame({ user, stores, store, title, children }: Props) {
           <strong>{step?.name ?? title ?? "Your stores"}</strong>
           {step && <span className="hint">Step {at + 1} of {STEPS.length}</span>}
         </header>
-        <div id="content" tabIndex={-1}>{children}</div>
+        <div id="content" tabIndex={-1}>
+          <div role="status">
+            {trouble.map((name) => TROUBLE[name] && <p key={name} className="service-note">{TROUBLE[name]}</p>)}
+          </div>
+          {children}
+        </div>
       </div>
       <dialog
         ref={phone}
