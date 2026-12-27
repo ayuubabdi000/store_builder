@@ -8,6 +8,7 @@ all links.
 import base64
 import hashlib
 import hmac
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from store_builder.core.config import Settings
@@ -25,6 +26,13 @@ def link_of(settings: Settings, store_id: UUID, order_id: UUID) -> str:
     """The last part of the address."""
     whole = order_id.bytes + _seal(settings, store_id, order_id)
     return base64.urlsafe_b64encode(whole).decode().rstrip("=")
+
+
+def address_of(settings: Settings, name: str, store_id: UUID, order_id: UUID) -> str:
+    """The whole address, for a message or for copying."""
+    shops = urlsplit(settings.shops_origin)
+    link = link_of(settings, store_id, order_id)
+    return f"{shops.scheme}://{name}.{shops.netloc}/-/order/{link}"
 
 
 def order_of(settings: Settings, store_id: UUID, link: str) -> UUID | None:

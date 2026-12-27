@@ -4,9 +4,8 @@ Tests have states, and real orders have steps.
 """
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
-from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Query, Request
 from pydantic import Field, StringConstraints
@@ -34,10 +33,11 @@ from store_builder.commerce.order_steps import (
     note_returned,
 )
 from store_builder.commerce.orders import OrderLine, order_lines
+from store_builder.commerce.selling import ways
 from store_builder.core.database import LeavingData, Record, StoreData
 from store_builder.core.errors import AppError, not_found
 from store_builder.core.events import new_event
-from store_builder.shopping.links import link_of
+from store_builder.shopping.links import address_of
 from store_builder.workspaces.access import Workspace
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/orders", tags=["orders"])
@@ -128,6 +128,8 @@ class Waiting(Strict):
     to_pay: int = 0
     delivered: int = 0
     canceled: int = 0
+    # Payments that wait for the owner longer than a shopper has for paying.
+    late: int = 0
 
 
 class Counts(Strict):
@@ -227,7 +229,14 @@ async def count_steps(store: StoreData) -> Waiting | None:
     found = {one["_id"]: one["count"] for one in groups}
     found["under_way"] = found.pop("on_the_way", 0) + found.pop("ready", 0)
     owed = await store.aggregate("orders", [{"$match": OWED}, {"$count": "total"}])
-    return Waiting(**found, to_return=owed[0]["total"] if owed else 0)
+    since = datetime.now(UTC) - timedelta(hours=(await ways(store))["pay_hours"])
+    slow = {"step": "to_check", "payment.reported_at": {"$lte": since}}
+    late = await store.aggregate("orders", [{"$match": slow}, {"$count": "total"}])
+    return Waiting(
+        **found,
+        to_return=owed[0]["total"] if owed else 0,
+        late=late[0]["total"] if late else 0,
+    )
 
 
 async def _list(store: StoreData, query: Record, page: int) -> OrderList:
@@ -343,9 +352,7 @@ async def private_link(number: int, workspace: Workspace, request: Request) -> P
     name = (await store.about()).get("public_name")
     if order is None or not name:
         raise not_found()
-    shops = urlsplit(settings.shops_origin)
-    link = link_of(settings, store.store_id, order["_id"])
-    return PrivateLink(address=f"{shops.scheme}://{name}.{shops.netloc}/-/order/{link}")
+    return PrivateLink(address=address_of(settings, name, store.store_id, order["_id"]))
 
 
 def order_open() -> AppError:

@@ -5,6 +5,7 @@ They work without JavaScript and load nothing. A store's own design can neither 
 
 import html
 import re
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote, urlsplit
 from uuid import UUID
@@ -12,7 +13,7 @@ from uuid import UUID
 from fastapi import APIRouter, Request, Response
 
 from store_builder.commerce.carts import CartView, describe, find_cart
-from store_builder.commerce.order_steps import clean_reference, report_payment
+from store_builder.commerce.order_steps import cancel_unpaid, clean_reference, report_payment
 from store_builder.commerce.orders import place_real_order
 from store_builder.commerce.selling import is_real, takes, ways
 from store_builder.commerce.shop_api import (
@@ -22,16 +23,25 @@ from store_builder.commerce.shop_api import (
     MOST_ORDERS_OF_ONE,
 )
 from store_builder.core.config import Settings
-from store_builder.core.database import HostedData, Language, Record, StoreData
+from store_builder.core.database import HostedData, Language, Record, StoreData, TrustData
 from store_builder.core.errors import AppError
 from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
 from store_builder.previews.pages import protected
 from store_builder.shopping.details import Details, read_details
-from store_builder.shopping.forms import check_page, details_form, order_page
+from store_builder.shopping.forms import Around, check_page, details_form, order_page
 from store_builder.shopping.links import link_of, order_of
 from store_builder.shopping.looks import money, page, rows
 from store_builder.shopping.words import WORDS
-from store_builder.trust.pages import MOST_BYTES, POLICY, languages, read_form
+from store_builder.trust.pages import (
+    MOST_BYTES,
+    POLICY,
+    checked_report,
+    languages,
+    read_form,
+    report_form,
+    too_many_reports,
+)
+from store_builder.trust.pages import WORDS as REPORT_WORDS
 
 MOST_CHANGES_OF_ONE = 60  # a minute, for one visitor, and without the orders
 MOST_NUMBERS_OF_ONE = 10  # payment numbers
@@ -247,50 +257,94 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
             return lead("/cart")  # something was sold in this moment. The cart says what.
         return lead(f"/-/order/{link_of(settings, store.store_id, made['_id'])}")
 
-    async def placed(request: Request, link: str) -> tuple[StoreData, Record] | None:
-        """The order behind a private link. It works however the store sells by now."""
-        store = await open_store(request)
-        if store is None or by_a_script(request):
+    async def placed(request: Request, link: str) -> tuple[StoreData, Record, bool] | None:
+        """The order behind a private link, and whether its store is closed.
+
+        A shopper who has paid finds the page also when the store takes no orders any more.
+        """
+        host = address.fullmatch(request.headers.get("host", ""))
+        hosted: HostedData = request.app.state.hosted
+        shop = await hosted.any_shop(host[1]) if host else None
+        if shop is None or by_a_script(request):
             return None
+        store, is_open = shop
         order_id: UUID | None = order_of(settings, store.store_id, link)
         found = await store.find_one("orders", {"_id": order_id}) if order_id else None
-        return (store, found) if found and not found["is_test"] else None
+        return (store, found, not is_open) if found and not found["is_test"] else None
+
+    async def around(
+        request: Request, store: StoreData, one: Record, *, closed: bool, name: str
+    ) -> Around:
+        payment, now = one["payment"], (await ways(store))["methods"]
+        same = ("kind", "service", "number", "name")
+        still = any(all(a.get(k) == payment.get(k) for k in same) for a in now if a["on"])
+        return Around(
+            store=name,
+            about=await store.about(),
+            address=f"{scheme}://{request.headers['host']}{request.url.path}",
+            closed=closed,
+            pay_changed=not still,
+        )
 
     @router.get("/-/order/{link}")
     async def follow(request: Request, link: str) -> Response:
         found = await placed(request, link)
         if found is None:
             return nothing()
-        store, one = found
+        store, one, closed = found
         language = spoken(request, one["language"])
         name, _ = await names(store)
         if refused(request, [("cart", MOST_PER_CLIENT, MOST_PER_STORE)]):
             return too_often(language, name)
-        return shown_page(order_page(one, await store.about(), name, language, languages(settings)))
+        about = await around(request, store, one, closed=closed, name=name)
+        about.report = report_form(REPORT_WORDS[language], {}, do="report")
+        return shown_page(order_page(one, about, language, languages(settings)))
 
     @router.post("/-/order/{link}")
     async def change(request: Request, link: str) -> Response:
         found = await placed(request, link)
         if found is None:
             return nothing()
-        store, one = found
+        store, one, closed = found
         language = spoken(request, one["language"])
         name, _ = await names(store)
         given = await form_of(request, language, name)
         if isinstance(given, Response):
             return given
-        if refused(request, [("number", MOST_NUMBERS_OF_ONE, MOST_CHANGES)]):
+        do = given.pop("do", "")
+        most = MOST_NUMBERS_OF_ONE if do == "paid" else MOST_CHANGES_OF_ONE
+        if refused(request, [("number" if do == "paid" else "form", most, MOST_CHANGES)]):
             return too_often(language, name)
-        typed = given.get("reference", "")
-        reference = clean_reference(typed)
-        if given.get("do") != "paid" or reference is None:
-            shown = order_page(
-                one, await store.about(), name, language, languages(settings), typed[:100]
-            )
-            return shown_page(shown, 422)
-        await report_payment(store, one["_id"], reference)
-        # The page says what counts now, also if the owner was faster.
-        asked = f"?lang={language}" if language != one["language"] else ""
-        return lead(f"/-/order/{link}{asked}")
+        about = await around(request, store, one, closed=closed, name=name)
+        reporting, status = REPORT_WORDS[language], 422
+        about.report = report_form(reporting, {}, do="report")
+        reference = clean_reference(typed := given.get("reference", ""))
+        if do == "cancel" or (do == "paid" and reference):
+            if do == "cancel":
+                await cancel_unpaid(store, one["_id"])
+            elif reference:
+                await report_payment(store, one["_id"], reference)
+            # The page says what counts now, also if somebody else was faster.
+            asked = f"?lang={language}" if language != one["language"] else ""
+            return lead(f"/-/order/{link}{asked}")
+        if do == "report":
+            about.report_open = True
+            report, now = checked_report(given), datetime.now(UTC)
+            if report is None:
+                about.report = report_form(reporting, given, reporting["wrong"], do="report")
+            elif await too_many_reports(request, store.store_id, now):
+                about.report, status = (
+                    report_form(reporting, given, reporting["often"], do="report"),
+                    429,
+                )
+            else:
+                trust: TrustData = request.app.state.trust
+                await trust.add_report(
+                    store.store_id, {**report, "order_number": one["number"]}, now
+                )
+                about.report_open, about.reported, status = False, True, 200
+        else:
+            about.typed = typed[:100]
+        return shown_page(order_page(one, about, language, languages(settings)), status)
 
     return router

@@ -8,6 +8,7 @@ from contextlib import suppress
 from datetime import timedelta
 
 from store_builder.accounts.deleting import delete_what_is_due
+from store_builder.commerce.ending import end_unpaid_orders
 from store_builder.commerce.retention import forget_old_shoppers
 from store_builder.core.config import get_settings
 from store_builder.core.database import (
@@ -209,15 +210,17 @@ async def main() -> None:
                 logger.info("worker started", extra=started)
                 worker = Worker(queue, services=services, concurrency=settings.worker_concurrency)
                 database = client[settings.mongodb_database]
+                unpaid = end_unpaid_orders(RetentionData(database), mail=mail is not None)
                 beside = [
+                    asyncio.create_task(unpaid),
                     asyncio.create_task(forget_old_shoppers(RetentionData(database))),
                     asyncio.create_task(delete_what_is_due(LeavingData(database))),
                     asyncio.create_task(keep_signs(SignData(database), "worker", outside.trouble)),
                 ]
                 if mail:
-                    access, home = AccessData(database), settings.workspace_origin
+                    access = AccessData(database)
                     sender = outside.watch("mail", mail)
-                    beside.append(asyncio.create_task(send_messages(access, sender, home)))
+                    beside.append(asyncio.create_task(send_messages(access, sender, settings)))
                 try:
                     await worker.run(stop)
                 finally:

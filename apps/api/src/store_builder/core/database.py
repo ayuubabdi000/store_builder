@@ -151,6 +151,14 @@ class Change:
 
 
 @dataclass(frozen=True)
+class Tell:
+    """Asks the worker to send a message about a step of an order. It holds no personal detail."""
+
+    order_id: UUID
+    step: str
+
+
+@dataclass(frozen=True)
 class StoreChange:
     """A change to the store's own record. Nothing is saved unless the store is as in `when`."""
 
@@ -177,7 +185,7 @@ class Take:
     publishes: bool = False  # the store will be online, which is limited too
 
 
-Part = Insert | Change | StoreChange | Take
+Part = Insert | Change | StoreChange | Take | Tell
 # Everything else about a store is decided when it is created.
 _STORE_FIELDS = frozenset(
     {
@@ -345,6 +353,11 @@ class StoreData:
                 if isinstance(part, Take):
                     await usage.take(part, self._store_id, session)
                     continue
+                if isinstance(part, Tell):
+                    await self._database["messages"].insert_one(
+                        self._message(part), session=session
+                    )
+                    continue
                 if isinstance(part, StoreChange):
                     result = await self._database["stores"].update_one(
                         {**part.when, "_id": self._store_id},
@@ -371,6 +384,20 @@ class StoreData:
             if isinstance(exc, BulkWriteError) and not _only_duplicates(exc):
                 raise
             raise DuplicateRecord("save_together") from exc
+
+    def _message(self, part: Tell) -> Record:
+        now = datetime.now(UTC)
+        return {
+            "_id": uuid4(),
+            "kind": "order_step",
+            "order_id": part.order_id,
+            "on_store": self._store_id,
+            "step": part.step,
+            "state": "waiting",
+            "tries": 0,
+            "created_at": now,
+            "next_at": now,
+        }
 
     async def _change_other(
         self,
@@ -779,6 +806,27 @@ class AccessData:
             sort=[("next_at", 1), ("_id", 1)],
             return_document=ReturnDocument.AFTER,
         )
+
+    async def order_of(self, message: Record, now: datetime, most: int) -> Record | None:
+        """What a message about an order needs, or None if nobody should get it any more."""
+        found = {"_id": message["order_id"], "store_id": message["on_store"]}
+        order = await self._database["orders"].find_one(found)
+        store = await self._database["stores"].find_one({"_id": message["on_store"]})
+        if order is None or store is None or not order.get("customer_email"):
+            return None
+        if order["details_until"] is None or order["details_until"] <= now:
+            return None
+        # Nobody can fill the mailbox of somebody else with orders.
+        about = f"order messages\n{order['customer_email']}\n{now:%Y%m%d}"
+        key = hashlib.sha256(about.encode()).digest()
+        counted = AccountData(self._database).count_attempt(key, now + timedelta(days=1))
+        if message["tries"] == 1 and await counted > most:
+            return None
+        brand = await self._database["brand_profiles"].find_one(
+            {"store_id": store["_id"], "status": "approved"}
+        )
+        name = brand["name"] if brand else store["public_name"]
+        return {"order": order, "name": name, "public_name": store["public_name"]}
 
     async def message_done(self, message_id: UUID, state: str) -> None:
         change = {"$set": {"state": state}}
@@ -1213,6 +1261,7 @@ class OperatorData:
         by_store: dict[UUID, list[Record]] = {}
         for one in await cursor.to_list():
             shown = {name: one.get(name) for name in ("reason", "text", "email", "created_at")}
+            shown["order"] = await self._reported_order(one)
             by_store.setdefault(one["on_store"], []).append(shown)
         stores = await self._database["stores"].find({"_id": {"$in": [*by_store]}}).to_list()
         return [
@@ -1224,6 +1273,20 @@ class OperatorData:
             }
             for one in stores
         ]
+
+    async def _reported_order(self, report: Record) -> Record | None:
+        """Its steps, for judging what happened. Nothing of the shopper, and no written words."""
+        if "order_number" not in report:
+            return None
+        query = {"store_id": report["on_store"], "number": report["order_number"]}
+        order = await self._database["orders"].find_one(query, {"steps": 1, "payment": 1})
+        if order is None:
+            return None
+        return {
+            "number": report["order_number"],
+            "paid": "confirmed_at" in order["payment"],
+            "steps": [{name: one[name] for name in ("step", "at", "by")} for one in order["steps"]],
+        }
 
     async def real_stores(self) -> dict[str, list[Record]]:
         """Stores that asked for real orders, the oldest first, and those that may take them."""
@@ -1510,6 +1573,16 @@ class HostedData:
         query = {"public_name": name, "public_access": True, "status": "live", **_NOT_CLOSED}
         store = await self._database["stores"].find_one(query, {"_id": 1})
         return StoreData(self._database, store["_id"]) if store else None
+
+    async def any_shop(self, name: str) -> tuple[StoreData, bool] | None:
+        """The store that has or had this address, and whether shoppers can visit it now.
+
+        Only for the page of an order: a shopper who paid must find it also in a closed store.
+        """
+        store = await self._database["stores"].find_one({"public_name": name}, {"_id": 1})
+        if store is None:
+            return None
+        return StoreData(self._database, store["_id"]), await self.open_shop(name) is not None
 
     async def show(self, deployment_id: UUID, name: str) -> bool:
         """Moves a store's address to this version. Raises DuplicateRecord if it is another's."""
@@ -1974,6 +2047,15 @@ class RetentionData:
         for job in found:
             await UsageData(self._database).settle(job)
         return len(found)
+
+    async def unpaid(self, now: datetime) -> list[tuple[StoreData, UUID]]:
+        """Orders whose time to pay is over, the oldest first."""
+        due = self._database["orders"].find({"pay_until": {"$lte": now}}, {"store_id": 1})
+        found = await due.sort("pay_until", 1).limit(500).to_list()
+        return [(StoreData(self._database, one["store_id"]), one["_id"]) for one in found]
+
+    async def drop_order_messages(self) -> None:
+        await self._database["messages"].delete_many({"kind": "order_step"})
 
     async def forget_shoppers(self, now: datetime) -> int:
         """Removes the shopper's details from old orders. Returns how many it changed."""

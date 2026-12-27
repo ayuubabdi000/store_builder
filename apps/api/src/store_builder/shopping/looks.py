@@ -25,9 +25,9 @@ dt,dd{margin:0;min-width:0;overflow-wrap:anywhere}dd{flex:none;max-width:60%;tex
 color:#1f5c4a;background:#fff;border:1px solid #1f5c4a;border-radius:.5rem;text-align:center;
 text-decoration:none}label,legend{display:block;font-weight:600;margin-top:1rem;padding:0}
 label small,legend small,.pick small{font-weight:400;color:#55605b;font-size:.9375rem}
-input:not([type=radio]),textarea{box-sizing:border-box;width:100%;min-height:3rem;
+input:not([type=radio]),textarea,select{box-sizing:border-box;width:100%;min-height:3rem;
 padding:.6rem .75rem;font:inherit;color:inherit;background:#fff;border:1px solid #6b7671;
-border-radius:.5rem}textarea{min-height:6rem}label+input,label+textarea{margin-top:.35rem}
+border-radius:.5rem}textarea{min-height:6rem}label+input,label+textarea,label+select{margin-top:.35rem}
 [aria-invalid=true]{border:2px solid #8f1d14!important}
 fieldset{border:0;margin:1.25rem 0 0;padding:0;min-width:0}legend{margin:0}
 .pick{display:flex;gap:.75rem;align-items:center;min-height:3rem;margin:.5rem 0 0;
@@ -51,7 +51,8 @@ border:2px solid #1f5c4a;border-radius:50%;background:#1f5c4a;box-sizing:border-
 bottom:-.3rem;width:2px;background:#d5dad7}.steps li:last-child{font-weight:700;padding-bottom:0}
 .steps li:last-child::before{background:#fff;border-width:4px}
 .steps small{display:block;font-weight:400;color:#55605b}
-:focus-visible{outline:3px solid #0b4f8a;outline-offset:2px}"""
+summary{padding:.8rem 0;color:#0b4f8a;text-decoration:underline;cursor:pointer}
+details[open]{margin:.5rem 0 1rem}:focus-visible{outline:3px solid #0b4f8a;outline-offset:2px}"""
 
 TIMES = "\u00d7"  # between a quantity and a product
 SIGNS = {"USD": "$", "EUR": "€", "GBP": "£"}

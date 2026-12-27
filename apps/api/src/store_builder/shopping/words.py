@@ -37,7 +37,7 @@ WORDS: dict[Language, dict[str, Any]] = {
         "address": "Address",
         "address_help": "Not needed if you collect it",
         "email": "Email",
-        "email_help": "Only if you want, so that the owner can write to you",
+        "email_help": "Only if you want, for messages about your order",
         "to_check_page": "See the full price",
         "fix": "Please look at this again:",
         "bad_name": "Write your name.",
@@ -127,6 +127,24 @@ WORDS: dict[Language, dict[str, Any]] = {
         "for_hours": "{n} hours",
         "for_days": "{n} days",
         "for_hour": "less than 2 hours",
+        "hello": "Hello,",
+        "look": "Look at your order: {address}",
+        "late_title": "This order ended, because it was not paid in time",
+        "late_next": "Please do not pay for it any more. If you have sent money already, write to "
+        "the owner.",
+        "changed_pay": "The owner has changed how they are paid since you ordered. Ask them before "
+        "you send money.",
+        "closed": "This store is closed at the moment. Do not send money before you have talked "
+        "to the owner.",
+        "send_link": "Send me this page on WhatsApp",
+        "my_page": "The page of my order:",
+        "copy": "Address of this page, for copying",
+        "cancel": "Cancel this order…",
+        "cancel_sure": "It stays canceled for good. If you have sent money already, do not cancel, "
+        "but write the payment number above.",
+        "cancel_yes": "Yes, cancel it",
+        "report": "Report this order…",
+        "reported": "Thank you. Your report has arrived, and a person will read it.",
     },
     "so": {
         "back": "Ku noqo dukaanka",
@@ -157,7 +175,7 @@ WORDS: dict[Language, dict[str, Any]] = {
         "address": "Cinwaan",
         "address_help": "Looma baahna haddii aad adigu soo qaadato",
         "email": "Iimayl",
-        "email_help": "Haddii aad rabto oo keliya, si milkiiluhu wax kuugu soo qoro",
+        "email_help": "Haddii aad rabto oo keliya, fariimo ku saabsan dalabkaaga",
         "to_check_page": "Arag qiimaha oo dhan",
         "fix": "Fadlan mar kale eeg:",
         "bad_name": "Qor magacaaga.",
@@ -246,5 +264,23 @@ WORDS: dict[Language, dict[str, Any]] = {
         "for_hours": "{n} saacadood",
         "for_days": "{n} maalmood",
         "for_hour": "wax ka yar 2 saacadood",
+        "hello": "Salaan,",
+        "look": "Eeg dalabkaaga: {address}",
+        "late_title": "Dalabkani wuu dhammaaday, waayo waqtigii laguma bixin",
+        "late_next": "Fadlan lacag dambe ha u bixin. Haddii aad hore lacag u dirtay, u qor "
+        "milkiilaha.",
+        "changed_pay": "Milkiiluhu wuu beddelay sida lacagta loogu diro tan iyo markaad dalbatay. "
+        "Weydii intaanad lacag dirin.",
+        "closed": "Dukaankani hadda wuu xiran yahay. Lacag ha dirin ilaa aad la hadasho "
+        "milkiilaha.",
+        "send_link": "Boggan iigu soo dir WhatsApp",
+        "my_page": "Bogga dalabkayga:",
+        "copy": "Ciwaanka boggan, si aad u koobbiyeyso",
+        "cancel": "Jooji dalabkan…",
+        "cancel_sure": "Si joogto ah ayuu u joogsanayaa. Haddii aad hore lacag u dirtay, ha "
+        "joojin, ee kor ku qor lambarka lacag bixinta.",
+        "cancel_yes": "Haa, jooji",
+        "report": "Ka warbixi dalabkan…",
+        "reported": "Mahadsanid. Warbixintaadu way soo gaartay, qof ayaana akhriyi doona.",
     },
 }

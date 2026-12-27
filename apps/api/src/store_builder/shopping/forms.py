@@ -4,12 +4,18 @@ Every text from an owner or a shopper is made safe with `e` or in `rows`.
 """
 
 import html
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
 from store_builder.commerce.carts import CartView
-from store_builder.commerce.order_steps import is_paid, missing_money, money_to_return
+from store_builder.commerce.order_steps import (
+    ended_by_itself,
+    is_paid,
+    missing_money,
+    money_to_return,
+)
 from store_builder.core.database import Language, Record
 from store_builder.shopping.details import COLLECT, FIELDS, Details
 from store_builder.shopping.looks import TIMES, money, page, rows
@@ -251,10 +257,12 @@ def _steps(order: Record, now: datetime, words: dict[str, Any]) -> str:
     return f'<ol class="steps">{shown}</ol>'
 
 
-def _next(order: Record, words: dict[str, Any], currency: str) -> tuple[str, str]:
+def next_words(order: Record, words: dict[str, Any], currency: str) -> tuple[str, str]:
     """The step in big words, and what to do next."""
     step, payment, delivery = order["step"], order["payment"], order["delivery"]
     total, cash = money(order["total_minor"], currency), payment["kind"] == "cash"
+    if step == "canceled" and ended_by_itself(order) and not is_paid(order):
+        return words["late_title"], words["late_next"]
     title = words[step].format(price=total, name=delivery["name"])
     text = words.get(f"{step}_next", "")
     if step == "to_pay" and payment.get("reference"):
@@ -286,9 +294,19 @@ def _money_notes(order: Record, words: dict[str, Any], currency: str) -> str:
 
 
 def _pay_box(
-    order: Record, words: dict[str, Any], currency: str, language: Language, typed: str | None
+    order: Record,
+    words: dict[str, Any],
+    currency: str,
+    language: Language,
+    typed: str | None,
+    *,
+    closed: bool,
+    changed: bool,
 ) -> str:
-    """Everything that is needed to pay, in one place (FR-410 to FR-412)."""
+    """Everything that is needed to pay, in one place (FR-410 to FR-412).
+
+    Of a closed store, nobody is told whom to pay. Who has paid before can still say so.
+    """
     payment = order["payment"]
     details = rows(
         [
@@ -317,10 +335,13 @@ def _pay_box(
     warning = (
         f'<section class="box warn"><strong>{words["secret"]}</strong> {words["nobody"]}</section>'
     )
-    return f'<section class="box big">{details}</section>{warning}{form}'
+    if closed:
+        return warning + form
+    ask = f'<p class="box warn"><strong>{words["changed_pay"]}</strong></p>' if changed else ""
+    return f'{ask}<section class="box big">{details}</section>{warning}{form}'
 
 
-def _contact(order: Record, about: Record, words: dict[str, Any]) -> str:
+def _contact(order: Record, about: Record, words: dict[str, Any], closed: bool) -> str:
     contact = about.get("contact") or {}
     if contact.get("phone") and contact.get("whatsapp"):
         text = quote(words["about_order"].format(number=order["number"]))
@@ -328,20 +349,59 @@ def _contact(order: Record, about: Record, words: dict[str, Any]) -> str:
         link = f'<a class="go" href="{chat}" rel="noreferrer">{words["write"]}</a>'
     else:
         link = ""
-    return f'{link}<a class="go" href="/-/contact">{words["contact"]}</a>'
+    if not closed:
+        return f'{link}<a class="go" href="/-/contact">{words["contact"]}</a>'
+    # The contact page of a closed store is closed too.
+    if email := e(contact.get("email", "")):
+        link += f'<a class="go" href="mailto:{email}">{email}</a>'
+    if phone := contact.get("phone"):
+        link += f'<a class="go" href="tel:{phone}">{phone}</a>'
+    return link
+
+
+def _save_link(address: str, words: dict[str, Any]) -> str:
+    """Nothing is sent before the shopper presses send in WhatsApp themselves."""
+    text = quote(f"{words['my_page']} {address}")
+    return (
+        f'<p class="soft">{words["save"]}</p>'
+        f'<a class="go" href="https://wa.me/?text={text}" rel="noreferrer">{words["send_link"]}</a>'
+        f'<label for="address">{words["copy"]}</label>'
+        f'<input id="address" value="{e(address)}" readonly>'
+    )
+
+
+def _cancel(words: dict[str, Any], language: Language) -> str:
+    return (
+        f"<details><summary>{words['cancel']}</summary><p>{words['cancel_sure']}</p>"
+        f'<form method="post" action="?lang={language}">'
+        f'<button name="do" value="cancel">{words["cancel_yes"]}</button></form></details>'
+    )
+
+
+@dataclass
+class Around:
+    """What the page of an order needs to know besides the order."""
+
+    store: str
+    about: Record
+    address: str  # of this page
+    closed: bool = False
+    pay_changed: bool = False  # the owner takes money in another way by now
+    typed: str | None = None  # a payment number that cannot be right
+    report: str = ""  # the form for a report
+    report_open: bool = False
+    reported: bool = False
 
 
 def order_page(
     order: Record,
-    about: Record,
-    store: str,
+    around: Around,
     language: Language,
     known: list[Language],
-    typed: str | None = None,
 ) -> str:
-    """The private page of one order. `typed` is a payment number that cannot be right."""
+    """The private page of one order."""
     words, now, currency = WORDS[language], datetime.now(UTC), order["currency"]
-    title, text = _next(order, words, currency)
+    title, text = next_words(order, words, currency)
     pays = order["step"] in ("to_pay", "to_check") and order["payment"]["kind"] != "cash"
     lines = [
         (
@@ -366,18 +426,29 @@ def order_page(
             name=_initials(order["customer_name"]), phone=order["customer_phone"][-3:]
         )
         who = f'<p class="soft">{e(given)}</p>'
+    said = f'<p class="box warn" role="status">{words["reported"]}</p>' if around.reported else ""
+    if around.closed:
+        said += f'<p class="box warn"><strong>{words["closed"]}</strong></p>'
+    pay = ""
+    if pays:
+        pay = _pay_box(
+            order, words, currency, language, around.typed,
+            closed=around.closed, changed=around.pay_changed,
+        )  # fmt: skip
     keep = ""
     if order["step"] == "to_pay" and order["pay_until"] > now:
         keep = f"<p>{words['keep'].format(time=_left(order['pay_until'], now, words))}</p>"
     other, name = OTHER[language]
     switch = f'<p><a href="?lang={other}" lang="{other}">{name}</a></p>' if other in known else ""
     body = (
-        f"<p>{e(text)}</p>{_money_notes(order, words, currency)}"
-        f"{_pay_box(order, words, currency, language, typed) if pays else ''}{keep}"
-        f'<p class="soft">{words["save"]}</p>'
+        f"{said}<p>{e(text)}</p>{_money_notes(order, words, currency)}{pay}{keep}"
+        f"{_save_link(around.address, words)}"
         f'<section class="box"><h2>{words["products"]}</h2>{rows(lines, "sum")}{who}</section>'
         f'<section class="box"><h2>{words["happened"]}</h2>{_steps(order, now, words)}</section>'
-        f"{_contact(order, about, words)}{switch}"
+        f"{_contact(order, around.about, words, around.closed)}"
+        f"{_cancel(words, language) if order['step'] == 'to_pay' else ''}"
+        f"<details{' open' if around.report_open else ''}><summary>{words['report']}</summary>"
+        f"{around.report}</details>{switch}"
     )
     over = words["order"].format(number=order["number"])
-    return page(language, store, title, body, over=over)
+    return page(language, around.store, title, body, over=over)

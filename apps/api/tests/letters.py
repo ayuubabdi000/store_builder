@@ -30,8 +30,8 @@ class Mailbox:
 
         async def go() -> int:
             done = 0
-            origin = self.app.state.settings.workspace_origin
-            while await send_next(AccessData(self.db), self.mail, origin):
+            settings = self.app.state.settings
+            while await send_next(AccessData(self.db), self.mail, settings):
                 done += 1
             return done
 

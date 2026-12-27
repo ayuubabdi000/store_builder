@@ -24,6 +24,7 @@ from store_builder.core.database import (
     Language,
     Record,
     StoreData,
+    Tell,
 )
 from store_builder.core.errors import AppError
 from store_builder.core.events import new_event
@@ -154,6 +155,11 @@ def _events(order: Record) -> list[Record]:
     return [new_event("order.step", number=order["number"], before=None, after=after, by="shopper")]
 
 
+def _messages(order: Record) -> list[Tell]:
+    wanted = not order["is_test"] and order["customer_email"]
+    return [Tell(order["_id"], order["step"])] if wanted else []
+
+
 async def _not_available(store: StoreData, seen: CartView) -> AppError:
     pieces = await pieces_of(store, [line.product_id for line in seen.items])
     gone: list[tuple[str, int]] = []
@@ -236,6 +242,7 @@ async def _place(
                 *taking(taken),
                 Insert("orders", [order]),
                 Insert("events", _events(order)),
+                *_messages(order),
             )
         except (ConditionFailed, DuplicateRecord):
             continue  # another one took this number, or the last piece. Look again.

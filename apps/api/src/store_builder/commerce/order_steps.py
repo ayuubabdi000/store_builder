@@ -15,7 +15,14 @@ from store_builder.commerce.order_states import changed, revision_of
 from store_builder.commerce.orders import DETAILS_LAST, OPEN_LASTS, TRIES
 from store_builder.commerce.selling import ways
 from store_builder.commerce.stock import returning, taking
-from store_builder.core.database import Change, ConditionFailed, Insert, Record, StoreData
+from store_builder.core.database import (
+    Change,
+    ConditionFailed,
+    Insert,
+    Record,
+    StoreData,
+    Tell,
+)
 from store_builder.core.errors import AppError, not_found
 from store_builder.core.events import new_event
 from store_builder.workspaces.text import clean_line
@@ -45,6 +52,8 @@ class Returned(Strict):
     note: Annotated[str, BeforeValidator(lambda v: clean_line(v) if isinstance(v, str) else v)] = (
         Field(min_length=3, max_length=200)
     )
+    # Only for an order that ended by itself: how much came late, and went back at once.
+    arrived_minor: int | None = Field(default=None, ge=1, le=100_000_000)
 
 
 def is_paid(order: Record) -> bool:
@@ -62,6 +71,11 @@ def money_to_return(order: Record) -> int:
     return 0 if "returned_at" in payment else int(payment.get("to_return_minor", 0))
 
 
+def ended_by_itself(order: Record) -> bool:
+    last = order["steps"][-1]
+    return bool(last["step"] == "canceled" and last["by"] == "time")
+
+
 def choices(order: Record) -> list[Step]:
     """The steps that the owner may choose now. The first one is the usual next one."""
     step, steps = order["step"], order["steps"]
@@ -77,7 +91,7 @@ def choices(order: Record) -> list[Step]:
         found = ["delivered", "to_deliver", "canceled"]
     elif step == "delivered":
         found = [steps[-2]["step"]]
-    elif steps[-1]["by"] == "time" and order["details_until"] is not None:
+    elif ended_by_itself(order) and not is_paid(order) and order["details_until"] is not None:
         found = ["to_deliver"]  # the money came late
     if len(steps) >= MOST_BEFORE_THE_END:
         found = [one for one in found if not _goes_back(step, one)]
@@ -226,7 +240,11 @@ async def _save(
     event = new_event("order.step", user_id=user_id, number=number, before=step, after=to, by=by)
     try:
         await store.save_together(
-            Change("orders", same, update, required=True), *stock, Insert("events", [event])
+            Change("orders", same, update, required=True),
+            *stock,
+            Insert("events", [event]),
+            # A corrected payment number is no new step.
+            *([Tell(order["_id"], to)] if order["customer_email"] and to != step else []),
         )
     except ConditionFailed as problem:
         if str(problem) == "stock":
@@ -247,7 +265,13 @@ async def note_returned(store: StoreData, number: int, wish: Returned, user_id: 
     order = await _find(store, number)
     if wish.revision != revision_of(order):
         raise changed()
-    if not (amount := money_to_return(order)):
+    amount, payment = money_to_return(order), dict(order["payment"])
+    if wish.arrived_minor is not None:
+        if not ended_by_itself(order) or is_paid(order):
+            raise _not_allowed()
+        amount = wish.arrived_minor
+        payment |= {"arrived_minor": amount, "confirmed_at": datetime.now(UTC)}
+    if not amount:
         raise AppError(
             409,
             "nothing_to_return",
@@ -257,9 +281,9 @@ async def note_returned(store: StoreData, number: int, wish: Returned, user_id: 
         )
     now = datetime.now(UTC)
     # Kept if there was one before, such as for the extra money of an order canceled later.
-    notes = [one for one in (order["payment"].get("returned_note"), wish.note) if one]
+    notes = [one for one in (payment.get("returned_note"), wish.note) if one]
     payment = {
-        **order["payment"],
+        **payment,
         "to_return_minor": amount,
         "returned_at": now,
         "returned_note": "; ".join(notes)[-200:],
@@ -308,5 +332,36 @@ async def report_payment(store: StoreData, order_id: UUID, reference: str) -> bo
             )
         except AppError:
             continue  # the owner changed it in this moment. Look again.
+        return True
+    return False
+
+
+async def cancel_unpaid(store: StoreData, order_id: UUID) -> bool:
+    """The shopper changed their mind. False if it is too late for that (FR-424)."""
+    return await _end(store, order_id, "shopper", datetime.now(UTC))
+
+
+async def end_unpaid(store: StoreData, order_id: UUID, now: datetime) -> bool:
+    """Nobody paid in time. A payment number that was written in this moment comes first."""
+    return await _end(store, order_id, "time", now)
+
+
+async def _end(
+    store: StoreData, order_id: UUID, by: Literal["shopper", "time"], now: datetime
+) -> bool:
+    for _ in range(TRIES):
+        order = await store.find_one("orders", {"_id": order_id})
+        if order is None or order["is_test"] or order["step"] != "to_pay":
+            return False
+        if by == "time" and order["pay_until"] > now:
+            return False
+        fields: Record = {"ended_at": now}
+        if order["details_until"] is not None:
+            fields["details_until"] = now + DETAILS_LAST
+        pieces = returning(order.get("stock_taken", []))
+        try:
+            await _save(store, order, "canceled", by, "", now, fields, ["pay_until"], pieces)
+        except AppError:
+            continue  # somebody changed it in this moment. Look again.
         return True
     return False

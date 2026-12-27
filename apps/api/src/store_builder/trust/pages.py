@@ -9,6 +9,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qsl, quote, urlsplit
+from uuid import UUID
 
 from fastapi import APIRouter, Request, Response
 from pydantic import EmailStr, TypeAdapter, ValidationError
@@ -230,7 +231,11 @@ def _privacy(store: Record, words: dict[str, Any], sells: bool) -> str:
     )
 
 
-def _form(words: dict[str, Any], given: dict[str, str], problem: str = "") -> str:
+def report_form(
+    words: dict[str, Any], given: dict[str, str], problem: str = "", *, do: str = ""
+) -> str:
+    """`do` names the button, on a page that has several forms."""
+    name = f' name="do" value="{do}"' if do else ""
     chosen = given.get("reason", "")
     options = "".join(
         f'<option value="{key}"{" selected" if key == chosen else ""}>{label}</option>'
@@ -246,7 +251,7 @@ def _form(words: dict[str, Any], given: dict[str, str], problem: str = "") -> st
         f'<textarea id="text" name="text" maxlength="1000" required>{text}</textarea>'
         f'<label for="email">{words["your_email"]}</label>'
         f'<input id="email" name="email" type="email" maxlength="254" value="{email}">'
-        f"<button>{words['send']}</button></form>"
+        f"<button{name}>{words['send']}</button></form>"
     )
 
 
@@ -255,7 +260,7 @@ def read_form(body: bytes) -> dict[str, str]:
     return dict(pairs)
 
 
-def _checked(given: dict[str, str]) -> Record | None:
+def checked_report(given: dict[str, str]) -> Record | None:
     """The report, or None if something is missing or strange."""
     text = clean_text(given.get("text", ""))
     email = clean_line(given.get("email", ""))
@@ -270,6 +275,18 @@ def _checked(given: dict[str, str]) -> Record | None:
         except ValidationError:
             return None
     return report
+
+
+async def too_many_reports(request: Request, store_id: UUID, now: datetime) -> bool:
+    """Counts one more. Only a fingerprint of the visitor's address is kept, for an hour."""
+    visitor = visitor_of(request) or ""
+    accounts: AccountData = request.app.state.accounts
+    for name, most in ((visitor, MOST_REPORTS), ("all", MOST_FOR_STORE)):
+        about = f"report\n{store_id}\n{name}\n{now:%Y%m%d%H}"
+        key = hashlib.sha256(about.encode()).digest()
+        if await accounts.count_attempt(key, now + timedelta(hours=1)) > most:
+            return True
+    return False
 
 
 def trust_routes(settings: Settings) -> APIRouter:
@@ -332,7 +349,7 @@ def trust_routes(settings: Settings) -> APIRouter:
         bodies = {
             "contact": lambda: (words["who"], _contact(store, words, sells)),
             "privacy": lambda: (words["privacy"], _privacy(store, words, sells)),
-            "report": lambda: (words["report"], _form(words, {})),
+            "report": lambda: (words["report"], report_form(words, {})),
         }
         title, body = bodies[name]()
         return answer(_page(settings, language, name, title, body))
@@ -345,7 +362,7 @@ def trust_routes(settings: Settings) -> APIRouter:
         words = WORDS[language]
 
         def again(problem: str, status: int, given: dict[str, str] | None = None) -> Response:
-            body = _form(words, given or {}, words[problem])
+            body = report_form(words, given or {}, words[problem])
             return answer(_page(settings, language, "report", words["report"], body), status)
 
         if request.headers.get("origin") != f"{scheme}://{request.headers.get('host', '')}":
@@ -357,18 +374,12 @@ def trust_routes(settings: Settings) -> APIRouter:
             given = read_form(await request.body())
         except ValueError:
             given = {}
-        found = _checked(given)
+        found = checked_report(given)
         if found is None:
             return again("wrong", 422, given)
         now = datetime.now(UTC)
-        # Only a fingerprint of the visitor's address is counted.
-        visitor = visitor_of(request) or ""
-        accounts: AccountData = request.app.state.accounts
-        for name, most in ((visitor, MOST_REPORTS), ("all", MOST_FOR_STORE)):
-            about = f"report\n{store['_id']}\n{name}\n{now:%Y%m%d%H}"
-            key = hashlib.sha256(about.encode()).digest()
-            if await accounts.count_attempt(key, now + timedelta(hours=1)) > most:
-                return again("often", 429, given)
+        if await too_many_reports(request, store["_id"], now):
+            return again("often", 429, given)
         trust: TrustData = request.app.state.trust
         await trust.add_report(store["_id"], found, now)
         body = f"<p>{words['thanks_text']}</p>"

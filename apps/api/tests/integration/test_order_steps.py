@@ -230,7 +230,10 @@ def test_a_canceled_order_returns_pieces_and_money(
     # Ended by itself, and the money came late: only with enough pieces.
     async def end() -> None:
         entry = {"step": "canceled", "at": datetime.now(UTC), "by": "time", "note": ""}
-        change = {"$push": {"steps": entry}}
+        # Such an order was never paid.
+        never = {"payment.confirmed_at": "", "payment.arrived_minor": "",
+                 "payment.to_return_minor": ""}  # fmt: skip
+        change = {"$push": {"steps": entry}, "$unset": never}
         await shop.db["orders"].update_one({"number": 1}, change)
 
     shop.call(end)
