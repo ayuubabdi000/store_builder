@@ -22,7 +22,7 @@ def code(response) -> str:
 def test_register_sign_out_and_sign_in(client: TestClient) -> None:
     created = client.post(f"{API}/register", json=ACCOUNT)
     assert created.status_code == 201
-    assert set(created.json()) == {"id", "email", "terms_needed"}
+    assert set(created.json()) == {"id", "email", "terms_needed", "blocked"}
     assert client.get(f"{API}/me").json() == created.json()
 
     assert client.post(f"{API}/sign-out").status_code == 204
@@ -142,7 +142,9 @@ def test_every_other_workspace_operation_needs_sign_in(app: FastAPI, client: Tes
         if not path.startswith("/api/v1") or path in public:
             continue
         for method in operations:
-            assert client.request(method, path).status_code == 401, f"{method} {path} is open"
+            # The operator's addresses do not even admit that they exist.
+            closed = 404 if path.startswith("/api/v1/operator") else 401
+            assert client.request(method, path).status_code == closed, f"{method} {path} is open"
             checked += 1
     assert checked
 

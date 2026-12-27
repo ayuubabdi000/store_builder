@@ -21,6 +21,7 @@ from store_builder.core.database import (
     AccountData,
     HostedData,
     LeavingData,
+    OperatorData,
     TrustData,
     UsageData,
     connect,
@@ -38,6 +39,9 @@ from store_builder.images.routes import router as image_router
 from store_builder.jobs.routes import router as job_router
 from store_builder.marketplace.routes import photo_router
 from store_builder.marketplace.routes import router as search_router
+from store_builder.operator.routes import PREFIX as OPERATOR
+from store_builder.operator.routes import gate
+from store_builder.operator.routes import router as operator_router
 from store_builder.previews.routes import router as preview_router
 from store_builder.trust.contact import router as contact_router
 from store_builder.workspaces.briefs import router as brief_router
@@ -66,6 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.access = AccessData(client[settings.mongodb_database])
             app.state.trust = TrustData(client[settings.mongodb_database])
             app.state.usage = UsageData(client[settings.mongodb_database])
+            app.state.operator = OperatorData(client[settings.mongodb_database])
             app.state.leaving = LeavingData(client[settings.mongodb_database])
             logger.info("api started", extra={"environment": settings.app_env})
             yield
@@ -89,6 +94,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> Response:
         if not request.url.path.startswith(WORKSPACE_API):
             return await call_next(request)
+        overview = request.url.path.startswith(WORKSPACE_API + OPERATOR)
         # Browsers always name the page that sent a change, so other websites are refused here.
         changes = request.method not in ("GET", "HEAD", "OPTIONS")
         if changes and request.headers.get("origin") != settings.workspace_origin:
@@ -100,7 +106,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "Open the workspace and try again.",
                 )
             )
-        response = await call_next(request)
+        response = await (gate(request, call_next) if overview else call_next(request))
         response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -140,6 +146,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         order_router,
         job_router,
         note_router,
+        operator_router,
     ):
         workspace_api.include_router(router)
     app.include_router(workspace_api)

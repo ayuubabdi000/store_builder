@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     terms_version: str = Field("", max_length=40)
     # The email address of the operator's own account. It has no limits, and opens the overview.
     operator_account: str = ""
+    # Shared with the operator's authenticator app. Without it there is no overview.
+    operator_secret: SecretStr = SecretStr("")
     owner_limits: Literal["on", "off"] = "on"
     worker_concurrency: int = Field(2, ge=1, le=20)
     # The stand-in writes example answers without any AI, for development and tests.

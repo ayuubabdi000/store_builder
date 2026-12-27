@@ -107,6 +107,18 @@ async def change(
     return await _view(user, accounts, request)
 
 
+class OpenedView(Strict):
+    at: datetime
+    store: str
+    reason: str
+
+
+@router.get("/accesses")
+async def accesses(user: CurrentUser, access: Access) -> list[OpenedView]:
+    """When the people who run Store Builder opened something private, and why."""
+    return [OpenedView(**one) for one in await access.accesses(user.id)]
+
+
 @router.post("/terms", status_code=204)
 async def agree(body: Agree, user: CurrentUser, request: Request) -> None:
     settings: Settings = request.app.state.settings

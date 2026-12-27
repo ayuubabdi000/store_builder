@@ -54,11 +54,12 @@ async def put_back(workspace: Workspace, user: CurrentUser, request: Request) ->
     """Shows the same version at the same address again."""
     _published(workspace)
     if "operator" in closed_for(workspace.record["store"]):
+        why = (workspace.record["store"].get("blocked") or {}).get("reason", "not given")
         raise AppError(
             409,
             "blocked",
-            "This store was closed by the people who run Store Builder.",
-            "Ask them why, and what you can do.",
+            f"This store is blocked. The reason: {why}",
+            "Write to the people who run Store Builder if you do not agree.",
             work_saved=True,
         )
     if "contact" in closed_for(workspace.record["store"]):

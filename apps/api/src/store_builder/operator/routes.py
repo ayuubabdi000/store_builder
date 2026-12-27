@@ -1,0 +1,332 @@
+"""The operator's overview (contracts/operator-api.md).
+
+Whoever is not the operator never gets here: `gate` answers as for an address that does not exist.
+"""
+
+import logging
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Request, Response
+from pydantic import Field, StringConstraints
+
+from store_builder.agents.schemas import Strict
+from store_builder.auth.routes import Accounts, session_key
+from store_builder.auth.service import find_user, limit_attempts
+from store_builder.core.config import Settings
+from store_builder.core.database import AccessData, OperatorData, Record
+from store_builder.core.errors import AppError, error_response, not_found
+from store_builder.health.status import look
+from store_builder.operator.command import Refused, invite, link
+from store_builder.operator.proof import step_of
+from store_builder.sandbox.provider import MOST_SHOPS
+from store_builder.usage.limits import NORMAL, is_operator, month_of
+
+logger = logging.getLogger(__name__)
+PREFIX = "/operator"
+router = APIRouter(prefix=PREFIX, tags=["operator"])
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+LongReason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=500)]
+Whole = Annotated[int, Field(ge=0, le=100_000)]
+
+
+def data_of(request: Request) -> OperatorData:
+    found: OperatorData = request.app.state.operator
+    return found
+
+
+async def gate(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    """Runs before every address of the overview."""
+    settings: Settings = request.app.state.settings
+    token = request.cookies.get(
+        "__Host-sb_session" if settings.app_env == "production" else "sb_session"
+    )
+    user = await find_user(request.app.state.accounts, token) if token else None
+    ready = bool(settings.operator_secret.get_secret_value())
+    if user is None or not ready or not is_operator(settings, user.email):
+        return error_response(not_found())
+    request.state.operator_id = user.id
+    proving = request.method == "POST" and request.url.path.endswith(f"{PREFIX}/proof")
+    if not proving and not await data_of(request).proved(session_key(request)):
+        return error_response(
+            AppError(
+                403, "proof_needed", "Show first that it is you.", "Type the code of your app."
+            )
+        )
+    return await call_next(request)
+
+
+class Code(Strict):
+    code: str = Field(pattern=r"^\d{6}$")
+
+
+@router.post("/proof", status_code=204)
+async def prove(body: Code, request: Request, accounts: Accounts) -> None:
+    await limit_attempts(accounts, ("operator-code", "all", 5))
+    settings: Settings = request.app.state.settings
+    step = step_of(settings.operator_secret.get_secret_value(), body.code)
+    data = data_of(request)
+    if step is None or not await data.use_code(step):
+        raise AppError(
+            403, "wrong_code", "That code is not right.", "Wait for the next one, and try again."
+        )
+    await data.prove(session_key(request))
+    logger.info("operator signed in")
+
+
+@router.get("/overview")
+async def overview(request: Request) -> dict[str, Any]:
+    settings: Settings = request.app.state.settings
+    now = datetime.now(UTC)
+    parts = await look(settings, request.app.state.mongo, now)
+    return {**await data_of(request).numbers(now), "parts": parts}
+
+
+class Search(Strict):
+    text: str = Field(min_length=1, max_length=100)
+
+
+@router.get("/accounts")
+async def accounts(request: Request, page: Annotated[int, Field(ge=1, le=10_000)] = 1) -> Record:
+    return await data_of(request).accounts(month_of(datetime.now(UTC)), page)
+
+
+@router.post("/accounts/search")
+async def search(body: Search, request: Request) -> Record:
+    return await data_of(request).accounts(month_of(datetime.now(UTC)), 1, body.text)
+
+
+async def _account(request: Request, account_id: UUID) -> Record:
+    found = await data_of(request).account(account_id, month_of(datetime.now(UTC)))
+    if found is None:
+        raise not_found()
+    return found
+
+
+@router.get("/accounts/{account_id}")
+async def account(account_id: UUID, request: Request) -> Record:
+    return {**await _account(request, account_id), "normal": NORMAL}
+
+
+class Block(Strict):
+    reason: Reason
+
+
+@router.post("/accounts/{account_id}/block", status_code=204)
+async def block_account(account_id: UUID, body: Block, request: Request) -> None:
+    await _account(request, account_id)
+    if account_id == request.state.operator_id:
+        raise AppError(409, "yourself", "This is your own account.", "Choose another one.")
+    await data_of(request).block_account(account_id, body.reason)
+    access: AccessData = request.app.state.access
+    await access.note("blocked", account_id, reason=body.reason)
+    found = await access.user({"_id": account_id})
+    settings: Settings = request.app.state.settings
+    if found and settings.mail_provider != "off":
+        await access.tell("blocked", found["email"], account_id)
+
+
+@router.delete("/accounts/{account_id}/block", status_code=204)
+async def unblock_account(account_id: UUID, request: Request) -> None:
+    await _account(request, account_id)
+    await data_of(request).unblock_account(account_id, _places(request))
+    await request.app.state.access.note("unblocked", account_id)
+
+
+def _places(request: Request) -> int | None:
+    settings: Settings = request.app.state.settings
+    return MOST_SHOPS if settings.deployment_provider == "server" else None
+
+
+async def _store(request: Request, store_id: UUID) -> UUID:
+    """The owner of a store that exists."""
+    owner = await data_of(request).owner_of(store_id)
+    if owner is None:
+        raise not_found()
+    return owner
+
+
+@router.post("/stores/{store_id}/block", status_code=204)
+async def block_store(store_id: UUID, body: Block, request: Request) -> None:
+    owner = await _store(request, store_id)
+    await data_of(request).block_store(store_id, body.reason)
+    await request.app.state.access.note("blocked", owner, on_store=store_id, reason=body.reason)
+
+
+@router.delete("/stores/{store_id}/block", status_code=204)
+async def unblock_store(store_id: UUID, request: Request) -> None:
+    owner = await _store(request, store_id)
+    await data_of(request).unblock_store(store_id, _places(request))
+    await request.app.state.access.note("unblocked", owner, on_store=store_id)
+
+
+class Limits(Strict):
+    stores: Whole | None = None
+    online: Whole | None = None
+    ai: Whole | None = None
+    searches: Whole | None = None
+    pictures: Whole | None = None
+
+    def given(self) -> dict[str, int]:
+        return self.model_dump(exclude_none=True)
+
+
+@router.put("/accounts/{account_id}/limits")
+async def own_limits(account_id: UUID, body: Limits, request: Request) -> dict[str, int]:
+    """What is left out follows the normal limits."""
+    await _account(request, account_id)
+    await data_of(request).set_limits(account_id, body.given())
+    await request.app.state.access.note("limits_changed", account_id)
+    return body.given()
+
+
+@router.get("/reports")
+async def reports(request: Request) -> list[Record]:
+    return await data_of(request).reports()
+
+
+class Decision(Strict):
+    decision: Literal["kept", "blocked"]
+    note: Reason
+
+
+@router.post("/stores/{store_id}/reports", status_code=204)
+async def decide(store_id: UUID, body: Decision, request: Request) -> None:
+    """Decides about all new reports of one store. The owner sees the note only when blocked."""
+    owner = await _store(request, store_id)
+    await data_of(request).decide(store_id, body.decision, body.note)
+    note = request.app.state.access.note
+    await note("report_decided", owner, on_store=store_id, reason=f"{body.decision}: {body.note}")
+
+
+class Grant(Strict):
+    reason: LongReason
+
+
+class Granted(Strict):
+    expires_at: datetime
+
+
+@router.post("/stores/{store_id}/grant", status_code=201)
+async def grant(store_id: UUID, body: Grant, request: Request) -> Granted:
+    owner = await _store(request, store_id)
+    until = await data_of(request).grant(store_id, body.reason)
+    await request.app.state.access.note(
+        "private_opened", owner, on_store=store_id, reason=body.reason
+    )
+    return Granted(expires_at=until)
+
+
+async def _granted(request: Request, store_id: UUID) -> None:
+    await _store(request, store_id)
+    if not await data_of(request).granted(store_id):
+        raise AppError(
+            403,
+            "reason_needed",
+            "This is private.",
+            "Write down why you need to see it. The owner will see your reason.",
+        )
+
+
+@router.get("/stores/{store_id}/private")
+async def private(store_id: UUID, request: Request) -> Record:
+    await _granted(request, store_id)
+    return await data_of(request).private(store_id)
+
+
+@router.get("/stores/{store_id}/private/pictures/{image_id}")
+async def picture(store_id: UUID, image_id: UUID, request: Request) -> Response:
+    await _granted(request, store_id)
+    found = await data_of(request).picture(store_id, image_id)
+    if found is None:
+        raise not_found()
+    headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+    return Response(found, media_type="image/webp", headers=headers)
+
+
+class Invitation(Strict):
+    email: str = Field(max_length=254)
+
+
+class LinkKindOnly(Strict):
+    kind: Literal["password", "confirm"]
+
+
+class MadeLink(Strict):
+    link: str  # shown once. Only its fingerprint is saved.
+
+
+def _refused(problem: Refused) -> AppError:
+    return AppError(409, "not_possible", str(problem), "Check the address.")
+
+
+@router.post("/invitations", status_code=201)
+async def invitation(body: Invitation, request: Request) -> MadeLink:
+    try:
+        made = await invite(request.app.state.access, request.app.state.settings, body.email)
+    except Refused as problem:
+        raise _refused(problem) from None
+    return MadeLink(link=made)
+
+
+@router.post("/accounts/{account_id}/link", status_code=201)
+async def account_link(account_id: UUID, body: LinkKindOnly, request: Request) -> MadeLink:
+    found = await _account(request, account_id)
+    made = await link(
+        request.app.state.access, request.app.state.settings, found["email"], body.kind
+    )
+    return MadeLink(link=made)
+
+
+class Everybody(Strict):
+    limits: Limits
+
+
+async def _settings(request: Request) -> Record:
+    own = await data_of(request).normal_limits()
+    return {"limits": {**NORMAL, **own}, "sign_up": "closed"}
+
+
+@router.get("/settings")
+async def read_settings(request: Request) -> Record:
+    return await _settings(request)
+
+
+@router.put("/settings")
+async def save_settings(body: Everybody, request: Request) -> Record:
+    await data_of(request).set_normal_limits(body.limits.given())
+    await request.app.state.access.note("limits_changed")
+    return await _settings(request)
+
+
+@router.get("/log")
+async def log(request: Request, page: Annotated[int, Field(ge=1, le=10_000)] = 1) -> Record:
+    """What was done. Nothing here can change or delete it."""
+    return await data_of(request).log(page)
+
+
+class Leak(Strict):
+    what: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=2000)]
+
+
+class Note(Strict):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+
+
+@router.get("/leaks")
+async def leaks(request: Request) -> list[Record]:
+    return await data_of(request).leaks()
+
+
+@router.post("/leaks", status_code=201)
+async def add_leak(body: Leak, request: Request) -> None:
+    await request.app.state.trust.add_leak(body.what)
+    await request.app.state.access.note("leak_recorded")
+
+
+@router.post("/leaks/{leak_id}/notes", status_code=201)
+async def add_note(leak_id: UUID, body: Note, request: Request) -> None:
+    if not await data_of(request).note_on_leak(leak_id, body.text):
+        raise not_found()

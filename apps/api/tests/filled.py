@@ -28,7 +28,19 @@ OF_PEOPLE = {
     "checkpoints",
     "checkpoint_writes",
 }
-OF_NOBODY = {"migrations", "rate_limits", "deletions", "server", "signs", "operator_log", "leaks"}
+OF_NOBODY = {
+    "migrations",
+    "rate_limits",
+    "deletions",
+    "server",
+    "signs",
+    "operator_log",
+    "leaks",
+} | {
+    "settings",
+    "proofs",
+    "grants",
+}
 
 
 @dataclass

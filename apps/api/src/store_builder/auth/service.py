@@ -27,6 +27,7 @@ class User(BaseModel):
     id: UUID
     email: str
     terms_needed: bool = False  # there are terms in force that this person has not agreed to
+    blocked: str | None = None  # why the operator blocked this account
 
 
 def hash_token(token: str) -> bytes:
@@ -143,7 +144,8 @@ async def find_user(accounts: AccountData, token: str, terms: str = "") -> User 
         return None
     agreed = any(one["version"] == terms for one in record.get("terms", []))
     needed = bool(terms) and not agreed
-    return User(id=record["_id"], email=record["email"], terms_needed=needed)
+    blocked = (record.get("blocked") or {}).get("reason")
+    return User(id=record["_id"], email=record["email"], terms_needed=needed, blocked=blocked)
 
 
 async def end_session(accounts: AccountData, token: str) -> None:

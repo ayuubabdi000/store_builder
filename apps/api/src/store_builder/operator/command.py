@@ -10,6 +10,7 @@ python -m store_builder.operator.command block the-stores-address
 python -m store_builder.operator.command unblock the-stores-address
 python -m store_builder.operator.command people the-stores-address (or: all)
 python -m store_builder.operator.command sign-everybody-out
+python -m store_builder.operator.command secret (makes the secret for your authenticator app)
 python -m store_builder.operator.command leak "What happened, in a few words"
 
 Hand the link over personally, after making sure who it is. Whoever has it can use it, once.
@@ -25,6 +26,7 @@ from pydantic import EmailStr, TypeAdapter, ValidationError
 from store_builder.accounts.links import make_link
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import AccessData, Record, TrustData, connect
+from store_builder.operator.proof import new_secret
 from store_builder.sandbox.provider import MOST_SHOPS
 
 _EMAIL = TypeAdapter(EmailStr)
@@ -122,6 +124,8 @@ async def people(trust: TrustData, name: str) -> str:
 
 
 async def main(words: list[str]) -> str:
+    if words == ["secret"]:
+        return f"OPERATOR_SECRET={new_secret()}"
     settings = get_settings()
     client = connect(settings.mongodb_uri.get_secret_value())
     access = AccessData(client[settings.mongodb_database])

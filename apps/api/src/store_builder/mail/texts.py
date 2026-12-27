@@ -14,6 +14,7 @@ KINDS = (
     "email_changed",
     "deletion_started",
     "deletion_withdrawn",
+    "blocked",
 )
 # kind: (subject, text). {link} is a one-time link, and {home} the address of Store Builder.
 TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
@@ -55,6 +56,12 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Nothing will be deleted",
             "Hello,\n\nyou changed your mind, so nothing will be deleted. Your store stays offline "
             "until you put it back: {home}/workspaces\n",
+        ),
+        "blocked": (
+            "Your account is blocked",
+            "Hello,\n\nyour account is blocked, and your stores are offline. The reason, and what "
+            "you can do, is on your account page: {home}/account\n\nYou can still download your "
+            "data and delete your account.\n",
         ),
     },
     "so": {
@@ -99,6 +106,12 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Waxba lama tirtiri doono",
             "Salaan,\n\nwaad ka noqotay, markaa waxba lama tirtiri doono. Dukaankaagu wuu xirnaan "
             "doonaa ilaa aad dib u furto: {home}/workspaces\n",
+        ),
+        "blocked": (
+            "Akoonkaaga waa la xannibay",
+            "Salaan,\n\nakoonkaaga waa la xannibay, dukaamadaaduna waa xiran yihiin. Sababta, iyo "
+            "waxa aad samayn karto, waxay ku yaalliin bogga akoonkaaga: {home}/account\n\nWeli "
+            "waad soo dejisan kartaa xogtaada oo tirtiri kartaa akoonkaaga.\n",
         ),
     },
 }

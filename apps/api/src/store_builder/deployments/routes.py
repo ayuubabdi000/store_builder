@@ -58,6 +58,7 @@ class DeploymentsView(Strict):
     deployments: list[DeploymentView]  # newest first
     closed_for: list[str]  # why shoppers cannot open it now
     delete_at: datetime | None
+    blocked: str | None  # why the operator closed it
 
 
 class Started(Strict):
@@ -175,4 +176,5 @@ async def deployments(workspace: Workspace, request: Request) -> DeploymentsView
         deployments=views,
         closed_for=closed_for(workspace.record["store"]),
         delete_at=workspace.record.get("delete_at"),
+        blocked=(workspace.record["store"].get("blocked") or {}).get("reason"),
     )

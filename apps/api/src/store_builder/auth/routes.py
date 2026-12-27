@@ -99,8 +99,17 @@ async def signed_in_user(request: Request, accounts: Accounts) -> User:
     if user is None:
         raise AppError(401, "signed_out", "You are signed out.", "Sign in to continue.")
     # Without agreeing, a person can still look at everything, take it along, and leave.
-    if user.terms_needed and request.method != "GET" and not FREE.match(request.url.path):
-        raise terms_needed()
+    if request.method != "GET" and not FREE.match(request.url.path):
+        if user.blocked:
+            raise AppError(
+                403,
+                "blocked",
+                f"Your account is blocked. The reason: {user.blocked}",
+                "You can write to us, download your data, or delete your account.",
+                work_saved=True,
+            )
+        if user.terms_needed:
+            raise terms_needed()
     return user
 
 

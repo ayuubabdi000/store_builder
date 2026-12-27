@@ -6,6 +6,7 @@ The few reads that happen before a store is known are narrow functions on Accoun
 
 import hashlib
 import logging
+import re
 from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -727,12 +728,33 @@ class AccessData:
     async def drop_message(self, message_id: UUID) -> None:
         await self._database["messages"].delete_one({"_id": message_id})
 
-    async def note(self, action: str, account_id: UUID | None = None) -> None:
+    async def note(
+        self,
+        action: str,
+        account_id: UUID | None = None,
+        *,
+        on_store: UUID | None = None,
+        reason: str = "",
+    ) -> None:
         """Adds to the record of what the operator did. Nothing can change or remove it."""
         entry: Record = {"_id": uuid4(), "at": datetime.now(UTC), "action": action}
-        if account_id:
-            entry["account_id"] = account_id
+        more = {"account_id": account_id, "on_store": on_store, "reason": reason[:500]}
+        entry |= {name: value for name, value in more.items() if value}
         await self._database["operator_log"].insert_one(entry)
+
+    async def accesses(self, account_id: UUID) -> list[Record]:
+        """When the operator opened something private of this person, and why."""
+        query = {"account_id": account_id, "action": "private_opened"}
+        found = self._database["operator_log"].find(query).sort("at", -1).limit(100)
+        entries = []
+        for one in await found.to_list():
+            store = await self._database["stores"].find_one({"_id": one["on_store"]})
+            space = store and await self._database["workspaces"].find_one(
+                {"_id": store["workspace_id"]}
+            )
+            name = space["name"] if space else ""
+            entries.append({"at": one["at"], "reason": one["reason"], "store": name})
+        return entries
 
 
 def _usable(token_hash: bytes, now: datetime) -> Record:
@@ -890,11 +912,11 @@ class TrustData:
         return store["_id"] if store else None
 
     async def block(self, store_id: UUID) -> None:
-        await LeavingData(self._database).close(store_id, "operator")
+        await OperatorData(self._database).block_store(store_id, "It broke our rules.")
         await self.decide(store_id, "blocked")
 
     async def unblock(self, store_id: UUID, places: int) -> None:
-        await LeavingData(self._database).lift_or_wait(store_id, "operator", places)
+        await OperatorData(self._database).unblock_store(store_id, places)
 
     async def people(self, store_id: UUID | None) -> list[str]:
         """The addresses of everybody whose data is in one store, or in all."""
@@ -920,6 +942,279 @@ class TrustData:
         await self._database["users"].update_one(
             {"_id": user_id, "terms.version": {"$ne": version}}, {"$push": {"terms": entry}}
         )
+
+
+class OperatorData:
+    """What the operator may see of all accounts and stores: counts, dates, and states.
+
+    Every field is named here. Private content comes only from `private` and `picture`, for a store
+    with a valid grant, which the routes check first.
+    """
+
+    PAGE = 25
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def use_code(self, step: int) -> bool:
+        """False if this code, or a later one, was used already."""
+        server = self._database["server"]
+        try:
+            changed = await server.update_one(
+                {"_id": "code", "count": {"$lt": step}}, {"$set": {"count": step}}, upsert=True
+            )
+        except DuplicateKeyError:
+            return False
+        return changed.modified_count == 1 or changed.upserted_id is not None
+
+    async def prove(self, session: bytes) -> None:
+        until = datetime.now(UTC) + PROOF_LASTS
+        await self._database["proofs"].update_one(
+            {"_id": session}, {"$set": {"until": until}}, upsert=True
+        )
+
+    async def proved(self, session: bytes) -> bool:
+        """Each use makes it last again."""
+        now = datetime.now(UTC)
+        changed = await self._database["proofs"].update_one(
+            {"_id": session, "until": {"$gt": now}}, {"$set": {"until": now + PROOF_LASTS}}
+        )
+        return changed.matched_count == 1
+
+    async def numbers(self, now: datetime) -> dict[str, int]:
+        day = {"created_at": {"$gte": now - timedelta(days=1)}}
+        count: dict[str, tuple[str, Record]] = {
+            "accounts": ("users", {}),
+            "stores": ("stores", {}),
+            "online": ("stores", {"public_access": True, **_NOT_CLOSED}),
+            "work": ("jobs", day),
+            "failures": ("jobs", {**day, "status": "failed"}),
+            "new_reports": ("reports", {"state": "new"}),
+        }
+        return {
+            name: await self._database[place].count_documents(query)
+            for name, (place, query) in count.items()
+        }
+
+    async def accounts(self, month: str, page: int, text: str = "") -> Record:
+        """The newest first."""
+        query = {"email": {"$regex": re.escape(text.strip().lower())}} if text else {}
+        users = self._database["users"]
+        cursor = users.find(query).sort([("created_at", -1), ("_id", 1)])
+        found = await cursor.skip((page - 1) * self.PAGE).limit(self.PAGE).to_list()
+        total = await users.count_documents(query)
+        return {"total": total, "accounts": [await self._account(one, month) for one in found]}
+
+    async def _account(self, user: Record, month: str) -> Record:
+        use = await UsageData(self._database).read(user["_id"], month)
+        waiting = await LeavingData(self._database).waiting(user["_id"])
+        blocked = user.get("blocked")
+        return {
+            "id": user["_id"],
+            "email": user["email"],
+            "created_at": user["created_at"],
+            "confirmed": "confirmed_at" in user,
+            "stores": use["stores"],
+            "use": {name: use[name] for name in UsageData.COUNTED},
+            "blocked": blocked["reason"] if blocked else None,
+            "delete_at": waiting,
+        }
+
+    async def account(self, account_id: UUID, month: str) -> Record | None:
+        user = await self._database["users"].find_one({"_id": account_id})
+        if user is None:
+            return None
+        stores = await LeavingData(self._database)._stores_of(account_id)
+        ids = {"store_id": {"$in": [one["_id"] for one in stores]}}
+        jobs = self._database["jobs"].find(ids).sort("created_at", -1).limit(20)
+        return {
+            **await self._account(user, month),
+            "limits": user.get("limits", {}),
+            "store_list": [
+                {
+                    "id": one["_id"],
+                    "address": one.get("public_name") if one["public_access"] else None,
+                    "state": one["status"],
+                    "closed_for": one.get("closed_for", []),
+                    "blocked": (one.get("blocked") or {}).get("reason"),
+                    "created_at": one["created_at"],
+                }
+                for one in stores
+            ],
+            "work": [{name: one.get(name) for name in _JOB_SHOWN} for one in await jobs.to_list()],
+        }
+
+    async def owner_of(self, store_id: UUID) -> UUID | None:
+        store = await self._database["stores"].find_one({"_id": store_id}, {"workspace_id": 1})
+        space = store and await self._database["workspaces"].find_one(
+            {"_id": store["workspace_id"]}, {"owner_id": 1}
+        )
+        return space["owner_id"] if space else None
+
+    async def block_store(self, store_id: UUID, reason: str) -> None:
+        blocked = {"reason": reason, "at": datetime.now(UTC)}
+        await self._database["stores"].update_one({"_id": store_id}, {"$set": {"blocked": blocked}})
+        await LeavingData(self._database).close(store_id, "operator")
+
+    async def unblock_store(self, store_id: UUID, places: int | None) -> None:
+        """It stays closed while its owner's account is blocked."""
+        await self._database["stores"].update_one({"_id": store_id}, {"$unset": {"blocked": 1}})
+        owner = await self.owner_of(store_id)
+        user = await self._database["users"].find_one({"_id": owner}, {"blocked": 1})
+        if not (user and user.get("blocked")):
+            await LeavingData(self._database).lift_or_wait(store_id, "operator", places)
+
+    async def block_account(self, account_id: UUID, reason: str) -> None:
+        blocked = {"reason": reason, "at": datetime.now(UTC)}
+        await self._database["users"].update_one(
+            {"_id": account_id}, {"$set": {"blocked": blocked}}
+        )
+        leaving = LeavingData(self._database)
+        for store in await leaving._stores_of(account_id):
+            await leaving.close(store["_id"], "operator")
+
+    async def unblock_account(self, account_id: UUID, places: int | None) -> None:
+        """A store that was blocked by itself stays blocked."""
+        await self._database["users"].update_one({"_id": account_id}, {"$unset": {"blocked": 1}})
+        leaving = LeavingData(self._database)
+        for store in await leaving._stores_of(account_id):
+            if not store.get("blocked"):
+                await leaving.lift_or_wait(store["_id"], "operator", places)
+
+    async def set_limits(self, account_id: UUID, limits: dict[str, int]) -> None:
+        change = {"$set": {"limits": limits}} if limits else {"$unset": {"limits": 1}}
+        await self._database["users"].update_one({"_id": account_id}, change)
+
+    async def normal_limits(self) -> dict[str, int]:
+        found = await self._database["settings"].find_one({"_id": "owners"}) or {}
+        return dict(found.get("limits", {}))
+
+    async def set_normal_limits(self, limits: dict[str, int]) -> None:
+        change = {"limits": limits, "updated_at": datetime.now(UTC)}
+        await self._database["settings"].update_one(
+            {"_id": "owners"}, {"$set": change}, upsert=True
+        )
+
+    async def reports(self) -> list[Record]:
+        """New reports, together for each store. Their texts are written for the operator."""
+        cursor = self._database["reports"].find({"state": "new"}).sort("created_at", 1).limit(500)
+        by_store: dict[UUID, list[Record]] = {}
+        for one in await cursor.to_list():
+            shown = {name: one.get(name) for name in ("reason", "text", "email", "created_at")}
+            by_store.setdefault(one["on_store"], []).append(shown)
+        stores = await self._database["stores"].find({"_id": {"$in": [*by_store]}}).to_list()
+        return [
+            {
+                "store_id": one["_id"],
+                "address": one.get("public_name"),
+                "account_id": await self.owner_of(one["_id"]),
+                "reports": by_store[one["_id"]],
+            }
+            for one in stores
+        ]
+
+    async def decide(self, store_id: UUID, decision: Literal["kept", "blocked"], note: str) -> None:
+        await self._database["reports"].update_many(
+            {"on_store": store_id, "state": "new"}, {"$set": {"note": note}}
+        )
+        await TrustData(self._database).decide(store_id, decision)
+        if decision == "blocked":
+            await self.block_store(store_id, note)
+
+    async def grant(self, store_id: UUID, reason: str) -> datetime:
+        now = datetime.now(UTC)
+        until = now + timedelta(hours=1)
+        await self._database["grants"].insert_one(
+            {
+                "_id": uuid4(),
+                "on_store": store_id,
+                "reason": reason,
+                "created_at": now,
+                "expires_at": until,
+            }
+        )
+        return until
+
+    async def granted(self, store_id: UUID) -> bool:
+        query = {"on_store": store_id, "expires_at": {"$gt": datetime.now(UTC)}}
+        return await self._database["grants"].find_one(query) is not None
+
+    async def private(self, store_id: UUID) -> Record:
+        """What an owner could need help with. Only for a store with a valid grant."""
+        store = StoreData(self._database, store_id)
+        about = await store.about()
+        space = await self._database["workspaces"].find_one({"_id": about["workspace_id"]}) or {}
+        brief = await store.find_one("briefs", {}) or {}
+        brands = await store.find("brand_profiles", {}, sort=[("revision", -1)], limit=1)
+        named = ("name", "tagline", "description")
+        return {
+            "name": space.get("name"),
+            "brief": {name: brief.get(name) for name in _BRIEF_SHOWN},
+            "brand": {name: brands[0].get(name) for name in named} if brands else None,
+            "products": [
+                {name: one[name] for name in ("name", "description", "price_minor", "status")}
+                for one in await store.find("products", {}, sort=[("position", 1)])
+            ],
+            "changes": [
+                {name: one[name] for name in ("request", "status", "created_at")}
+                for one in await store.find("change_requests", {}, sort=[("created_at", -1)])
+            ],
+            "orders": [
+                {name: one[name] for name in _ORDER_SHOWN}
+                for one in await store.find("orders", {}, sort=[("number", -1)])
+            ],
+            "pictures": [
+                {"id": one["_id"], "alt": one["alt"], "status": one["status"]}
+                for one in await store.aggregate(
+                    "store_images",
+                    [
+                        {"$match": {"data": {"$exists": True}}},
+                        {"$sort": {"created_at": -1}},
+                        {"$limit": 100},
+                        {"$project": {"alt": 1, "status": 1}},
+                    ],
+                )
+            ],
+        }
+
+    async def picture(self, store_id: UUID, image_id: UUID) -> bytes | None:
+        image = await StoreData(self._database, store_id).find_one(
+            "store_images", {"_id": image_id}
+        )
+        return bytes(image["data"]) if image and "data" in image else None
+
+    async def log(self, page: int) -> Record:
+        place = self._database["operator_log"]
+        cursor = place.find().sort([("at", -1), ("_id", 1)])
+        found = await cursor.skip((page - 1) * self.PAGE).limit(self.PAGE).to_list()
+        names = ("at", "action", "account_id", "on_store", "reason")
+        entries = [{name: one.get(name) for name in names} for one in found]
+        return {"total": await place.count_documents({}), "entries": entries}
+
+    async def leaks(self) -> list[Record]:
+        found = await self._database["leaks"].find().sort("found_at", -1).limit(100).to_list()
+        return [
+            {"id": one["_id"], "notes": one.get("notes", [])}
+            | {name: one[name] for name in ("found_at", "what")}
+            for one in found
+        ]
+
+    async def note_on_leak(self, leak_id: UUID, text: str) -> bool:
+        note = {"at": datetime.now(UTC), "text": text}
+        changed = await self._database["leaks"].update_one(
+            {"_id": leak_id}, {"$push": {"notes": note}}
+        )
+        return changed.matched_count == 1
+
+
+PROOF_LASTS = timedelta(minutes=30)
+_JOB_SHOWN = ("kind", "status", "created_at", "finished_at", "error_code")
+_BRIEF_SHOWN = (
+    "description", "category", "target_customers", "business_name", "style", "currency",
+)  # fmt: skip
+_ORDER_SHOWN = (
+    "number", "customer_name", "customer_email", "total_minor", "currency", "created_at",
+)  # fmt: skip
 
 
 class SignData:
