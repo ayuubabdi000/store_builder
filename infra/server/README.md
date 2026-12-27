@@ -205,6 +205,9 @@ If your server was installed before stores could be published on it, do this fir
 - **Who may join**: only people that you invite. "Settings" in your overview has a switch for everybody. It needs an email service, and first every
   point of "Before open sign-up" in `docs/acceptance.md`. If more than 200 people sign up within an hour, it closes itself and sends an alarm.
 - **Reports about stores**: look at "Reports" in your overview once a day.
+- **Real orders**: owners can prepare payment and delivery, and ask you under "Requests". You can only say yes once the terms are in force and
+  `REAL_ORDERS=on` is set. **Leave it off** until Release 4 of the customer journey is on this server, and everything under "What must be true
+  first" in `specs/005-customer-journey/spec.md` is done.
 - **Somali**: sign-in, sign-up, the account page, and emails exist in Somali too. When a Somali speaker has approved the texts, set
   `LANGUAGES=en,so`, save, and press **Deploy**.
 - **Backups**: made every night at 02:30 UTC, tested by restoring them into a separate database, and deleted after 14 days. They

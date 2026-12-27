@@ -212,7 +212,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 `MONGODB_DATABASE`, `MONGODB_ADMIN_URI`, `WORKSPACE_ORIGIN`,
 `WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `CODING_MODEL_NAME`, `CODING_MODEL_PER_MINUTE`, `JOB_USAGE_LIMIT`, `DESIGN_USAGE_LIMIT`, `IMAGE_MODEL_PROVIDER`,
 `IMAGE_MODEL_URL`, `IMAGE_MODEL_ACCOUNT`, `IMAGE_MODEL_TOKEN`, `PREVIEW_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `SANDBOX_PROVIDER`, `SANDBOX_IMAGE`,
-`SANDBOX_RUNTIME`, `SANDBOX_RUNNER`, `STOREFRONT_ARCHIVE`, `ALLOWED_EMAILS`, `LANGUAGES`, `TERMS_VERSION`, `OPERATOR_NAME`, `OPERATOR_COUNTRY`, `OPERATOR_EMAIL`, `LEGAL_DRAFTS`, `OPERATOR_ACCOUNT`, `OPERATOR_SECRET`, `OWNER_LIMITS`, `WATCH_KEY`, `BACKUP_SIGN`, `MAIL_PROVIDER`, `MAIL_FOLDER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`,
+`SANDBOX_RUNTIME`, `SANDBOX_RUNNER`, `STOREFRONT_ARCHIVE`, `ALLOWED_EMAILS`, `LANGUAGES`, `TERMS_VERSION`, `REAL_ORDERS`, `OPERATOR_NAME`, `OPERATOR_COUNTRY`, `OPERATOR_EMAIL`, `LEGAL_DRAFTS`, `OPERATOR_ACCOUNT`, `OPERATOR_SECRET`, `OWNER_LIMITS`, `WATCH_KEY`, `BACKUP_SIGN`, `MAIL_PROVIDER`, `MAIL_FOLDER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`,
 `DEPLOYMENT_PROVIDER`, `SHOPS_ORIGIN`, `SHOPS_ADDRESS`, and `API_URL`. The rest are the proposed names for later features.
 
 | Name | Used by | Secret | Purpose |
@@ -253,6 +253,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `OPERATOR_ACCOUNT` | API | No | The email address of the operator's own account. It has no limits. |
 | `OPERATOR_SECRET` | API | Yes | Shared with the operator's authenticator app. Without it there is no overview. |
 | `OWNER_LIMITS` | API | No | `on`, or `off` for tests |
+| `REAL_ORDERS` | API | No | `on` or `off`. While it is `off`, as at the start, the operator cannot allow any store to take real orders. |
 | `TERMS_VERSION` | API, stores, and workspace | No | The version of the legal texts that is approved. While it is empty, nobody sees or agrees to them. |
 | `OPERATOR_NAME`, `OPERATOR_COUNTRY`, `OPERATOR_EMAIL` | Workspace | No | Who runs Store Builder, for the contact page and the legal texts |
 | `LEGAL_DRAFTS` | Workspace | No | `show` shows the legal drafts, with a mark. Never on the real server. |

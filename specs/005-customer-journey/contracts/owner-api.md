@@ -6,10 +6,10 @@ All below `/api/v1/workspaces/{id}`, for the signed-in owner. A foreign store is
 |-------|--------------|---------|
 | `PUT /images/more/{product}` | The other pictures of a product, in order. Up to 4 kept ones of this product, without the one in use. | 409 `image_changed` if one does not fit |
 | `PUT /store/settings` | `language`, `listed`. Used by the next version. | 409 `language_not_ready`, or `only_real_stores` for `listed` |
-| `GET /selling` | Ways to sell, permission, and what is missing | `methods`, `areas`, `collect`, `returns`, `pay_hours`, `revision`, `real`, `missing` (list of `email`, `phone`, `method`, `delivery`, `returns`) |
-| `PUT /selling` | Areas, collecting, returns with their days, hours. Needs `revision`. | 409 `selling_changed` if another window was faster |
+| `GET /selling` | Ways to sell, permission, and what is missing | `methods`, `areas`, `collect`, `returns`, `return_days`, `pay_hours`, `revision`, `currency`, `real`, `missing` (list of `email`, `phone`, `method`, `delivery`, `returns`) |
+| `PUT /selling` | Areas, collecting, returns with their days, hours. Needs `revision`. | 409 `selling_changed` if another window was faster, or `selling_needed` if a store with real orders would lose something that it needs |
 | `PUT /selling/methods` | All payment methods. Needs `revision` and `password`. | 403 for a wrong password. Sends the message `payment_changed`. |
-| `POST /selling/ask` | Asks for real orders | 409 `selling_incomplete` with all missing parts |
+| `POST /selling/ask` | Asks for real orders | 409 `selling_incomplete` with all missing parts, `already_asked`, or `already_given` |
 | `DELETE /selling/real` | Ends real orders. Open ones go on. | 204 |
 | `GET /orders` | As today, and also `step=` with one of the steps, `to_return`, and counts of what waits, with open requests | Each order has `is_test`, `step`, `paid`, `missing_minor` |
 | `GET /orders/{number}` | As today, with delivery, payment, and all steps | Also `same_reference`: numbers of other orders with the same payment number |

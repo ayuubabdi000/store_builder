@@ -32,11 +32,13 @@ all values, and [design-preview.html](design-preview.html) shows every screen.
 | 16b | Dashboard of a store | Owner | **Built**, as in [admin-preview.html](admin-preview.html) | None |
 | 16c | Stock of a store | Owner | **Built**, as in [admin-preview.html](admin-preview.html) | None |
 | 16d | Customers of a store, and one customer | Owner | **Built**, as in [admin-preview.html](admin-preview.html) | None |
+| 16e | Payment and delivery, and asking for real orders | Owner | **Built**, as in [preview.html](specs/005-customer-journey/preview.html) | None |
 | 17 | Store home | Shopper | **Built** | 5 |
 | 18 | All products | Shopper | **Built** | 5 |
 | 19 | Collection | Shopper | **Built** | 5 |
 | 19b | Search and its results | Shopper | **Built**, as in [preview.html](specs/005-customer-journey/preview.html) | None |
 | 20 | Product, with up to 5 pictures and others that fit | Shopper | **Built** again | 5 |
+| 20b | Delivery, paying, and returns, only in a store with real orders | Shopper | **Built** | None |
 | 21 | Cart | Shopper | **Built** | 5 |
 | 22 | Test order form | Shopper | **Built** | 5 |
 | 23 | Order confirmation | Shopper | **Built** | 5 |
@@ -46,7 +48,7 @@ all values, and [design-preview.html](design-preview.html) shows every screen.
 | 27 | Privacy, terms, and contact of Store Builder | Everyone | **Built**, texts wait for a lawyer | None |
 | 28 | Contact, take offline, and delete a store, on the page "Publish" | Owner | **Built** | None |
 | 29 | A store's contact, privacy, and report pages, and "This store is closed" | Shopper | **Built** | None |
-| 30 | Overview: numbers, accounts, one account, one store, reports, settings, record | Operator | **Built** | None |
+| 30 | Overview: numbers, accounts, one account, one store, reports, requests for real orders, settings, record | Operator | **Built** | None |
 | 31 | Open sign-up: "Look into your mailbox" and "Finish your sign-up" | Everyone | **Built**, switched off | None |
 
 Screens 25 to 31 came with [real store owners](specs/004-real-users/spec.md), and were built without a design tool.

@@ -75,23 +75,24 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 
 **Independent Test**: each missing part is named, and without a yes nothing is real.
 
-- [ ] T520 [P] [US5] Write tests for ways to sell, what is missing, the password, two windows, asking, and two owners, in `TESTS/test_selling.py` · FR-401 to FR-405, NFR-401
-- [ ] T521 [P] [US5] Write tests for the requests, yes, no, stop, missing terms, and the record, in `TESTS/test_operator.py` · FR-401, FR-406
-- [ ] T522 [US5] Build the rules (`selling.methods`, `selling.areas`, `selling.collect`, `selling.returns`, `selling.return_days`, `selling.pay_hours` of `data-model.md`) and what is missing in `API/commerce/selling.py` · FR-402, FR-403, FR-405, FR-445
-- [ ] T523 [US5] Build the routes of `contracts/owner-api.md` in `API/commerce/selling_routes.py`, with the password and the message `payment_changed` in `API/mail/texts.py`, in both languages · FR-402 to FR-405
-- [ ] T524 [US5] Build the routes of `contracts/operator-api.md` in `API/operator/routes.py` · FR-401, FR-406
-- [ ] T525 [US5] Build the page "Payment and delivery" in `PAGES/workspaces/[id]/selling/`, and its place in the admin's menu in `apps/workspace/src/lib/steps.ts` · FR-402 to FR-405, NFR-403
-- [ ] T526 [US5] Build "Requests" in `PAGES/operator/requests/page.tsx` and the count in the operator's overview · FR-406
-- [ ] T527 [US5] Give a version the notice that fits the permission in `API/commerce/store_config.py`, and let the check of a store look for exactly this one in `API/agents/edit_steps.py`. Tests in `apps/api/tests/unit/test_store_config.py`. No agent chooses it. · FR-401, NFR-405, NFR-406
-- [ ] T528 [US5] Write the browser test for preparing and asking in `tests/e2e/selling.spec.ts`, and run all tests · NFR-403
-
-- [ ] T529 [US2] Build `/-/info` with delivery, ways to pay, and returns in `API/shopping/pages.py`, link it from `STORE/sections/ProductDetails.tsx` and the line, and name the lowest delivery price in the cart (`API/commerce/carts.py`, `STORE/components/cart/CartContents.tsx`) · FR-439, FR-443, NFR-408
+- [x] T520 [P] [US5] Write tests for ways to sell, what is missing, the password, two windows, asking, and two owners, in `TESTS/test_selling.py` · FR-401 to FR-405, NFR-401
+- [x] T521 [P] [US5] Write tests for the requests, yes, no, stop, missing terms, and the record, in `TESTS/test_operator.py` · FR-401, FR-406
+- [x] T522 [US5] Build the rules (`selling.methods`, `selling.areas`, `selling.collect`, `selling.returns`, `selling.return_days`, `selling.pay_hours` of `data-model.md`) and what is missing in `API/commerce/selling.py` · FR-402, FR-403, FR-405, FR-445
+- [x] T523 [US5] Build the routes of `contracts/owner-api.md` in `API/commerce/selling_routes.py`, with the password and the message `payment_changed` in `API/mail/texts.py`, in both languages · FR-402 to FR-405
+- [x] T524 [US5] Build the routes of `contracts/operator-api.md` in `API/operator/routes.py` · FR-401, FR-406
+- [x] T525 [US5] Build the page "Payment and delivery" in `PAGES/workspaces/[id]/selling/`, and its place in the admin's menu in `apps/workspace/src/lib/steps.ts` · FR-402 to FR-405, NFR-403
+- [x] T526 [US5] Build "Requests" in `PAGES/operator/requests/page.tsx` and the count in the operator's overview · FR-406
+- [x] T527 [US5] Give a version the notice that fits the permission in `API/commerce/store_config.py`, and let the check of a store look for exactly this one in `API/agents/edit_steps.py`. Tests in `apps/api/tests/unit/test_store_config.py`. No agent chooses it. · FR-401, NFR-405, NFR-406
+- [x] T528 [US5] Write the browser test for preparing and asking in `tests/e2e/selling.spec.ts`, and run all tests · NFR-403
+- [x] T529 [US2] Build `/-/info` with delivery, ways to pay, and returns in `API/shopping/pages.py`, link it from `STORE/sections/ProductDetails.tsx` and the line, and name the lowest delivery price in the cart (`API/commerce/carts.py`, `STORE/components/cart/CartContents.tsx`) · FR-439, FR-443, NFR-408
 
 **Checkpoint**: Release 2 can go to the server. Nobody can place a real order yet.
 
 ---
 
 ## Phase 6: Release 3, User Story 4 - Order and pay (P1)
+
+**First of all**: `REAL_ORDERS` stays off on the server until this release and the next one are finished. A store may never say that shoppers pay, while its orders are only tests.
 
 **Goal**: a shopper orders, sees whom to pay, and enters the payment number.
 

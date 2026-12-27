@@ -457,3 +457,40 @@ Shoppers see these in a store whose owner chose Somali.
 | 366 | If you order, the owner of this store sees your name and email address for 30 days. | Haddii aad dalbato, milkiilaha dukaankan wuxuu arkaa magacaaga iyo iimaylkaaga 30 maalmood. | |
 | 367 | Hello, I have a question about | Salaan, waxaan wax ka weydiinayaa | |
 | 368 | Home (in the menu) | Bogga hore | |
+
+## Buying in a store with real orders
+
+The last four are messages to owners.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 369 | Delivery from {price} | Gaarsiinta laga bilaabo {price} | |
+| 370 | Free delivery | Gaarsiin bilaash ah | |
+| 371 | or collect it for free | ama adigu bilaash ku soo qaado | |
+| 372 | You collect it yourself, for free. | Adigaa soo qaadanaya, waana bilaash. | |
+| 373 | cash on delivery | lacag caddaan ah marka la keeno | |
+| 374 | Pay with {ways} | Ku bixi {ways} | |
+| 375 | Return it within {days} days | Ku celi {days} maalmood gudahood | |
+| 376 | Damaged or wrong products can be returned | Alaabta jaban ama khaldan waa la celin karaa | |
+| 377 | Back to the store | Ku noqo dukaanka | |
+| 378 | Delivery, paying, and returns | Gaarsiinta, lacag bixinta, iyo celinta | |
+| 379 | Delivery | Gaarsiinta | |
+| 380 | Free | Bilaash | |
+| 381 | Collect it yourself | Adigu soo qaado | |
+| 382 | How you pay | Sida aad u bixiso lacagta | |
+| 383 | Cash on delivery | Lacag caddaan ah marka la keeno | |
+| 384 | up to {price} | ilaa {price} | |
+| 385 | You pay the owner of this store directly, and not Store Builder. | Lacagta waxaad si toos ah u siinaysaa milkiilaha dukaankan, ee ma siinaysid Store Builder. | |
+| 386 | Never send anybody your PIN, password, or a code. | Weligaa ha u dirin qofna PIN-kaaga, furahaaga sirta ah, ama koodh. | |
+| 387 | Returns | Celinta | |
+| 388 | You can return something within {days} days after you got it. | Alaabta waad celin kartaa {days} maalmood gudahood marka aad hesho kaddib. | |
+| 389 | This store takes nothing back that you simply do not want any more. | Dukaankani dib uma qaato alaab aad iska doonaynin keliya. | |
+| 390 | You can always report what is damaged, wrong, or missing. | Mar walba waad soo sheegi kartaa wixii jaban, khaldan, ama maqan. | |
+| 391 | Contact the owner | La xiriir milkiilaha | |
+| 392 | Ask about this product | Wax ka weydii alaabtan | |
+| 393 | You pay the owner of this store directly. | Lacagta waxaad si toos ah u siinaysaa milkiilaha dukaankan. | |
+| 394 | Delivery and returns | Gaarsiinta iyo celinta | |
+| 395 | Your payment details were changed | Faahfaahinta lacag bixintaada waa la beddelay | |
+| 396 | Hello,<br>the way shoppers pay you was changed in one of your stores. Look at it: {home}/workspaces<br>If it was not you, set a new password now: {home}/forgot | Salaan,<br>sida iibsadayaashu kuu bixiyaan lacagta ayaa laga beddelay mid ka mid ah dukaamadaada. Eeg: {home}/workspaces<br>Haddii aanad adigu beddelin, hadda samee furaha sirta ah oo cusub: {home}/forgot | |
+| 397 | An answer about real orders | Jawaab ku saabsan dalabyada dhabta ah | |
+| 398 | Hello,<br>there is a decision about real orders in one of your stores. You find it under “Payment and delivery”: {home}/workspaces | Salaan,<br>waxaa la go'aamiyay dalabyada dhabta ah ee mid ka mid ah dukaamadaada. Waxaad ka heli doontaa “Payment and delivery”: {home}/workspaces | |

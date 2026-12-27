@@ -16,6 +16,7 @@ A product keeps its earlier pictures already, so no new kind of picture is neede
 |-------|------|
 | `language` | `en` or `so`. Missing means `en`. |
 | `listed` | Search engines may list the store. Missing means no. Only used in a real store. |
+| `real` | This version is made for real orders, and has the other notice. Missing means no. |
 
 The owner's choice is kept in `stores.language` and `stores.listed`. Each new version copies it into its settings, together with the notice in that language. The usual
 menu words for Home, Shop all, and About change with it. Words that somebody chose freely stay.
@@ -41,7 +42,7 @@ menu words for Home, Shop all, and About change with it. Words that somebody cho
 | `reason` | 1 to 500 letters, for `refused` and `stopped` |
 | `asked_at`, `decided_at` | Times |
 
-Owner: missing, `refused`, or `stopped` → `asked`. The owner can also end it (field removed). Operator: `asked` → `given` or `refused`, and `given` → `stopped`.
+Owner: missing, `refused`, or `stopped` → `asked`. The owner can also end it (the field is empty then). Operator: `asked` → `given` or `refused`, and `given` → `stopped`.
 
 **A store takes real orders when**: `real.state` is `given`, the version online has the notice for real orders, and the ways to sell are complete.
 
