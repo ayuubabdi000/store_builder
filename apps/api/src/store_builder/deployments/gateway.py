@@ -30,7 +30,7 @@ from store_builder.core.database import (
     require_replica_set,
 )
 from store_builder.core.errors import install_error_handlers
-from store_builder.core.limits import MOST_PER_STORE, Counter
+from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
 from store_builder.core.logging import configure_logging
 from store_builder.deployments.server import NOT_STARTED, PROOF, proof
 from store_builder.deployments.smoke import STAMP, stamp
@@ -194,6 +194,9 @@ def create_shops(
                 return nothing_here()
             if await app.state.hosted.is_closed(name):
                 return note(404, "This store is closed", "Please come back another time.", FRAMES)
+            visitor = visitor_of(request)
+            if visitor and not visits.allows(f"visitor {visitor}", MOST_PER_CLIENT):
+                return note(429, "Too many visits", "Try again in a minute.", FRAMES)
             if not visits.allows(name, MOST_PER_STORE):
                 return note(429, "This store is very busy", "Try again in a minute.", FRAMES)
             deployment_id = found

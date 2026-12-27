@@ -360,6 +360,31 @@ def test_long_requests_and_too_many_are_refused(
     assert answers == [409, 409, 409, 429]
 
 
+def test_one_visitor_cannot_stop_the_orders_of_others(
+    shopper: Shopper, products: list[dict], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(shop_api, "MOST_ORDERS", 4)
+    monkeypatch.setattr(shop_api, "MOST_ORDERS_OF_ONE", 2)
+
+    def order(visitor: str) -> int:
+        shopper.headers["X-Forwarded-For"] = visitor
+        return shopper.order().status_code
+
+    assert [order("8.8.8.8") for _ in range(9)] == [409] * 2 + [429] * 7
+    # What was refused did not use up the store's own limit.
+    assert [order("1.1.1.1") for _ in range(3)] == [409, 409, 429]
+    assert order("9.9.9.9") == 429  # now it is the store that has had enough
+
+
+def test_visitors_without_an_address_are_not_one_person(
+    shopper: Shopper, products: list[dict], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """If the web server names only itself, a limit for one would stop everybody."""
+    monkeypatch.setattr(shop_api, "MOST_ORDERS_OF_ONE", 1)
+    shopper.headers["X-Forwarded-For"] = "172.18.0.5"
+    assert [shopper.order().status_code for _ in range(3)] == [409] * 3
+
+
 def test_a_store_that_is_not_published_has_no_cart(
     shop: Shop, app: FastAPI, shopper: Shopper, products: list[dict]
 ) -> None:

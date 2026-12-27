@@ -3,6 +3,15 @@
 {
 	admin off
 	auto_https disable_redirects
+	servers {
+		listener_wrappers {
+			# The main web server names the visitor before each connection. Only our own network is believed.
+			proxy_protocol {
+				allow 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+			}
+			tls
+		}
+	}
 	on_demand_tls {
 		# Only a real preview or a published store gets one.
 		ask http://store-builder-previews:8001/_certificate

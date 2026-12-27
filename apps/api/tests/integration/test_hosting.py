@@ -248,6 +248,20 @@ def test_one_store_cannot_use_up_all_visits(
     assert open_page(shops, host).status_code == 429
 
 
+def test_one_visitor_cannot_close_a_store(
+    hosted: Shop, shops: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    publish(hosted, made(hosted))
+    host = view(hosted)["url"].removeprefix("http://")
+    monkeypatch.setattr(shops_gateway, "MOST_PER_CLIENT", 2)
+
+    def look(visitor: str) -> int:
+        return open_page(shops, host, **{"X-Forwarded-For": visitor}).status_code
+
+    assert [look("8.8.8.8") for _ in range(6)] == [200] * 2 + [429] * 4
+    assert look("1.1.1.1") == 200
+
+
 def test_only_so_many_stores_fit(hosted: Shop, monkeypatch: pytest.MonkeyPatch) -> None:
     version = made(hosted)
 

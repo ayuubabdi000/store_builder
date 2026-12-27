@@ -15,6 +15,7 @@ from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from store_builder.core.config import Settings
 from store_builder.core.database import AccountData, Language, Record, TrustData
+from store_builder.core.limits import visitor_of
 from store_builder.previews.pages import protected
 from store_builder.workspaces.text import clean_line, clean_text
 
@@ -291,8 +292,8 @@ def trust_routes(settings: Settings) -> APIRouter:
         if found is None:
             return again("wrong", 422, given)
         now = datetime.now(UTC)
-        # The web server in front names the visitor. Only a fingerprint of it is counted.
-        visitor = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+        # Only a fingerprint of the visitor's address is counted.
+        visitor = visitor_of(request) or ""
         accounts: AccountData = request.app.state.accounts
         for name, most in ((visitor, MOST_REPORTS), ("all", MOST_FOR_STORE)):
             about = f"report\n{store['_id']}\n{name}\n{now:%Y%m%d%H}"

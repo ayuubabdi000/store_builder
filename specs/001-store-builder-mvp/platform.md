@@ -265,7 +265,8 @@ an agent may have written, therefore sees no cart token, name, or email address.
 - The cart token travels in the `__Host-cart` cookie, never in the address, so it does not appear in web logs.
 - One store accepts 600 cart changes and 30 orders a minute (proposed), and requests of at most 5 KB.
 - There is no operation to list or look up orders.
-- Requests are rate limited by store and by client.
+- Requests are rate limited by store and by client. At published stores, the web server names the client. If it cannot, only
+  the limits for the store count.
 - Changes are accepted only from the store's own address. This limits misuse from other websites, but is not treated as
   access control.
 

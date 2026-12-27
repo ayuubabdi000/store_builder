@@ -18,7 +18,7 @@ from store_builder.commerce.orders import Customer, OrderView, place_order
 from store_builder.core.config import Settings
 from store_builder.core.database import HostedData, StoreData
 from store_builder.core.errors import AppError, error_response, not_found
-from store_builder.core.limits import MOST_PER_STORE, Counter
+from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
 
 PREFIX = "/shop-api"
 COOKIE = "__Host-cart"  # browsers accept this name only from this exact address
@@ -26,6 +26,9 @@ MOST_BYTES = 5_000
 # A minute, for one store.
 MOST_CHANGES = 600
 MOST_ORDERS = 30
+# A minute, for one visitor. Many people can share one address on mobile networks.
+MOST_CHANGES_OF_ONE = 200
+MOST_ORDERS_OF_ONE = 10
 
 
 def protect_shop_api(app: FastAPI, settings: Settings) -> None:
@@ -72,11 +75,15 @@ def shop_routes(settings: Settings, visits: Counter) -> APIRouter:
         store = await hosted.open_shop(host[1]) if host else None
         if host is None or store is None:
             raise not_found()
-        limits = [(f"cart {host[1]}", MOST_PER_STORE)]
+        kinds = [("cart", MOST_PER_CLIENT, MOST_PER_STORE)]
         if request.method != "GET":
-            limits.append((f"change {host[1]}", MOST_CHANGES))
+            kinds.append(("change", MOST_CHANGES_OF_ONE, MOST_CHANGES))
         if request.method == "POST":
-            limits.append((f"order {host[1]}", MOST_ORDERS))
+            kinds.append(("order", MOST_ORDERS_OF_ONE, MOST_ORDERS))
+        limits = [(f"{kind} {host[1]}", most) for kind, _, most in kinds]
+        # The visitor comes first, so that a refused one cannot use up what the store has.
+        if visitor := visitor_of(request):
+            limits = [(f"{kind} of {visitor}", most) for kind, most, _ in kinds] + limits
         if not all(visits.allows(name, most) for name, most in limits):
             raise AppError(
                 429, "too_many_visits", "This store is very busy.", "Try again in a minute."

@@ -47,10 +47,14 @@ def get(web: TestClient, store: Store, path: str, **headers: str) -> Any:
     return web.get(path, headers={"Host": f"{store.address}.{BASE}", **headers})
 
 
-def send(web: TestClient, store: Store, origin: str | None = None, **form: str) -> Any:
+def send(
+    web: TestClient, store: Store, origin: str | None = None, visitor: str = "", **form: str
+) -> Any:
     host = f"{store.address}.{BASE}"
     body = {"reason": "fraud", "text": "They took my money.", **form}
     headers = {"Host": host, "Origin": origin or f"http://{host}"}
+    if visitor:
+        headers["X-Forwarded-For"] = visitor
     return web.post("/-/report", data=body, headers=headers)
 
 
@@ -156,6 +160,15 @@ def test_only_the_store_itself_may_send(web: TestClient, owner: Owner, honey: St
 def test_nobody_can_flood(web: TestClient, owner: Owner, honey: Store) -> None:
     answers = [send(web, honey, text=f"Number {n}").status_code for n in range(12)]
     assert answers[0] == 200 and 429 in answers and len(saved(owner)) <= 10
+
+
+def test_one_visitor_cannot_keep_others_from_reporting(
+    web: TestClient, owner: Owner, honey: Store
+) -> None:
+    # The end of such an address changes all the time, so it does not make another person.
+    loud = [send(web, honey, visitor=f"2606:4700:1:2::{n}").status_code for n in range(1, 9)]
+    assert loud == [200] * 5 + [429] * 3
+    assert send(web, honey, visitor="8.8.8.8").status_code == 200
 
 
 def test_the_operator_reads_and_blocks(web: TestClient, owner: Owner, honey: Store) -> None:

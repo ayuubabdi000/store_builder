@@ -6,6 +6,7 @@ Counted in memory, because each program runs once. A second copy would need shar
 import time
 from collections import Counter as Counts
 from collections.abc import Callable
+from ipaddress import IPv6Address, ip_address, ip_network
 
 from fastapi import Request
 
@@ -32,6 +33,26 @@ class Counter:
             return False
         self._seen[name] += 1
         return True
+
+
+def visitor_of(request: Request) -> str | None:
+    """Who visits a published store, as our own web server names them, or None if it cannot.
+
+    Everybody would share the address of a server of our own. A limit for one person would then
+    stop all of them, so such an address counts as unknown.
+    """
+    named = request.headers.get("x-forwarded-for", "").rpartition(",")[2].strip()
+    try:
+        address = ip_address(named)
+    except ValueError:
+        return None
+    if isinstance(address, IPv6Address) and address.ipv4_mapped:
+        address = address.ipv4_mapped
+    if not address.is_global:
+        return None
+    if isinstance(address, IPv6Address):  # a home or a phone gets a whole network of them
+        return str(ip_network((address, 64), strict=False).network_address)
+    return str(address)
 
 
 async def limit_visits(public_id: str, request: Request) -> None:
