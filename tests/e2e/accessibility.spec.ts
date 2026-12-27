@@ -1,64 +1,11 @@
 /** Everything that people see, checked for accessibility, with a keyboard, and at three widths. */
 
-import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { check, problems } from "./check";
 import { answer } from "./steps";
 import { newestLink } from "./letters";
 
 const BUILDING = 200_000;
-const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-const problems: string[] = [];
-
-/** What is too small to press or to read. Links inside a sentence are as high as their line. */
-function sizes(): string[] {
-  const found: string[] = [];
-  const shown = (one: Element) => one.checkVisibility({ visibilityProperty: true });
-  const small = (what: string, all: string, is: (one: Element) => boolean) => {
-    for (const one of document.querySelectorAll(all))
-      if (shown(one) && is(one)) found.push(`${what}: ${one.tagName} ${one.className} ${one.textContent?.trim().slice(0, 40)}`);
-  };
-  const letters = (one: Element) => parseFloat(getComputedStyle(one).fontSize);
-  small("too low", "button, summary, select, textarea, input:not([type=checkbox]), label:has([type=checkbox]), a", (one) => {
-    if (one.tagName === "A" && getComputedStyle(one).display === "inline") return false;
-    return one.getBoundingClientRect().height < 43.5;
-  });
-  small("too small to read", "p:not(.hint, .problem), li, input:not([type=checkbox]), textarea, select", (one) => letters(one) < 16 && !one.closest(".tags, .hint"));
-  small("too small", "body *", (one) => [...one.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim()) && letters(one) < 13);
-  return found;
-}
-
-/** Looks for problems now, and reports all of them at the end. */
-async function check(page: Page, name: string) {
-  for (const width of [360, 768, 1440]) {
-    await page.setViewportSize({ width, height: 800 });
-    const extra = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    if (extra > 0) problems.push(`${name} at ${width}: ${extra} pixels too wide`);
-    // Stores have designs of their own, so these sizes are only for the workspace.
-    const ours = page.url().startsWith("http://localhost:3100");
-    if (ours)
-      for (const problem of await page.evaluate(sizes)) problems.push(`${name} at ${width}: ${problem}`);
-    for (const mode of ours ? (["dark", "light"] as const) : (["light"] as const)) {
-      await page.emulateMedia({ colorScheme: mode });
-      // "Skip to content" covers the menu while it has the focus, which is right. When this tool closes its
-      // helper page, the browser can give that link the focus, although nobody pressed a key.
-      await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.matches(".skip") && document.activeElement.blur());
-      // A color that is still fading is not the one that people read. A turning sign never ends.
-      await page.evaluate(() =>
-        Promise.allSettled(
-          document.getAnimations().filter((one) => one.effect?.getComputedTiming().endTime !== Infinity).map((one) => one.finished),
-        ),
-      );
-      if (process.env.PICTURES && width !== 768)
-        await page.screenshot({ path: `${process.env.PICTURES}/${name.replace(":", "")}-${width}${mode === "dark" ? "-dark" : ""}.png`, fullPage: true });
-      // The preview is a store of its own, which is checked at its public address.
-      const found = await new AxeBuilder({ page }).withTags(RULES).exclude("iframe").analyze();
-      for (const { id, impact, nodes } of found.violations)
-        problems.push(`${name} at ${width}, ${mode}: ${impact} ${id} ${nodes.map((n) => n.target.join(" ")).join(" | ")}`);
-    }
-  }
-}
 
 /** Moves with the Tab key until this has the focus, and expects to see where the focus is. */
 async function reach(page: Page, target: Locator) {
@@ -136,11 +83,13 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await check(page, "Link used");
   await page.goto("/link#nothing");
   await expect(page.getByRole("heading", { name: "This link does not work any more" })).toBeVisible();
+  await check(page, "Link that is over");
   await page.goto("/forgot");
   await check(page, "Forgot");
   await write(page, page.getByLabel("Email"), email);
   await press(page, button("Send me a link"));
   await expect(page.getByRole("heading", { name: "Look into your mailbox" })).toBeFocused();
+  await check(page, "Forgot: sent");
   await page.goto(await newestLink(email, 2));
   await expect(page.getByLabel("New password")).toBeVisible();
   await check(page, "New password");
@@ -267,6 +216,8 @@ test("the whole journey works with only a keyboard, and every page is accessible
   // The pages of a store that Store Builder answers itself.
   await shopper.goto(`${address}/-/contact`);
   await check(shopper, "Store: who is behind it");
+  await shopper.goto(`${address}/-/contact?lang=so`);
+  await check(shopper, "Store: who is behind it, in Somali");
   await shopper.goto(`${address}/-/report?lang=so`);
   await check(shopper, "Store: report in Somali");
   await shopper.goto(`${address}/-/report`);
@@ -284,6 +235,11 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await press(page, page.getByRole("button", { name: "Take offline…" }));
   await press(page, page.getByRole("button", { name: "Yes, take it offline" }));
   await expect(page.getByRole("heading", { name: "Your store is offline" })).toBeFocused();
+  await expect(async () => {
+    await shopper.goto(address);
+    await expect(shopper.getByText("This store is closed").first()).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 60_000 });
+  await check(shopper, "Store: closed");
   await check(page, "Publish");
   await press(page, page.getByRole("button", { name: "Put it back online" }));
   await expect(page.getByRole("heading", { name: "Your store is online" })).toBeFocused();
@@ -296,5 +252,31 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /^Test orders.*1 order$/ })).toBeVisible();
   // Nothing is loaded from any other website. The second address shows the store in its frame.
   expect([...asked].filter((host) => host !== "localhost:3100" && !host.endsWith("preview.localhost:8101"))).toEqual([]);
+  expect(problems, problems.join("\n")).toEqual([]);
+});
+
+test("the account and legal pages are accessible in Somali too", async ({ page }) => {
+  test.setTimeout(300_000);
+  page.setDefaultTimeout(15_000);
+  const [email, password] = [`e2e-${crypto.randomUUID()}@example.com`, "a long test password"];
+  await page.context().addCookies([{ name: "language", value: "so", url: "http://localhost:3100" }]);
+  const visit = async (path: string, title: string) => {
+    await page.goto(path);
+    await expect(page.locator("[lang=so]").first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await check(page, `${title} in Somali`);
+  };
+  for (const [path, title] of [["/privacy", "Privacy"], ["/terms", "Terms"], ["/contact", "Contact"], ["/sign-in", "Sign in"], ["/forgot", "Forgot"], ["/link#nothing", "Link that is over"]] as const)
+    await visit(path, title);
+  const made = await page.request.post("/api/v1/auth/register", {
+    data: { email, password, language: "so" },
+    headers: { Origin: "http://localhost:3100" },
+  });
+  expect(made.ok()).toBe(true);
+  await visit("/account", "Your account");
+  await visit(await newestLink(email), "Link");
+  const asked = await page.request.post("/api/v1/auth/forgot", { data: { email }, headers: { Origin: "http://localhost:3100" } });
+  expect(asked.ok()).toBe(true);
+  await visit(await newestLink(email, 2), "New password");
   expect(problems, problems.join("\n")).toEqual([]);
 });

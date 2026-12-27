@@ -7,7 +7,10 @@ to publishing, and all that leaves the program or is kept by it is searched for 
 import base64
 import io
 import logging
+import time
+import zipfile
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -21,19 +24,22 @@ from store_builder.core.database import STORE_COLLECTIONS
 from store_builder.core.logging import HIDDEN, JsonFormatter, hide, redact
 from store_builder.models_gateway.coding import ModelReply, ModelRequest
 from store_builder.models_gateway.stand_in import StandInModel
+from store_builder.operator.proof import code_at, new_secret
 from store_builder.sandbox.provider import DockerSandbox
 from store_builder.sandbox.selftest import example_store, try_to_escape
 from tests.conftest import ORIGIN
 from tests.fakes.sandbox import FakeSandboxes
+from tests.filled import OF_NOBODY, OF_PEOPLE
 from tests.integration.test_deployments import publish
 from tests.integration.test_images import Watched, make
 from tests.integration.test_provisioning import build
 from tests.integration.test_storefront_api import approve
-from tests.shop import BRIEF, Shop
+from tests.letters import Mailbox
+from tests.shop import API, BRIEF, Shop
 
 SECRETS = [name for name, field in Settings.model_fields.items() if field.annotation is SecretStr]
 PLANTED = {name: f"PLANTED-{name}-0a1b2c3d4e5f" for name in SECRETS if name != "mongodb_uri"}
-COLLECTIONS = STORE_COLLECTIONS | {"users", "workspaces", "stores", "checkpoints"}
+COLLECTIONS = STORE_COLLECTIONS | OF_PEOPLE | OF_NOBODY
 MARKS = ("PLANTED-", "sb_app:local-only", "sb_migrate:local-only")
 
 
@@ -92,6 +98,7 @@ def text_of(value: Any) -> str:
 
 def test_there_are_secrets_to_plant() -> None:
     assert {"coding_model_token", "marketplace_token", "image_model_token"} < PLANTED.keys()
+    assert {"mail_password", "watch_key", "operator_secret"} < PLANTED.keys()
 
 
 def test_a_whole_journey_leaks_nothing(planted: Shop, logs: io.StringIO) -> None:
@@ -145,6 +152,48 @@ def test_a_whole_journey_leaks_nothing(planted: Shop, logs: io.StringIO) -> None
             assert mark not in text, f"a secret is in {place}"
     # The generated code is what the sandbox got, and none of it names a secret setting either.
     assert not any(name.upper() in found["sandboxes"] for name in SECRETS)
+
+
+def test_the_operator_and_messages_leak_nothing(
+    planted: Shop, logs: io.StringIO, tmp_path: Path
+) -> None:
+    """The keys of the overview, the watcher, and the email service, and the links in messages."""
+    shop, settings = planted, planted.app.state.settings
+    secret = new_secret()
+    hide(secret)
+    settings.operator_secret, settings.operator_account = SecretStr(secret), "owner@example.com"
+    settings.mail_provider = "pretend"
+    post = Mailbox(shop.app, shop.client, tmp_path)
+    shop.client.post(f"{API}/auth/forgot", json={"email": "owner@example.com"})
+    key = post.key("owner@example.com")
+    right = code_at(secret, time.time())
+    codes = [shop.client.post(f"{API}/operator/proof", json={"code": c}) for c in ("000000", right)]
+    assert codes[-1].status_code == 204
+    made = shop.client.post(f"{API}/operator/invitations", json={"email": "new@example.com"})
+    invited = made.json()["link"].partition("#")[2]
+    pages = ("overview", "accounts", "reports", "settings", "log", "leaks")
+    answers = [shop.client.get(f"{API}/operator/{page}") for page in pages]
+    assert {one.status_code for one in answers} == {200}
+    answers += [shop.client.get(f"{API}/{page}") for page in ("account", "auth/options", "notes")]
+    watcher = {"X-Watch-Key": PLANTED["watch_key"]}
+    answers += [shop.client.get("/status", headers=watcher), shop.client.get("/status")]
+    file = shop.client.post(f"{API}/account/download", json={"password": "a long test password"})
+    with zipfile.ZipFile(io.BytesIO(file.content)) as packed:
+        download = " ".join(text_of(packed.read(name)) for name in packed.namelist())
+
+    async def everything_kept() -> str:
+        return text_of([await shop.db[name].find({}).to_list() for name in COLLECTIONS])
+
+    found = {
+        "the database": shop.call(everything_kept),
+        "answers": " ".join(one.text for one in answers),
+        "the download": download,
+        "logs": logs.getvalue(),
+    }
+    for place, text in found.items():
+        assert len(text) > 200, f"nothing was found in {place}, so nothing was checked"
+        for mark in (*MARKS, secret, key, invited):
+            assert mark not in text, f"a secret is in {place}"
 
 
 def test_known_secrets_are_hidden_in_any_text() -> None:
@@ -223,4 +272,8 @@ def test_another_owner_is_refused_everywhere(two: tuple[Shop, Shop], app: FastAP
                 answer = other.client.request(method, path.format(workspace_id=own, **parts))
                 assert answer.status_code in (404, 409, 422), f"{method} {path}"
     assert checked > 40 and saved() == before
+    # What came with real store owners is among them.
+    known = " ".join(app.openapi()["paths"])
+    for part in ("/offline", "/online", "/deletion", "/contact", "/orders/{number}/forget"):
+        assert f"{{workspace_id}}{part}" in known, part
     assert theirs != own

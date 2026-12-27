@@ -1,25 +1,9 @@
-import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { letters, newestLink } from "./letters";
+import { check as look, problems } from "./check";
 import { codeNow, OPERATOR } from "./operator";
 
 const PASSWORD = "a long test password";
-const problems: string[] = [];
-
-async function look(page: Page, name: string) {
-  for (const width of [360, 768, 1440]) {
-    await page.setViewportSize({ width, height: 800 });
-    if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth))
-      problems.push(`${name} at ${width}: too wide`);
-    for (const colorScheme of ["dark", "light"] as const) {
-      await page.emulateMedia({ colorScheme });
-      const found = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
-      for (const one of found.violations) problems.push(`${name} at ${width}, ${colorScheme}: ${one.id} ${one.nodes.map((n) => n.target).join(" | ")}`);
-    }
-    if (width !== 768) await page.screenshot({ path: `test-results/sign-up-${name}-${width}.png`, fullPage: true });
-  }
-}
-
 /** The operator's account may exist already, and each code works only once. */
 async function operatorIn(page: Page) {
   const made = await page.request.post("/api/v1/auth/register", {

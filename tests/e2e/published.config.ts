@@ -22,7 +22,8 @@ export default defineConfig({
       command:
         "uv run --directory ../../apps/api uvicorn store_builder.deployments.gateway:create_shops --factory --timeout-keep-alive 75 --port 8103",
       url: "http://127.0.0.1:8103/_health",
-      env: api!.env,
+      // Only here, because the privacy page of a store exists once there are terms.
+      env: { ...api!.env, TERMS_VERSION: "2026-01-01" },
     },
     ...others,
   ],

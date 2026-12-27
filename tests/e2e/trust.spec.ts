@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from "@playwright/test";
+import { check, problems as pageProblems } from "./check";
 import { approveAll } from "./steps";
 
 const BUILDING = 200_000;
@@ -95,6 +96,17 @@ test("every page of a store says who is behind it", async ({ page, browser }) =>
   });
   await seesLine(shopper);
   expect(problems).toEqual([]);
+
+  await shopper.goto(`${address}/-/privacy`);
+  await expect(shopper.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
+  await check(shopper, "Store: privacy");
+  await shopper.goto(`${address}/-/privacy?lang=so`);
+  await expect(shopper.getByRole("heading", { level: 1, name: "Asturnaanta" })).toBeVisible();
+  await check(shopper, "Store: privacy in Somali");
+  expect(problems, problems.join("\n")).toEqual([]);
+  await shopper.goto(`${address}/-/nothing`); // the browser itself notes this one as a problem
+  await check(shopper, "Store: nothing here");
+  expect(pageProblems, pageProblems.join("\n")).toEqual([]);
 });
 
 test("the legal pages are drafts until somebody approves them", async ({ page }) => {
