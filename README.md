@@ -212,7 +212,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 `MONGODB_DATABASE`, `MONGODB_ADMIN_URI`, `WORKSPACE_ORIGIN`,
 `WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `CODING_MODEL_NAME`, `CODING_MODEL_PER_MINUTE`, `JOB_USAGE_LIMIT`, `DESIGN_USAGE_LIMIT`, `IMAGE_MODEL_PROVIDER`,
 `IMAGE_MODEL_URL`, `IMAGE_MODEL_ACCOUNT`, `IMAGE_MODEL_TOKEN`, `PREVIEW_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `SANDBOX_PROVIDER`, `SANDBOX_IMAGE`,
-`SANDBOX_RUNTIME`, `SANDBOX_RUNNER`, `STOREFRONT_ARCHIVE`, `ALLOWED_EMAILS`, `LANGUAGES`, `MAIL_PROVIDER`, `MAIL_FOLDER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`,
+`SANDBOX_RUNTIME`, `SANDBOX_RUNNER`, `STOREFRONT_ARCHIVE`, `ALLOWED_EMAILS`, `LANGUAGES`, `WATCH_KEY`, `BACKUP_SIGN`, `MAIL_PROVIDER`, `MAIL_FOLDER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`,
 `DEPLOYMENT_PROVIDER`, `SHOPS_ORIGIN`, `SHOPS_ADDRESS`, and `API_URL`. The rest are the proposed names for later features.
 
 | Name | Used by | Secret | Purpose |
@@ -251,6 +251,8 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `ALLOWED_EMAILS` | API | No | Who may create an account without a personal invitation, with commas between them. Everyone, if not set. |
 | `LANGUAGES` | Workspace | No | `en`, or `en,so` to offer the account pages in Somali too |
 | `MAIL_PROVIDER` | API and worker | No | `off`, `pretend` (writes messages into `MAIL_FOLDER`, for tests), or `smtp` |
+| `WATCH_KEY` | API | Yes | Lets a private watcher see at `/status` which part has stopped. Others only learn that something has. |
+| `BACKUP_SIGN` | API | No | A file that changes with every good backup. Not used if not set. |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` | Worker | With `smtp` | What the email service shows you. The port is 587 if not set. |
 | `DEPLOYMENT_PROVIDER` | API, worker | No | `fake` (nothing goes online), `server` (this server shows the stores), or `off` (not connected yet). Uses `fake` if not set, which production refuses. |
 | `SHOPS_ORIGIN` | API, worker, preview gateway, shops | No | Public address of published stores. Each one gets its own name below it. Uses `http://shops.localhost:8003` if not set. |

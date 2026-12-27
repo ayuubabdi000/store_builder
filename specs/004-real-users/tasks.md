@@ -77,14 +77,14 @@
 
 **Independent Test**: stop each part, one alarm each, and one message when it runs again.
 
-- [ ] T432 [P] [US3] Write tests for each kind of trouble, and for planted private words, in `apps/api/tests/integration/test_status.py` · FR-315, FR-317, FR-318
-- [ ] T433 [P] [US3] Write tests for the watcher with a pretend receiver: no answer, two in a row, one alarm, over again, in `apps/api/tests/unit/test_watch.py` · FR-316 to FR-318
-- [ ] T434 [US3] Leave signs of life from the worker, stores, and previews, and count failures of outside services, in `apps/api/src/store_builder/health/signs.py` · FR-315, FR-317
-- [ ] T435 [US3] Build `/status` as in `contracts/public-pages.md` in `apps/api/src/store_builder/health/status.py`, and open its address in `infra/server/compose.yaml` · FR-315, FR-317, FR-318
-- [ ] T436 [US3] Let the backup write the time of its last good copy in `infra/server/backup.sh` and `infra/server/compose.yaml` · FR-317
+- [x] T432 [P] [US3] Write tests for each kind of trouble, and for planted private words, in `apps/api/tests/integration/test_status.py` · FR-315, FR-317, FR-318
+- [x] T433 [P] [US3] Write tests for the watcher with a pretend receiver: no answer, two in a row, one alarm, over again, in `apps/api/tests/unit/test_watch.py` · FR-316 to FR-318
+- [x] T434 [US3] Leave signs of life from the worker, stores, and previews, and count failures of outside services, in `apps/api/src/store_builder/health/signs.py` · FR-315, FR-317
+- [x] T435 [US3] Build `/status` as in `contracts/public-pages.md` in `apps/api/src/store_builder/health/status.py`, and open its address in `infra/server/compose.yaml` · FR-315, FR-317, FR-318
+- [x] T436 [US3] Let the backup write the time of its last good copy in `infra/server/backup.sh` and `infra/server/compose.yaml` · FR-317
 - [ ] T437 [US3] Build the watcher in `infra/watch/watch.py`, and propose its first place in `.github/workflows/watch.yml`. **Needs the owner's yes** before it is switched on. · FR-316
-- [ ] T438 [US3] Say it to owners in plain words when an outside service does not answer, in `apps/workspace/src/components/Notice.tsx` · NFR-306
-- [ ] T439 [US3] Restore a backup on an empty server with the steps of `infra/server/README.md` only, correct the steps, and record the time in `docs/measurements.md` · FR-319
+- [x] T438 [US3] Say it to owners in plain words when an outside service does not answer, in `apps/workspace/src/components/Notice.tsx` · NFR-306
+- [x] T439 [US3] Restore a backup on an empty server with the steps of `infra/server/README.md` only, correct the steps, and record the time in `docs/measurements.md` · FR-319
 - [ ] T440 [US3] Run all tests, stop each part on the development computer, and show the owner an alarm · FR-315, FR-316
 
 **Checkpoint**: you hear of problems first.

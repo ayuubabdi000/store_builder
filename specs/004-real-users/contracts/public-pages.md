@@ -47,6 +47,7 @@ answer 404 too.
 |------|--------------|
 | `database` | It does not accept changes |
 | `worker`, `shops`, `previews` | No sign for 2 minutes |
+| `stores` | A published store has not opened for 5 minutes, although the program runs |
 | `backup` | No good copy for 26 hours |
 | `space` | Less than 15 of 100 free |
 | `text`, `pictures`, `search`, `mail` | 5 failures in a row over at least 10 minutes |

@@ -24,7 +24,7 @@ strangers, and shoppers cannot really buy anything.
 | ~~A5~~ | ~~Taking a store offline, and deleting a store or an account~~ | **Built on 2026-12-26**, together with downloading one's own data | Done |
 | A6 | **Legal pages**: privacy, terms, and who runs the website | Required in many countries, for Store Builder and for each store | You, with a lawyer. I add the pages. |
 | A7 | **Copies of the database in another place.** They are made and tested every night, but lie on the same server. | If the server is lost, everything is lost | You turn on Hostinger's backups or Dokploy's "Volume Backups" |
-| A8 | **An alarm.** Nobody is told when the website, the worker, a backup, or the AI service stops. | Customers would notice before you do | I build it, you say where the alarm goes |
+| A8 | **Switching the alarm on.** It is built: a status address, and a watcher that can run on GitHub. | Until then nobody is told when something stops | You agree to the timer, or choose a service that watches addresses |
 | A9 | **Proof with people**: five testers, and one complete run on the real server | No stranger has used it yet | You |
 
 ## B. Must be solved before everybody can sign up

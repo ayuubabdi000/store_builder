@@ -13,6 +13,8 @@ All targets come from [spec.md](../specs/001-store-builder-mvp/spec.md) and were
 | Publishing reliability (NFR-011) | 19 of 20 | 20 of 20 | **Yes**, on the development computer |
 | One picture (FR-042) | 90% within 60 seconds | 4 to 6 seconds, five pictures | Too few to say |
 | Example edits (SC-003) | 8 of 10 within two attempts | 10 of 10 at the first attempt | **Yes**, judged by checks and pictures, not yet by testers |
+| Bringing everything back on an empty server (SC-305) | Within 4 hours, with the written steps only | 2 minutes 13 seconds after the server's programs were built, on 2026-12-26 | **Yes**, on the development computer with one store. A new server also needs its installation and the web addresses, about an hour. |
+| Noticing that something stopped (SC-304) | 10 of 10 within 10 minutes | 6 of 6 parts, after 9 seconds to 5 minutes | **Yes**, with a watcher that looks every few seconds. With GitHub's timer it is not measured. |
 | Journey of a new user (SC-001) | Under 30 minutes | Not measured | Needs five people |
 | Users who finish alone (SC-002) | 4 of 5 | Not measured | Needs five people |
 
