@@ -9,6 +9,30 @@ export type StoreContact = {
   due: string | null; // when a store without one goes offline
 };
 
+/** One way to pay the owner. Cash has no service, number, or name. */
+export type PayMethod = {
+  id: string | null;
+  kind: "mobile" | "bank" | "cash";
+  service: string;
+  number: string;
+  name: string;
+  highest_minor: number | null;
+  on: boolean;
+};
+
+export type Selling = {
+  methods: PayMethod[];
+  areas: { id: string; name: string; price_minor: number; time: string }[];
+  collect: { on: boolean; place: string; time: string };
+  returns: string;
+  return_days: number;
+  pay_hours: number;
+  revision: number;
+  currency: string;
+  real: { state: "asked" | "given" | "refused" | "stopped"; reason: string | null; asked_at: string | null; decided_at: string | null } | null;
+  missing: ("email" | "phone" | "method" | "delivery" | "returns")[];
+};
+
 export type Workspace = {
   id: string;
   name: string;

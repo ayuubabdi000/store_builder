@@ -8,6 +8,7 @@ const PAGES = [
   ["", "Overview"],
   ["/accounts", "Accounts"],
   ["/reports", "Reports"],
+  ["/requests", "Requests"],
   ["/settings", "Settings"],
   ["/record", "Record"],
 ] as const;
