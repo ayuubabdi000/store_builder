@@ -1,0 +1,124 @@
+/** An owner says how to pay and where they deliver, asks for real orders, and gets an answer (Story 5). */
+
+import { expect, test, type Page } from "@playwright/test";
+import { check, problems, watchPolicy } from "./check";
+import { codeNow, OPERATOR } from "./operator";
+import { submitBrief } from "./steps";
+
+const PASSWORD = "a long test password";
+
+/** Another test may have made the operator's account already. */
+async function asOperator(page: Page) {
+  await page.goto("/register");
+  await page.getByLabel("Email").fill(OPERATOR.email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  const refused = page.getByText("You need an invitation to make an account.").first();
+  await expect(page.getByLabel("Store name").or(refused)).toBeVisible();
+  if (await refused.isVisible()) {
+    await page.goto("/sign-in");
+    await page.getByLabel("Email").fill(OPERATOR.email);
+    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByLabel("Store name")).toBeVisible();
+  }
+  await page.goto("/operator/requests");
+  const code = page.getByLabel("Code from your authenticator app");
+  // A code works once, and another test may have used this one.
+  await expect(async () => {
+    if (await code.isVisible()) {
+      await code.fill(codeNow());
+      await page.getByRole("button", { name: "Continue" }).click();
+    }
+    await expect(page.getByRole("heading", { level: 1, name: "Requests" })).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 70_000, intervals: [5_000] });
+}
+
+test("an owner prepares a store for real orders, and the operator answers", async ({ page, browser }) => {
+  test.setTimeout(300_000);
+  page.setDefaultTimeout(15_000);
+  watchPolicy(page);
+  await submitBrief(page);
+  const store = page.url().replace(/\/[a-z]+$/, "");
+  await page.goto(`${store}/selling`);
+  await expect(page.getByRole("heading", { level: 1, name: "Payment and delivery" })).toBeVisible();
+  const missing = page.locator("section[aria-labelledby=real] li");
+  await expect(missing).toHaveCount(4); // the address is confirmed already
+  await expect(page.getByRole("button", { name: "Ask for real orders" })).toBeDisabled();
+  await check(page, "Selling: nothing yet");
+
+  // How shoppers pay. What is missing is named, and the password is needed.
+  await page.getByRole("button", { name: "Add a way to pay…" }).click();
+  await page.getByRole("button", { name: "Save how shoppers pay" }).click();
+  await expect(page.getByLabel("Name of the service")).toBeFocused();
+  await expect(page.getByText("Write the number that receives the money.")).toBeVisible();
+  await page.getByLabel("Name of the service").fill("EVC Plus");
+  await page.getByLabel("Number that receives the money").fill("061 234 5678");
+  await page.getByLabel("Name of the receiver").fill("Asha Ali");
+  await page.getByRole("button", { name: "Add cash on delivery" }).click();
+  await page.getByLabel(/^The most that you want to carry/).fill("50");
+  await page.getByLabel("Your password").fill("not my password");
+  await check(page, "Selling: ways to pay");
+  await page.getByRole("button", { name: "Save how shoppers pay" }).click();
+  await expect(page.getByText("That is not your password.")).toBeVisible();
+  await page.getByLabel("Your password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Save how shoppers pay" }).click();
+  await expect(page.getByText("061 234 5678, Asha Ali")).toBeVisible();
+  await expect(page.getByText("Up to $50")).toBeVisible();
+  await expect(missing).toHaveCount(3);
+
+  // Where it goes, and what happens with returns.
+  await page.getByRole("button", { name: "Change delivery and returns…" }).click();
+  const area = (number: number) => page.getByRole("group", { name: `Area ${number}`, exact: true });
+  await area(1).getByLabel("Name").fill("Hodan");
+  await area(1).getByLabel(/^Price/).fill("one");
+  await page.getByRole("button", { name: "Add an area" }).click();
+  await area(2).getByLabel("Name").fill("hodan");
+  await area(2).getByLabel(/^Price/).fill("0");
+  await page.getByRole("button", { name: "Save delivery and returns" }).click();
+  await expect(area(1).getByLabel(/^Price/)).toBeFocused();
+  await expect(page.getByText("This area is there already.")).toBeVisible();
+  await area(1).getByLabel(/^Price/).fill("1,50");
+  await area(1).getByLabel("How long it takes").fill("1 day");
+  await area(2).getByLabel("Name").fill("Karaan");
+  await expect(page.locator(".selling .problem")).toHaveCount(0); // what is corrected is not red any more
+  await page.getByRole("button", { name: "Add an area" }).click(); // left empty, so nothing is asked
+  await page.getByLabel("Shoppers can collect it themselves").check();
+  await page.getByLabel("Where?").fill("Bakara market");
+  await page.getByLabel("How does a shopper give something back?").fill("Bring it back unused, with its box.");
+  await check(page, "Selling: delivery");
+  await page.getByRole("button", { name: "Save delivery and returns" }).click();
+  await expect(page.getByText("$1.50, 1 day")).toBeVisible();
+  await expect(page.getByText("Returns within 14 days")).toBeVisible();
+  await expect(missing).toHaveText(["Add a phone number to your contact"]);
+
+  await missing.getByRole("link").click();
+  await page.getByLabel("Your name, or the name of your business").fill("Asha Ali");
+  await page.getByLabel("Phone (only if you want)").fill("+252 61 2345678");
+  await page.getByRole("button", { name: "Save contact" }).click();
+  await expect(page.getByRole("button", { name: "Change contact…" })).toBeVisible();
+  await page.goto(`${store}/selling`);
+  await page.getByRole("button", { name: "Ask for real orders" }).click();
+  await expect(page.getByText("You asked on")).toBeVisible();
+  await check(page, "Selling: asked");
+
+  // The operator reads everything, and says no with a reason.
+  const boss = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
+  boss.setDefaultTimeout(15_000);
+  await asOperator(boss);
+  await check(boss, "Requests");
+  await boss.getByRole("link", { name: /^Look at it and decide/ }).last().click();
+  await expect(boss.getByText("061 234 5678, Asha Ali")).toBeVisible();
+  await check(boss, "Request of one store");
+  boss.once("dialog", (question) => void question.accept());
+  await boss.getByRole("button", { name: "Allow real orders" }).click();
+  await expect(boss.getByText("There are no terms in force yet.")).toBeVisible();
+  await boss.getByLabel("Reason (the owner reads it)").fill("Please add a picture of your shop first.");
+  await boss.getByRole("button", { name: "Refuse" }).click();
+  await expect(boss.getByText("You refused it.")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText("Please add a picture of your shop first.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ask for real orders" })).toBeEnabled();
+  expect(problems, problems.join("\n")).toEqual([]);
+});
