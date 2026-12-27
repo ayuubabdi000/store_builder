@@ -82,7 +82,7 @@ def test_a_week_by_hand(owner: Owner, honey: Store) -> None:
     ]  # fmt: skip
     assert [one["number"] for one in week["latest"]] == [6, 5, 4, 3, 2]
     assert [one["state"] for one in week["latest"]][:2] == ["new", "canceled"]
-    assert week["attention"] == {"new_orders": 3}
+    assert week["attention"] == {"new_orders": 3, "sold_out": 0, "almost_sold_out": 0}
 
     month = seen(owner, honey, 30)
     assert month["sales"] == {"now": 4200 + 5000, "before": 0} and len(month["by_day"]) == 30

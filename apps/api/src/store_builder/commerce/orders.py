@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from store_builder.agents.schemas import Line, Strict
 from store_builder.auth.routes import Email
 from store_builder.commerce.carts import CartView, describe, find_cart
+from store_builder.commerce.stock import pieces_of, taking
 from store_builder.core.database import (
     Change,
     ConditionFailed,
@@ -94,6 +95,26 @@ def _record(cart: Record, seen: CartView, number: int, customer: Customer) -> Re
     }
 
 
+async def _not_available(store: StoreData, seen: CartView) -> AppError:
+    pieces = await pieces_of(store, [line.product_id for line in seen.items])
+    gone: list[tuple[str, int]] = []
+    few: list[tuple[str, int]] = []
+    for line in seen.items:
+        left = pieces.get((line.product_id, line.variant_id), 0)
+        if not line.available:
+            (few if 0 < left < line.quantity else gone).append((line.name, left))
+    words = [f"Only {left} left of {name[:100]}." for name, left in few[:3]]
+    if gone:
+        words.insert(0, f"Not available any more: {', '.join(name for name, _ in gone)[:300]}.")
+    return AppError(
+        409,
+        "not_available",
+        " ".join(words),
+        "Remove it from your cart, then order again.",
+        work_saved=True,
+    )
+
+
 async def place_order(store: StoreData, token: str | None, customer: Customer) -> OrderView:
     """Makes one order from a cart, however often this is asked."""
     for _ in range(TRIES):
@@ -106,14 +127,7 @@ async def place_order(store: StoreData, token: str | None, customer: Customer) -
             raise AppError(409, "cart_empty", "Your cart is empty.", "Add a product first.")
         seen = await describe(store, cart["items"])
         if not seen.can_order:
-            names = ", ".join(line.name for line in seen.items if not line.available)
-            raise AppError(
-                409,
-                "not_available",
-                f"Not available any more: {names[:300]}.",
-                "Remove it from your cart, then order again.",
-                work_saved=True,
-            )
+            raise await _not_available(store, seen)
         if seen.price_check != customer.price_check:
             raise AppError(
                 409,
@@ -124,15 +138,25 @@ async def place_order(store: StoreData, token: str | None, customer: Customer) -
             )
         last = await store.find("orders", {}, sort=[("number", -1)], limit=1)
         order = _record(cart, seen, last[0]["number"] + 1 if last else 1, customer)
+        # Remembered, so that canceling returns exactly these.
+        pieces = await pieces_of(store, [line.product_id for line in seen.items])
+        taken = [
+            {name: item[name] for name in ("product_id", "variant_id", "quantity")}
+            for item in order["items"]
+            if (item["product_id"], item["variant_id"]) in pieces
+        ]
+        if taken:
+            order["stock_taken"] = taken
         same = {"_id": cart["_id"], "status": "open", "revision": cart["revision"]}
         try:
-            # The cart and the order change together, so one cart can never make two orders.
+            # All together or nothing: one cart never makes two orders, and no piece is sold twice.
             await store.save_together(
                 Change("carts", same, {"$set": {"status": "ordered"}}, required=True),
+                *taking(taken),
                 Insert("orders", [order]),
             )
         except (ConditionFailed, DuplicateRecord):
-            continue  # another request was first, or took this number. Look again.
+            continue  # another one took this number, or the last piece. Look again.
         return _view(order)
     raise AppError(
         503, "busy", "Many people are ordering now.", "Try again in a moment.", work_saved=True

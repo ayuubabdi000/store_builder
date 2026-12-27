@@ -9,6 +9,7 @@ from fastapi import APIRouter, Query
 from store_builder.agents.schemas import Strict
 from store_builder.commerce.order_routes import count_states
 from store_builder.commerce.order_states import State, state_of
+from store_builder.commerce.stock import running_out
 from store_builder.core.database import Record, StoreData, UnknownZone
 from store_builder.core.errors import AppError
 from store_builder.deployments.service import DEPLOYMENTS
@@ -46,6 +47,8 @@ class Latest(Strict):
 
 class Attention(Strict):
     new_orders: int
+    sold_out: int  # products of which at least one version is
+    almost_sold_out: int
 
 
 class Overview(Strict):
@@ -95,6 +98,7 @@ async def overview_of(store: StoreData, days: Literal[7, 30], zone: str, now: da
     )
     latest = await store.find("orders", {}, sort=[("number", -1)], limit=MOST)
     was_online = {"status": {"$in": ["live", "replaced"]}}
+    out, low = await running_out(store)
     by_day = {one["_id"]: one for one in found}
     today = date.fromisoformat(period.today)
     dates = [today - timedelta(days=back) for back in range(days - 1, -1, -1)]
@@ -125,7 +129,9 @@ async def overview_of(store: StoreData, days: Literal[7, 30], zone: str, now: da
             )
             for one in latest
         ],
-        attention=Attention(new_orders=(await count_states(store)).new),
+        attention=Attention(
+            new_orders=(await count_states(store)).new, sold_out=out, almost_sold_out=low
+        ),
     )
 
 

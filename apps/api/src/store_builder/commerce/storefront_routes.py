@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Request, Response
 
 from store_builder.agents.schemas import NameValue, ProductOption, Strict
+from store_builder.commerce.stock import NOTHING_COUNTED, Pieces, enough, pieces_of
 from store_builder.core.config import Settings
 from store_builder.core.database import PublicData, Record, StoreData
 from store_builder.core.errors import not_found
@@ -60,12 +61,27 @@ async def open_public_store(public_id: str, request: Request) -> StoreData:
     return store
 
 
-def public_product(product: Record) -> PublicProduct:
-    same = set(PublicProduct.model_fields) - {"id", "image", "attributes", "options", "variants"}
+def public_product(product: Record, pieces: Pieces = NOTHING_COUNTED) -> PublicProduct:
+    """What is sold out is not available. How many pieces there are is never in the answer."""
+    apart = {"id", "image", "attributes", "options", "variants", "availability"}
+    same = set(PublicProduct.model_fields) - apart
+
+    def offered(own: str, variant_id: UUID | None) -> Availability:
+        there = own == "available" and enough(pieces, product["_id"], variant_id)
+        return "available" if there else "unavailable"
+
+    variants = [
+        {**one, "availability": offered(one["availability"], one["id"])}
+        for one in product.get("variants", [])
+    ]
+    # With versions, the store looks at each of them.
+    own: Availability = product["availability"]
     image = product["image"]
     return PublicProduct(
         **{name: product[name] for name in same},
-        **{name: product.get(name, []) for name in ("attributes", "options", "variants")},
+        **{name: product.get(name, []) for name in ("attributes", "options")},
+        variants=[PublicVariant(**one) for one in variants],
+        availability=own if variants else offered(own, None),
         id=product["_id"],
         image=PublicImage(
             kind="image" if image.get("kind") == "image" else "placeholder",
@@ -81,14 +97,15 @@ async def approved_products(store: StoreData) -> list[Record]:
 
 
 async def public_products(store: StoreData) -> list[PublicProduct]:
-    return [public_product(product) for product in await approved_products(store)]
+    pieces = await pieces_of(store)
+    return [public_product(product, pieces) for product in await approved_products(store)]
 
 
 async def find_product(store: StoreData, slug: str) -> PublicProduct:
     product = await store.find_one("products", {**APPROVED, "slug": slug})
     if product is None:
         raise not_found()
-    return public_product(product)
+    return public_product(product, await pieces_of(store, [product["_id"]]))
 
 
 @router.get("")

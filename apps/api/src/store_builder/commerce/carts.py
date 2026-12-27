@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from store_builder.agents.schemas import Strict
 from store_builder.auth.service import hash_token
+from store_builder.commerce.stock import Pieces, enough, pieces_of
 from store_builder.commerce.storefront_routes import PublicImage, public_product
 from store_builder.core.database import DuplicateRecord, Record, StoreData
 from store_builder.core.errors import AppError
@@ -84,7 +85,7 @@ def _find_variant(product: Record, variant_id: UUID | None) -> Record | None:
     return next((v for v in product.get("variants", []) if v["id"] == variant_id), None)
 
 
-def _line(product: Record, item: Record) -> CartLine:
+def _line(product: Record, item: Record, pieces: Pieces) -> CartLine:
     """One line at the current price. It is unavailable if the exact choice cannot be bought."""
     variants, chosen = product.get("variants", []), _find_variant(product, item["variant_id"])
     fits = chosen is not None if variants else item["variant_id"] is None
@@ -102,7 +103,10 @@ def _line(product: Record, item: Record) -> CartLine:
         quantity=item["quantity"],
         line_total_minor=price * item["quantity"],
         available=(
-            fits and product["status"] == "approved" and all(one == "available" for one in offered)
+            fits
+            and product["status"] == "approved"
+            and all(one == "available" for one in offered)
+            and enough(pieces, product["_id"], item["variant_id"], item["quantity"])
         ),
     )
 
@@ -113,7 +117,12 @@ async def describe(store: StoreData, items: Sequence[Record]) -> CartView:
         return EMPTY
     wanted = {"_id": {"$in": [item["product_id"] for item in items]}}
     products = {p["_id"]: p for p in await store.find("products", wanted, limit=MOST_LINES)}
-    lines = [_line(products[i["product_id"]], i) for i in items if i["product_id"] in products]
+    pieces = await pieces_of(store, products)
+    lines = [
+        _line(products[item["product_id"]], item, pieces)
+        for item in items
+        if item["product_id"] in products
+    ]
     if not lines:
         return EMPTY
     seen = [line.model_dump(mode="json", exclude={"image", "slug"}) for line in lines]
@@ -166,7 +175,8 @@ async def _change(store: StoreData, token: str | None, edit: Callable[[Items], I
 async def put_item(store: StoreData, token: str | None, wish: Wish) -> Cart:
     product = await store.find_one("products", {"_id": wish.product_id, "status": "approved"})
     item = {"product_id": wish.product_id, "variant_id": wish.variant_id, "quantity": 1}
-    if product is None or not _line(product, item).available:
+    pieces = await pieces_of(store, [wish.product_id])
+    if product is None or not _line(product, item, pieces).available:
         raise AppError(
             409,
             "not_available",
@@ -177,7 +187,11 @@ async def put_item(store: StoreData, token: str | None, wish: Wish) -> Cart:
     def edit(items: Items) -> Items:
         old = next((i for i in items if _is(i, wish.product_id, wish.variant_id)), None)
         quantity = wish.quantity + (old["quantity"] if old and wish.add else 0)
-        new = {**item, "quantity": min(quantity, MOST_OF_ONE)}
+        quantity = min(quantity, MOST_OF_ONE)
+        if not enough(pieces, wish.product_id, wish.variant_id, quantity):
+            left = pieces[wish.product_id, wish.variant_id]
+            raise AppError(409, "not_available", f"Only {left} left.", "Choose fewer.")
+        new = {**item, "quantity": quantity}
         if old:
             return [new if i is old else i for i in items]
         if len(items) >= MOST_LINES:

@@ -1,4 +1,4 @@
-"""How far a store is: the nine steps of the menu (FR-105, FR-106).
+"""How far a store is: the entries of its two menus (FR-105, FR-106).
 
 Calculated for each request from the same records that the pages use. The rules are in
 specs/002-workspace-redesign/data-model.md.
@@ -14,6 +14,7 @@ from store_builder.commerce.brand import latest_brand
 from store_builder.commerce.order_states import in_state
 from store_builder.commerce.products import view_catalog
 from store_builder.commerce.provisioning import approvals_needed, offers_update
+from store_builder.commerce.stock import running_out
 from store_builder.core.database import Record, StoreData
 from store_builder.deployments.service import DEPLOYMENTS
 from store_builder.images.storage import IMAGES
@@ -22,7 +23,16 @@ from store_builder.workspaces.access import Workspace
 router = APIRouter(prefix="/workspaces/{workspace_id}/steps", tags=["steps"])
 
 StepId = Literal[
-    "brief", "plan", "brand", "products", "pictures", "store", "change", "publish", "orders"
+    "brief",
+    "plan",
+    "brand",
+    "products",
+    "pictures",
+    "store",
+    "change",
+    "publish",
+    "orders",
+    "stock",
 ]
 State = Literal["done", "waiting", "open", "locked"]
 
@@ -42,9 +52,14 @@ class StepsView(Strict):
 async def read(workspace: Workspace) -> StepsView:
     store = workspace.store
     brand = await latest_brand(store)
+    out, _ = await running_out(store)
     return StepsView(
         name=brand["name"] if brand else workspace.record["name"],
-        steps=[*await _plans(store, brand), *await _store(store)],
+        steps=[
+            *await _plans(store, brand),
+            *await _store(store),
+            Step(id="stock", state=_waiting(out > 0, "open"), count=out or None),
+        ],
     )
 
 

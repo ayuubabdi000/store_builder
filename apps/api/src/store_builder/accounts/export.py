@@ -13,6 +13,7 @@ from typing import IO, Any
 from uuid import UUID
 
 from store_builder.commerce.products import slug_of
+from store_builder.commerce.stock import pieces_of
 from store_builder.core.database import Record, StoreData
 
 IN_MEMORY = 10 * 1024 * 1024  # what is larger goes to the disk
@@ -65,11 +66,17 @@ async def _store(
     brands = await store.find("brand_profiles", {}, sort=[("revision", -1)], limit=1)
     live = await store.find_one("deployments", {"status": "live"})
     sources = {one["product_id"]: one for one in await _all(store, "product_sources")}
+    pieces = await pieces_of(store)
     products = [
         {
             **_plain(one),
             "price": _money(one["price_minor"]),
             "supplier": _plain(sources.get(one["_id"])),
+            "pieces": [
+                {"version": label, "pieces": pieces[one["_id"], variant]}
+                for variant, label in _versions(one)
+                if (one["_id"], variant) in pieces
+            ],
         }
         for one in await _all(store, "products")
     ]
@@ -105,6 +112,13 @@ async def _store(
         "change_requests": requests,
         "pictures": pictures,
     }
+
+
+def _versions(product: Record) -> list[tuple[UUID | None, str]]:
+    versions = [
+        (one["id"], ", ".join(one["choices"].values())) for one in product.get("variants", [])
+    ]
+    return [*versions] or [(None, "")]
 
 
 async def _all(store: StoreData, collection: str, key: str = "_id") -> list[Record]:

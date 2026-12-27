@@ -4,7 +4,8 @@ from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
 
-from store_builder.core.database import Record, StoreData
+from store_builder.commerce.stock import returning
+from store_builder.core.database import Change, ConditionFailed, Insert, Record, StoreData
 from store_builder.core.errors import AppError, not_found
 from store_builder.core.events import new_event
 
@@ -66,12 +67,20 @@ async def change_state(
     if (now, to) not in ALLOWED:
         raise _changed()
     same = {"revision": {"$in": [1, None]} if seen == 1 else seen}
-    changed = await store.update_one(
-        "orders",
-        {"number": number, **same, **in_state(now)},
-        {"$set": {"state": to, "revision": seen + 1, "state_changed_at": datetime.now(UTC)}},
-        event=new_event("order.changed", user_id=user_id, number=number, before=now, after=to),
-    )
-    if changed is None:
-        raise _changed()  # another window was a moment faster
-    return changed
+    fields = {"state": to, "revision": seen + 1, "state_changed_at": datetime.now(UTC)}
+    event = new_event("order.changed", user_id=user_id, number=number, before=now, after=to)
+    try:
+        # A canceled order gives its pieces back in the same moment, and only once.
+        await store.save_together(
+            Change(
+                "orders",
+                {"number": number, **same, **in_state(now)},
+                {"$set": fields},
+                required=True,
+            ),
+            *(returning(order.get("stock_taken", [])) if to == "canceled" else []),
+            Insert("events", [event]),
+        )
+    except ConditionFailed:
+        raise _changed() from None  # another window was a moment faster
+    return {**order, **fields}

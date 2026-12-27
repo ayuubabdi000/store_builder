@@ -15,6 +15,7 @@ from tests.integration.test_storefront_api import approve
 from tests.shop import API, BRIEF, Shop
 
 ORDER = ["brief", "plan", "brand", "products", "pictures", "store", "change", "publish", "orders"]
+ALL = [*ORDER, "stock"]
 
 
 def steps(shop: Shop) -> dict[str, str]:
@@ -22,10 +23,11 @@ def steps(shop: Shop) -> dict[str, str]:
     answer = shop.client.get(f"{shop.path}/steps")
     assert answer.status_code == 200, answer.text
     found = answer.json()["steps"]
-    assert [one["id"] for one in found] == ORDER
+    assert [one["id"] for one in found] == ALL
     return {
         one["id"]: one["state"] + ("" if one["count"] is None else f" {one['count']}")
         for one in found
+        if one["id"] != "stock"  # test_stock.py looks at it
     }
 
 
