@@ -28,7 +28,7 @@ all values, and [design-preview.html](design-preview.html) shows every screen.
 | 13 | Publish | Owner | **Built** | 4 |
 | 14 | Ask for a change | Owner | **Built** | 4 |
 | 15 | Review a change | Owner | **Built** | 4 |
-| 16 | Test orders | Owner | **Built** | 4 |
+| 16 | Orders and one order, in the store's admin | Owner | **Built** again, as in [admin-preview.html](admin-preview.html) | 4 |
 | 17 | Store home | Shopper | **Built** | 5 |
 | 18 | All products | Shopper | **Built** | 5 |
 | 19 | Collection | Shopper | **Built** | 5 |

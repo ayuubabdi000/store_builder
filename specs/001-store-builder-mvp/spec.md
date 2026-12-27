@@ -334,7 +334,7 @@ acceptance criteria.
 | **FR-038** | Order totals MUST be calculated by the commerce backend from stored prices. | A price altered in the browser does not affect the recorded total. | AX-11 |
 | **FR-039** | Shoppers MUST be able to submit a test order without payment. | The order is recorded as a test, and no payment details are requested. | AX-11 |
 | **FR-040** | Carts and orders MUST belong to exactly one store. | An order from store A cannot be read using store B's access. | AX-05, AX-11 |
-| **FR-041** | Owners MUST be able to see their store's test orders in a read-only list. | The list shows only that store's orders and offers no way to change them. Since 2026-12-26 the owner can delete the name and email address of one order (FR-314 in `specs/004-real-users`). | AX-11 |
+| **FR-041** | Owners MUST be able to see their store's test orders in a read-only list. | The list shows only that store's orders and offers no way to change them. Since 2026-12-26 the owner can delete the name and email address of one order (FR-314 in `specs/004-real-users`), and since 2026-12-27 mark an order as done or cancel it (FR-201 to FR-207 in `specs/003-store-admin`). Products, prices, and sums still cannot be changed. | AX-11 |
 
 ### AI Responsibilities and Trust
 

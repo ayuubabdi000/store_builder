@@ -153,7 +153,7 @@ apps/workspace/src/
 ├── app/workspaces/[id]/{overview,orders,orders/[number],customers,customers/[number],stock}/
 ├── components/{Chart,Pages}.tsx                      # new
 ├── components/{Menu,Frame}.tsx, lib/{steps,api}.ts
-tests/e2e/admin.spec.ts                               # new, in the "published" group
+tests/e2e/order.spec.ts                               # the way of an order, from the shopper to the admin
 ```
 
 **Structure Decision**: Everything stays in the two existing programs. `storefront/`, `sandbox/`, and the agents are not touched.
