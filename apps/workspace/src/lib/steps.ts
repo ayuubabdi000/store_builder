@@ -16,10 +16,11 @@ export const STEPS: { id: Step["id"]; name: string; page: string; also?: string;
   { id: "publish", name: "Publish", page: "deploy", icon: "publish" },
 ];
 
-/** The admin of a store. Its other pages follow (specs/003-store-admin). */
-export const ADMIN: { id: Step["id"] | "overview"; name: string; page: string; icon: IconName }[] = [
+/** The admin of a store (specs/003-store-admin). */
+export const ADMIN: { id: Step["id"] | "overview" | "customers"; name: string; page: string; icon: IconName }[] = [
   { id: "overview", name: "Dashboard", page: "overview", icon: "computer" },
   { id: "orders", name: "Orders", page: "orders", icon: "orders" },
+  { id: "customers", name: "Customers", page: "customers", icon: "customers" },
   { id: "stock", name: "Stock", page: "stock", icon: "products" },
 ];
 

@@ -304,6 +304,45 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await expect(page.getByText("asha@example.com")).toBeHidden();
   await expect(page.getByRole("rowheader", { name: "Morning candle" })).toBeVisible();
 
+  // Customers: Asha's details are gone already. One more order, so that Hodan has two.
+  await shopper.goto(`${address}/products`);
+  await shopper.locator("main a.card").first().click();
+  await expect(shopper).toHaveURL(/\/products\/[a-z0-9-]+$/);
+  for (const group of await shopper.locator("main fieldset").all()) await group.locator(".pill:not(.gone)").first().click();
+  await shopper.getByRole("button", { name: "Add to cart" }).click();
+  await shopper.getByRole("link", { name: "View cart" }).click();
+  await shopper.getByRole("link", { name: "Go to checkout" }).click();
+  await shopper.getByLabel("Name").fill("Hodan W.");
+  await shopper.getByLabel("Email").fill("HODAN@example.com");
+  await shopper.getByRole("button", { name: "Place test order" }).click();
+  await expect(shopper.getByRole("heading", { name: "Test order 5 is recorded" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Customers" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Customers" })).toBeVisible();
+  const person = page.locator(".person");
+  await expect(person).toHaveCount(3);
+  await expect(person.first()).toContainText("Hodan W."); // who ordered last comes first
+  await expect(person.first()).toContainText("2 orders");
+  await expect(page.getByText("1 order no longer has a name.")).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.screenshot({ path: "test-results/customers-1440.png", fullPage: true });
+  await fits(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.screenshot({ path: "test-results/customers-360.png", fullPage: true });
+  await page.getByRole("link", { name: "Hodan W." }).click();
+  await expect(page.locator(".order-card")).toHaveCount(2);
+  expect(page.url()).toMatch(/\/customers\/5$/); // neither a name nor an email address
+  await expect(page).not.toHaveTitle(/Hodan/);
+  await fits(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole("button", { name: "Forget this shopper…" }).click();
+  await expect(page.getByRole("button", { name: "No, keep them" })).toBeFocused();
+  await page.screenshot({ path: "test-results/customer-1280.png", fullPage: true });
+  await page.getByRole("button", { name: "Yes, forget" }).click();
+  await expect(page).toHaveURL(/\/customers$/);
+  await expect(person).toHaveCount(2);
+  await expect(page.getByText("3 orders no longer have a name.")).toBeVisible();
+  await expect(page.getByText(/hodan/i)).toHaveCount(0);
+
   // Another owner cannot see any of it.
   const other = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
   await other.goto("/register");
@@ -311,5 +350,5 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await other.getByLabel("Password").fill("a long test password");
   await other.getByRole("button", { name: "Create account" }).click();
   await expect(other.getByLabel("Store name")).toBeVisible();
-  for (const path of ["orders", "orders/1"]) expect((await other.goto(`${store}/${path}`))!.status()).toBe(404);
+  for (const path of ["orders", "orders/1", "customers", "customers/2", "stock", "overview"]) expect((await other.goto(`${store}/${path}`))!.status()).toBe(404);
 });

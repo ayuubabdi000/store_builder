@@ -249,6 +249,13 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await press(page, page.getByRole("link", { name: "Order 1", exact: true }));
   await expect(page.getByRole("heading", { level: 1, name: "Order 1" })).toBeVisible();
   await check(page, "One order");
+  await press(page, page.getByRole("link", { name: "See this customer" }));
+  await press(page, page.getByRole("button", { name: "Forget this shopper…" }));
+  await check(page, "One customer");
+  await press(page, page.getByRole("button", { name: "No, keep them" }));
+  await press(page, page.getByRole("link", { name: "All customers" }));
+  await expect(page.getByRole("heading", { level: 1, name: "Customers" })).toBeVisible();
+  await check(page, "Customers");
 
   // Closing, deleting, and the account.
   await page.goto(`${store}/deploy`);

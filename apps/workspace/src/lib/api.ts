@@ -294,6 +294,19 @@ export type Order = {
   created_at: string;
 };
 
+export type Customer = {
+  order: number; // the number of the newest order, which names this customer in an address
+  name: string;
+  email: string;
+  currency: string;
+  orders: number;
+  total_minor: number; // without canceled orders
+  last_at: string;
+};
+
+export type Customers = { total: number; customers: Customer[]; without_details: number };
+export type OneCustomer = { customer: Customer; orders: Order[] };
+
 export type StockLine = {
   variant_id: string | null;
   label: string; // empty for a product without versions

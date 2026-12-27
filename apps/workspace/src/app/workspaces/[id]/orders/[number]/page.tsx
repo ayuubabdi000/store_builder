@@ -70,7 +70,10 @@ export default async function OrderPage({ params }: Props) {
                   <a href={`mailto:${order.customer_email}`}>{order.customer_email}</a>
                 </p>
                 <p className="hint">Deleted by itself on {date(new Date(Date.parse(order.created_at) + THIRTY_DAYS).toISOString())}.</p>
-                <div><ForgetButton path={path} number={order.number} /></div>
+                <div className="does">
+                  <Link className="pill light" href={`${path}/customers/${order.number}`} prefetch={false}>See this customer</Link>
+                  <ForgetButton path={path} number={order.number} />
+                </div>
               </>
             )}
           </section>

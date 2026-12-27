@@ -1687,6 +1687,58 @@ ul.tags {
   flex: 1 0 100%;
 }
 
+/* Customers */
+
+.people {
+  margin-top: 1.25rem;
+}
+
+.row.person {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.person h2 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+.person > p {
+  grid-column: 2;
+}
+
+.face {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--link);
+  font-weight: 600;
+}
+
+.without {
+  margin-top: 1rem;
+}
+
+.products-page > .forget {
+  margin-top: 1.25rem;
+}
+
+@media (min-width: 48rem) {
+  .row.person {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .person > p {
+    grid-column: 3;
+  }
+}
+
 /* The dashboard */
 
 .week {
