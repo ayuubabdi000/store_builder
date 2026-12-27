@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from store_builder.commerce.shop_api import COOKIE
+from store_builder.core.database import DatabaseUnavailable, HostedData
 from tests.integration.test_orders import Shopper, edit, gateway, products, shopper, store
 from tests.real import (
     ME,
@@ -369,3 +370,34 @@ def test_in_somali_once_it_is_approved(
     assert "Weligaa ha u dirin" in shopper.client.get(place).text
     english = shopper.client.get(f"{place}?lang=en").text
     assert "Never send anybody" in english
+
+
+def test_a_short_outage(
+    shop: Shop, shopper: Shopper, products: list[dict], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    go_real(shop)
+    shopper.put(products[0])
+    given = details(shop)
+    seal = agreed(send(shopper, "/-/order", {**given, "do": "check"}).text)
+    ordering = {**given, "agreed": seal, "do": "order"}
+
+    async def away(*_: Any) -> None:
+        raise DatabaseUnavailable("no answer from 10.0.0.9")
+
+    with monkeypatch.context() as broken:
+        broken.setattr(HostedData, "open_shop", away)
+        broken.setattr(HostedData, "find_shown", away)
+        for path in ("/", "/products", "/-/order", "/-/info"):
+            page = shopper.client.get(path)
+            assert page.status_code == 503 and page.headers["refresh"] == "2", path
+            assert "One moment" in page.text and "10.0.0.9" not in page.text
+            assert page.headers["cache-control"] == "no-store"
+        # What was sent is not sent again by itself. Pressing again makes no second order.
+        sent = send(shopper, "/-/order", ordering)
+        assert sent.status_code == 503 and "refresh" not in sent.headers
+        assert "Go back" in sent.text
+        cart = shopper.client.get("/shop-api/cart")
+        assert cart.status_code == 503 and cart.json()["error"]["code"] == "unavailable"
+    assert send(shopper, "/-/order", ordering).status_code == 303
+    assert send(shopper, "/-/order", ordering).status_code == 303
+    assert len(real_orders(shop)) == 1

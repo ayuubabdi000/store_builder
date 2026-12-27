@@ -19,10 +19,11 @@ from uuid import UUID
 from fastapi import FastAPI, Request, Response
 
 from store_builder.commerce.selling import takes
-from store_builder.commerce.shop_api import protect_shop_api, shop_routes
+from store_builder.commerce.shop_api import PREFIX, protect_shop_api, shop_routes
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
     AccountData,
+    DatabaseUnavailable,
     Hosted,
     HostedData,
     SignData,
@@ -30,12 +31,12 @@ from store_builder.core.database import (
     connect,
     require_replica_set,
 )
-from store_builder.core.errors import install_error_handlers
+from store_builder.core.errors import AppError, error_response, install_error_handlers
 from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
 from store_builder.core.logging import configure_logging
 from store_builder.deployments.server import NOT_STARTED, PROOF, proof
 from store_builder.deployments.smoke import STAMP, stamp
-from store_builder.previews.pages import STORE_POLICY, note, protected, store_page
+from store_builder.previews.pages import STORE_POLICY, note, one_moment, protected, store_page
 from store_builder.previews.running import Preview
 from store_builder.sandbox.provider import SandboxProvider, open_sandboxes
 from store_builder.shopping.pages import shopping_routes
@@ -167,6 +168,15 @@ def create_shops(
     app = FastAPI(lifespan=lifespan, openapi_url=None)
     install_error_handlers(app)
     protect_shop_api(app, settings)
+
+    @app.exception_handler(DatabaseUnavailable)
+    async def away(request: Request, _: Exception) -> Response:
+        if request.url.path.startswith(PREFIX + "/"):
+            problem = AppError(
+                503, "unavailable", "The store does not answer.", "Try again in a moment."
+            )
+            return error_response(problem)
+        return one_moment(request, FRAMES)
 
     def nothing_here() -> Response:
         return note(404, "There is no store here", "Check the address and try again.", FRAMES)

@@ -21,6 +21,7 @@ from store_builder.commerce.shop_api import PREFIX as SHOP_API
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
     AccountData,
+    DatabaseUnavailable,
     HostedData,
     SignData,
     StoreData,
@@ -100,6 +101,11 @@ def create_gateway(
             return None
         owned = await accounts.find_workspace(permission.workspace_id, permission.user_id)
         return Visit(permission, accounts.open_store(owned)) if owned else None
+
+    @app.exception_handler(DatabaseUnavailable)
+    async def away(request: Request, _: Exception) -> Response:
+        # Otherwise a page that waits for its store would stay an error for good.
+        return private(pages.one_moment(request, workspace))
 
     def refused() -> Response:
         return note(

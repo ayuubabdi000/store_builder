@@ -53,6 +53,15 @@ def note(status: int, title: str, text: str, frames: str, *, refresh: bool = Fal
     return protected(Response(page, status, headers, "text/html"), OWN_POLICY + frames)
 
 
+def one_moment(request: Request, frames: str) -> Response:
+    """While the database does not answer. A page that only shows something loads itself again."""
+    logger.warning("the database does not answer", extra={"path": request.url.path})
+    if request.method in ("GET", "HEAD"):
+        text = "This page loads again by itself."
+        return note(503, "One moment", text, frames, refresh=True)
+    return note(503, "That did not work", "Go back, and press the button again.", frames)
+
+
 async def store_page(
     preview: Preview, request: Request, frames: str, keep: str, added: Lines
 ) -> Response:

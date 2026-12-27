@@ -15,7 +15,7 @@ from pydantic import ValidationError
 
 from store_builder.app import create_app
 from store_builder.core.config import Settings
-from store_builder.core.database import StoreData
+from store_builder.core.database import AccountData, DatabaseUnavailable, StoreData
 from store_builder.previews import links
 from store_builder.previews.gateway import create_gateway
 from store_builder.previews.links import Signer
@@ -213,6 +213,29 @@ def test_a_preview_that_cannot_start_says_so(app: FastAPI, shop: Shop) -> None:
         again.open()
         again.loaded()
         assert len(boxes.sent) == 2
+
+
+def test_a_short_outage_does_not_leave_an_error_behind(
+    shop: Shop, gateway: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    created(shop)
+    owner = Visitor(gateway, link(shop))
+    working = AccountData.find_session_user
+
+    async def away(*_: Any) -> None:
+        raise DatabaseUnavailable("no answer from 10.0.0.9")
+
+    # Both while it is opened, and while its page loads itself again.
+    monkeypatch.setattr(AccountData, "find_session_user", away)
+    waiting = owner.get(owner.link)
+    assert waiting.status_code == 503 and waiting.headers["refresh"] == "2"
+    assert "One moment" in waiting.text and "10.0.0.9" not in waiting.text
+    monkeypatch.setattr(AccountData, "find_session_user", working)
+    assert owner.open().status_code == 303
+    monkeypatch.setattr(AccountData, "find_session_user", away)
+    assert owner.get().headers["refresh"] == "2"
+    monkeypatch.setattr(AccountData, "find_session_user", working)
+    assert "the store" in owner.loaded().text
 
 
 def test_only_a_few_run_at_once(shop: Shop, store: FakeStore) -> None:
