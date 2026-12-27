@@ -70,7 +70,7 @@ def _known(order: Record) -> bool:
     return until is not None and until > datetime.now(UTC)
 
 
-def _view(order: Record) -> OwnerOrder:
+def order_view(order: Record) -> OwnerOrder:
     known = _known(order)
     return OwnerOrder(
         number=order["number"],
@@ -107,7 +107,7 @@ async def _list(store: StoreData, query: Record, page: int) -> OrderList:
     return OrderList(
         counts=await count_states(store),
         total=counted[0]["total"] if counted else 0,
-        orders=[_view(order) for order in found],
+        orders=[order_view(order) for order in found],
     )
 
 
@@ -147,14 +147,16 @@ async def one(number: int, workspace: Workspace) -> OwnerOrder:
     order = await workspace.store.find_one("orders", {"number": number})
     if order is None:
         raise not_found()
-    return _view(order)
+    return order_view(order)
 
 
 @router.post("/{number}/state")
 async def change(
     number: int, body: NewState, workspace: Workspace, user: CurrentUser
 ) -> OwnerOrder:
-    return _view(await change_state(workspace.store, number, body.state, body.revision, user.id))
+    return order_view(
+        await change_state(workspace.store, number, body.state, body.revision, user.id)
+    )
 
 
 @router.post("/{number}/forget", status_code=204)

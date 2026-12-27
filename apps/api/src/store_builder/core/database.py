@@ -1711,22 +1711,52 @@ class LeavingData:
                 return False
             if order["details_until"] is None:
                 return True  # already gone
-            await self._forget(order["_id"], session)
-            entry = {
-                "_id": uuid4(),
-                "kind": "shopper",
-                "subject_id": order["_id"],
-                "requested_at": now,
-                "due_at": now,
-                "state": "finished",
-                "finished_at": now,
-            }
-            await self._database["deletions"].insert_one(entry, session=session)
+            await self._forget_now([order["_id"]], now, session)
             record = {**event, "store_id": store_id}
             await self._database["events"].insert_one(record, session=session)
             return True
 
         return await _together(self._database, work)
+
+    async def forget_customer(self, store_id: UUID, number: int, event: Record) -> int:
+        """The same for every order with the email address of this one. Returns how many."""
+        now = datetime.now(UTC)
+        orders = self._database["orders"]
+
+        async def work(session: AsyncClientSession) -> int:
+            this = {"store_id": store_id, "number": number, "details_until": {"$gt": now}}
+            order = await orders.find_one(this, session=session)
+            if order is None or order["customer_email"] is None:
+                return 0
+            same = {"store_id": store_id, "customer_email": order["customer_email"]}
+            found = await orders.find(same, {"_id": 1}, session=session).to_list()
+            await self._forget_now([one["_id"] for one in found], now, session)
+            details = {**event["details"], "orders": len(found)}
+            record = {**event, "details": details, "store_id": store_id}
+            await self._database["events"].insert_one(record, session=session)
+            return len(found)
+
+        return await _together(self._database, work)
+
+    async def _forget_now(
+        self, order_ids: list[UUID], now: datetime, session: AsyncClientSession
+    ) -> None:
+        """With a record for each, so that a restored backup does not bring the names back."""
+        entries = []
+        for order_id in order_ids:
+            await self._forget(order_id, session)
+            entries.append(
+                {
+                    "_id": uuid4(),
+                    "kind": "shopper",
+                    "subject_id": order_id,
+                    "requested_at": now,
+                    "due_at": now,
+                    "state": "finished",
+                    "finished_at": now,
+                }
+            )
+        await self._database["deletions"].insert_many(entries, session=session)
 
     async def _forget(self, order_id: UUID, session: AsyncClientSession | None = None) -> None:
         await self._database["orders"].update_one(
