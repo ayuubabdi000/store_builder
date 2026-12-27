@@ -102,6 +102,7 @@ These are not mistakes. They are how it is built now.
 | Brand and products | Up to 2 minutes for 9 of 10 |
 | A small change of the look | 1 to 5 minutes |
 | A new store with its own design | 4 to 21 minutes. About 1 of 12 designs fails and keeps the standard design. |
+| Account and legal pages on a slow phone connection | Up to 2.4 seconds until the text can be read |
 | Public pages | Up to 2 seconds for 95 of 100, before the new design. Not measured again yet. |
 
 ## Smaller risks to know

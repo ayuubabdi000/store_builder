@@ -167,17 +167,17 @@
 - [x] T477 [US7] Refuse everything before confirming, delete such accounts after 7 days, and close at 200 an hour, in `apps/api/src/store_builder/accounts/routes.py` and `apps/api/src/store_builder/accounts/deleting.py` · FR-336, FR-337
 - [x] T478 [US7] Change `apps/workspace/src/app/register/page.tsx` for closed and open, and try it with a keyboard only · FR-335, FR-337, FR-338
 - [ ] T479 [US7] Go through "Before open sign-up" in `specs/004-real-users/spec.md`. **Needs the owner.** The switch stays closed until then. · FR-335
-- [ ] T480 [US7] Run all tests, and show the owner the page · NFR-302
+- [x] T480 [US7] Run all tests, and show the owner the page · NFR-302
 
 ---
 
 ## Phase 9: Final checks
 
-- [ ] T481 [P] Add every new route to `apps/api/tests/security/test_store_isolation.py`, and every new key to `apps/api/tests/security/test_secret_leaks.py` · NFR-301, NFR-304
-- [ ] T482 [P] Add all new pages in both languages to `tests/e2e/accessibility.spec.ts` · NFR-302
-- [ ] T483 [P] Measure the new pages at 400 kilobits a second, and record it in `docs/measurements.md` · NFR-303
-- [ ] T484 Switch off email, alarm, AI, and picture services one after another, and confirm that agents and sandbox got nothing new, with `quickstart.md` · NFR-306, NFR-307
-- [ ] T485 Update `docs/production-ready.md`, `docs/acceptance.md`, `SCREENS.md`, and `PHASES.md` · FR-320
+- [x] T481 [P] Add every new route to `apps/api/tests/security/test_store_isolation.py`, and every new key to `apps/api/tests/security/test_secret_leaks.py` · NFR-301, NFR-304
+- [x] T482 [P] Add all new pages in both languages to `tests/e2e/accessibility.spec.ts` · NFR-302
+- [x] T483 [P] Measure the new pages at 400 kilobits a second, and record it in `docs/measurements.md` · NFR-303
+- [x] T484 Switch off email, alarm, AI, and picture services one after another, and confirm that agents and sandbox got nothing new, with `quickstart.md` · NFR-306, NFR-307
+- [x] T485 Update `docs/production-ready.md`, `docs/acceptance.md`, `SCREENS.md`, and `PHASES.md` · FR-320
 - [ ] T486 Go through `quickstart.md` on the real server and on a real phone. **Needs the owner.** · FR-315, FR-319
 
 T481 and T482 are also done in part after each release, for what is new in it.

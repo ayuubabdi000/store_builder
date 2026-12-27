@@ -15,6 +15,8 @@ The same four commands as in [the quickstart of the new design](../002-workspace
 | `test_usage.py` | 20 requests at once, giving back, never stopping work | FR-328 to FR-330 |
 | `test_operator.py`, `test_operator_privacy.py` | 404 for others, codes once, reasons, the record | FR-331 to FR-334 |
 | `test_sign_up.py` | Closed and open, 50 people behind one address, 1,000 fakes | FR-335 to FR-338 |
+| `test_without_services.py` | Each outside service off, one after another | NFR-306 |
+| `tests/evaluation/slow_pages.cjs` | Text within 5 seconds at 400 kilobits a second | NFR-303 |
 | `test_store_isolation.py`, `test_secret_leaks.py` | Another owner reaches nothing, and no key is in any record | NFR-301, NFR-304 |
 | `account`, `closing`, `trust`, `operator`, `accessibility.spec.ts` | The way of a person through all new pages, two languages, light and dark, three widths | NFR-302, FR-339 |
 

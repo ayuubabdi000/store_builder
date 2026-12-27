@@ -37,6 +37,15 @@ all values, and [design-preview.html](design-preview.html) shows every screen.
 | 22 | Test order form | Shopper | **Built** | 5 |
 | 23 | Order confirmation | Shopper | **Built** | 5 |
 | 24 | Error and "not found" | Everyone | **Built** | 6 |
+| 25 | Forgotten password, and what a link from a message opens | Everyone | **Built** | None |
+| 26 | Your account: address, password, use, download, deletion | Owner | **Built** | None |
+| 27 | Privacy, terms, and contact of Store Builder | Everyone | **Built**, texts wait for a lawyer | None |
+| 28 | Contact, take offline, and delete a store, on the page "Publish" | Owner | **Built** | None |
+| 29 | A store's contact, privacy, and report pages, and "This store is closed" | Shopper | **Built** | None |
+| 30 | Overview: numbers, accounts, one account, one store, reports, settings, record | Operator | **Built** | None |
+| 31 | Open sign-up: "Look into your mailbox" and "Finish your sign-up" | Everyone | **Built**, switched off | None |
+
+Screens 25 to 31 came with [real store owners](specs/004-real-users/spec.md), and were built without a design tool.
 
 ## Prompt 1: Style, Home, Accounts, and Your Stores
 

@@ -15,6 +15,7 @@ All targets come from [spec.md](../specs/001-store-builder-mvp/spec.md) and were
 | Example edits (SC-003) | 8 of 10 within two attempts | 10 of 10 at the first attempt | **Yes**, judged by checks and pictures, not yet by testers |
 | Bringing everything back on an empty server (SC-305) | Within 4 hours, with the written steps only | 2 minutes 13 seconds after the server's programs were built, on 2026-12-26 | **Yes**, on the development computer with one store. A new server also needs its installation and the web addresses, about an hour. |
 | Noticing that something stopped (SC-304) | 10 of 10 within 10 minutes | 6 of 6 parts, after 9 seconds to 5 minutes | **Yes**, with a watcher that looks every few seconds. With GitHub's timer it is not measured. |
+| New pages on a slow phone connection (NFR-303) | Text readable within 5 seconds at 400 kilobits a second | 0.5 to 2.4 seconds, 12 pages three times each, on 2026-12-27 | **Yes**, on the development computer |
 | Journey of a new user (SC-001) | Under 30 minutes | Not measured | Needs five people |
 | Users who finish alone (SC-002) | 4 of 5 | Not measured | Needs five people |
 
@@ -22,6 +23,9 @@ All targets come from [spec.md](../specs/001-store-builder-mvp/spec.md) and were
 
 - **Pages**: `tests/evaluation/page_times.cjs` opened seven public pages of the real server 15 times each, in Chrome, always as
   a first visit, over the owner's own connection. Pages behind the sign-in were not measured on the server.
+- **Slow connection**: `tests/evaluation/slow_pages.cjs` opened the account, legal, and contact pages in Chrome at 400 kilobits a second, with
+  400 milliseconds before each answer, always as a first visit. The number is when the biggest text or picture was there. The speed was
+  imitated, and the computer is faster than a phone. The operator's pages were not measured.
 - **Brand and catalog**: `tests/evaluation/jobs.py generate 20`, with the real text service and recorded marketplace results. A
   real marketplace search adds a few seconds. Two of the 20 catalogs had 5 products instead of 6, because the recorded
   results have few candle gifts. The owner is then told, and can widen the plan, go on, or use samples.

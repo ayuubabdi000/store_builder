@@ -62,6 +62,27 @@ people: the whole demonstration on the real server, and five testers.
 2. **Owner**: watch five people with [five-testers.md](five-testers.md). (T101)
 3. **Owner**: write one or two sentences on why MongoDB was chosen.
 
+## Real store owners: what must be true
+
+The ten points of [the specification](../specs/004-real-users/spec.md), checked on 2026-12-27.
+
+| Point | In short | State |
+|-------|----------|-------|
+| SC-301 | 9 of 10 people get back in within 5 minutes after forgetting the password | The whole way passes in a browser test. **Open**: with people |
+| SC-302 | A store goes offline in under a minute | Passes in tests. **Open**: on the real server |
+| SC-303 | Nothing of a deleted account is left | Passes: a test searches every record, also after a backup was restored |
+| SC-304 | The operator hears of 10 of 10 failures within 10 minutes | 6 of 6 parts with a quick watcher. **Open**: the timer is not switched on |
+| SC-305 | Everything back on an empty server within 4 hours | Passes on the development computer. **Open**: on a second server |
+| SC-306 | 5 of 5 shoppers find who runs a store, and report it | Three presses at most, in a browser test. **Open**: with people |
+| SC-307 | Nobody uses more than their limits, and no store closes because of one | Passes, also with 20 requests at once |
+| SC-308 | A store is blocked within 2 minutes after a report | Passes in tests: reading and deciding are on one page |
+| SC-309 | 4 of 5 invited owners publish a store without help | **Open**: needs people |
+| SC-310 | 1,000 fakes use nothing | Passes: they stop at 200 accounts, and nothing was used |
+
+Each outside service (emails, alarm, AI texts, pictures, product search) was switched off alone in `test_without_services.py`. Owners could still
+sign in, publish, take a store offline, download their data, and ask to delete their account. The stores' pages, the agents, and the sandbox were
+not changed.
+
 ## Before the first real owner
 
 The list from [the specification of real store owners](../specs/004-real-users/spec.md), looked at on 2026-12-27.
