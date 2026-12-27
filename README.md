@@ -223,10 +223,10 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `MONGODB_ADMIN_URI` | Migrations only | Yes | Database access that can change collections, validators, and indexes |
 | `PREVIEW_SIGNING_SECRET` | API, worker, preview gateway, shops | Yes | Protects private preview links and versions that are still being tested. Has a local value if not set. Production needs its own, of at least 32 characters. |
 | `WORKSPACE_ORIGIN` | API, preview gateway | No | Address of the user workspace |
-| `PREVIEW_ORIGIN` | API, preview gateway | No | Separate address for previews. Each one gets its own name below it. Uses `http://preview.localhost:8001` if not set. |
+| `PREVIEW_ORIGIN` | API, preview gateway, workspace (when it is built) | No | Separate address for previews. Each one gets its own name below it. Uses `http://preview.localhost:8001` if not set. |
 | `STORE_API_URL` | Storefront | No | Address of the API that the store reads |
 | `STORE_PUBLIC_ID` | Storefront | No | Which store to show. It is public. |
-| `CODING_MODEL_PROVIDER` | Worker | No | `stand_in` (example texts, no AI), `kaggle`, or `compatible` (a service that uses OpenAI's request format). Uses `stand_in` if not set, which production refuses. |
+| `CODING_MODEL_PROVIDER` | Worker | No | `stand_in` (example texts, no AI), `kaggle`, or `compatible` (a service that uses OpenAI's request format). Uses `stand_in` if not set. Production accepts only `compatible`. |
 | `CODING_MODEL_URL` | Worker | No | Address of the coding model service. Changes with each Kaggle session. For `compatible`, it usually ends with `/v1`. |
 | `CODING_MODEL_TOKEN` | Worker | Yes | Access to the coding model service |
 | `CODING_MODEL_NAME` | Worker | No | Only for `compatible`: the name of the model at that service |

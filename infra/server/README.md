@@ -147,8 +147,8 @@ If your server was installed before stores could be published on it, do this fir
   IMAGE_MODEL_TOKEN=<your Workers AI token>
   ```
 
-- **New Kaggle session**: its address changes. Put the new `CODING_MODEL_URL`, and `IMAGE_MODEL_URL` if you use pictures, in
-  **Environment**, save, and press **Deploy**.
+- **Pictures from Kaggle**: each new session has another address. Put the new `IMAGE_MODEL_URL` in **Environment**, save, and press
+  **Deploy**. Its text model is refused on a real server, because its license forbids any business.
 - **Credits**: a product search on the server uses real API.SH credits.
 - **More people**: in the terminal of the container `store-builder-api`, make a personal invitation. It works once, for 7 days, and only
   for that address. Send the link to the person yourself.
@@ -212,6 +212,8 @@ If your server was installed before stores could be published on it, do this fir
   use Dokploy's **Volume Backups** to send the `backups` volume somewhere else.
 - **Certificates**: each new store version and each published store gets its own free certificate, at most 50 a week
   together. If that is ever not enough, one certificate for all can replace them.
+- **Visitors' addresses**: the web server names each visitor of a store to the program with the certificates (PROXY protocol), so that
+  limits count people and not the server. If that ever stops working, only the limits for the whole store are left.
 - **After a restart**: published stores open again by themselves, within a few minutes.
 
 ### Restore a backup

@@ -79,7 +79,7 @@ These are not mistakes. They are how it is built now.
 | Products | 100, with up to 50 versions each |
 | Pictures | 200 |
 | One product in a cart | 20 pieces |
-| New orders | 30 a minute |
+| New orders | 30 a minute, and 10 from one visitor |
 | Orders that the owner can see | All, in pages of 25 |
 | Names of shoppers | Deleted after 30 days, and up to 2 weeks later from the nightly copies |
 | Currency | One, which cannot change after products are approved |
@@ -108,13 +108,11 @@ These are not mistakes. They are how it is built now.
 ## Smaller risks to know
 
 - **One known security problem** in the program that opens photos (Pillow, CVE-2026-137940). No details and no corrected version were public on
-  2026-12-26. Only JPEG, PNG, and WebP are opened. The packages of the website and of the stores have no known problem.
-- **Nobody checks packages automatically.** GitHub can do it for free with Dependabot.
-- **The workspace lacks two extra locks**: a list of what a page may load (the stores have one), and the order to browsers to always
-  use a safe connection. I can add both quickly.
+  2026-12-27. Only JPEG, PNG, and WebP are opened. The packages of the website and of the stores have no known problem.
+- **New versions of packages** are proposed by GitHub every week (Dependabot). Somebody has to look at the proposals. Warnings about known
+  security problems need a switch that only you can turn on: on GitHub, **Settings**, **Advanced Security**, **Dependabot alerts**.
 - **The AI can be wrong.** Texts, prices, and pictures need the owner's eye. A design is not checked for readable colors.
 - **Accessibility** was only checked automatically. Nobody with a screen reader has tried it.
-- **Kaggle's text model** must not be used for business. Its license forbids it. The setting still exists.
 - **You are the only person** who has the passwords and knows how it runs.
 
 ## What is already strong
@@ -129,7 +127,7 @@ These are not mistakes. They are how it is built now.
 ## The order I suggest
 
 1. **Now, free**: A7 (backups elsewhere) and A9 (five testers).
-2. **Quick for me**: the two extra locks and Dependabot. A5 is done.
+2. **Done on 2026-12-27**: a limit for each visitor of a store, two extra locks for the workspace, and Dependabot.
 3. **Then**: A1, A3, A2, A4, A8, and A6. After these, real owners can be invited.
 4. **Later, and only if people want it**: part B, then part C.
 
