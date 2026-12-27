@@ -9,6 +9,7 @@ umask 077
 KEEP=14 # days. As long as an owner has to change their mind about deleting.
 NAME=store_builder
 COPY=store_builder_restore_test
+SIGN=/signs/backup # its time is that of the last good copy. The API looks at it, and the watcher asks the API.
 
 # The address holds a password, so it goes through a file and never through the list of programs.
 config() {
@@ -39,6 +40,11 @@ check() {
   echo "restored: $restored"
 }
 
+sign() { # with the time of a file, or now
+  touch ${1:+-r "$1"} "$SIGN"
+  chmod 644 "$SIGN" # the API is another user
+}
+
 now() {
   local file settings
   file="/backups/$NAME-$(date -u +%Y-%m-%d-%H%M%S)"
@@ -54,6 +60,7 @@ now() {
     rm -f "$old" "${old%.archive.gz}.storefronts.tar.gz"
   done
   rm -f /backups/*.new
+  sign
   echo "BACKUP OK: $file.archive.gz ($(du -h "$file.archive.gz" | cut -f1))"
 }
 
@@ -79,6 +86,8 @@ return_deletions() {
 
 case "${1:-}" in
   nightly)
+    # A new server gets until its first night. After an update, the newest copy says when it was made.
+    [[ -e "$SIGN" ]] || sign "$(find /backups -maxdepth 1 -name '*.archive.gz' | sort | tail -1)"
     while true; do
       wait_for=$(($(date -u -d '02:30' +%s) - $(date -u +%s)))
       ((wait_for > 0)) || wait_for=$((wait_for + 86400))

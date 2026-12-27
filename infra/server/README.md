@@ -208,7 +208,44 @@ It waits silently for the `MONGO_ROOT_PASSWORD` from your password manager. Past
 Then press **Deploy**. Before anything opens, `store-builder-migrate` deletes again what people had deleted since that backup, and
 everybody has to sign in again. Its log must say "A backup was restored. What had been deleted is deleted again."
 
-**On an empty server** nobody knows what was deleted after the newest backup, which is at most a day. Those people must ask again.
+### Bring everything back on an empty server
+
+You need two things that must not be on the lost server: the newest two backup files with the same name (`….archive.gz` and
+`….storefronts.tar.gz`), and the settings from your password manager.
+
+1. Do steps 1 to 5 of this guide on the new server, with **the same settings** as before. Do not create an account.
+2. Put both files into the folder `/root` of the new server, for example with Hostinger's file manager.
+3. In Dokploy, stop the containers `store-builder-api`, `store-builder-worker`, `store-builder-previews`, and `store-builder-shops`.
+4. In Hostinger's **Browser terminal**, copy the database's file to where the restore looks for it:
+
+   ```bash
+   docker cp /root/THE-FILE.archive.gz "$(docker ps -qf name=store-builder-backup):/backups/"
+   ```
+
+5. Unpack the files of the stores:
+
+   ```bash
+   docker run --rm --volumes-from "$(docker ps -aqf name=store-builder-worker | head -1)" -v /root:/from store-builder-mongo:server tar -xzf /from/THE-FILE.storefronts.tar.gz -C /data/storefronts
+   ```
+
+6. Restore the database as described above, in the terminal of `store-builder-backup`, and press **Deploy**.
+7. Open the website and sign in. Published stores open again by themselves, one after another, within some minutes.
+
+Nobody knows what people deleted after the newest backup, which is at most a day. Those people must ask again.
+
+## Alarms
+
+The address `https://api.store.garaadcommerce.tech/status` says `ok`, or `trouble` when something has stopped. To see what it is and what to
+do first, run this in the terminal of `store-builder-api`:
+
+```bash
+python -m store_builder.health.status
+```
+
+Nobody looks at that address all the time, so a small program does, from **outside** this server: [watch.py](../watch/watch.py). It sends one
+alarm when something has stopped, and one message when it is over. Its first place can be GitHub, which then writes you an email:
+[watch.yml](../../.github/workflows/watch.yml). GitHub can be late, and stops after 60 days without changes in the project. A paid service that
+watches an address can replace it at any time. It only needs the address above.
 
 The storefront files that old store versions need are in the file with the same name that ends in `.storefronts.tar.gz`.
 They are only needed on a new server.

@@ -86,6 +86,9 @@ services:
     environment:
       <<: *settings
       ALLOWED_EMAILS: ${ALLOWED_EMAILS:?}
+      WATCH_KEY: ${WATCH_KEY:-}
+      BACKUP_SIGN: /signs/backup
+    volumes: [signs:/signs:ro]
     networks: [database, inside, dokploy-network]
     mem_limit: 768m
     depends_on: &after_database
@@ -105,9 +108,9 @@ services:
       traefik.http.routers.sb-api.entrypoints: websecure
       traefik.http.routers.sb-api.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
       traefik.http.routers.sb-api.service: sb-api
-      # Only what the photo search needs is on the public address.
+      # Only what the photo search and the watcher need is on the public address.
       traefik.http.routers.sb-public.rule: >-
-        Host(`api.${DOMAIN}`) && (PathPrefix(`/api/v1/search-photos`) || Path(`/health`))
+        Host(`api.${DOMAIN}`) && (PathPrefix(`/api/v1/search-photos`) || Path(`/health`) || Path(`/status`))
       traefik.http.routers.sb-public.entrypoints: websecure
       traefik.http.routers.sb-public.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
       traefik.http.routers.sb-public.service: sb-api
@@ -285,6 +288,7 @@ services:
       BACKUP_URI: mongodb://sb_backup:${MONGO_BACKUP_PASSWORD:?}@store-builder-mongo:27017/?directConnection=true&authSource=admin
     volumes:
       - backups:/backups
+      - signs:/signs
       - storefronts:/data/storefronts:ro
     networks: [database]
     mem_limit: 768m
@@ -303,3 +307,4 @@ volumes:
   storefronts:
   certificates:
   backups:
+  signs: # when the last good backup was made

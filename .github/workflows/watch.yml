@@ -1,0 +1,26 @@
+# Looks at the real website from outside, and opens an issue when something has stopped (infra/watch/watch.py).
+# GitHub then writes an email to the owner. It can start this late, and in a public project it stops after 60 days
+# without changes. So it is a beginning, and not the final watcher.
+#
+# Not switched on yet. It only runs when somebody presses "Run workflow", until the owner agrees to the timer:
+#   schedule:
+#     - cron: "7,17,27,37,47,57 * * * *"
+name: Watch
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: watch # never two at once, so never two alarms
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 infra/watch/watch.py
+        env:
+          WATCH_STATUS: https://api.store.garaadcommerce.tech/status
+          WATCH_PAGES: https://store.garaadcommerce.tech/sign-in
+          WATCH_TELL: ${{ github.repository_owner }}
+          GITHUB_TOKEN: ${{ github.token }}
