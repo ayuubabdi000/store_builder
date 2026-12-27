@@ -36,6 +36,8 @@ x-settings: &settings
   SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-runsc}
   STOREFRONT_ARCHIVE: /data/storefronts
   MAIL_PROVIDER: ${MAIL_PROVIDER:-off}
+  LANGUAGES: ${LANGUAGES:-en}
+  TERMS_VERSION: ${TERMS_VERSION:-}
 
 services:
   store-builder-mongo:
@@ -223,6 +225,10 @@ services:
     environment:
       API_URL: http://store-builder-api:8000
       LANGUAGES: ${LANGUAGES:-en} # "en,so" once a Somali speaker has approved the texts
+      TERMS_VERSION: ${TERMS_VERSION:-} # once a lawyer has approved the legal texts
+      OPERATOR_NAME: ${OPERATOR_NAME:-}
+      OPERATOR_COUNTRY: ${OPERATOR_COUNTRY:-}
+      OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     networks: [inside, dokploy-network]

@@ -181,6 +181,22 @@ If your server was installed before stores could be published on it, do this fir
   MAIL_FROM=Store Builder <hello@your-domain>
   ```
 
+- **Your name and address**: set `OPERATOR_NAME`, `OPERATOR_COUNTRY`, and `OPERATOR_EMAIL`. The page "Contact" then shows them to everybody.
+- **Legal texts**: they are drafts in `apps/workspace/src/texts/legal/index.ts`. When a lawyer has approved them and no gap in brackets is left, set
+  `TERMS_VERSION` to the version at the top of that file, save, and press **Deploy**. From then on everybody can read them, and each owner is
+  asked once to agree. If the version does not match, the pages stay hidden, but owners would be asked all the same, so copy it exactly.
+- **Reports about stores**: in the terminal of `store-builder-api`. Look once a day, until there is a page for it.
+
+  ```bash
+  python -m store_builder.operator.command reports
+  ```
+
+  Then decide with `keep`, `block`, or `unblock`, and the store's address:
+
+  ```bash
+  python -m store_builder.operator.command block the-stores-address
+  ```
+
 - **Somali**: sign-in, sign-up, the account page, and emails exist in Somali too. When a Somali speaker has approved the texts, set
   `LANGUAGES=en,so`, save, and press **Deploy**.
 - **Backups**: made every night at 02:30 UTC, tested by restoring them into a separate database, and deleted after 14 days. They
