@@ -5,6 +5,7 @@ import { Notice } from "@/components/Notice";
 import { Progress } from "@/components/Progress";
 import { failureOf, isUnfinished, type Job, type StoreState } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
+import { Language } from "./Language";
 import { StorePreview } from "./StorePreview";
 
 type Props = { path: string; firstJob: Job | undefined; firstStore: StoreState };
@@ -57,7 +58,7 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
           <section className="card" aria-labelledby="newer">
             <h2 id="newer">Your store can be updated</h2>
             <p>
-              {store.changed && `You changed your brand or pictures since version ${store.version} was made. `}
+              {store.changed && `You changed your brand, pictures, or language since version ${store.version} was made. `}
               {store.improved && `Store Builder has better pages now than when version ${store.version} was made. `}
               An update makes a new version for you to look at. Shoppers see it once you publish it.
             </p>
@@ -76,6 +77,7 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
             “Change the look” to ask again.
           </p>
         )}
+        <Language store={store} busy={busy} act={act} />
         <StorePreview key={store.version} path={path} />
       </>
     );

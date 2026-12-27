@@ -221,6 +221,7 @@ export type ImagePlace = {
   current: StoreImage | null;
   draft: StoreImage | null;
   earlier: StoreImage[];
+  more: string[]; // those of them that a product shows too, in order
   supplier_photo: boolean;
 };
 
@@ -235,6 +236,10 @@ export type StoreState = {
   name: string;
   products: number;
   needs: ("brand" | "products")[];
+  language: "en" | "so";
+  languages: ("en" | "so")[]; // what it can be
+  listed: boolean; // whether search engines may show it
+  can_be_listed: boolean;
 };
 
 export type StoreVersion = {
