@@ -185,18 +185,24 @@ If your server was installed before stores could be published on it, do this fir
 - **Legal texts**: they are drafts in `apps/workspace/src/texts/legal/index.ts`. When a lawyer has approved them and no gap in brackets is left, set
   `TERMS_VERSION` to the version at the top of that file, save, and press **Deploy**. From then on everybody can read them, and each owner is
   asked once to agree. If the version does not match, the pages stay hidden, but owners would be asked all the same, so copy it exactly.
-- **Reports about stores**: in the terminal of `store-builder-api`. Look once a day, until there is a page for it.
+- **Your overview**: all accounts, stores, limits, reports, blocking, invitations, and links, at `https://store.garaadcommerce.tech/operator`. For
+  everybody else this page does not exist. Set it up once:
 
-  ```bash
-  python -m store_builder.operator.command reports
-  ```
+  1. In the terminal of `store-builder-api`, make a secret:
 
-  Then decide with `keep`, `block`, or `unblock`, and the store's address:
+     ```bash
+     python -m store_builder.operator.command secret
+     ```
 
-  ```bash
-  python -m store_builder.operator.command block the-stores-address
-  ```
+  2. Install an authenticator app on your phone, such as Google Authenticator or Aegis. Choose "enter a setup key", type any name, and type the
+     letters after `OPERATOR_SECRET=`. The kind is "time based".
+  3. In Dokploy, in **Environment**, add the line that you got, and `OPERATOR_ACCOUNT=` with the email address of your own account. Save, and press
+     **Deploy**.
+  4. Put the secret into your password manager too. It is the way back in when the phone is lost.
+  5. Sign in, open the address above, and type the code from the app.
 
+  Whoever has the secret and your password can see all accounts, so never send it to anybody. Your own account has no limits.
+- **Reports about stores**: look at "Reports" in your overview once a day.
 - **Somali**: sign-in, sign-up, the account page, and emails exist in Somali too. When a Somali speaker has approved the texts, set
   `LANGUAGES=en,so`, save, and press **Deploy**.
 - **Backups**: made every night at 02:30 UTC, tested by restoring them into a separate database, and deleted after 14 days. They

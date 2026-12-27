@@ -7,6 +7,7 @@ It makes new random passwords, and copies the addresses and keys of the AI and m
 from your own .env. Nothing is shown on the screen, and Git ignores the file. Delete it afterwards.
 """
 
+import base64
 import re
 import secrets
 import sys
@@ -49,6 +50,9 @@ def main() -> None:
     mine = read(PROJECT / ".env")
     values = {"DOMAIN": domain, "ALLOWED_EMAILS": emails}
     values |= {name: secrets.token_hex(32) for name in PASSWORDS}
+    values["OPERATOR_ACCOUNT"] = emails.split(",")[0].strip()
+    # For an authenticator app. It shows the codes that open the operator's overview.
+    values["OPERATOR_SECRET"] = base64.b32encode(secrets.token_bytes(20)).decode()
     values |= {name: mine.get(name, "") for name in COPIED}
     if mine.get("CODING_MODEL_PROVIDER") == "compatible":
         values["CODING_MODEL_PROVIDER"] = "compatible"

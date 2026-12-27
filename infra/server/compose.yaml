@@ -89,6 +89,8 @@ services:
       <<: *settings
       ALLOWED_EMAILS: ${ALLOWED_EMAILS:?}
       WATCH_KEY: ${WATCH_KEY:-}
+      OPERATOR_ACCOUNT: ${OPERATOR_ACCOUNT:-}
+      OPERATOR_SECRET: ${OPERATOR_SECRET:-}
       BACKUP_SIGN: /signs/backup
     volumes: [signs:/signs:ro]
     networks: [database, inside, dokploy-network]
