@@ -97,7 +97,10 @@ Marketplaces MUST NOT hold store data, take orders, or be called by live stores.
 
 Services for sending emails and for alarms are allowed, each through a replaceable interface (added on 2026-12-26).
 
-After the MVP, these limits stay until a specification of their own is approved: no payments from shoppers, no external commerce
+Shoppers may pay a store's owner **directly and by hand**, as approved in `specs/005-customer-journey/spec.md` (added on 2026-12-27). Store
+Builder MUST NOT receive, hold, or send money, and MUST NOT ask for a card number, a PIN, or a code of a payment service.
+
+After the MVP, these limits stay until a specification of their own is approved: no payments through Store Builder, no external commerce
 platform, no mobile apps, and no autonomous backend or database changes.
 
 The MVP MUST NOT include any other external commerce-platform integrations, market or trend research agents,
@@ -130,4 +133,4 @@ Repository documentation MUST list environment variable names only, never secret
 - **Compliance** MUST be checked in every plan and code review. Any exception MUST be documented
   with its justification in `plan.md`.
 
-**Version**: 1.4.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-26
+**Version**: 1.5.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-27

@@ -1,0 +1,38 @@
+# Contract: The Shopper's Pages
+
+At the store's own address, answered by Store Builder. They work without JavaScript, load nothing from outside, and have the policy of the other `/-/` pages.
+English, and Somali once the texts are approved.
+
+| Address | What it is |
+|---------|------------|
+| `GET /-/info` | Delivery areas with prices and times, collecting, ways to pay (without numbers), returns, and contact. With `?product=` it has "Ask about this product". |
+| `GET /checkout` | Real store: leads to `/-/order`. Test store: the store's own page, as today. |
+| `GET /-/order` | Name, phone, area or collecting, address, email (free choice), payment method. An empty cart leads to `/cart`. |
+| `POST /-/order` with `do=check` | Shows products, delivery, and the full sum, or the form again with each problem named |
+| `POST /-/order` with `do=order` | Makes the order and leads (303) to its private page. If anything changed, the check page is shown again and says what. |
+| `GET /-/order/{link}` | The private page |
+| `POST /-/order/{link}` | `do=paid` with `reference`, `do=cancel`, `do=help` with `reason`, `items`, and `text`, or `do=answer` with `good` and `text`. Leads back (303). |
+| `GET /-/orders` | The orders of this device in this store, with date, sum, and step |
+| `POST /-/orders` | `do=again` with an order: fills the cart, leads to it, and names what is missing. `do=forget`: empties the list. |
+
+**The private page shows**, from top to bottom: the step in big words, what to do next, payment details with the exact sum and the order number as the reason (only in
+`to_pay` and `to_check`), the products, delivery, all steps with their times, the owner's contact, "Something is wrong" with the reasons that are possible now and the owner's answers, "How was it?" once it is delivered, "Order again", and
+"Report this order".
+
+**It never shows** the full name, address, or phone number: "A… Y…", the area, and the last 3 digits.
+
+**Fixed sentences**, which no owner can change:
+
+- "You pay the owner of this store directly, and not Store Builder."
+- "Never send anybody your PIN, password, or a code."
+- "Only the owner sees your details. They are deleted 30 days after your order has ended."
+
+**Limits**, for each visitor and minute: 10 orders, 10 payment numbers, 5 requests for help, and 60 other changes. For a store: 30 orders. The visitor's address decides, as in
+`core/limits.py`.
+
+**Answers**: 404 for a wrong or old link, the same as for a page that does not exist. 409 as a page with words. 429 "Try again in a minute."
+
+**The line on every page** also has "Search", "Delivery and returns" (real stores), and "My orders" (real stores).
+
+**Safety**: changes only from the store's own address. `Cache-Control: no-store` and `noindex` on all of them. A link in WhatsApp is made by the shopper's own press, and
+Store Builder sends nothing there.
