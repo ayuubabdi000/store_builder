@@ -1,14 +1,14 @@
 # Data Model: The Customer Journey
 
-Money is a whole number in the smallest unit of the store's currency. Times are in UTC. Migration `0019` only adds fields and rules. Old records stay valid.
+Money is a whole number in the smallest unit of the store's currency. Times are in UTC. Migration `0019_customer_journey` only adds fields and rules. Old records stay valid.
 
 ## Product (`products`, new field)
 
 | Field | Rule |
 |-------|------|
-| `pictures` | 0 to 4 more pictures, in the owner's order. Each: `ref` (a kept picture of this product), `alt` (1 to 200) |
+| `pictures` | 0 to 4 more pictures, in the owner's order. Each: `ref` (a kept picture of this product, but not the first one), `alt` (1 to 200) |
 
-A picture gets the kind `more` in `store_images`. It counts toward the 200 of a store, and is kept while a version shows it. The public product gets `pictures` too.
+A product keeps its earlier pictures already, so no new kind of picture is needed. They count toward the 200 of a store. The public product gets `pictures` too.
 
 ## Settings of a store (`store_configs.settings`, new fields)
 

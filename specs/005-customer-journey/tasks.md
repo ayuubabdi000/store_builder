@@ -6,7 +6,7 @@
 
 **Numbers** start at T501. `[P]` means that it can be done beside others. Every task belongs to the project owner, `ayuubabdi000`.
 
-**Before any task**: the widened specification, the plan, and this list need the owner's yes (Principle VI of the constitution). The part about paying was approved on 2026-12-27.
+**Before any task**: the owner approved the specification, the plan, and this list on 2026-12-27 (Principle VI of the constitution).
 
 **After every release**: all automatic tests pass, the owner looks at the pages, and decides about sending them to the server.
 
@@ -16,10 +16,9 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 
 ## Phase 1: Foundation
 
-- [ ] T501 Write the migration `apps/api/migrations/0019_manual_payment.py` with the fields, rules, and indexes of `data-model.md`: `selling`, `stores.real`, and the new `orders` fields (`Order.step`, `Order.payment`, `Order.delivery`, `Order.customer_phone`, `Order.customer_address`, `Order.requests`, `Order.answer`), and `Product.pictures`. Old records stay valid. · NFR-405
-- [ ] T502 Add `selling` to the store collections in `API/core/database.py`, the four events of `data-model.md` in `API/core/events.py`, and examples in `apps/api/tests/filled.py`, so that download and deletion are tested with them · FR-431, NFR-401
+- [x] T501 Write the migration `apps/api/migrations/0019_customer_journey.py` with the fields, rules, and indexes of `data-model.md`: `selling`, `stores.real`, and the new `orders` fields (`Order.step`, `Order.payment`, `Order.delivery`, `Order.customer_phone`, `Order.customer_address`, `Order.requests`, `Order.answer`), and `Product.pictures`. Old records stay valid. · NFR-405
+- [x] T502 Add `selling` to the store collections in `API/core/database.py`, the five events of `data-model.md` in `API/core/events.py`, and examples in `apps/api/tests/filled.py`, so that download and deletion are tested with them · FR-431, NFR-401
 - [ ] T503 [P] Make a preview of the shopper's pages and of "Payment and delivery" from the present styles, on a phone and a computer, and of the changed product page, search, and cart, in `specs/005-customer-journey/preview.html`. **The owner looks at it.** · NFR-403
-
 - [ ] T504 Try which picture WhatsApp shows for a link, with a published test store on the real server and a picture in two formats and sizes, and record it in `research.md`. **Needs the owner's phone.** · FR-432
 
 **Checkpoint**: old orders and old stores work as before, with the new migration.

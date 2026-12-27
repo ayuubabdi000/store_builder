@@ -40,7 +40,7 @@ The owner works with orders in the existing admin. No new package, no new servic
 | III. Checked before use | Pass | Everything that people type is checked on the server |
 | IV. Stores are apart | Pass | New records go through the same layer. The operator sees requests and steps, and no shopper's details. |
 | V. Deterministic | Pass | Sums and steps are plain code |
-| VI. Specification first | **Waits** | The widened version needs the owner's approval before any code. Every task names its requirement. |
+| VI. Specification first | Pass | The widened version was approved on 2026-12-27. Every task names its requirement. |
 | VII. People's data | Pass | Purpose, receiver, and time are at the form. Deletion and download cover the new details. |
 | No payments | Pass | Changed on 2026-12-27: direct payment by hand is allowed, and holding money stays forbidden |
 | Change gate: pull requests | **Exception** | Changes go to the main branch, as until now (GAP-024 of the system analysis). The owner decides about it separately. |
@@ -94,7 +94,7 @@ specs/005-customer-journey/
 
 ```text
 apps/api/
-├── migrations/0019_manual_payment.py
+├── migrations/0019_customer_journey.py
 ├── src/store_builder/commerce/    selling.py selling_routes.py order_steps.py ending.py requests.py, and changes in
 │                                  orders.py order_routes.py order_states.py customers.py overview.py store_config.py
 ├── src/store_builder/shopping/    pages.py words.py links.py device.py

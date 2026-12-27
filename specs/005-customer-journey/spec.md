@@ -4,8 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Widened on 2026-12-27 from paying to the whole journey, as the project owner asked. **This version waits for approval.** The earlier one, about ordering, paying, and
-delivering, was approved on the same day, and its parts are unchanged.
+**Status**: Approved by the project owner on 2026-12-27, with the suggestions under "Assumptions". It was widened on the same day from paying to the whole journey.
 
 **Input**: User description: "spec for complete costmer jorney inte store manulpayment", understood as: the complete journey of a customer in
 the store, with manual payment
@@ -467,7 +466,7 @@ A step can be taken back once by the owner, except canceling.
 
 ## Assumptions
 
-Numbers 1 to 8 were approved on 2026-12-27. **Numbers 9 to 13 are new suggestions**, and become decisions with your approval.
+These were suggestions, and became decisions with the approval on 2026-12-27.
 
 1. **"Manual payment"** means that the shopper pays the owner directly, and the owner confirms it by hand.
 2. **You approve each store** before it may take real orders. This protects shoppers and your name. It means a little work for you with each store.
