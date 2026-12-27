@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browse, canChoose, chosenSort, findVariant, inCollection } from "../src/lib/catalog.ts";
-import { isAvailable, pick, price, priceLabel, type Product } from "../src/lib/catalog.ts";
+import { isAvailable, pick, picturesOf, price, priceLabel, similar, type Product } from "../src/lib/catalog.ts";
 import type { Filter } from "../src/lib/config.ts";
 
 const base = { description: "", currency: "USD", attributes: [], options: [], variants: [] };
@@ -88,4 +88,29 @@ test("collections hold a category or chosen products, and removed ones disappear
   const collection = { slug: "x", name: "X", intro: "", category: "Bags", product_ids: ["1"] };
   assert.equal(inCollection(collection, all).length, 2);
   assert.deepEqual(pick(["2", "gone"], all), [tote]);
+});
+
+test("other products come from the same collection or category, and can be bought", () => {
+  const make = (id: string, category: string, open = true): Product => ({
+    ...tote,
+    id,
+    category,
+    availability: open ? "available" : "unavailable",
+  });
+  const own = make("own", "Bags");
+  const products = [own, make("a", "Bags"), make("b", "Bags", false), make("c", "Tops"), make("d", "Hats")];
+  const gifts = { slug: "gifts", name: "Gifts", intro: "", category: null, product_ids: ["c", "own"] };
+  const ids = (collections: (typeof gifts)[]) => similar(own, products, collections).map((one) => one.id);
+  assert.deepEqual(ids([gifts]), ["c", "a"]);
+  assert.deepEqual(ids([]), ["a"]);
+  const many = Array.from({ length: 9 }, (_, index) => make(`${index}`, "Bags"));
+  assert.equal(similar(own, many, []).length, 4);
+});
+
+test("a product shows each picture once, and a drawing alone", () => {
+  const photo = (ref: string) => ({ kind: "image", ref, alt: "" }) as const;
+  const refs = (product: Product) => picturesOf(product).map((one) => one.ref);
+  assert.deepEqual(refs(tote), ["general"]);
+  assert.deepEqual(refs({ ...tote, pictures: [photo("x")] }), ["general"]);
+  assert.deepEqual(refs({ ...tote, image: photo("a"), pictures: [photo("b"), photo("a")] }), ["a", "b"]);
 });

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AddToCart } from "@/components/cart/AddToCart";
 import { canChoose, findVariant, isAvailable, price, priceLabel, type Product } from "@/lib/catalog";
+import { t } from "@/lib/text";
 
 /** The price, the choice of size, color, and so on, and the button that puts it in the cart. */
 export function Choices({ product }: { product: Product }) {
@@ -11,17 +12,17 @@ export function Choices({ product }: { product: Product }) {
   const missing = product.options.filter((option) => !chosen[option.name]);
   const open = isAvailable(product);
 
-  let message = "Available";
-  if (!open) message = "This product is not available now.";
+  let message = t.available;
+  if (!open) message = t.productUnavailable;
   else if (product.variants.length > 0 && missing.length > 0)
-    message = `Choose ${missing.map((option) => option.name.toLowerCase()).join(" and ")}.`;
+    message = t.choose(missing.map((option) => option.name));
   else if (product.variants.length > 0 && variant?.availability !== "available")
-    message = "This choice is not available. Please try another.";
+    message = t.choiceUnavailable;
 
   return (
     <div className="choices">
       <p className="price">
-        {variant ? price(variant.price_minor, product.currency) : priceLabel(product)}
+        {variant ? price(variant.price_minor, product.currency) : priceLabel(product, t.fromPrice)}
       </p>
       {product.options.map((option) => (
         <fieldset key={option.name}>
@@ -39,7 +40,7 @@ export function Choices({ product }: { product: Product }) {
                     onChange={() => setChosen({ ...chosen, [option.name]: value })}
                   />
                   {value}
-                  {!possible && <span className="hidden"> (not available)</span>}
+                  {!possible && <span className="hidden"> ({t.notAvailable})</span>}
                 </label>
               );
             })}

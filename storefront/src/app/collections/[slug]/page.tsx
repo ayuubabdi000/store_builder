@@ -13,7 +13,11 @@ const find = async ({ params }: Props) => {
 };
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  return { title: (await find(props))?.name };
+  const collection = await find(props);
+  if (!collection) return {};
+  const { name, intro } = collection;
+  const siteName = config.brand.name;
+  return { title: name, openGraph: { type: "website", siteName, title: name, description: intro || siteName } };
 }
 
 export default async function CollectionPage(props: Props) {

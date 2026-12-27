@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { t } from "@/lib/text";
 
 export default function NotFound() {
   return (
     <div className="wide section empty">
-      <h1>We could not find that page</h1>
-      <p>It may have been moved, or the product may be gone.</p>
+      <h1>{t.notFound}</h1>
+      <p>{t.notFoundText}</p>
       <Link className="button" href="/products">
-        See all products
+        {t.seeAll}
       </Link>
     </div>
   );

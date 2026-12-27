@@ -44,6 +44,8 @@ export type StoreConfig = {
   pages: { about_heading: string; about_text: string; notices: string[] };
   commerce: { currency: string; delivery_area: string; checkout: string };
   footer: string;
+  language?: "en" | "so"; // English, if it is missing
+  listed?: boolean; // whether search engines may show the store
 };
 
 export const config = raw as StoreConfig;

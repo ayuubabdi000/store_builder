@@ -2,6 +2,8 @@
 
 import type { Collection, Filter, Sort } from "./config";
 
+const MOST_SIMILAR = 4;
+
 export type Variant = {
   id: string;
   choices: Record<string, string>;
@@ -17,6 +19,7 @@ export type Product = {
   currency: string;
   category: string;
   image: { kind: "placeholder" | "image"; ref: string; alt: string };
+  pictures?: Product["image"][]; // more of them, after the first one
   attributes: { name: string; value: string }[];
   options: { name: string; values: string[] }[];
   variants: Variant[];
@@ -54,15 +57,31 @@ const prices = (product: Product): number[] =>
 
 export const lowestPrice = (product: Product): number => Math.min(...prices(product));
 
-export function priceLabel(product: Product): string {
+export function priceLabel(product: Product, from = (low: string) => `From ${low}`): string {
   const all = prices(product);
   const low = price(Math.min(...all), product.currency);
-  return Math.max(...all) > Math.min(...all) ? `From ${low}` : low;
+  return Math.max(...all) > Math.min(...all) ? from(low) : low;
 }
 
 export function inCollection(collection: Collection, products: Product[]): Product[] {
   const chosen = new Set(collection.product_ids);
   return products.filter((p) => chosen.has(p.id) || p.category === collection.category);
+}
+
+/** The first picture and all others. A drawing that stands for a missing picture is alone. */
+export const picturesOf = ({ image, pictures = [] }: Product): Product["image"][] =>
+  image.kind === "image" ? [image, ...pictures.filter((one) => one.ref !== image.ref)] : [image];
+
+/** Other products of the same collection, and then of the same category, that can be bought now. */
+export function similar(product: Product, products: Product[], collections: Collection[]): Product[] {
+  const near = collections.find((one) => inCollection(one, [product]).length > 0);
+  const others = [
+    ...(near ? inCollection(near, products) : []),
+    ...products.filter((one) => one.category === product.category),
+  ];
+  return [...new Set(others)]
+    .filter((one) => one.id !== product.id && isAvailable(one))
+    .slice(0, MOST_SIMILAR);
 }
 
 export const pick = (ids: string[], products: Product[]): Product[] =>

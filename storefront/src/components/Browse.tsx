@@ -2,9 +2,10 @@ import Link from "next/link";
 import { browse, chosenSort, filterKey, filterValues, SORTS } from "@/lib/catalog";
 import type { Product, Query } from "@/lib/catalog";
 import { config, type Filter } from "@/lib/config";
+import { t } from "@/lib/text";
 import { ProductGrid } from "./ProductCard";
 
-const TITLES: Partial<Record<Filter["kind"], string>> = { category: "Category", price: "Price" };
+const TITLES: Partial<Record<Filter["kind"], string>> = { category: t.category, price: t.price };
 
 const has = (value: string | string[] | undefined, one: string) =>
   Array.isArray(value) ? value.includes(one) : value === one;
@@ -31,19 +32,19 @@ export function Browse({
 
   return (
     <div className="browse">
-      <form action={address} className="filters" aria-label="Filter and sort" key={JSON.stringify(query)}>
+      <form action={address} className="filters" aria-label={t.filterAndSort} key={JSON.stringify(query)}>
         <label className="field">
-          Sort by
+          {t.sortBy}
           <select name="sort" defaultValue={sort}>
-            {Object.entries(SORTS).map(([value, label]) => (
+            {(Object.keys(SORTS) as (keyof typeof SORTS)[]).map((value) => (
               <option key={value} value={value}>
-                {label}
+                {t.sorts[value]}
               </option>
             ))}
           </select>
         </label>
         <details open={used}>
-          <summary>Filters{used ? " (in use)" : ""}</summary>
+          <summary>{t.filters}{used ? ` (${t.inUse})` : ""}</summary>
           {filters.map((filter) => {
             const key = filterKey(filter);
             return (
@@ -53,7 +54,7 @@ export function Browse({
                   <div className="range">
                     {(["min", "max"] as const).map((name) => (
                       <label key={name} className="field">
-                        {name === "min" ? "From" : "To"} ({config.commerce.currency})
+                        {name === "min" ? t.from : t.to} ({config.commerce.currency})
                         <input
                           name={name}
                           type="number"
@@ -83,24 +84,24 @@ export function Browse({
           })}
         </details>
         <button type="submit" className="button">
-          Show products
+          {t.show}
         </button>
-        {used && <Link href={address}>Clear filters</Link>}
+        {used && <Link href={address}>{t.clear}</Link>}
       </form>
-      <section aria-label="Products">
+      <section aria-label={t.productList}>
         <p role="status">
-          {found.length === 1 ? "1 product" : `${found.length} products`}
+          {t.products(found.length)}
         </p>
         {found.length > 0 ? (
           <ProductGrid products={found} />
         ) : (
           <div className="empty">
-            <h2>{used ? "No products match" : "Nothing here yet"}</h2>
+            <h2>{used ? t.noMatch : t.nothingYet}</h2>
             <p>
               {used ? (
-                <Link href={address}>Clear the filters</Link>
+                <Link href={address}>{t.clearThe}</Link>
               ) : (
-                <Link href="/products">See all products</Link>
+                <Link href="/products">{t.seeAll}</Link>
               )}
             </p>
           </div>

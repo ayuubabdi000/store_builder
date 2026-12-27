@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { config, menuAddress } from "@/lib/config";
+import { t } from "@/lib/text";
 import { CartLink } from "./cart/CartLink";
 import { Menu } from "./Menu";
 
@@ -12,7 +13,10 @@ export function Header() {
           {config.brand.name}
         </Link>
         <Menu links={links} />
-        <CartLink />
+        <div className="tools">
+          <Link href="/search">{t.search}</Link>
+          <CartLink />
+        </div>
       </div>
     </header>
   );

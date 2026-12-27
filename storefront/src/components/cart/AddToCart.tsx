@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { MOST_OF_ONE, useCart } from "@/lib/cart";
 import type { Product } from "@/lib/catalog";
+import { t } from "@/lib/text";
 import { Quantity } from "./Quantity";
 
 type Props = { product: Product; variantId: string | null; ready: boolean };
@@ -18,22 +19,22 @@ export function AddToCart({ product, variantId, ready }: Props) {
 
   return (
     <div className="add">
-      <Quantity label="Quantity" value={quantity} most={MOST_OF_ONE} change={setQuantity} />
+      <Quantity label={t.quantity} value={quantity} most={MOST_OF_ONE} change={setQuantity} />
       <button
         type="button"
         className="button"
         disabled={!ready || closed || busy}
         onClick={async () => setAdded((await add(product, variantId, quantity)) ? choice : null)}
       >
-        Add to cart
+        {t.add}
       </button>
       <p role="status">
-        {state === "preview" && "This is a preview. The cart opens when the store is published."}
-        {state === "away" && "The cart is not available at the moment."}
+        {state === "preview" && t.previewCart}
+        {state === "away" && t.cartAway}
         {!closed && problem && problem.text}
         {!closed && !problem && added === choice && (
           <>
-            Added to your cart. <Link href="/cart">View cart</Link>
+            {t.added} <Link href="/cart">{t.viewCart}</Link>
           </>
         )}
       </p>

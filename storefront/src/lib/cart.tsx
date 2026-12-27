@@ -7,6 +7,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Product } from "./catalog";
+import { language, t } from "./text";
 
 export const MOST_OF_ONE = 20;
 
@@ -21,6 +22,7 @@ export type CartLine = {
   quantity: number;
   line_total_minor: number;
   available: boolean;
+  left?: number | null; // how many there are, if fewer than the shopper wants
 };
 export type Cart = {
   items: CartLine[];
@@ -56,7 +58,7 @@ const EMPTY: Cart = {
 };
 const UNREACHABLE: Problem = {
   code: "unreachable",
-  text: "The cart did not answer. Check your connection and try again.",
+  text: t.problems.unreachable!,
   fields: {},
 };
 
@@ -71,7 +73,9 @@ async function ask<T>(method: string, path: string, body?: unknown): Promise<Ans
     const content = await response.json();
     if (response.ok) return { data: content as T, problem: null };
     const { code, message, next_action, fields } = content.error;
-    return { data: null, problem: { code, text: `${message} ${next_action}`, fields: fields ?? {} } };
+    // The answers are in English. Another language has its own words for each code.
+    const text = language === "en" ? `${message} ${next_action}` : (t.problems[code] ?? t.brokenText);
+    return { data: null, problem: { code, text, fields: fields ?? {} } };
   } catch {
     return { data: null, problem: UNREACHABLE };
   }

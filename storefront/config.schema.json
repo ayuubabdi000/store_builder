@@ -425,6 +425,20 @@
       "maxLength": 300,
       "title": "Footer",
       "type": "string"
+    },
+    "language": {
+      "default": "en",
+      "enum": [
+        "en",
+        "so"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "listed": {
+      "default": false,
+      "title": "Listed",
+      "type": "boolean"
     }
   },
   "required": [

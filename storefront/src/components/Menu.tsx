@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { t } from "@/lib/text";
 
 export function Menu({ links }: { links: { label: string; address: string }[] }) {
   const path = usePathname();
@@ -18,9 +19,9 @@ export function Menu({ links }: { links: { label: string; address: string }[] })
         aria-controls="menu"
         onClick={() => setOpen(!open)}
       >
-        {open ? "Close" : "Menu"}
+        {open ? t.close : t.menu}
       </button>
-      <nav id="menu" aria-label="Main" className={open ? "menu open" : "menu"}>
+      <nav id="menu" aria-label={t.mainMenu} className={open ? "menu open" : "menu"}>
         {links.map(({ label, address }) => (
           <Link key={address + label} href={address} aria-current={path === address ? "page" : undefined}>
             {label}

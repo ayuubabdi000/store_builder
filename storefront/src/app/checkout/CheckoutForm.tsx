@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCart, type Order, type Problem } from "@/lib/cart";
 import { price } from "@/lib/catalog";
+import { t } from "@/lib/text";
 
 type Line = { key: string; name: string; label: string; quantity: number; total: number };
 
@@ -27,7 +28,7 @@ function Summary({ lines, total, currency }: { lines: Line[]; total: number; cur
         ))}
       </ul>
       <p className="summary-total">
-        Total <strong>{price(total, currency)}</strong>
+        {t.total} <strong>{price(total, currency)}</strong>
       </p>
     </>
   );
@@ -39,10 +40,10 @@ function Confirmation({ order }: { order: Order }) {
   return (
     <div className="narrow">
       <h1 ref={heading} tabIndex={-1}>
-        Test order {order.number} is recorded
+        {t.testDone(order.number)}
       </h1>
       <p>
-        <strong>This was only a test.</strong> Nothing will be charged, and nothing will be shipped.
+        <strong>{t.onlyTest}</strong> {t.onlyTestText}
       </p>
       <Summary
         lines={order.items.map((item, index) => ({
@@ -56,15 +57,15 @@ function Confirmation({ order }: { order: Order }) {
         currency={order.currency}
       />
       <Link className="button" href="/">
-        Back to the store
+        {t.back}
       </Link>
     </div>
   );
 }
 
 const TEXTS: Record<string, string> = {
-  name: "Enter your name, with at most 80 letters.",
-  email: "Enter an email address, like name@example.com.",
+  name: t.nameProblem,
+  email: t.emailProblem,
 };
 
 export function CheckoutForm() {
@@ -74,11 +75,11 @@ export function CheckoutForm() {
   const form = useRef<HTMLFormElement>(null);
 
   if (placed) return <Confirmation order={placed} />;
-  if (state === "loading") return <p role="status">Opening your cart…</p>;
+  if (state === "loading") return <p role="status">{t.openingCart}</p>;
   if (cart.items.length === 0 || !cart.can_order)
     return (
       <div className="narrow">
-        <h1>Test order</h1>
+        <h1>{t.testOrder}</h1>
         {problem && (
           <p className="problem" role="alert">
             {problem.text}
@@ -86,13 +87,13 @@ export function CheckoutForm() {
         )}
         <p>
           {state === "preview"
-            ? "This is a preview. Orders open when the store is published."
+            ? t.previewOrder
             : cart.items.length === 0
-              ? "Your cart is empty."
-              : "Something in your cart is not available any more."}
+              ? t.cartEmpty
+              : t.somethingGone}
         </p>
         <Link className="button" href="/cart">
-          Go to your cart
+          {t.goToCart}
         </Link>
       </div>
     );
@@ -135,16 +136,16 @@ export function CheckoutForm() {
 
   return (
     <form ref={form} className="checkout" onSubmit={submit} noValidate>
-      <h1>Test order</h1>
+      <h1>{t.testOrder}</h1>
       <p>
-        <strong>This is only a test.</strong> Nothing will be charged or shipped, and you never need a card.
+        <strong>{t.thisTest}</strong> {t.thisTestText}
       </p>
       {problem && Object.keys(problem.fields).length === 0 && (
         <p className="problem" role="alert">
           {problem.text}
         </p>
       )}
-      <h2>Your cart</h2>
+      <h2>{t.yourCart}</h2>
       <Summary
         lines={cart.items.map((line) => ({
           key: `${line.product_id} ${line.variant_id}`,
@@ -156,13 +157,13 @@ export function CheckoutForm() {
         total={cart.total_minor}
         currency={cart.currency}
       />
-      <Link href="/cart">Change your cart</Link>
-      <h2>About you</h2>
-      {field("name", "Name", "text")}
-      {field("email", "Email", "email")}
-      <p>Only the owner of this store sees your name and email. Both are deleted after 30 days.</p>
+      <Link href="/cart">{t.changeCart}</Link>
+      <h2>{t.aboutYou}</h2>
+      {field("name", t.name, "text")}
+      {field("email", t.email, "email")}
+      <p>{t.who}</p>
       <button type="submit" className="button" disabled={busy}>
-        {busy ? "One moment…" : "Place test order"}
+        {busy ? t.moment : t.place}
       </button>
     </form>
   );

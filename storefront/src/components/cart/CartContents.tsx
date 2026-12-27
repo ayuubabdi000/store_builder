@@ -4,24 +4,25 @@ import Link from "next/link";
 import { ProductPicture } from "@/components/Picture";
 import { MOST_OF_ONE, useCart } from "@/lib/cart";
 import { price } from "@/lib/catalog";
+import { t } from "@/lib/text";
 import { Quantity } from "./Quantity";
 
 /** Everything on the cart page below its heading. */
 export function CartContents() {
   const { cart, state, busy, problem, change, remove } = useCart();
-  if (state === "loading") return <p role="status">Opening your cart…</p>;
+  if (state === "loading") return <p role="status">{t.openingCart}</p>;
   if (cart.items.length === 0)
     return (
       <div className="empty">
         <p>
           {state === "preview"
-            ? "This is a preview. The cart opens when the store is published."
+            ? t.previewCart
             : state === "away"
-              ? "The cart is not available at the moment. Please try again later."
-              : "Your cart is empty."}
+              ? t.cartAway
+              : t.cartEmpty}
         </p>
         <Link className="button" href="/products">
-          See all products
+          {t.seeAll}
         </Link>
       </div>
     );
@@ -44,15 +45,22 @@ export function CartContents() {
                   {line.name}
                 </Link>
                 {line.label && <span>{line.label}</span>}
-                <span>{price(line.unit_price_minor, cart.currency)} each</span>
-                {!line.available && (
-                  <p className="problem">This is not available any more. Remove it to continue.</p>
+                <span>{t.each(price(line.unit_price_minor, cart.currency))}</span>
+                {!line.available && !line.left && <p className="problem">{t.gone}</p>}
+                {line.left && (
+                  <p className="problem left">
+                    {t.left(line.left)}
+                    <button type="button" className="button" disabled={busy} onClick={() => void change(line, line.left!)}>
+                      {t.take(line.left)}
+                      <span className="hidden"> {name}</span>
+                    </button>
+                  </p>
                 )}
               </div>
               <div className="cart-controls">
                 {line.available && (
                   <Quantity
-                    label={`Quantity of ${name}`}
+                    label={t.quantityOf(name)}
                     value={line.quantity}
                     most={MOST_OF_ONE}
                     disabled={busy}
@@ -60,7 +68,7 @@ export function CartContents() {
                   />
                 )}
                 <button type="button" className="text-button" disabled={busy} onClick={() => void remove(line)}>
-                  Remove<span className="hidden"> {name}</span>
+                  {t.remove}<span className="hidden"> {name}</span>
                 </button>
                 {line.available && <strong>{price(line.line_total_minor, cart.currency)}</strong>}
               </div>
@@ -70,14 +78,14 @@ export function CartContents() {
       </ul>
       <div className="cart-total">
         <p role="status">
-          Total <strong>{price(cart.total_minor, cart.currency)}</strong>
+          {t.total} <strong>{price(cart.total_minor, cart.currency)}</strong>
         </p>
         {cart.can_order ? (
           <Link className="button" href="/checkout">
-            Go to checkout
+            {t.checkout}
           </Link>
         ) : (
-          <p>Remove what is not available, then you can go to checkout.</p>
+          <p>{t.fixCart}</p>
         )}
       </div>
     </>
