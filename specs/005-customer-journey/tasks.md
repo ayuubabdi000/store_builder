@@ -18,7 +18,7 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 
 - [x] T501 Write the migration `apps/api/migrations/0019_customer_journey.py` with the fields, rules, and indexes of `data-model.md`: `selling`, `stores.real`, and the new `orders` fields (`Order.step`, `Order.payment`, `Order.delivery`, `Order.customer_phone`, `Order.customer_address`, `Order.requests`, `Order.answer`), and `Product.pictures`. Old records stay valid. · NFR-405
 - [x] T502 Add `selling` to the store collections in `API/core/database.py`, the five events of `data-model.md` in `API/core/events.py`, and examples in `apps/api/tests/filled.py`, so that download and deletion are tested with them · FR-431, NFR-401
-- [ ] T503 [P] Make a preview of the shopper's pages and of "Payment and delivery" from the present styles, on a phone and a computer, and of the changed product page, search, and cart, in `specs/005-customer-journey/preview.html`. **The owner looks at it.** · NFR-403
+- [x] T503 [P] Make a preview of the shopper's pages and of "Payment and delivery" from the present styles, on a phone and a computer, and of the changed product page, search, and cart, in `specs/005-customer-journey/preview.html`. **Approved by the owner on 2026-12-27.** · NFR-403
 - [ ] T504 Try which picture WhatsApp shows for a link, with a published test store on the real server and a picture in two formats and sizes, and record it in `research.md`. **Needs the owner's phone.** · FR-432
 
 **Checkpoint**: old orders and old stores work as before, with the new migration.
@@ -31,12 +31,12 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 
 **Independent Test**: from a link in a messenger to another product, by its name and by a word of its description.
 
-- [ ] T505 [P] [US1] Write tests for the search (order of results, capital letters, accents, beginnings of words, nothing found, together with filters) in `storefront/tests/search.test.ts`, and for complete words in both languages in `storefront/tests/words.test.ts` · FR-433 to FR-436
-- [ ] T506 [US1] Build the search in `STORE/lib/search.ts` and its pages in `STORE/app/search/` · FR-433 to FR-435, FR-453
-- [ ] T507 [US1] Move all fixed words into `STORE/lib/words.ts` in English and Somali, use them in `STORE/app/`, `STORE/components/`, and `STORE/sections/`, and name the language in `STORE/app/layout.tsx` · FR-436
-- [ ] T508 [US1] Add `language` and `listed` to the settings of `data-model.md` in `API/commerce/store_config.py`, their route in `API/commerce/provisioning.py`, and both choices on the page "Your store" in `PAGES/workspaces/[id]/preview/` · FR-436, FR-437
-- [ ] T509 [US1] Give every page its preview for messengers in `STORE/app/`, and tell a store its own address in `API/previews/pages.py` · FR-432, FR-437
-- [ ] T510 [US1] Add "Search" to `STORE/components/Header.tsx` and to the line on every page in `API/trust/line.py` · FR-433, NFR-408
+- [x] T505 [P] [US1] Write tests for the search (order of results, capital letters, accents, beginnings of words, nothing found, together with filters) in `storefront/tests/search.test.ts`, and for complete words in both languages in `storefront/tests/words.test.ts` · FR-433 to FR-436
+- [x] T506 [US1] Build the search in `STORE/lib/search.ts` and its pages in `STORE/app/search/` · FR-433 to FR-435, FR-453
+- [x] T507 [US1] Move all fixed words into `STORE/lib/words.ts` in English and Somali, use them in `STORE/app/`, `STORE/components/`, and `STORE/sections/`, and name the language in `STORE/app/layout.tsx` · FR-436
+- [x] T508 [US1] Add `language` and `listed` to the settings of `data-model.md` in `API/commerce/store_config.py`, their route in `API/commerce/provisioning.py`, and both choices on the page "Your store" in `PAGES/workspaces/[id]/preview/` · FR-436, FR-437
+- [x] T509 [US1] Give every page its preview for messengers in `STORE/app/`, and tell a store its own address in `API/previews/pages.py` · FR-432, FR-437
+- [x] T510 [US1] Add "Search" to `STORE/components/Header.tsx`, and the field to the protected page `STORE/app/products/page.tsx`, which every menu leads to. Give the line on every page the store's language in `API/trust/line.py` · FR-433, NFR-408
 
 ---
 
@@ -46,11 +46,11 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 
 **Independent Test**: a product with three pictures, on a phone and with only the keyboard.
 
-- [ ] T511 [P] [US2] Write tests for several pictures (`Product.pictures`): order, limits, another store's picture, a picture that a version shows, and the public product, in `TESTS/test_store_pictures.py` · FR-438, NFR-401
-- [ ] T512 [US2] Keep up to 4 more pictures in `API/images/storage.py`, `API/images/routes.py`, and `API/commerce/products.py`, and show them in `API/commerce/storefront_routes.py` · FR-438
-- [ ] T513 [US2] Choose and arrange them in `PAGES/workspaces/[id]/images/` · FR-438
-- [ ] T514 [US2] Show and enlarge them in `STORE/sections/ProductDetails.tsx` with a new `STORE/components/Gallery.tsx` · FR-438, NFR-403, NFR-409
-- [ ] T515 [US2] Show other products and "Ask about this product" on the same page. Tests for the choice in `storefront/tests/catalog.test.ts`. · FR-440, FR-441
+- [x] T511 [P] [US2] Write tests for several pictures (`Product.pictures`): order, limits, another store's picture, a picture that a version shows, and the public product, in `TESTS/test_store_pictures.py` · FR-438, NFR-401
+- [x] T512 [US2] Keep up to 4 more pictures in `API/images/storage.py`, `API/images/routes.py`, and `API/commerce/products.py`, and show them in `API/commerce/storefront_routes.py` · FR-438
+- [x] T513 [US2] Choose and arrange them in `PAGES/workspaces/[id]/images/` · FR-438
+- [x] T514 [US2] Show and enlarge them in `STORE/sections/ProductDetails.tsx` with a new `STORE/components/Gallery.tsx` · FR-438, NFR-403, NFR-409
+- [x] T515 [US2] Show other products and "Ask about this product" on the same page. Tests for the choice in `storefront/tests/catalog.test.ts`. · FR-440, FR-441
 
 ---
 
@@ -60,10 +60,10 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 
 **Independent Test**: 3 wanted, 2 left, and checkout is one press away.
 
-- [ ] T516 [P] [US3] Write tests for `left`, which appears only if too few are there, in `TESTS/test_stock.py` · FR-442
-- [ ] T517 [US3] Answer it in `API/commerce/carts.py`, and offer the number in `STORE/components/cart/CartContents.tsx` and `STORE/lib/cart.tsx` · FR-442
-- [ ] T518 Build stores with parts that AI has changed, from before this release, and open every page, in `apps/api/tests/integration/test_versions.py` · NFR-405, NFR-408
-- [ ] T519 Write the browser test from the link to the cart, in English and Somali, in `tests/e2e/shopping.spec.ts`, and run all tests · FR-453, NFR-403
+- [x] T516 [P] [US3] Write tests for `left`, which appears only if too few are there, in `TESTS/test_stock.py` · FR-442
+- [x] T517 [US3] Answer it in `API/commerce/carts.py`, and offer the number in `STORE/components/cart/CartContents.tsx` and `STORE/lib/cart.tsx` · FR-442
+- [x] T518 Build stores with parts that AI has changed, from before this release, and open every page, in `apps/api/tests/integration/test_versions.py` · NFR-405, NFR-408
+- [x] T519 Write the browser test from the link to the cart, in English and Somali, in `tests/e2e/shopping.spec.ts`, and run all tests · FR-453, NFR-403
 
 **Checkpoint**: Release 1 can go to the server. It is useful for test stores too.
 

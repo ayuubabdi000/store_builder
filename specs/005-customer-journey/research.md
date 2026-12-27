@@ -108,7 +108,10 @@ request, as one more allowed header.
 
 ## R17. Designs that AI has changed
 
-**Decision**: nothing important depends on a part that AI may change. Search, information, "My orders", order, and help have protected addresses, and are linked from the line on every page.
+**Decision**: nothing important depends on a part that AI may change. Search, information, "My orders", order, and help have protected addresses. The search field is on the protected page of all
+products, and the others are linked from the line on every page.
+
+**Tested on 2026-12-27**: a store with seven parts from before Release 1, in Somali, opens every page in the real sandbox.
 
 ## R10. Real orders and the law
 

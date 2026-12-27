@@ -17,6 +17,9 @@ A product keeps its earlier pictures already, so no new kind of picture is neede
 | `language` | `en` or `so`. Missing means `en`. |
 | `listed` | Search engines may list the store. Missing means no. Only used in a real store. |
 
+The owner's choice is kept in `stores.language` and `stores.listed`. Each new version copies it into its settings, together with the notice in that language. The usual
+menu words for Home, Shop all, and About change with it. Words that somebody chose freely stay.
+
 ## Ways to sell (`selling`, new, one for each store)
 
 | Field | Rule |

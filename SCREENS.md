@@ -35,7 +35,8 @@ all values, and [design-preview.html](design-preview.html) shows every screen.
 | 17 | Store home | Shopper | **Built** | 5 |
 | 18 | All products | Shopper | **Built** | 5 |
 | 19 | Collection | Shopper | **Built** | 5 |
-| 20 | Product | Shopper | **Built** | 5 |
+| 19b | Search and its results | Shopper | **Built**, as in [preview.html](specs/005-customer-journey/preview.html) | None |
+| 20 | Product, with up to 5 pictures and others that fit | Shopper | **Built** again | 5 |
 | 21 | Cart | Shopper | **Built** | 5 |
 | 22 | Test order form | Shopper | **Built** | 5 |
 | 23 | Order confirmation | Shopper | **Built** | 5 |

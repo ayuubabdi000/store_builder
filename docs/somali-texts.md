@@ -344,3 +344,116 @@ Words in braces, such as `{email}`, are filled in by the website and must stay. 
 | 260 | Hello,<br>open this link and type your password to finish your sign-up.<br>{link}<br>The link works once, for 24 hours. If you did not ask for an account, you can ignore this message. The account disappears after 7 days.<br> | Salaan,<br>fur linkigan oo qor furahaaga sirta ah si aad u dhammaystirto samaynta akoonka.<br>{link}<br>Linkigu hal mar ayuu shaqeeyaa, muddo 24 saacadood ah. Haddii aanad akoon codsan, iska dhaaf fariintan. Akoonku wuu baaba'ayaa 7 maalmood kaddib.<br> | |
 | 261 | You already have an account | Hore ayaad akoon u leedahay | |
 | 262 | Hello,<br>somebody tried to make an account with this address, but you already have one. Nothing has changed.<br>Sign in: {home}/sign-in<br>New password: {home}/forgot<br>If it was not you, you can ignore this message.<br> | Salaan,<br>qof ayaa isku dayay inuu akoon ku sameeyo ciwaankan, laakiin hore ayaad mid u leedahay. Waxba isma beddelin.<br>Soo gal: {home}/sign-in<br>Furaha sirta ah oo cusub: {home}/forgot<br>Haddii aanad adigu ahayn, iska dhaaf fariintan.<br> | |
+
+## Buttons and messages of a store
+
+Shoppers see these in a store whose owner chose Somali.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 263 | All products | Dhammaan alaabta | |
+| 264 | Shop all | Dhammaan alaabta | |
+| 265 | Shop now | Hadda iibso | |
+| 266 | About | Ku saabsan | |
+| 267 | Read more about us | Wax badan naga ogow | |
+| 268 | Menu | Liiska | |
+| 269 | Close | Xir | |
+| 270 | Main | Liiska weyn | |
+| 271 | Skip to content | U gudub waxa ku jira | |
+| 272 | Delivery area | Goobta la geeyo | |
+| 273 | Search | Raadi | |
+| 274 | What are you looking for? | Maxaad raadinaysaa? | |
+| 275 | 3 products for “{word}” | 3 alaab oo “{word}” ah | |
+| 276 | Nothing for “{…}” | Wax lagama helin “{…}” | |
+| 277 | Try a shorter word, or look around: | Isku day erey ka gaaban, ama eeg: | |
+| 278 | See all products | Eeg dhammaan alaabta | |
+| 279 | 3 products | 3 alaab | |
+| 280 | Products | Alaabta | |
+| 281 | Filter and sort | Kala shaandhee oo kala hor mari | |
+| 282 | Sort by | U kala hor mari | |
+| 283 | Featured | Kuwa la soo xulay | |
+| 284 | Newest | Kuwa ugu cusub | |
+| 285 | Price: low to high | Qiimaha: ka jaban ilaa ka qaalisan | |
+| 286 | Price: high to low | Qiimaha: ka qaalisan ilaa ka jaban | |
+| 287 | Name | Magaca | |
+| 288 | Filters | Shaandhooyin | |
+| 289 | in use | la isticmaalayo | |
+| 290 | Category | Nooca | |
+| 291 | Price | Qiimaha | |
+| 292 | From | Laga bilaabo | |
+| 293 | To | Ilaa | |
+| 294 | From {…} | Laga bilaabo {…} | |
+| 295 | Show products | Tus alaabta | |
+| 296 | Clear filters | Ka saar shaandhooyinka | |
+| 297 | No products match | Alaab ku habboon lama helin | |
+| 298 | Clear the filters | Ka saar shaandhooyinka | |
+| 299 | Nothing here yet | Weli waxba ma yaallaan | |
+| 300 | Not available now | Hadda ma jiro | |
+| 301 | not available | ma jiro | |
+| 302 | Available | Waa la heli karaa | |
+| 303 | This product is not available now. | Alaabtan hadda lama heli karo. | |
+| 304 | This choice is not available. Please try another. | Doorashadan lama heli karo. Fadlan mid kale isku day. | |
+| 305 | Choose {size}. | Dooro {size}. | |
+| 306 | Details | Faahfaahin | |
+| 307 | Pictures | Sawirro | |
+| 308 | Picture 2 of 5 | Sawirka 2 ee 5 | |
+| 309 | Enlarge | Weynee | |
+| 310 | You may also like | Waxaa kale oo aad jeclaan kartaa | |
+| 311 | Ask the owner about this product | Milkiilaha wax ka weydii alaabtan | |
+| 312 | Quantity | Tirada | |
+| 313 | Quantity of {…} | Tirada {…} | |
+| 314 | Add to cart | Ku dar dambiisha | |
+| 315 | Added to your cart. | Waa lagu daray dambiishaada. | |
+| 316 | View cart | Eeg dambiisha | |
+| 317 | Cart | Dambiisha | |
+| 318 | items | alaab | |
+| 319 | Your cart | Dambiishaada | |
+| 320 | Opening your cart… | Dambiishaada waa la furayaa… | |
+| 321 | This is a preview. The cart opens when the store is published. | Tani waa horudhac. Dambiishu waxay furmaysaa marka dukaanka la daabaco. | |
+| 322 | The cart is not available at the moment. Please try again later. | Dambiisha hadda lama heli karo. Fadlan mar dambe isku day. | |
+| 323 | Your cart is empty. | Dambiishaadu waa madhan tahay. | |
+| 324 | {…} each | {…} midkiiba | |
+| 325 | This is not available any more. Remove it to continue. | Tan hadda lama heli karo. Ka saar si aad u sii waddo. | |
+| 326 | Only 3 are left. | Waxaa haray 3 keliya. | |
+| 327 | Take 3 | Qaado 3 | |
+| 328 | Remove | Ka saar | |
+| 329 | Total | Wadarta | |
+| 330 | Go to checkout | U gudub dalabka | |
+| 331 | Change what is marked above, then you can go to checkout. | Beddel waxa kor ku calaamadsan, ka dibna waad dalban kartaa. | |
+| 332 | We could not find that page | Boggaas ma helin | |
+| 333 | It may have been moved, or the product may be gone. | Waxaa laga yaabaa in la raray, ama alaabtu ma jirto. | |
+| 334 | The shop did not load | Dukaanku ma furmin | |
+| 335 | This is a problem on our side. Please try again in a moment. | Dhibaatadu waa dhankayaga. Fadlan daqiiqad ka dib isku day. | |
+| 336 | Try again | Mar kale isku day | |
+| 337 | Test order | Dalab tijaabo ah | |
+| 338 | Test order 3 is recorded | Dalabka tijaabada ah 3 waa la diiwaangeliyay | |
+| 339 | This was only a test. | Tani waxay ahayd tijaabo keliya. | |
+| 340 | Nothing will be charged, and nothing will be shipped. | Lacag lama qaadi doono, waxbana lama soo diri doono. | |
+| 341 | This is only a test. | Tani waa tijaabo keliya. | |
+| 342 | Nothing will be charged or shipped, and you never need a card. | Lacag lama qaadi doono, waxba lama soo diri doono, kaarna uma baahnid. | |
+| 343 | Back to the store | Ku noqo dukaanka | |
+| 344 | This is a preview. Orders open when the store is published. | Tani waa horudhac. Dalabyadu waxay furmayaan marka dukaanka la daabaco. | |
+| 345 | Something in your cart is not available any more. | Wax ku jira dambiishaada hadda lama heli karo. | |
+| 346 | Go to your cart | Tag dambiishaada | |
+| 347 | Change your cart | Beddel dambiishaada | |
+| 348 | About you | Adiga kugu saabsan | |
+| 349 | Name | Magaca | |
+| 350 | Email | Iimaylka | |
+| 351 | Only the owner of this store sees your name and email. Both are deleted after 30 days. | Milkiilaha dukaankan oo keliya ayaa arka magacaaga iyo iimaylkaaga. Labadaba waxaa la tirtiraa 30 maalmood ka dib. | |
+| 352 | Place test order | Dir dalabka tijaabada ah | |
+| 353 | One moment… | Daqiiqad sug… | |
+| 354 | Enter your name, with at most 80 letters. | Qor magacaaga, ugu badnaan 80 xaraf. | |
+| 355 | Enter an email address, like name@example.com. | Qor ciwaan iimayl, sida magac@example.com. | |
+| 356 | The cart did not answer. Check your connection and try again. | Dambiishu ma jawaabin. Hubi khadkaaga oo mar kale isku day. | |
+| 357 | Your cart is empty. Add a product first. | Dambiishaadu waa madhan tahay. Marka hore alaab ku dar. | |
+| 358 | Something in your cart changed. Look at the new prices, then order again. | Wax ayaa ka beddelay dambiishaada. Eeg qiimayaasha cusub, ka dibna mar kale dalbo. | |
+| 359 | Something in your cart is not available any more. | Wax ku jira dambiishaada hadda lama heli karo. | |
+| 360 | Your cart is full. Remove something first. | Dambiishaadu waa buuxdaa. Marka hore wax ka saar. | |
+| 361 | Many people are ordering now. Try again in a moment. | Dad badan ayaa hadda dalbanaya. Daqiiqad ka dib isku day. | |
+| 362 | The store is very busy. Try again in a minute. | Dukaanku hadda aad buu u mashquul yahay. Daqiiqad ka dib isku day. | |
+| 363 | Some details need fixing. | Faahfaahinta qaar waa in la saxaa. | |
+| 364 | This was not found. | Tan lama helin. | |
+| 365 | This is a test store. Orders are not real. | Kani waa dukaan tijaabo ah. Dalabyadu run maaha. | |
+| 366 | If you order, the owner of this store sees your name and email address for 30 days. | Haddii aad dalbato, milkiilaha dukaankan wuxuu arkaa magacaaga iyo iimaylkaaga 30 maalmood. | |
+| 367 | Hello, I have a question about | Salaan, waxaan wax ka weydiinayaa | |
+| 368 | Home (in the menu) | Bogga hore | |

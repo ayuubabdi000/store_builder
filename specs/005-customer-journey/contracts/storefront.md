@@ -7,6 +7,7 @@ These are in the shared storefront. Parts below `components`, `sections`, and `s
 | every page | One language. Title, text, and picture for messengers. `noindex`, except in a real store whose owner allows it. |
 | `/search` | A field and a button. `?q=` leads to the address below. Works without JavaScript. |
 | `/search/{words}` | Results with the present filters and sorting. 1 to 80 letters. Without a result: collections and all products. |
+| `/products` | The search field is here too, because every menu leads to this page |
 | `/products/{slug}` | Up to 5 pictures, "Delivery and returns" (real store), "Ask about this product", and up to 4 other products |
 | `/cart` | "Only 2 are left" with one press to take 2. The lowest delivery price (real store). |
 

@@ -5,6 +5,7 @@ English, and Somali once the texts are approved.
 
 | Address | What it is |
 |---------|------------|
+| `GET /-/ask?product=` | Leads to the owner's WhatsApp with the product's name and address already written, or to `/-/contact` |
 | `GET /-/info` | Delivery areas with prices and times, collecting, ways to pay (without numbers), returns, and contact. With `?product=` it has "Ask about this product". |
 | `GET /checkout` | Real store: leads to `/-/order`. Test store: the store's own page, as today. |
 | `GET /-/order` | Name, phone, area or collecting, address, email (free choice), payment method. An empty cart leads to `/cart`. |
@@ -32,7 +33,7 @@ English, and Somali once the texts are approved.
 
 **Answers**: 404 for a wrong or old link, the same as for a page that does not exist. 409 as a page with words. 429 "Try again in a minute."
 
-**The line on every page** also has "Search", "Delivery and returns" (real stores), and "My orders" (real stores).
+**The line on every page** is in the store's language, and also has "Delivery and returns" (real stores), and "My orders" (real stores).
 
 **Safety**: changes only from the store's own address. `Cache-Control: no-store` and `noindex` on all of them. A link in WhatsApp is made by the shopper's own press, and
 Store Builder sends nothing there.

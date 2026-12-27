@@ -83,7 +83,7 @@ These are not mistakes. They are how it is built now.
 | Orders that the owner can see | All, in pages of 25 |
 | Names of shoppers | Deleted after 30 days, and up to 2 weeks later from the nightly copies |
 | Currency | One, which cannot change after products are approved |
-| Language | The workspace and the store's buttons are in English |
+| Language | The workspace is in English. A store's buttons are in English, or in Somali once a Somali speaker has approved the words. |
 | People who can manage it | 1 |
 
 ### For one AI job

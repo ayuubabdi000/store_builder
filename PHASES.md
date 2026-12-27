@@ -22,6 +22,7 @@ The full task lists are in [tasks.md](specs/001-store-builder-mvp/tasks.md), and
 | 10. New design | The workspace in a new look, with one menu for all steps | 43 of 46 | All parts are built. Left: the speed on the real server, a real phone, and the five testers. |
 | 11. Store admin | Owners run their store: orders, overview, stock, customers | 31 of 37 | All four pages are built, as in [admin-preview.html](admin-preview.html): Dashboard, Orders, Customers, and Stock. Next: the final checks. Plan: [specs/003-store-admin](specs/003-store-admin/spec.md). See [admin-preview.html](admin-preview.html). |
 | 12. Real store owners | Real people can use Store Builder, in six small releases | 78 of 86 | All six releases are built and checked, and open sign-up stays switched off. What is left needs you. Before the first real owner, see [docs/acceptance.md](docs/acceptance.md). Needed: a lawyer for the legal drafts, the owner's country and address, a yes to the alarm's timer, and a Somali speaker for [the Somali texts](docs/somali-texts.md). Plan: [specs/004-real-users](specs/004-real-users/spec.md). |
+| 13. Customer journey | Shoppers find, decide, buy, and get help, and pay the owner directly | 18 of 67 | Release 1 of 5 is built: search, several pictures, link previews, English or Somali, and a cart that helps. Next: Release 2, payment and delivery. Plan: [specs/005-customer-journey](specs/005-customer-journey/spec.md). |
 
 ### What works today
 
@@ -43,6 +44,9 @@ The full task lists are in [tasks.md](specs/001-store-builder-mvp/tasks.md), and
 - Change how a store looks in plain words, see the exact changes, the checks, and a preview, and accept or discard them
 - Publish a store on your own server, at its own secure web address, and see its history
 - Put products in a cart on a published store, and place an unpaid test order. Its owner sees it in a list that can only be read.
+- Search a store by words, look at up to 5 pictures of a product, and ask its owner about it with WhatsApp
+- Send a link of a store or product, with a preview for messengers
+- Choose English or Somali for a store's buttons and messages, once a Somali speaker has approved the words
 - Background jobs that survive a crash
 
 ### What only the project owner can do
@@ -276,6 +280,27 @@ Release 6: T475 to T480, then the final checks T481 to T486.
 - Stop at every task that says "Needs the owner".
 
 Done when: all tests pass, every published store still opens, and I have looked at the new pages.
+```
+
+---
+
+## Phase 13: Customer Journey
+
+**You will be able to**: let shoppers find a product, decide, pay the owner directly, follow the order, and get help.
+
+**Needs first**: nothing for Release 1 and 2. Real orders need everything under "What must be true first" in the
+[specification](specs/005-customer-journey/spec.md).
+
+```text
+Follow the "Rules for Every Step" in PHASES.md. Build release [1 to 5] of specs/005-customer-journey.
+
+The tasks of each release are in tasks.md. preview.html shows how the pages look.
+
+- Store Builder never receives, holds, or sends money.
+- Do not give the agents new abilities.
+- Stop at every task that says "Needs the owner".
+
+Done when: all tests pass, older stores still open, and I have looked at the new pages.
 ```
 
 ---
