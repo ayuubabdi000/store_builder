@@ -22,8 +22,8 @@
 
 ## Phase 2: Foundation
 
-- [ ] T303 Write the migration for the fields `Order.state`, `Order.revision`, `Order.state_changed_at`, `Order.stock_taken`, the collection `stock` with `Stock.quantity`, and the indexes of `data-model.md`, in `apps/api/migrations/0012_store_admin.py` · FR-201, FR-213
-- [ ] T304 Add `stock` to the store collections in `apps/api/src/store_builder/core/database.py`, the three events of `data-model.md` in `apps/api/src/store_builder/core/events.py`, and an example record in `apps/api/tests/security/test_store_isolation.py` · NFR-201, NFR-202
+- [x] T303 Write the migration for the fields `Order.state`, `Order.revision`, `Order.state_changed_at`, `Order.stock_taken`, the collection `stock` with `Stock.quantity`, and the indexes of `data-model.md`, in `apps/api/migrations/0012_store_admin.py` · FR-201, FR-213
+- [x] T304 Add `stock` to the store collections in `apps/api/src/store_builder/core/database.py`, the three events of `data-model.md` in `apps/api/src/store_builder/core/events.py`, and an example record in `apps/api/tests/security/test_store_isolation.py` · NFR-201, NFR-202
 - [ ] T305 [P] Build the parts that all lists share, page numbers and the table that becomes blocks on a phone, in `apps/workspace/src/components/Pages.tsx` and `apps/workspace/src/app/globals.css` · NFR-204
 
 **Checkpoint**: old orders and old stores work as before, with the new migration.
@@ -36,11 +36,11 @@
 
 **Independent Test**: three orders, one done and one canceled. Numbers, tabs, and list agree.
 
-- [ ] T306 [P] [US1] Write tests for each change of state in `data-model.md`, two windows, an order without the new fields, 60 orders in pages, and the search, in `apps/api/tests/integration/test_order_states.py` · FR-201 to FR-207
+- [x] T306 [P] [US1] Write tests for each change of state in `data-model.md`, two windows, an order without the new fields, 60 orders in pages, and the search, in `apps/api/tests/integration/test_order_states.py` · FR-201 to FR-207
 - [ ] T307 [P] [US1] Write the browser test for orders and the menu, also on a phone, in `tests/e2e/admin.spec.ts`, and add it to `tests/e2e/published.config.ts` · FR-202, FR-204, FR-205, FR-220, FR-221
-- [ ] T308 [US1] Build the changes of state (`Order.state`, `Order.revision`) in `apps/api/src/store_builder/commerce/order_states.py` · FR-201 to FR-203, FR-207
-- [ ] T309 [US1] Build the list with pages and counts, the search, and one order, as in `contracts/admin-api.md`, in `apps/api/src/store_builder/commerce/order_routes.py` · FR-204 to FR-206
-- [ ] T310 [US1] Give the steps route the marks of `contracts/admin-api.md` in `apps/api/src/store_builder/workspaces/steps.py`, and update `apps/api/tests/integration/test_steps.py` · FR-220
+- [x] T308 [US1] Build the changes of state (`Order.state`, `Order.revision`) in `apps/api/src/store_builder/commerce/order_states.py` · FR-201 to FR-203, FR-207
+- [x] T309 [US1] Build the list with pages and counts, the search, and one order, as in `contracts/admin-api.md`, in `apps/api/src/store_builder/commerce/order_routes.py` · FR-204 to FR-206
+- [x] T310 [US1] Give the steps route the marks of `contracts/admin-api.md` in `apps/api/src/store_builder/workspaces/steps.py`, and update `apps/api/tests/integration/test_steps.py` · FR-220
 - [ ] T311 [US1] Give the admin its own menu, without the steps, as in `contracts/menu-ui.md`, with the look, the search, and the bell of `admin-preview.html`, in `apps/workspace/src/lib/steps.ts`, `apps/workspace/src/components/Menu.tsx`, and `Frame.tsx`. Entries appear when their story is built. · FR-220
 - [ ] T312 [US1] Build "Orders" with numbers, tabs, search, and pages in `apps/workspace/src/app/workspaces/[id]/orders/page.tsx`, and one order in `orders/[number]/page.tsx` · FR-202, FR-204 to FR-206, FR-221
 - [ ] T313 [US1] Update the tests that say "Test orders", nine steps, or "it can only be read", in `tests/e2e/`, and FR-041 in `specs/001-store-builder-mvp/spec.md` with a note · FR-207, FR-220
@@ -76,6 +76,7 @@
 - [ ] T321 [P] [US3] Write tests for 20 shoppers and 5 pieces, canceling with `Order.stock_taken`, versions, products that are not counted, two windows, removed products and sizes, and no number in any answer for shoppers, in `apps/api/tests/integration/test_stock.py` · FR-213 to FR-217
 - [ ] T322 [US3] Build the numbers (`Stock.quantity`), the levels, and the one place that decides about "available", in `apps/api/src/store_builder/commerce/stock.py` · FR-213, FR-215, FR-217
 - [ ] T323 [US3] Use it in `apps/api/src/store_builder/commerce/carts.py`, `storefront_routes.py`, and for the preview in `apps/api/src/store_builder/sandbox/proxy.py` · FR-215, FR-217
+- [ ] T337 [US3] Add the stock to the owner's download in `apps/api/src/store_builder/accounts/export.py`, and test that deleting a store or account deletes it, and that a blocked account cannot change it, in `apps/api/tests/integration/test_stock.py` · FR-213, NFR-201
 - [ ] T324 [US3] Take the pieces in the transaction of an order in `apps/api/src/store_builder/commerce/orders.py`, and return them when canceling in `order_states.py` · FR-214, FR-216
 - [ ] T325 [US3] Build the page in `apps/workspace/src/app/workspaces/[id]/stock/page.tsx`, and its mark in the menu and the overview · FR-212, FR-213
 - [ ] T326 [US3] Add stock to `tests/e2e/admin.spec.ts`, run all tests, and show the owner the page beside the preview · FR-213 to FR-217, NFR-204, NFR-206
@@ -91,7 +92,7 @@
 **Independent Test**: two orders with one address and one with another. Forget one shopper.
 
 - [ ] T327 [P] [US4] Write tests for groups, sums without canceled orders, details that are deleted, forgetting, and addresses without personal details, in `apps/api/tests/integration/test_customers.py` · FR-209, FR-218, FR-219, NFR-202, NFR-203
-- [ ] T328 [US4] Build the list, one customer, and forgetting as in `contracts/admin-api.md`, in `apps/api/src/store_builder/commerce/customers.py`, and register it in `app.py` · FR-218, FR-219
+- [ ] T328 [US4] Build the list, one customer, and forgetting as in `contracts/admin-api.md`, in the same way as for one order (`LeavingData.forget_shopper`), in `apps/api/src/store_builder/commerce/customers.py`, and register it in `app.py` · FR-218, FR-219
 - [ ] T329 [US4] Build the pages in `apps/workspace/src/app/workspaces/[id]/customers/page.tsx` and `customers/[number]/page.tsx` · FR-218, FR-219, FR-221
 - [ ] T330 [US4] Add customers to `tests/e2e/admin.spec.ts`, run all tests, and show the owner the pages beside the preview · FR-218, FR-219, NFR-204
 
