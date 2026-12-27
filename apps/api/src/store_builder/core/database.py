@@ -21,7 +21,7 @@ from pymongo import AsyncMongoClient, MongoClient, ReturnDocument
 from pymongo.asynchronous.client_session import AsyncClientSession
 from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.asynchronous.database import AsyncDatabase
-from pymongo.errors import BulkWriteError, ConnectionFailure, DuplicateKeyError
+from pymongo.errors import BulkWriteError, ConnectionFailure, DuplicateKeyError, OperationFailure
 
 logger = logging.getLogger(__name__)
 Record = dict[str, Any]
@@ -191,6 +191,17 @@ _STORE_FIELDS = frozenset(
 Reason = Literal["owner", "operator", "deletion", "contact"]
 # A store is closed for as long as there is a reason. Older ones do not have the list.
 _NOT_CLOSED = {"closed_for.0": {"$exists": False}}
+
+
+class UnknownZone(Exception):
+    """The database does not know this time zone."""
+
+
+@dataclass(frozen=True)
+class Days:
+    today: str  # such as 2026-12-27
+    first: datetime  # when the first day of the period began
+    before: datetime  # when the same number of days before it began
 
 
 class StoreData:
@@ -420,6 +431,30 @@ class StoreData:
             [{"$match": {"store_id": self._store_id}}, *pipeline]
         )
         return await cursor.to_list()
+
+    async def days(self, now: datetime, zone: str, count: int) -> Days:
+        """The last `count` days where the owner is. Today is the last one.
+
+        The database knows the rules of every zone, also where the clocks change."""
+        today = {"$dateTrunc": {"date": now, "unit": "day", "timezone": zone}}
+
+        def back(amount: int) -> Record:
+            given = {"startDate": today, "unit": "day", "amount": amount, "timezone": zone}
+            return {"$dateSubtract": given}
+
+        fields = {
+            "today": {"$dateToString": {"date": now, "format": "%Y-%m-%d", "timezone": zone}},
+            "first": back(count - 1),
+            "before": back(2 * count - 1),
+        }
+        try:
+            # Each store has a brief, so there is always one record to answer from.
+            [found] = await self.aggregate("briefs", [{"$limit": 1}, {"$project": fields}])
+        except OperationFailure as exc:
+            if exc.code == 40485:  # unrecognized time zone identifier
+                raise UnknownZone(zone) from None
+            raise
+        return Days(found["today"], found["first"], found["before"])
 
 
 def _only_duplicates(error: BulkWriteError) -> bool:
