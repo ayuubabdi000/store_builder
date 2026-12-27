@@ -1,14 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import type { Orders, OrderState } from "@/lib/api";
+import type { Orders, OrderState, Waiting } from "@/lib/api";
 import { load, requireUser } from "@/lib/session";
 import { OrdersWork } from "./OrdersWork";
 
 export const metadata: Metadata = { title: "Orders" };
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string; state?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string; state?: string; step?: string }> };
 const KNOWN: readonly string[] = ["new", "done", "canceled", "all"];
+/** Where real orders are. What needs the owner comes first. */
+const PLACES: [keyof Waiting, string][] = [
+  ["to_check", "Check payment"],
+  ["to_deliver", "To deliver"],
+  ["to_return", "Money to return"],
+  ["to_pay", "Not paid yet"],
+  ["under_way", "On the way"],
+  ["delivered", "Delivered"],
+  ["canceled", "Canceled"],
+];
 
 export default async function OrdersPage({ params, searchParams }: Props) {
   await requireUser();
@@ -17,10 +27,16 @@ export default async function OrdersPage({ params, searchParams }: Props) {
   const page = Math.min(Math.max(1, Number.parseInt(asked.page ?? "1", 10) || 1), 10_000);
   const read = (which: string) => load<Orders>(`${path}/orders?page=${page}${which === "all" ? "" : `&state=${which}`}`);
 
+  const first = await read("all");
+  if (first.waiting) return <RealList path={path} all={first} waiting={first.waiting} wanted={asked.step} page={page} />;
+
   // Without a choice, the page shows what waits, or everything if nothing does.
   let state = (KNOWN.includes(asked.state ?? "") ? asked.state : "new") as OrderState | "all";
-  let list = await read(state);
-  if (!asked.state && list.counts.new === 0) list = await read((state = "all"));
+  let list = state === "all" ? first : await read(state);
+  if (!asked.state && list.counts.new === 0) {
+    list = first;
+    state = "all";
+  }
   const { new: waiting, done, canceled } = list.counts;
   return (
     <main className="page products-page">
@@ -40,8 +56,50 @@ export default async function OrdersPage({ params, searchParams }: Props) {
           There are no orders yet. Shoppers can place test orders once your store is <Link href={`${path}/deploy`}>published</Link>.
         </p>
       ) : (
-        <OrdersWork path={path} list={list} state={state} page={page} />
+        <OrdersWork
+          path={path}
+          list={list}
+          chosen={state}
+          by="state"
+          page={page}
+          choices={[["new", "New", waiting], ["done", "Done", done], ["canceled", "Canceled", canceled], ["all", "All", waiting + done + canceled]]}
+        />
       )}
+    </main>
+  );
+}
+
+type Real = { path: string; all: Orders; waiting: Waiting; wanted: string | undefined; page: number };
+
+/** A store that has had a real order. Old tests are only under "All". */
+async function RealList({ path, all, waiting, wanted, page }: Real) {
+  const needs = PLACES.slice(0, 3).filter(([id]) => waiting[id] > 0);
+  const chosen = wanted === "all" || PLACES.some(([id]) => id === wanted) ? wanted! : (needs[0]?.[0] ?? "all");
+  const list = chosen === "all" ? all : await load<Orders>(`${path}/orders?page=${page}&step=${chosen}`);
+  const { new: fresh, done, canceled } = all.counts;
+  const said = [
+    waiting.to_check > 0 && (waiting.to_check === 1 ? "1 payment to check" : `${waiting.to_check} payments to check`),
+    waiting.to_deliver > 0 && (waiting.to_deliver === 1 ? "1 order to deliver" : `${waiting.to_deliver} orders to deliver`),
+    waiting.to_return > 0 && `money to return for ${waiting.to_return === 1 ? "1 order" : `${waiting.to_return} orders`}`,
+  ].filter(Boolean);
+  return (
+    <main className="page products-page">
+      <h1>Orders</h1>
+      <p>
+        <strong>{said.length === 0 ? "Nothing waits for you." : `For you: ${said.join(", ")}.`}</strong> Details of shoppers are deleted 30
+        days after their order has ended.
+      </p>
+      <OrdersWork
+        path={path}
+        list={list}
+        chosen={chosen}
+        by="step"
+        page={page}
+        choices={[
+          ...PLACES.filter(([id], index) => index < 2 || waiting[id] > 0 || id === chosen).map(([id, name]): [string, string, number] => [id, name, waiting[id]]),
+          ["all", "All", fresh + done + canceled],
+        ]}
+      />
     </main>
   );
 }

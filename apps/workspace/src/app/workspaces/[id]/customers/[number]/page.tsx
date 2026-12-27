@@ -21,8 +21,10 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       <Link className="back" href={`${path}/customers`}>All customers</Link>
       <h1>{customer.name}</h1>
       <p className="address">
-        <a href={`mailto:${customer.email}`}>{customer.email}</a>. {count}, {price(customer.total_minor, customer.currency)} in all, without canceled
-        ones. All of them are tests: nobody paid.
+        {customer.phone && <><a href={`tel:${customer.phone}`}>{customer.phone}</a>. </>}
+        {customer.email && <><a href={`mailto:${customer.email}`}>{customer.email}</a>. </>}
+        {count}, {price(customer.total_minor, customer.currency)} in all,{" "}
+        {customer.is_test ? "without canceled ones. All of them are tests: nobody paid." : "without unpaid and canceled ones."}
       </p>
       <ul className="order-cards">
         {orders.map((order) => <OrderCard key={order.number} path={path} order={order} />)}

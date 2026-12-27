@@ -8,14 +8,19 @@ import { callApi, type ApiError, type ApiResult, type Order, type Orders, type O
 import { OrderCard } from "./OrderCard";
 
 const PAGE = 25;
-const CHOICES = [["new", "New"], ["done", "Done"], ["canceled", "Canceled"], ["all", "All"]] as const;
 const SAID: Record<OrderState, string> = { new: "is new again.", done: "is done.", canceled: "is canceled." };
 
-type Props = { path: string; list: Orders; state: OrderState | "all"; page: number };
+type Props = {
+  path: string;
+  list: Orders;
+  /** Each with its ID, its name, and how many it has. */
+  choices: [string, string, number][];
+  chosen: string;
+  by: "state" | "step"; // which word names the choice in the address
+  page: number;
+};
 
-export function OrdersWork({ path, list, state, page }: Props) {
-  const { new: fresh, done, canceled } = list.counts;
-  const counts = { ...list.counts, all: fresh + done + canceled };
+export function OrdersWork({ path, list, choices, chosen, by, page }: Props) {
   // A name that was looked for is never in the address of the page.
   const [found, setFound] = useState<{ text: string; page: number; list: Orders } | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -61,28 +66,28 @@ export function OrdersWork({ path, list, state, page }: Props) {
     found ? (
       <button type="button" className="quiet" onClick={() => find(found.text, to)}>{words}</button>
     ) : (
-      <Link className="pill light" href={`${path}/orders?state=${state}&page=${to}`}>{words}</Link>
+      <Link className="pill light" href={`${path}/orders?${by}=${chosen}&page=${to}`}>{words}</Link>
     );
 
   return (
     <>
       <div className="tools">
         <nav className="choices" aria-label="Show">
-          {CHOICES.map(([id, name]) => (
+          {choices.map(([id, name, count]) => (
             <Link
               key={id}
-              href={`${path}/orders?state=${id}`}
+              href={`${path}/orders?${by}=${id}`}
               className="pill choice"
               prefetch={false}
-              aria-current={!found && state === id ? "true" : undefined}
+              aria-current={!found && chosen === id ? "true" : undefined}
               onClick={() => (setFound(null), setSaid(""))}
             >
-              {name} <b>{counts[id]}</b>
+              {name} <b>{count}</b>
             </Link>
           ))}
         </nav>
         <form role="search" method="post" onSubmit={submit}>
-          <input ref={field} name="text" type="search" maxLength={100} aria-label="Find an order" placeholder="Number, name, or email" autoComplete="off" />
+          <input ref={field} name="text" type="search" maxLength={100} aria-label="Find an order" placeholder={by === "step" ? "Number, name, or phone" : "Number, name, or email"} autoComplete="off" />
           <button type="submit" className="quiet" aria-label="Find"><Icon name="search" /></button>
         </form>
       </div>

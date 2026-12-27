@@ -38,7 +38,7 @@ export function ForgetCustomer({ path, number, orders }: { path: string; number:
     <section className="card forget" aria-labelledby="forget">
       <h2 id="forget">Forget this shopper</h2>
       <p>
-        The name and email address disappear from {orders === 1 ? "this order" : orders === 2 ? "both orders" : `all ${orders} orders`}. The orders and their sums stay. The
+        All details about this person disappear from {orders === 1 ? "this order" : orders === 2 ? "both orders" : `all ${orders} orders`}. The orders and their sums stay. The
         nightly copies of the database can keep the details for up to two more weeks.
       </p>
       {error && <Notice error={error} />}

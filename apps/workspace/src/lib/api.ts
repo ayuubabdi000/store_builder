@@ -298,8 +298,42 @@ export type StoreChange = {
 
 export type OrderState = "new" | "done" | "canceled";
 
+export type Step = "to_pay" | "to_check" | "to_deliver" | "on_the_way" | "ready" | "delivered" | "canceled";
+export type Waiting = Record<"to_check" | "to_deliver" | "under_way" | "to_return" | "to_pay" | "delivered" | "canceled", number>;
+
+export type RealPart = {
+  step: Step;
+  choices: Step[]; // where the owner can lead it now
+  steps: { step: Step; at: string; by: "shopper" | "owner" | "time"; note: string }[];
+  customer_phone: string | null;
+  customer_address: string | null;
+  delivery: { kind: "area" | "collect"; name: string; price_minor: number; time: string };
+  payment: {
+    kind: "mobile" | "bank" | "cash";
+    service: string;
+    number: string;
+    name: string;
+    reference: string | null;
+    reference_changed: boolean;
+    reported_at: string | null;
+    arrived_minor: number | null;
+    confirmed_at: string | null;
+    returned_minor: number;
+    returned_at: string | null;
+    returned_note: string;
+  };
+  goods_minor: number;
+  paid: boolean;
+  missing_minor: number;
+  to_return_minor: number;
+  pay_until: string | null;
+  details_until: string | null;
+};
+
 export type Orders = {
   counts: Record<OrderState, number>; // of all orders of the store
+  /** How many real orders are at each place. Nothing until the first one. */
+  waiting: Waiting | null;
   total: number; // on all pages
   orders: Order[];
 };
@@ -321,15 +355,21 @@ export type Order = {
   }[];
   total_minor: number;
   created_at: string;
+  real: RealPart | null; // nothing for a test
 };
+
+/** Other orders with the same payment number: one payment may have been used twice. */
+export type OneOrder = Order & { same_reference: number[] };
 
 export type Customer = {
   order: number; // the number of the newest order, which names this customer in an address
   name: string;
-  email: string;
+  email: string | null;
+  phone: string | null;
+  is_test: boolean;
   currency: string;
   orders: number;
-  total_minor: number; // without canceled orders
+  total_minor: number; // without canceled orders, and without unpaid real ones
   last_at: string;
 };
 
@@ -346,6 +386,7 @@ export type StockLine = {
 export type Stock = { products: { product_id: string; name: string; lines: StockLine[] }[] };
 
 export type Overview = {
+  tests: boolean; // whether all of these numbers are of tests
   published: boolean;
   currency: string | null; // nothing before the first order
   days: 7 | 30;
@@ -353,9 +394,9 @@ export type Overview = {
   orders: { now: number; before: number };
   by_day: { day: string; sales: number; orders: number }[];
   best_sellers: { product_id: string; name: string; pieces: number; sales: number }[];
-  latest: Pick<Order, "number" | "state" | "total_minor" | "created_at">[];
+  latest: (Pick<Order, "number" | "state" | "total_minor" | "created_at"> & { step: Step | null })[];
   /** Products count as sold out when at least one version is. */
-  attention: { new_orders: number; sold_out: number; almost_sold_out: number };
+  attention: { new_orders: number; waiting: Waiting | null; sold_out: number; almost_sold_out: number };
 };
 
 export type Deployments = {

@@ -338,6 +338,13 @@ input[type="checkbox"] {
   accent-color: var(--accent-b);
 }
 
+/* A field inside its label reads like every other field. */
+label > input:not([type="checkbox"], [type="radio"]) {
+  margin-top: 0.35rem;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
 ::placeholder {
   color: var(--muted);
   opacity: 1;
@@ -1520,6 +1527,11 @@ ul.tags {
   gap: 0.75rem;
 }
 
+/* Long words on a button may take two lines in a narrow column. */
+.two .does button {
+  white-space: normal;
+}
+
 .order-does:empty {
   display: none;
 }
@@ -1533,6 +1545,48 @@ ul.tags {
   border-radius: var(--round-m);
   background: var(--bad-surface);
   color: var(--bad);
+}
+
+.sure.calm {
+  border-color: var(--line-accent);
+  background: var(--tint);
+  color: var(--ink);
+}
+
+/* What is known about a payment: a name, and what it is. */
+.facts {
+  margin: 0;
+}
+
+.facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.facts > div:first-child {
+  border-top: 0;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.facts.big dd {
+  font-weight: 700;
+}
+
+.address.lines {
+  white-space: pre-line;
 }
 
 .tag.new {
@@ -1569,6 +1623,7 @@ ul.tags {
 
 .two > div {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 

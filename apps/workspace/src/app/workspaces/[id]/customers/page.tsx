@@ -18,15 +18,22 @@ export default async function CustomersPage({ params, searchParams }: Props) {
   const path = `/workspaces/${encodeURIComponent((await params).id)}`;
   const page = Math.min(Math.max(1, Number.parseInt((await searchParams).page ?? "1", 10) || 1), 10_000);
   const { total, customers, without_details: without } = await load<Customers>(`${path}/customers?page=${page}`);
+  const real = customers.some((one) => !one.is_test);
   const last = Math.max(1, Math.ceil(total / PAGE));
   return (
     <main className="page products-page">
       <h1>Customers</h1>
-      <p>Everybody who ordered in the last 30 days. After that, names and email addresses are deleted, as every store promises its shoppers. Canceled orders are not part of the sums.</p>
-      <p className="success with-icon">
-        <Icon name="orders" />
-        <span><strong>Every order is a test.</strong> Nobody paid, and nothing needs to be shipped.</span>
+      <p>
+        {real
+          ? "Everybody whose details are still here. They are deleted 30 days after an order has ended, as every store promises its shoppers. Only paid orders are part of the sums."
+          : "Everybody who ordered in the last 30 days. After that, names and email addresses are deleted, as every store promises its shoppers. Canceled orders are not part of the sums."}
       </p>
+      {!real && (
+        <p className="success with-icon">
+          <Icon name="orders" />
+          <span><strong>Every order is a test.</strong> Nobody paid, and nothing needs to be shipped.</span>
+        </p>
+      )}
       {customers.length === 0 ? (
         <p className="empty">
           {without > 0 ? "Nobody ordered in the last 30 days." : "Nobody has ordered yet. Shoppers appear here after their first test order."}
@@ -38,7 +45,7 @@ export default async function CustomersPage({ params, searchParams }: Props) {
               <span className="face" aria-hidden="true">{initials(one.name)}</span>
               <div>
                 <h2><Link href={`${path}/customers/${one.order}`} prefetch={false}>{one.name}</Link></h2>
-                <p className="hint address">{one.email}</p>
+                <p className="hint address">{one.phone ?? one.email}{real && one.is_test && " (test)"}</p>
               </div>
               <p>
                 {one.orders === 1 ? "1 order" : `${one.orders} orders`} · <strong>{price(one.total_minor, one.currency)}</strong>

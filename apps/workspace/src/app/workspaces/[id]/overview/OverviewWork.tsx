@@ -6,7 +6,7 @@ import { Chart } from "@/components/Chart";
 import { Notice } from "@/components/Notice";
 import { When } from "@/components/When";
 import { callApi, type ApiError, type Overview } from "@/lib/api";
-import { price, StateTag } from "../orders/OrderCard";
+import { PlaceTag, price } from "../orders/OrderCard";
 
 type Period = 7 | 30;
 
@@ -97,7 +97,11 @@ function Numbers({ path, seen }: { path: string; seen: Overview }) {
         ? `That is as much as in the ${days} days before.`
         : `That is ${money(Math.abs(more))} ${more > 0 ? "more" : "less"} than in the ${days} days before.`;
   const some = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`);
+  const { waiting } = attention;
   const needs = [
+    { count: waiting?.to_check ?? 0, to: "orders?step=to_check", what: some(waiting?.to_check ?? 0, "payment to check", "payments to check"), act: "Compare it" },
+    { count: waiting?.to_deliver ?? 0, to: "orders?step=to_deliver", what: some(waiting?.to_deliver ?? 0, "order to deliver", "orders to deliver"), act: "Look at it" },
+    { count: waiting?.to_return ?? 0, to: "orders?step=to_return", what: `Money to return for ${some(waiting?.to_return ?? 0, "order", "orders")}`, act: "Send it back" },
     { count: attention.new_orders, to: "orders?state=new", what: some(attention.new_orders, "new order", "new orders"), act: attention.new_orders === 1 ? "Work on it" : "Work on them" },
     { count: attention.sold_out, to: "stock", what: some(attention.sold_out, "product is sold out", "products are sold out"), act: "Look at the stock" },
     { count: attention.almost_sold_out, to: "stock", what: some(attention.almost_sold_out, "product is almost sold out", "products are almost sold out"), act: "Look at the stock" },
@@ -109,7 +113,7 @@ function Numbers({ path, seen }: { path: string; seen: Overview }) {
           <h2 id="sales">
             {seen.orders.now === 0 ? `No sales in the last ${days} days.` : `You sold ${money(sales.now)} with ${orders(seen.orders.now)}.`}
           </h2>
-          <p>{compared} All of it is a test: nobody paid.</p>
+          <p>{compared} {seen.tests ? "All of it is a test: nobody paid." : "Only paid orders count."}</p>
         </div>
         <Chart
           title={`Sales in the last ${days} days`}
@@ -170,7 +174,7 @@ function Numbers({ path, seen }: { path: string; seen: Overview }) {
                     <Link href={`${path}/orders/${one.number}`} prefetch={false}>Order {one.number}</Link>
                     <span className="hint"><When at={one.created_at} /></span>
                   </th>
-                  <td><StateTag state={one.state} /></td>
+                  <td><PlaceTag state={one.state} step={one.step} /></td>
                   <td>{money(one.total_minor)}</td>
                 </tr>
               ))}

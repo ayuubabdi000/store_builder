@@ -30,7 +30,7 @@ export const COUNTED: Partial<Record<Step["id"], (count: number) => string>> = {
   products: (count) => (count === 1 ? "1 answer missing" : `${count} answers missing`),
   pictures: (count) => (count === 1 ? "1 draft" : `${count} drafts`),
   change: (count) => `${count} ready`,
-  orders: (count) => `${count} new`,
+  orders: (count) => `${count} to do`,
   stock: (count) => `${count} out`,
 };
 

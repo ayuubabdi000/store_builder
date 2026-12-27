@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { When } from "@/components/When";
-import type { Order } from "@/lib/api";
+import type { OneOrder } from "@/lib/api";
 import { load, requireUser } from "@/lib/session";
 import { date } from "@/lib/texts";
 import { ForgetButton } from "../ForgetButton";
 import { OrderActions } from "../OrderActions";
 import { price, StateTag } from "../OrderCard";
+import { RealOrder } from "./RealOrder";
 
 type Props = { params: Promise<{ id: string; number: string }> };
 const HAPPENED = { new: "Put back to new", done: "Marked as done", canceled: "Canceled" };
@@ -22,7 +23,8 @@ export default async function OrderPage({ params }: Props) {
   const { id, number } = await params;
   if (!/^\d{1,9}$/.test(number)) notFound();
   const path = `/workspaces/${encodeURIComponent(id)}`;
-  const order = await load<Order>(`${path}/orders/${number}`);
+  const order = await load<OneOrder>(`${path}/orders/${number}`);
+  if (order.real) return <RealOrder path={path} order={order} real={order.real} />;
   const money = (minor: number) => price(minor, order.currency);
   return (
     <main className="page products-page">
