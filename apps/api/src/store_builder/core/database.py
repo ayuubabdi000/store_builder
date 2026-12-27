@@ -11,7 +11,7 @@ from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal
+from typing import Any, Literal, cast
 from uuid import UUID, uuid4
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -568,7 +568,7 @@ class AccountData:
         raise RuntimeError("could not count the attempt")
 
 
-LinkKind = Literal["confirm", "password", "new_email", "invite"]
+LinkKind = Literal["confirm", "password", "new_email", "invite", "join"]
 Language = Literal["en", "so"]
 
 
@@ -617,7 +617,11 @@ class AccessData:
             change: Record = {"confirmed_at": now}
             if link["kind"] == "confirm":
                 who["email"] = link["email"]  # not if the address changed since
+            elif link["kind"] == "join":
+                # Only with the password that was checked, not one that came a moment later.
+                who |= {"waiting": True, "password_hash": password_hash}
             elif link["kind"] == "new_email":
+                await self._free_address(link["email"], session)
                 change["email"] = link["email"]
             else:
                 assert password_hash  # noqa: S101 (the caller asks for it first)
@@ -628,6 +632,12 @@ class AccessData:
             if old is None:
                 await session.abort_transaction()
                 return None
+            if old.get("waiting"):  # a link from the mailbox is what it waited for
+                await self._database["users"].update_one(
+                    {"_id": old["_id"]},
+                    {"$set": {"confirmed_at": now}, "$unset": {"waiting": 1}},
+                    session=session,
+                )
             if link["kind"] == "password":
                 await self._end_access(old["_id"], None, session)
             elif link["kind"] == "new_email":
@@ -645,6 +655,14 @@ class AccessData:
         return await self._database["links"].find_one_and_update(
             _usable(token_hash, now), {"$set": {"used_at": now}}, session=session
         )
+
+    async def _free_address(self, email: str, session: AsyncClientSession) -> None:
+        """An account that nobody has confirmed must not keep the real person out."""
+        query = {"email": email, "waiting": True}
+        user = await self._database["users"].find_one_and_delete(query, session=session)
+        if user:
+            for name in ("links", "messages"):
+                await self._database[name].delete_many({"user_id": user["_id"]}, session=session)
 
     async def _end_links(self, user_id: UUID, session: AsyncClientSession) -> None:
         open_ones = {"user_id": user_id, "used_at": {"$exists": False}}
@@ -688,6 +706,7 @@ class AccessData:
             if await self._take(token_hash, now, session) is None:
                 await session.abort_transaction()
                 return False
+            await self._free_address(user["email"], session)
             await self._database["users"].insert_one(user, session=session)
             return True
 
@@ -759,6 +778,57 @@ class AccessData:
 
 def _usable(token_hash: bytes, now: datetime) -> Record:
     return {"token_hash": token_hash, "expires_at": {"$gt": now}, "used_at": {"$exists": False}}
+
+
+class SignUpData:
+    """Whether everybody may make an account, and the accounts that wait for their first link."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def state(self) -> Record:
+        found = await self._database["settings"].find_one({"_id": "owners"}) or {}
+        return {
+            "sign_up": found.get("sign_up", "closed"),
+            "closed_itself": "flooded_at" in found,
+        }
+
+    async def switch(self, to: Literal["closed", "open"]) -> None:
+        change = {
+            "$set": {"sign_up": to, "updated_at": datetime.now(UTC)},
+            "$unset": {"flooded_at": 1},
+        }
+        await self._database["settings"].update_one({"_id": "owners"}, change, upsert=True)
+
+    async def close_itself(self) -> bool:
+        """False if somebody else has closed it already."""
+        now = datetime.now(UTC)
+        changed = await self._database["settings"].update_one(
+            {"_id": "owners", "sign_up": "open"},
+            {"$set": {"sign_up": "closed", "updated_at": now, "flooded_at": now}},
+        )
+        return changed.modified_count == 1
+
+    async def recent(self, since: datetime) -> int:
+        """Every sign-up asks for one of these messages, also with a known address."""
+        query = {"kind": {"$in": ["join", "known"]}, "created_at": {"$gte": since}}
+        return await self._database["messages"].count_documents(query)
+
+    async def add(self, user: Record) -> UUID | None:
+        """The account that now waits, or None if somebody uses this address.
+
+        Whoever signs up again before confirming replaces the password."""
+        users = self._database["users"]
+        again = {name: value for name, value in user.items() if name not in ("_id", "email")}
+        waiting = {"email": user["email"], "waiting": True}
+        found = await users.find_one_and_update(waiting, {"$set": again})
+        if found:
+            return cast("UUID", found["_id"])
+        try:
+            await users.insert_one({**user, "waiting": True})
+        except DuplicateKeyError:
+            return None
+        return cast("UUID", user["_id"])
 
 
 class UsageData:
@@ -1208,6 +1278,7 @@ class OperatorData:
 
 
 PROOF_LASTS = timedelta(minutes=30)
+UNCONFIRMED_STAYS = timedelta(days=7)
 _JOB_SHOWN = ("kind", "status", "created_at", "finished_at", "error_code")
 _BRIEF_SHOWN = (
     "description", "category", "target_customers", "business_name", "style", "currency",
@@ -1464,6 +1535,27 @@ class LeavingData:
             return True
 
         return await _together(self._database, work)
+
+    async def delete_fakes(self, now: datetime) -> int:
+        """Accounts whose first link nobody opened. They never had a store or anything else."""
+        old = {"waiting": True, "created_at": {"$lt": now - UNCONFIRMED_STAYS}}
+        found = await self._database["users"].find(old, {"_id": 1}).to_list()
+
+        async def delete(user_id: UUID) -> int:
+            async def work(session: AsyncClientSession) -> int:
+                gone = await self._database["users"].delete_one(
+                    {**old, "_id": user_id}, session=session
+                )
+                if gone.deleted_count:  # not if it was confirmed at this moment
+                    for name in ("links", "messages"):
+                        await self._database[name].delete_many(
+                            {"user_id": user_id}, session=session
+                        )
+                return gone.deleted_count
+
+            return await _together(self._database, work)
+
+        return sum([await delete(one["_id"]) for one in found])
 
     async def lift_or_wait(self, store_id: UUID, reason: Reason, places: int | None) -> None:
         """Takes the reason away. Without a free place the owner can put the store back later."""

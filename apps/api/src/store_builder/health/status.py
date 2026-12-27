@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 
 from store_builder.auth.routes import CurrentUser
 from store_builder.core.config import Settings, get_settings
-from store_builder.core.database import Client, SignData, connect, is_ready
+from store_builder.core.database import Client, SignData, SignUpData, connect, is_ready
 from store_builder.usage.limits import COUNTED, NEAR, use_of
 from store_builder.workspaces.access import allowance
 
@@ -78,6 +78,10 @@ PARTS = {
         "Emails cannot be sent.",
         "Look at your account at the email service, and at MAIL_ in the settings.",
     ),
+    "sign_up": (
+        "More than 200 people signed up within an hour, so sign-up closed itself.",
+        "In your overview, look at the new accounts. Then open or close sign-up in Settings.",
+    ),
 }
 
 
@@ -89,6 +93,7 @@ async def look(settings: Settings, client: Client, now: datetime) -> list[str]:
             if not await is_ready(client):
                 raise ConnectionError
             signs = await SignData(client[settings.mongodb_database]).read()
+            sign_up = await SignUpData(client[settings.mongodb_database]).state()
     except Exception:
         logger.exception("the database does not answer")
         return ["database"]
@@ -98,6 +103,8 @@ async def look(settings: Settings, client: Client, now: datetime) -> list[str]:
         programs.insert(1, "shops")
     found += [name for name in programs if name not in fresh]
     found += [one for name in programs for one in fresh.get(name, []) if one in PARTS]
+    if sign_up["closed_itself"]:
+        found.append("sign_up")
     if settings.backup_sign and not _backed_up(Path(settings.backup_sign), now):
         found.append("backup")
     space = shutil.disk_usage("/")

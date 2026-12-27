@@ -251,3 +251,21 @@ def test_the_record_cannot_be_changed(app: FastAPI) -> None:
         for method in found
     }
     assert methods == {"get"}
+
+
+def test_opening_and_closing_sign_up(app: FastAPI, inside: Owner) -> None:
+    at = f"{OP}/settings"
+    assert inside.client.get(at).json()["sign_up"] == "closed"
+    refused = inside.client.put(at, json={"sign_up": "open"})
+    assert refused.status_code == 409 and code(refused) == "mail_needed"
+    app.state.settings.mail_provider = "pretend"
+    limits = inside.client.get(at).json()["limits"]
+    opened = inside.client.put(at, json={"sign_up": "open"}).json()
+    assert opened == {"limits": limits, "sign_up": "open", "closed_itself": False}
+    # The limits change nothing here.
+    kept = inside.client.put(at, json={"limits": {"stores": 5}}).json()
+    assert kept["sign_up"] == "open" and kept["limits"]["stores"] == 5
+    assert inside.client.put(at, json={"sign_up": "closed"}).json()["sign_up"] == "closed"
+    entries = inside.client.get(f"{OP}/log").json()["entries"]
+    changes = [one["reason"] for one in entries if one["action"] == "sign_up_changed"]
+    assert changes == ["closed", "open"]

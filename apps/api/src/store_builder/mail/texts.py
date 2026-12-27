@@ -15,6 +15,8 @@ KINDS = (
     "deletion_started",
     "deletion_withdrawn",
     "blocked",
+    "join",
+    "known",
 )
 # kind: (subject, text). {link} is a one-time link, and {home} the address of Store Builder.
 TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
@@ -62,6 +64,18 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Hello,\n\nyour account is blocked, and your stores are offline. The reason, and what "
             "you can do, is on your account page: {home}/account\n\nYou can still download your "
             "data and delete your account.\n",
+        ),
+        "join": (
+            "Finish your sign-up",
+            "Hello,\n\nopen this link and type your password to finish your sign-up.\n\n{link}"
+            "\n\nThe link works once, for 24 hours. If you did not ask for an account, you can "
+            "ignore this message. The account disappears after 7 days.\n",
+        ),
+        "known": (
+            "You already have an account",
+            "Hello,\n\nsomebody tried to make an account with this address, but you already have "
+            "one. Nothing has changed.\n\nSign in: {home}/sign-in\nNew password: {home}/forgot"
+            "\n\nIf it was not you, you can ignore this message.\n",
         ),
     },
     "so": {
@@ -112,6 +126,19 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Salaan,\n\nakoonkaaga waa la xannibay, dukaamadaaduna waa xiran yihiin. Sababta, iyo "
             "waxa aad samayn karto, waxay ku yaalliin bogga akoonkaaga: {home}/account\n\nWeli "
             "waad soo dejisan kartaa xogtaada oo tirtiri kartaa akoonkaaga.\n",
+        ),
+        "join": (
+            "Dhammaystir samaynta akoonka",
+            "Salaan,\n\nfur linkigan oo qor furahaaga sirta ah si aad u dhammaystirto samaynta "
+            "akoonka.\n\n{link}\n\nLinkigu hal mar ayuu shaqeeyaa, muddo 24 saacadood ah. Haddii "
+            "aanad akoon codsan, iska dhaaf fariintan. Akoonku wuu baaba'ayaa 7 maalmood "
+            "kaddib.\n",
+        ),
+        "known": (
+            "Hore ayaad akoon u leedahay",
+            "Salaan,\n\nqof ayaa isku dayay inuu akoon ku sameeyo ciwaankan, laakiin hore ayaad "
+            "mid u leedahay. Waxba isma beddelin.\n\nSoo gal: {home}/sign-in\nFuraha sirta ah oo "
+            "cusub: {home}/forgot\n\nHaddii aanad adigu ahayn, iska dhaaf fariintan.\n",
         ),
     },
 }

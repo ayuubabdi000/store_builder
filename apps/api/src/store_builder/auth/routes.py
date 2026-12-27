@@ -2,7 +2,7 @@
 
 import logging
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -18,6 +18,7 @@ from store_builder.core.database import (
     DuplicateRecord,
     Language,
     LinkKind,
+    SignUpData,
 )
 from store_builder.core.errors import AppError
 from store_builder.mail.messages import mail_works, tell
@@ -29,6 +30,8 @@ router = APIRouter(prefix="/auth", tags=["accounts"])
 Email = Annotated[EmailStr, Field(max_length=254), AfterValidator(str.lower)]
 
 FREE = re.compile(r"/api/v1/(?:auth|account)(?:/|$)")  # what nobody has to agree for
+MOST_IN_AN_HOUR = 200  # sign-ups of everybody together. Then sign-up closes itself.
+MOST_MESSAGES = 5  # a day, for one address that signs up again and again
 NewPassword = Annotated[str, Field(min_length=12, max_length=128)]
 
 
@@ -52,6 +55,7 @@ class Forgot(BaseModel):
 class Options(BaseModel):
     mail: bool  # Store Builder can send messages
     by_invitation: bool
+    open: bool  # everybody may join, and finishes with a link from a message
     terms: str | None  # the version that is in force
 
 
@@ -143,12 +147,18 @@ async def register(
     response: Response,
     accounts: Accounts,
     access: Access,
-) -> User:
-    await service.limit_attempts(accounts, ("register", visitor(request), 20))
+) -> User | None:
+    """With open sign-up the answer is always the same, and empty. A message has the rest."""
+    # Many people share one address on mobile networks (FR-337).
+    await service.limit_attempts(accounts, ("register", visitor(request), 60))
     settings: Settings = request.app.state.settings
     terms = check(settings, body.terms, body.adult)
     if body.invite:
         user = await _register_invited(access, body, terms)
+    elif await sign_up_open(request):
+        await _join(request, accounts, body, terms)
+        response.status_code = 202
+        return None
     elif settings.may_join(body.email):
         user = await service.register(accounts, body.email, body.password, body.language, terms)
     else:
@@ -189,6 +199,32 @@ async def sign_out(request: Request, response: Response, accounts: Accounts) -> 
     )
 
 
+async def sign_up_open(request: Request) -> bool:
+    if not mail_works(request):
+        return False
+    sign_up: SignUpData = request.app.state.sign_up
+    return bool((await sign_up.state())["sign_up"] == "open")
+
+
+async def _join(
+    request: Request, accounts: AccountData, body: NewAccount, terms: str | None
+) -> None:
+    """Does the same work for a new and a known address, so that nobody can tell them apart."""
+    now = datetime.now(UTC)
+    key = service.attempt_key("join", body.email, now.date().isoformat())
+    if await accounts.count_attempt(key, now + timedelta(days=1)) > MOST_MESSAGES:
+        return  # nobody can fill somebody else's mailbox
+    sign_up: SignUpData = request.app.state.sign_up
+    if await sign_up.recent(now - timedelta(hours=1)) >= MOST_IN_AN_HOUR:
+        if await sign_up.close_itself():
+            logger.warning("sign-up closed itself")
+        raise service.closed()
+    record = await service.new_user(body.email, body.password, body.language, terms)
+    user_id = await sign_up.add(record)
+    await tell(request, "join" if user_id else "known", body.email, user_id)
+    logger.info("signed up")
+
+
 async def _register_invited(access: AccessData, body: NewAccount, terms: str | None) -> User:
     key = service.hash_token(body.invite or "")
     invitation = await access.find_link(key, datetime.now(UTC))
@@ -208,9 +244,11 @@ async def _register_invited(access: AccessData, body: NewAccount, terms: str | N
 @router.get("/options")
 async def options(request: Request) -> Options:
     settings: Settings = request.app.state.settings
+    is_open = await sign_up_open(request)
     return Options(
         mail=mail_works(request),
-        by_invitation=bool(settings.allowed_emails.strip()),
+        by_invitation=not is_open and bool(settings.allowed_emails.strip()),
+        open=is_open,
         terms=settings.terms_version or None,
     )
 
@@ -242,7 +280,7 @@ class LinkSeen(BaseModel):
 
 
 async def _look(body: LinkKey, request: Request, accounts: Accounts, access: Access) -> LinkSeen:
-    await service.limit_attempts(accounts, ("link", visitor(request), 60))
+    await service.limit_attempts(accounts, ("link", visitor(request), 200))
     found = await access.find_link(service.hash_token(body.key), datetime.now(UTC))
     if found is None:
         raise link_over()
@@ -256,20 +294,25 @@ async def look(body: LinkKey, request: Request, accounts: Accounts, access: Acce
 
 
 @router.post("/links")
-async def use(body: UseLink, request: Request, accounts: Accounts, access: Access) -> LinkSeen:
+async def use(
+    body: UseLink, request: Request, response: Response, accounts: Accounts, access: Access
+) -> LinkSeen:
     """Works without signing in, because a message is often opened on another device."""
     seen = await _look(body, request, accounts, access)
     password_hash = None
-    if seen.kind == "password":
+    if seen.kind in ("password", "join"):
         if body.password is None:
             raise AppError(
                 422,
                 "invalid_input",
                 "Some details need fixing.",
-                "Choose a new password.",
+                "Type a password.",
                 fields={"password": "Use between 12 and 128 characters."},
             )
-        password_hash = await service.hash_password(body.password)
+        if seen.kind == "password":
+            password_hash = await service.hash_password(body.password)
+        else:
+            password_hash = await _chosen_password(accounts, seen.email, body.password)
     used = await access.use_link(service.hash_token(body.key), datetime.now(UTC), password_hash)
     if used is None:
         raise link_over()
@@ -278,7 +321,23 @@ async def use(body: UseLink, request: Request, accounts: Accounts, access: Acces
         await tell(request, "password_changed", used["old_email"], used["user_id"])
     elif seen.kind == "new_email":
         await tell(request, "email_changed", used["old_email"], used["user_id"])
+    elif seen.kind == "join":
+        await _begin(request, response, accounts, User(id=used["user_id"], email=seen.email))
     return seen
+
+
+async def _chosen_password(accounts: AccountData, email: str, password: str) -> str:
+    """Somebody else may have signed up with this address, and hopes that its owner confirms it."""
+    await service.limit_attempts(accounts, ("join", email, 10))
+    record = await accounts.find_user_by_email(email)
+    if not await service.password_fits(record, password) or record is None:
+        raise AppError(
+            403,
+            "wrong_password",
+            "That is not the password that was chosen.",
+            "Try again, or ask for a new password.",
+        )
+    return str(record["password_hash"])
 
 
 @router.post("/confirm", status_code=202)

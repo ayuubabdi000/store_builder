@@ -15,6 +15,7 @@ LASTS: dict[LinkKind, timedelta] = {
     "password": timedelta(minutes=60),
     "new_email": timedelta(hours=24),
     "invite": timedelta(days=7),
+    "join": timedelta(hours=24),
 }
 
 

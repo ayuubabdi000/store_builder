@@ -22,6 +22,7 @@ from store_builder.core.database import (
     HostedData,
     LeavingData,
     OperatorData,
+    SignUpData,
     TrustData,
     UsageData,
     connect,
@@ -71,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.trust = TrustData(client[settings.mongodb_database])
             app.state.usage = UsageData(client[settings.mongodb_database])
             app.state.operator = OperatorData(client[settings.mongodb_database])
+            app.state.sign_up = SignUpData(client[settings.mongodb_database])
             app.state.leaving = LeavingData(client[settings.mongodb_database])
             logger.info("api started", extra={"environment": settings.app_env})
             yield

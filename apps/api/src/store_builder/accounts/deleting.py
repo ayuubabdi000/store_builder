@@ -126,6 +126,8 @@ async def delete_what_is_due(leaving: LeavingData, pause: float = PAUSE) -> None
         try:
             if done := await leaving.delete_due(datetime.now(UTC)):
                 logger.info("deleted for good", extra={"entries": done})
+            if fakes := await leaving.delete_fakes(datetime.now(UTC)):
+                logger.info("accounts deleted that nobody confirmed", extra={"accounts": fakes})
             if closed := await leaving.close_without_contact(datetime.now(UTC)):
                 logger.info("stores without a contact closed", extra={"stores": closed})
         except Exception:  # tried again an hour later

@@ -25,7 +25,7 @@ from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from store_builder.accounts.links import make_link
 from store_builder.core.config import Settings, get_settings
-from store_builder.core.database import AccessData, Record, TrustData, connect
+from store_builder.core.database import AccessData, LinkKind, Record, TrustData, connect
 from store_builder.operator.proof import new_secret
 from store_builder.sandbox.provider import MOST_SHOPS
 
@@ -52,7 +52,7 @@ async def _account(access: AccessData, email: str) -> Record:
 
 async def _free(access: AccessData, email: str) -> str:
     wanted = _clean(email)
-    if await access.user({"email": wanted}):
+    if await access.user({"email": wanted, "waiting": {"$ne": True}}):
         raise Refused("There is an account with this address already.")
     return wanted
 
@@ -68,7 +68,8 @@ async def link(
     access: AccessData, settings: Settings, email: str, kind: Literal["password", "confirm"]
 ) -> str:
     user = await _account(access, email)
-    made = await make_link(access, settings.workspace_origin, kind, user["email"], user["_id"])
+    needed: LinkKind = "join" if kind == "confirm" and user.get("waiting") else kind
+    made = await make_link(access, settings.workspace_origin, needed, user["email"], user["_id"])
     await access.note("link_made", user["_id"])
     return made
 

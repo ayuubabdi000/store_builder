@@ -16,7 +16,7 @@ from store_builder.mail.texts import write
 logger = logging.getLogger(__name__)
 PAUSE = 2.0  # seconds
 MOST_TRIES = 5
-WITH_LINK = ("confirm", "password", "new_email")
+WITH_LINK = ("confirm", "password", "new_email", "join")
 
 
 async def send_next(access: AccessData, mail: Mail, home: str) -> bool:
@@ -56,7 +56,9 @@ async def _whom(access: AccessData, message: Record) -> Record | None:
         return None
     if kind == "confirm" and (user["email"] != email or user.get("confirmed_at")):
         return None
-    if kind == "new_email" and await access.user({"email": email}):
+    if kind == "join" and not user.get("waiting"):
+        return None
+    if kind == "new_email" and await access.user({"email": email, "waiting": {"$ne": True}}):
         return None  # somebody has it already
     return user
 

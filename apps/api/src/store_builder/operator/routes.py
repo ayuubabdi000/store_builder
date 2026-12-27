@@ -16,7 +16,7 @@ from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import Accounts, session_key
 from store_builder.auth.service import find_user, limit_attempts
 from store_builder.core.config import Settings
-from store_builder.core.database import AccessData, OperatorData, Record
+from store_builder.core.database import AccessData, OperatorData, Record, SignUpData
 from store_builder.core.errors import AppError, error_response, not_found
 from store_builder.health.status import look
 from store_builder.operator.command import Refused, invite, link
@@ -281,12 +281,19 @@ async def account_link(account_id: UUID, body: LinkKindOnly, request: Request) -
 
 
 class Everybody(Strict):
-    limits: Limits
+    limits: Limits | None = None
+    sign_up: Literal["closed", "open"] | None = None
+
+
+def _sign_up(request: Request) -> SignUpData:
+    found: SignUpData = request.app.state.sign_up
+    return found
 
 
 async def _settings(request: Request) -> Record:
     own = await data_of(request).normal_limits()
-    return {"limits": {**NORMAL, **own}, "sign_up": "closed"}
+    state = await _sign_up(request).state()
+    return {"limits": {**NORMAL, **own}, **state}
 
 
 @router.get("/settings")
@@ -296,9 +303,30 @@ async def read_settings(request: Request) -> Record:
 
 @router.put("/settings")
 async def save_settings(body: Everybody, request: Request) -> Record:
-    await data_of(request).set_normal_limits(body.limits.given())
-    await request.app.state.access.note("limits_changed")
+    if body.sign_up == "open":
+        await _need_messages(request)
+    note = request.app.state.access.note
+    if body.limits:
+        await data_of(request).set_normal_limits(body.limits.given())
+        await note("limits_changed")
+    if body.sign_up:
+        await _sign_up(request).switch(body.sign_up)
+        await note("sign_up_changed", reason=body.sign_up)
     return await _settings(request)
+
+
+async def _need_messages(request: Request) -> None:
+    """Everybody finishes with a link from a message, so without messages nobody could."""
+    settings: Settings = request.app.state.settings
+    parts = await look(settings, request.app.state.mongo, datetime.now(UTC))
+    if settings.mail_provider == "off" or "mail" in parts:
+        raise AppError(
+            409,
+            "mail_needed",
+            "Sign-up needs an email service that works.",
+            "Set one up first. Until then, invite people.",
+            work_saved=True,
+        )
 
 
 @router.get("/log")

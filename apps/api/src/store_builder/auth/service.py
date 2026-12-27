@@ -107,12 +107,18 @@ async def register(
     return User(id=record["_id"], email=email)
 
 
-async def check_password(accounts: AccountData, email: str, password: str) -> User:
-    record = await accounts.find_user_by_email(email)
+async def password_fits(record: Record | None, password: str) -> bool:
+    """Takes as long without an account."""
     password_hash = record["password_hash"] if record else _UNKNOWN_USER_HASH
     async with _hashing:
-        correct = await asyncio.to_thread(_matches, password_hash, password)
-    if record is None or not correct:
+        return await asyncio.to_thread(_matches, password_hash, password)
+
+
+async def check_password(accounts: AccountData, email: str, password: str) -> User:
+    record = await accounts.find_user_by_email(email)
+    correct = await password_fits(record, password)
+    # An account that waits for its first link looks like none at all (FR-303).
+    if record is None or not correct or record.get("waiting"):
         raise AppError(
             401,
             "wrong_details",

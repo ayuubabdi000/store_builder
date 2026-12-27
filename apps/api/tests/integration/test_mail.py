@@ -15,6 +15,7 @@ from store_builder.core.config import Settings
 from store_builder.core.logging import JsonFormatter
 from store_builder.mail.base import Letter, MailUnavailable
 from store_builder.mail.providers import open_mail
+from store_builder.mail.sending import WITH_LINK
 from store_builder.mail.smtp import SmtpMail
 from store_builder.mail.texts import KINDS, TEXTS, write
 from tests.letters import Mailbox, key_in
@@ -99,7 +100,7 @@ def test_every_message_in_both_languages(kind: str, language: str) -> None:
     letter = write(kind, language, EMAIL, "https://store.example/link#KEY", "https://store.example")
     assert letter.to == EMAIL and letter.subject and "\n" not in letter.subject
     assert "{" not in letter.text
-    needs_link = kind in ("confirm", "password", "new_email")
+    needs_link = kind in WITH_LINK
     assert ("https://store.example/link#KEY" in letter.text) == needs_link
     assert set(TEXTS["en"]) == set(TEXTS["so"]) == set(KINDS)
 

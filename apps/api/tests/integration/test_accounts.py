@@ -252,6 +252,7 @@ def test_without_an_email_service(app: FastAPI, client: TestClient, tmp_path: Pa
     assert client.get(f"{AUTH}/options").json() == {
         "mail": False,
         "by_invitation": True,
+        "open": False,
         "terms": None,
     }
     access = AccessData(post.db)
