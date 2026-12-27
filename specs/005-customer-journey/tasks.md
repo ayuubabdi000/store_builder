@@ -134,10 +134,10 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 
 **Independent Test**: the link works on another phone, and a changed one shows nothing.
 
-- [ ] T546 [P] [US8] Write tests for each step on the page, shortened details, wrong links, canceling, changed payment details, a stopped, blocked, or closed store, and reports, in `TESTS/test_real_orders.py` · FR-422 to FR-424, FR-426
-- [ ] T547 [US8] Complete the private page in `API/shopping/pages.py`: all steps, canceling, contact, copying, and WhatsApp · FR-422 to FR-424
-- [ ] T548 [US8] Report an order in `API/trust/pages.py`, and show its steps without details to the operator in `API/operator/routes.py` and `PAGES/operator/reports/` · FR-426
-- [ ] T549 [US8] Send one message for each step in `API/mail/texts.py` and `API/mail/sending.py`, in the shopper's language. Tests in `TESTS/test_mail.py` and `TESTS/test_without_services.py`. · FR-425
+- [x] T546 [P] [US8] Write tests for each step on the page, shortened details, wrong links, canceling, changed payment details, a stopped, blocked, or closed store, and reports, in `TESTS/test_real_orders.py` · FR-422 to FR-424, FR-426
+- [x] T547 [US8] Complete the private page in `API/shopping/pages.py`: all steps, canceling, contact, copying, and WhatsApp · FR-422 to FR-424
+- [x] T548 [US8] Report an order in `API/trust/pages.py`, and show its steps without details to the operator in `API/operator/routes.py` and `PAGES/operator/reports/` · FR-426
+- [x] T549 [US8] Send one message for each step in `API/mail/texts.py` and `API/mail/sending.py`, in the shopper's language. Tests in `TESTS/test_mail.py` and `TESTS/test_without_services.py`. · FR-425
 
 ---
 
@@ -147,9 +147,9 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 
 **Independent Test**: the last piece is free again after the time, and a reported payment never ends by itself.
 
-- [ ] T550 [P] [US7] Write tests for the time limit, a stop in the middle, a payment number in the same moment, late money, and too few pieces, in `TESTS/test_ending.py` · FR-419
-- [ ] T551 [US7] End unpaid orders in `API/commerce/ending.py`, each minute in `API/jobs/worker.py` · FR-419
-- [ ] T552 [US7] Take up an ended order in `API/commerce/order_steps.py`, and remind the owner of payments that wait, on the Dashboard · FR-419, FR-420
+- [x] T550 [P] [US7] Write tests for the time limit, a stop in the middle, a payment number in the same moment, late money, and too few pieces, in `TESTS/test_ending.py` · FR-419
+- [x] T551 [US7] End unpaid orders in `API/commerce/ending.py`, each minute in `API/jobs/worker.py` · FR-419
+- [x] T552 [US7] Take up an ended order in `API/commerce/order_steps.py`, and remind the owner of payments that wait, on the Dashboard · FR-419, FR-420
 
 ---
 

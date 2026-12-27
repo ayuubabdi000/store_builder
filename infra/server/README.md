@@ -206,7 +206,7 @@ If your server was installed before stores could be published on it, do this fir
   point of "Before open sign-up" in `docs/acceptance.md`. If more than 200 people sign up within an hour, it closes itself and sends an alarm.
 - **Reports about stores**: look at "Reports" in your overview once a day.
 - **Real orders**: owners can prepare payment and delivery, and ask you under "Requests". You can only say yes once the terms are in force and
-  `REAL_ORDERS=on` is set. **Leave it off** until Release 4 of the customer journey is on this server, and everything under "What must be true
+  `REAL_ORDERS=on` is set. **Leave it off** until everything under "What must be true
   first" in `specs/005-customer-journey/spec.md` is done. The private page of each order depends on `PREVIEW_SIGNING_SECRET`: with a new value, every link
   that shoppers saved stops working. Owners find the new ones on the page of each order.
 - **Somali**: sign-in, sign-up, the account page, and emails exist in Somali too. When a Somali speaker has approved the texts, set

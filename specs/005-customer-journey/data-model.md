@@ -117,6 +117,13 @@ An order that ended by itself cannot come back once its details are deleted.
 `orders`: `store_id, step, number`, and `pay_until` (only where it exists), and `store_id, payment.reference` (only where it exists). `stores`: `real.state` (only where it
 exists). `selling`: `store_id`, unique.
 
+## Messages and reports
+
+`messages` can have `order_id`, `on_store`, and `step` instead of an address. The address and the private link are read from the order when it is sent, so neither is kept a second time.
+Nobody gets a message once the details are deleted, and one address gets at most 50 a day. Without an email service, the worker drops them.
+
+`reports` can have `order_number`.
+
 ## Events
 
 `selling.changed` (which part, never a number), `real.asked`, `real.decided`, `order.step` (number, before, after, by), `order.request` (number, before, after). No personal detail in any of them.

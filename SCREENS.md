@@ -42,7 +42,7 @@ all values, and [design-preview.html](design-preview.html) shows every screen.
 | 20b | Delivery, paying, and returns, only in a store with real orders | Shopper | **Built** | None |
 | 21 | Cart | Shopper | **Built** | 5 |
 | 22 | Test order form | Shopper | **Built** | 5 |
-| 22b | Real order: details, full price, paying the owner, and the order's private page | Shopper | **Built**, as in [preview.html](specs/005-customer-journey/preview.html) | None |
+| 22b | Real order: details, full price, paying the owner, and the order's private page with canceling and reporting | Shopper | **Built**, as in [preview.html](specs/005-customer-journey/preview.html) | None |
 | 23 | Order confirmation | Shopper | **Built** | 5 |
 | 24 | Error and "not found" | Everyone | **Built** | 6 |
 | 25 | Forgotten password, and what a link from a message opens | Everyone | **Built** | None |

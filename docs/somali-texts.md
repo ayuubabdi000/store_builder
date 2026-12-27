@@ -512,7 +512,7 @@ The drafts of the terms and the privacy text also changed: `apps/workspace/src/t
 | 406 | Address | Cinwaan | |
 | 407 | Not needed if you collect it | Looma baahna haddii aad adigu soo qaadato | |
 | 408 | Email | Iimayl | |
-| 409 | Only if you want, so that the owner can write to you | Haddii aad rabto oo keliya, si milkiiluhu wax kuugu soo qoro | |
+| 409 | Only if you want, for messages about your order | Haddii aad rabto oo keliya, fariimo ku saabsan dalabkaaga | |
 | 410 | See the full price | Arag qiimaha oo dhan | |
 | 411 | Please look at this again: | Fadlan mar kale eeg: | |
 | 412 | Write your name. | Qor magacaaga. | |
@@ -603,3 +603,24 @@ The drafts of the terms and the privacy text also changed: `apps/workspace/src/t
 | 497 | How long: All details about you are deleted 30 days after your order has ended, and at the latest 180 days after you ordered if it never ends. Up to 14 days later they are gone from safety copies. The order stays without them. | Muddada: Dhammaan xogtaada waxaa la tirtiraa 30 maalmood kaddib marka dalabkaagu dhammaado, ugu dambayn 180 maalmood kaddib markaad dalbatay haddii uusan dhammaan. Nuqullada badbaadada waxay ka baxdaa ilaa 14 maalmood oo dheeraad ah. Dalabku wuu sii jiraa iyada oo aanay ku jirin. | |
 | 498 | Your rights: You can ask the owner for a copy, for a correction, or to delete your details as soon as your order has ended. Use the address on the contact page. | Xuquuqdaada: Waxaad milkiilaha weydiisan kartaa nuqul, sixid, ama inuu tirtiro xogtaada isla marka dalabkaagu dhammaado. Isticmaal ciwaanka bogga xiriirka. | |
 | 499 | Cookies: One cookie, which remembers your cart. Nobody follows you. | Cookies: Hal cookie oo xasuusta dambiishaada. Cidna kuma raacdo. | |
+
+## Following an order
+
+The page of an order, and the messages about it.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 500 | Hello, | Salaan, | |
+| 501 | Look at your order: {address} | Eeg dalabkaaga: {address} | |
+| 502 | This order ended, because it was not paid in time | Dalabkani wuu dhammaaday, waayo waqtigii laguma bixin | |
+| 503 | Please do not pay for it any more. If you have sent money already, write to the owner. | Fadlan lacag dambe ha u bixin. Haddii aad hore lacag u dirtay, u qor milkiilaha. | |
+| 504 | The owner has changed how they are paid since you ordered. Ask them before you send money. | Milkiiluhu wuu beddelay sida lacagta loogu diro tan iyo markaad dalbatay. Weydii intaanad lacag dirin. | |
+| 505 | This store is closed at the moment. Do not send money before you have talked to the owner. | Dukaankani hadda wuu xiran yahay. Lacag ha dirin ilaa aad la hadasho milkiilaha. | |
+| 506 | Send me this page on WhatsApp | Boggan iigu soo dir WhatsApp | |
+| 507 | The page of my order: | Bogga dalabkayga: | |
+| 508 | Address of this page, for copying | Ciwaanka boggan, si aad u koobbiyeyso | |
+| 509 | Cancel this order… | Jooji dalabkan… | |
+| 510 | It stays canceled for good. If you have sent money already, do not cancel, but write the payment number above. | Si joogto ah ayuu u joogsanayaa. Haddii aad hore lacag u dirtay, ha joojin, ee kor ku qor lambarka lacag bixinta. | |
+| 511 | Yes, cancel it | Haa, jooji | |
+| 512 | Report this order… | Ka warbixi dalabkan… | |
+| 513 | Thank you. Your report has arrived, and a person will read it. | Mahadsanid. Warbixintaadu way soo gaartay, qof ayaana akhriyi doona. | |

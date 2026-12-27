@@ -14,6 +14,7 @@ Data Protection Act asks for the list of services.
 | Sessions | Owners | Staying signed in | 7 days |
 | Fingerprints of one-time links | Owners and invited people | Password, confirming, invitation | 60 minutes to 7 days |
 | Messages that wait to be sent: address and kind, never the link | Owners | Sending them | 3 days |
+| Messages about an order that wait: only which order and step | Shoppers | Sending them | 3 days |
 | Briefs, plans, brands, products, pictures, wishes for changes | Owners | The store itself | Until the store is deleted |
 | Name, email address, and phone of a store's contact page | Owners | **Public**, so that shoppers know who is behind a store | Until it is changed, or the store is deleted |
 | Name and email address of a test order | Shoppers | For the owner of that store | 30 days, or earlier if the owner deletes them |

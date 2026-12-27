@@ -11,10 +11,10 @@ All below `/api/v1/workspaces/{id}`, for the signed-in owner. A foreign store is
 | `PUT /selling/methods` | All payment methods. Needs `revision` and `password`. | 403 for a wrong password. Sends the message `payment_changed`. |
 | `POST /selling/ask` | Asks for real orders | 409 `selling_incomplete` with all missing parts, `already_asked`, or `already_given` |
 | `DELETE /selling/real` | Ends real orders. Open ones go on. | 204 |
-| `GET /orders` | As today, and also `step=` with one of the steps, `under_way` (on the way or ready), or `to_return` | `waiting` has the counts, or nothing before the first real order. Each order has `real`: nothing for a test, or step, `choices`, phone, address, delivery, payment, `paid`, `missing_minor`, `to_return_minor` |
+| `GET /orders` | As today, and also `step=` with one of the steps, `under_way` (on the way or ready), or `to_return` | `waiting` has the counts, or nothing before the first real order. `late` counts payments to check that have waited longer than `pay_hours`. Each order has `real`: nothing for a test, or step, `choices`, phone, address, delivery, payment, `paid`, `missing_minor`, `to_return_minor` |
 | `GET /orders/{number}` | As today, with delivery, payment, and all steps | Also `same_reference`: numbers of other orders with the same payment number |
 | `POST /orders/{number}/step` | `to`, `revision`, and possibly `arrived_minor`, `paid`, `note` | 409 `order_changed`, `step_not_allowed`, `test_order`, or `not_available`. 422 with the field `paid` if cash is delivered without yes or no. |
-| `POST /orders/{number}/returned` | `revision`, `note`: the money went back | 409 `nothing_to_return` |
+| `POST /orders/{number}/returned` | `revision`, `note`: the money went back. With `arrived_minor` for money that came after an order had ended by itself. | 409 `nothing_to_return`, or `step_not_allowed` |
 | `POST /orders/{number}/requests/{request}` | `do` is `accept` (with `way`, `money_minor`, `reply`), `refuse` (with `reply`), or `finish` (with `back_to_stock`). Needs `revision`. | 409 `order_changed` or `request_over` |
 | `POST /orders/{number}/link` | The shopper's private link, if they lost it | `address` |
 

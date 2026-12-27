@@ -41,6 +41,13 @@ English, and Somali once the texts are approved.
 **Which orders a store takes** is decided by the version that shoppers see, together with the operator's yes. If the version says "you pay the owner" and there is no yes any more, the store
 takes nothing: `/-/order` answers 409, and `/shop-api/orders` answers 409 `real_store`. Private pages of open orders go on working.
 
+**A closed store**, for whatever reason, still shows a shopper the page of their order: without whom to pay, with "This store is closed at the moment", and with the owner's
+email address and phone number. A payment number can still be written. Every other page is closed.
+
+**`do=report`** with `reason`, `text`, and `email` saves a report that names the order. The operator sees its steps, without written words and without the shopper.
+
+**`do=cancel`** works only in `to_pay`. If it is too late, the page simply shows the present step.
+
 **Times** are written as "3 hours ago", because the page does not know the shopper's time zone.
 
 **Safety**: changes only from the store's own address. `Cache-Control: no-store` and `noindex` on all of them. A link in WhatsApp is made by the shopper's own press, and
