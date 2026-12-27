@@ -5,6 +5,7 @@ never use the owner's session. Start from apps/api:
 uv run uvicorn store_builder.previews.gateway:create_gateway --factory --port 8001
 """
 
+import asyncio
 import logging
 import re
 from collections.abc import AsyncIterator
@@ -21,12 +22,14 @@ from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
     AccountData,
     HostedData,
+    SignData,
     StoreData,
     connect,
     require_replica_set,
 )
 from store_builder.core.errors import AppError, error_response
 from store_builder.core.logging import configure_logging
+from store_builder.health.signs import keep_signs
 from store_builder.previews import pages
 from store_builder.previews.links import LASTS, Kind, Pass, Signer
 from store_builder.previews.running import AllBusy, Previews
@@ -61,8 +64,14 @@ def create_gateway(
             await require_replica_set(client)
             app.state.accounts = AccountData(client[settings.mongodb_database])
             app.state.hosted = HostedData(client[settings.mongodb_database])
+            signs = SignData(client[settings.mongodb_database])
+            alive = asyncio.create_task(keep_signs(signs, "previews"))
             logger.info("preview gateway started")
-            yield
+            try:
+                yield
+            finally:
+                alive.cancel()
+                await asyncio.wait({alive})
         finally:
             await previews.close()
             await client.close()

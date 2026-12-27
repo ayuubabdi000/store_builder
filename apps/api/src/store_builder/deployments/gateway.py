@@ -12,6 +12,7 @@ import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
+from datetime import UTC, datetime
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -19,7 +20,13 @@ from fastapi import FastAPI, Request, Response
 
 from store_builder.commerce.shop_api import protect_shop_api, shop_routes
 from store_builder.core.config import Settings, get_settings
-from store_builder.core.database import HostedData, connect, require_replica_set
+from store_builder.core.database import (
+    Hosted,
+    HostedData,
+    SignData,
+    connect,
+    require_replica_set,
+)
 from store_builder.core.errors import install_error_handlers
 from store_builder.core.limits import MOST_PER_STORE, Counter
 from store_builder.core.logging import configure_logging
@@ -32,6 +39,8 @@ from store_builder.sandbox.provider import SandboxProvider, open_sandboxes
 logger = logging.getLogger(__name__)
 PAUSE = 2.0  # seconds between looks at what is wanted
 RETRY = 30.0  # seconds before a store is started again
+SIGN = 20.0  # seconds between signs of life
+LONGEST_CLOSED = 5 * 60.0  # seconds until a store that does not open is trouble
 STARTING = 2  # at once, because building takes the most work
 FRAMES = "'none'"
 KEEP = "public, max-age=31536000, immutable"
@@ -40,8 +49,12 @@ KEEP = "public, max-age=31536000, immutable"
 class Shops:
     """Runs exactly the stores that the database asks for."""
 
-    def __init__(self, hosted: HostedData, sandboxes: SandboxProvider) -> None:
-        self._hosted, self._sandboxes = hosted, sandboxes
+    def __init__(
+        self, hosted: HostedData, sandboxes: SandboxProvider, signs: SignData | None = None
+    ) -> None:
+        self._hosted, self._sandboxes, self._signs = hosted, sandboxes, signs
+        self._closed_since: dict[UUID, float] = {}  # published stores that are not open
+        self._signed = 0.0
         self._running: dict[UUID, Preview] = {}
         self._started: dict[UUID, float] = {}
         self._leaving: set[asyncio.Task[None]] = set()
@@ -51,6 +64,7 @@ class Shops:
 
     async def arrange(self) -> None:
         wanted = await self._hosted.wanted()
+        self._note_closed(wanted)
         for gone in self._running.keys() - {one.deployment_id for one in wanted}:
             self._leave(self._running.pop(gone))
             del self._started[gone]
@@ -72,6 +86,24 @@ class Shops:
                 self._sandboxes, one.store, one.version_id, "shop", {f"public/{STAMP}": mark}
             )
 
+    def _note_closed(self, wanted: list[Hosted]) -> None:
+        now = time.monotonic()
+        closed = {}
+        for one in wanted:
+            found = self._running.get(one.deployment_id)
+            if one.live and not (found and found.state == "ready"):
+                closed[one.deployment_id] = self._closed_since.get(one.deployment_id, now)
+        self._closed_since = closed
+
+    async def _sign(self) -> None:
+        """Only after a good look, so that a program that cannot work counts as stopped."""
+        now = time.monotonic()
+        if self._signs is None or (self._signed and now - self._signed < SIGN):
+            return
+        late = any(now - since > LONGEST_CLOSED for since in self._closed_since.values())
+        await self._signs.leave("shops", datetime.now(UTC), ["stores"] if late else [])
+        self._signed = now
+
     def _leave(self, preview: Preview) -> None:
         preview.task.cancel()
         self._leaving.add(preview.task)
@@ -81,6 +113,7 @@ class Shops:
         while True:
             try:
                 await self.arrange()
+                await self._sign()
             except Exception:  # stores that run go on, whatever happens
                 logger.exception("could not look for published stores")
             await asyncio.sleep(pause)
@@ -108,7 +141,8 @@ def create_shops(
         try:
             await require_replica_set(client)
             app.state.hosted = HostedData(client[settings.mongodb_database])
-            shops = Shops(app.state.hosted, sandboxes or open_sandboxes(settings))
+            signs = SignData(client[settings.mongodb_database])
+            shops = Shops(app.state.hosted, sandboxes or open_sandboxes(settings), signs)
             app.state.shops = shops
             keeping = asyncio.create_task(shops.keep_arranged(pause))
             logger.info("shops started")

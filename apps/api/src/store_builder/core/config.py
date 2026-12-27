@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     mail_user: str = ""
     mail_password: SecretStr = SecretStr("")
     mail_from: str = ""
+    # Lets the watcher see which part has stopped. Others learn only that something has.
+    watch_key: SecretStr = SecretStr("")
+    backup_sign: str = ""  # a file that changes with every good backup
     worker_concurrency: int = Field(2, ge=1, le=20)
     # The stand-in writes example answers without any AI, for development and tests.
     # "compatible" is any service that uses OpenAI's request format. Only that one needs the

@@ -681,6 +681,21 @@ def _usable(token_hash: bytes, now: datetime) -> Record:
     return {"token_hash": token_hash, "expires_at": {"$gt": now}, "used_at": {"$exists": False}}
 
 
+class SignData:
+    """Signs of life of the programs on the server."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def leave(self, name: str, at: datetime, trouble: list[str]) -> None:
+        change = {"$set": {"at": at, "trouble": trouble}}
+        await self._database["signs"].update_one({"_id": name}, change, upsert=True)
+
+    async def read(self) -> list[tuple[str, datetime, list[str]]]:
+        found = await self._database["signs"].find().to_list()
+        return [(one["_id"], one["at"], one.get("trouble", [])) for one in found]
+
+
 class PhotoLinkData:
     """Finds a search photo by its secret link. The search service has no other identity."""
 

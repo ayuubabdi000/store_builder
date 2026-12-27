@@ -1,0 +1,156 @@
+"""What is wrong on this server, in one answer (contracts/public-pages.md).
+
+In words, for the operator, in the terminal of the API:
+python -m store_builder.health.status
+"""
+
+import asyncio
+import hmac
+import logging
+import shutil
+import time
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
+
+from store_builder.auth.routes import CurrentUser
+from store_builder.core.config import Settings, get_settings
+from store_builder.core.database import Client, SignData, connect, is_ready
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+owner_router = APIRouter(prefix="/notes", tags=["notes"])
+ALIVE = timedelta(minutes=2)
+BACKUP = timedelta(hours=26)
+LEAST_SPACE = 0.15
+KEPT = 5.0  # seconds that one look is used for everybody who asks
+SLOW = 8.0  # seconds
+# What matters for an owner's work.
+FOR_OWNERS = ("worker", "text", "pictures", "search", "mail")
+# part: (what it means, what to do first)
+PARTS = {
+    "database": (
+        "The database does not answer. Nothing works without it.",
+        "In Dokploy, look whether store-builder-mongo runs, and at its log. Start it again.",
+    ),
+    "worker": (
+        "The worker has stopped. New work waits, and nothing is lost.",
+        "In Dokploy, look at the log of store-builder-worker, and start it again.",
+    ),
+    "shops": (
+        "The program that shows published stores has stopped. Shoppers see no store.",
+        "In Dokploy, look at the log of store-builder-shops, and start it again.",
+    ),
+    "stores": (
+        "At least one published store has not opened for 5 minutes.",
+        "In Dokploy, look whether store-builder-runner runs, and at the log of "
+        "store-builder-shops.",
+    ),
+    "previews": (
+        "The program for private previews has stopped. New addresses get no certificate either.",
+        "In Dokploy, look at the log of store-builder-previews, and start it again.",
+    ),
+    "backup": (
+        "There was no good backup for 26 hours.",
+        "In the terminal of store-builder-backup, run: backup.sh now",
+    ),
+    "space": (
+        "Less than 15 of 100 parts of the disk are free.",
+        "In Dokploy, remove unused Docker images. Never remove volumes.",
+    ),
+    "text": (
+        "The AI service for texts keeps failing.",
+        "Look at the service's own page: is it down, or is your amount used up?",
+    ),
+    "pictures": (
+        "The picture service keeps failing.",
+        "At Cloudflare the free amount may be used up. It comes back at midnight UTC.",
+    ),
+    "search": (
+        "The product search keeps failing.",
+        "Look at your account at the search service: are there credits left?",
+    ),
+    "mail": (
+        "Emails cannot be sent.",
+        "Look at your account at the email service, and at MAIL_ in the settings.",
+    ),
+}
+
+
+async def look(settings: Settings, client: Client, now: datetime) -> list[str]:
+    """The names of all parts that need somebody."""
+    found = []
+    try:
+        async with asyncio.timeout(SLOW):
+            if not await is_ready(client):
+                raise ConnectionError
+            signs = await SignData(client[settings.mongodb_database]).read()
+    except Exception:
+        logger.exception("the database does not answer")
+        return ["database"]
+    fresh = {name: trouble for name, at, trouble in signs if now - at < ALIVE}
+    programs = ["worker", "previews"]
+    if settings.deployment_provider == "server":
+        programs.insert(1, "shops")
+    found += [name for name in programs if name not in fresh]
+    found += [one for name in programs for one in fresh.get(name, []) if one in PARTS]
+    if settings.backup_sign and not _backed_up(Path(settings.backup_sign), now):
+        found.append("backup")
+    space = shutil.disk_usage("/")
+    if space.free < space.total * LEAST_SPACE:
+        found.append("space")
+    return found
+
+
+def _backed_up(sign: Path, now: datetime) -> bool:
+    try:
+        return now - datetime.fromtimestamp(sign.stat().st_mtime, UTC) < BACKUP
+    except OSError:
+        return False
+
+
+@router.get("/status")
+async def read(request: Request) -> JSONResponse:
+    settings: Settings = request.app.state.settings
+    at, parts = getattr(request.app.state, "last_look", (0.0, []))
+    if not at or time.monotonic() - at >= KEPT:
+        parts = await look(settings, request.app.state.mongo, datetime.now(UTC))
+        request.app.state.last_look = (time.monotonic(), parts)
+    body: dict[str, object] = {"status": "trouble" if parts else "ok"}
+    key = settings.watch_key.get_secret_value()
+    given = request.headers.get("x-watch-key", "")
+    if key and hmac.compare_digest(given.encode(errors="replace"), key.encode()):
+        body["parts"] = parts
+    return JSONResponse(body, 503 if parts else 200, {"Cache-Control": "no-store"})
+
+
+@owner_router.get("")
+async def notes(_: CurrentUser, request: Request) -> dict[str, list[str]]:
+    """What an owner should know while working. The page has the words for it."""
+    settings: Settings = request.app.state.settings
+    signs = await SignData(request.app.state.mongo[settings.mongodb_database]).read()
+    worker = next((one for one in signs if one[0] == "worker"), None)
+    if worker is None or datetime.now(UTC) - worker[1] >= ALIVE:
+        return {"trouble": ["worker"]}
+    return {"trouble": [name for name in worker[2] if name in FOR_OWNERS]}
+
+
+def in_words(parts: list[str]) -> str:
+    if not parts:
+        return "Everything runs."
+    return "\n\n".join(f"{PARTS[name][0]}\n  First: {PARTS[name][1]}" for name in parts)
+
+
+async def main() -> str:
+    settings = get_settings()
+    client = connect(settings.mongodb_uri.get_secret_value())
+    try:
+        return in_words(await look(settings, client, datetime.now(UTC)))
+    finally:
+        await client.close()
+
+
+if __name__ == "__main__":
+    print(asyncio.run(main()))

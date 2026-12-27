@@ -17,12 +17,15 @@ from store_builder.core.database import (
     JobQueueData,
     LeavingData,
     RetentionData,
+    SignData,
     connect,
     open_checkpoints,
     require_replica_set,
 )
 from store_builder.core.logging import configure_logging
 from store_builder.deployments.providers import open_publisher
+from store_builder.health.outside import Outside
+from store_builder.health.signs import keep_signs
 from store_builder.jobs.kinds import JobKind, Waiting
 from store_builder.jobs.queue import ClaimedJob, ClaimLost, JobFailed, claim_next
 from store_builder.jobs.registry import KINDS
@@ -183,13 +186,14 @@ async def main() -> None:
                 open_image_model(settings) as images,
                 open_publisher(settings, hosted) as publisher,
             ):
+                outside = Outside()
                 services = Services(
-                    model,
+                    outside.watch("text", model),
                     checkpoints,
-                    search,
+                    outside.watch("search", search),
                     settings.job_usage_limit,
                     public_api_url=settings.public_api_url,
-                    images=images,
+                    images=outside.watch("pictures", images) if images else None,
                     sandboxes=open_sandboxes(settings),
                     publisher=publisher,
                     design_usage_limit=settings.design_usage_limit,
@@ -208,10 +212,12 @@ async def main() -> None:
                 beside = [
                     asyncio.create_task(forget_old_shoppers(RetentionData(database))),
                     asyncio.create_task(delete_what_is_due(LeavingData(database))),
+                    asyncio.create_task(keep_signs(SignData(database), "worker", outside.trouble)),
                 ]
                 if mail:
                     access, home = AccessData(database), settings.workspace_origin
-                    beside.append(asyncio.create_task(send_messages(access, mail, home)))
+                    sender = outside.watch("mail", mail)
+                    beside.append(asyncio.create_task(send_messages(access, sender, home)))
                 try:
                     await worker.run(stop)
                 finally:
