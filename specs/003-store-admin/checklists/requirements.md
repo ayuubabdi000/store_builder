@@ -31,4 +31,4 @@
 
 ## Notes
 
-- The owner accepted the six suggestions under "Assumptions" on 2026-12-26. The license of the kit is still open.
+- The owner accepted the six suggestions under "Assumptions" on 2026-12-26. On 2026-12-27 the owner decided to go on without the design kit.

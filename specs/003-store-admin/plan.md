@@ -76,15 +76,14 @@ in the body of a request.
 
 ### 4. Pages
 
-| Page | Address below `/workspaces/{id}` | Kit screen that gives the arrangement |
+| Page | Address below `/workspaces/{id}` | Arrangement, as in `admin-preview.html` |
 |------|----------------------------------|----------------------------------------|
-| Dashboard | `/overview` | Dashboard |
-| Orders, one order | `/orders`, `/orders/{number}` | Order Management |
-| Customers, one customer | `/customers`, `/customers/{number}` | Customer, Customer Details |
-| Stock | `/stock` | Categories (its product list) |
+| Dashboard | `/overview` | One sentence with sales, a bar for each day, what needs the owner, best sellers, latest orders |
+| Orders, one order | `/orders`, `/orders/{number}` | Cards with "Mark as done" and "Cancel…", choices by state, a search |
+| Customers, one customer | `/customers`, `/customers/{number}` | One line for each person, and their orders as cards |
+| Stock | `/stock` | One line for each product, with its number to change |
 
-They use the frame, colors, table, cards, and labels of the new design. The table that becomes blocks on a phone exists already for
-orders, and is used for all lists. `components/Chart.tsx` draws bars as SVG, and a hidden table holds the same numbers for screen
+They use the frame, colors, cards, and labels of the website. Lists are cards, which need no other form on a phone. `components/Chart.tsx` draws bars as SVG, and a hidden table holds the same numbers for screen
 readers (FR-210).
 
 ### 5. Menu
@@ -115,7 +114,6 @@ See [contracts/menu-ui.md](contracts/menu-ui.md).
 | Personal details end up in logs or addresses | Order numbers instead of names, searches in the body, and a test that plants a name and looks for it |
 | Pages get slow with many orders | Indexes, pages of 25, and a measurement with 5,000 orders before the end |
 | It looks like a real shop, although nobody pays | "Every order is a test" stays on every page with orders (FR-221) |
-| The license of the kit forbids its use | Only the general arrangement is used, and only after the owner has confirmed the license |
 | The testers meet a half-finished admin | Each story is complete by itself, and goes online only after the owner's yes |
 
 ## Project Structure

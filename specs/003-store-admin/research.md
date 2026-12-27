@@ -7,7 +7,7 @@
 | Topic | Decision | Why | Rejected |
 |-------|----------|-----|----------|
 | Where the admin lives | In the workspace, inside each store | The owner has an account there, and the frame, the colors, and the safety checks exist | A separate program with its own sign-in, or an `/admin` in each public store, which would put owner functions at a public address |
-| Whose look | Today's blue and green, arranged like the kit | One product, one look. The colors are tested for readability in light and dark. | The kit's green and its fonts, which would be a second look |
+| Whose look | Today's blue and green, and the website's own parts | One product, one look. The colors are tested for readability in light and dark. | The kit's green and its fonts, which would be a second look |
 | States of an order | New, done, canceled | True for a test order, and easy to understand | Paid, shipped, delivered |
 | Undoing | Done can go back. Canceled cannot. | Undoing a cancellation would need the pieces again, which may be sold | Every change in every direction |
 | Stock | A collection of its own | See plan, section 2 | A field in the product or its versions |
@@ -18,7 +18,7 @@
 | Customers | Calculated, not saved | The deletion after 30 days then needs no second place | A customer collection |
 | Naming a customer in an address | The number of one of their orders | Contains nothing personal | The email address, or a code made from it, which can be guessed |
 | Chart | Own SVG, about 60 lines | One simple kind of chart | A chart package, at 50 KB or more |
-| Pages of a list | Page numbers, 25 rows | Like the kit, and simple | Endless scrolling, which hides the end and is hard with a keyboard |
+| Pages of a list | Page numbers, 25 rows | Simple | Endless scrolling, which hides the end and is hard with a keyboard |
 
 ## What I checked in the code
 
@@ -30,10 +30,8 @@
 
 ## The design kit
 
-Read with the Figma plugin on 2026-12-26, without changing it: a shop page and eight admin screens for "Dealport", in green `#4ea674` with
-the fonts Lato, Nunito, and Public Sans. Small gray text is `#8b909a` on white, about 3.2 to 1, which is below the 4.5 that is needed.
-
-**Not known**: its maker and license. The file does not name them, and a search did not find its page.
+Its maker and license are not written in the file, and two searches did not find them. So on 2026-12-27 the owner decided to go on without it. The
+first preview, which was arranged like the kit, was replaced.
 
 ## Not checked yet
 

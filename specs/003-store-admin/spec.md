@@ -16,7 +16,9 @@ the part for **running** a store: see how it does, work through orders, keep cou
 
 It is an admin for **each store and its owner**. It is not an admin over all stores and all owners of Store Builder.
 
-### What the kit shows, and what we take
+### What the kit showed, and what we build
+
+The kit was only the first idea of what an admin can do. Its design is not used.
 
 | In the kit | Decision | Why |
 |------------|----------|-----|
@@ -64,7 +66,7 @@ agree after each step.
 An owner opens their store and sees an overview: sales, orders, what needs attention, a chart by day, best sellers, and the latest
 orders.
 
-**Why this priority**: It is the first page of the kit, and it answers "how is my store doing?" in one look. It needs the states of
+**Why this priority**: It answers "how is my store doing?" in one look. It needs the states of
 orders from Story 1.
 
 **Independent Test**: Place orders on known days, open the overview, and compare each number with a calculation by hand.
@@ -185,7 +187,7 @@ specifications.
 | **NFR-205** | Every page here MUST open within 1 second for a store with 5,000 orders (proposed target). | Measured on the development computer. |
 | **NFR-206** | Stores that are published already MUST keep working without being published again. | An old published store takes an order, before and after. |
 | **NFR-207** | AI MUST NOT be involved. All numbers are calculated. | No agent and no model is used. |
-| **NFR-208** | The design MUST use today's colors, fonts, and parts. From the kit, only the arrangement of the pages is taken. Its logo, name, photos, icons, and texts MUST NOT be used. | A comparison finds none of them. |
+| **NFR-208** | The design MUST use only the colors, fonts, and parts of Store Builder. Nothing of the design kit from the first request may be used. | A comparison finds none of it. |
 
 ### Key Entities
 
@@ -213,19 +215,14 @@ changes to the shared storefront.
 The owner accepted these with the approval on 2026-12-26.
 
 1. **"Admin" means one for each store**, used by its owner in the workspace, with the account that they have already.
-2. **The arrangement of the kit, in the colors and fonts of Store Builder.** On 2026-12-26 the owner saw a first preview in the old
-   arrangement and did not like it, saw a second one in the kit's green, and chose this.
-   [admin-preview.html](../../admin-preview.html) decides how the pages look: numbers in cards, a chart with a label, tables with
-   product pictures, page numbers, and details in a panel beside the list. The menu and the top bar of all owner pages get this look.
-   The admin's menu does not show the steps for making a store (decided by the owner on 2026-12-26).
+2. **Only the style of Store Builder.** The maker and the license of the design kit could not be found, so on 2026-12-27 the owner decided to go
+   on without it. Nothing is taken from it, also not its arrangement. [admin-preview.html](../../admin-preview.html) was made new from the website's
+   own styles, approved by the owner on 2026-12-27, and decides how the pages look: orders as cards that can be finished directly, a sentence
+   and a chart on the dashboard, and stock numbers that can be changed in the list. The admin's menu does not show the steps for making a
+   store (decided by the owner on 2026-12-26).
 3. **Three states are enough**: new, done, canceled. "Paid", "shipped", and "delivered" would promise something that a test order
    does not have.
 4. **Customers are visible for 30 days only**, because Store Builder promises shoppers that their details are deleted then.
 5. "Almost sold out" begins at 3 pieces.
 6. FR-041 of the first specification said that orders can only be read. This feature replaces that sentence. Products, prices, and
    sums still cannot be changed (FR-207).
-
-### Open before building
-
-- **The maker and the license of the kit.** They are not written in the file, and could not be found. The owner looks at the kit's
-  page in the Figma Community and tells me both. Until then only the general arrangement is used, which many shops share.

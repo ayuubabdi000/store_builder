@@ -15,8 +15,8 @@
 
 ## Phase 1: Setup
 
-- [ ] T301 Record the maker, the license, and what was used of the kit in `README.md`. If the license forbids it, stop and tell the owner. **Needs the owner.** · NFR-208
-- [x] T302 [P] Make a clickable preview of the four pages with invented data, on a computer and a phone, light and dark, in `admin-preview.html`, and show it to the owner before Story 1 · NFR-208
+- [x] T301 Decide about the design kit. **Decided by the owner on 2026-12-27**: go on without it, because its maker and license could not be found. · NFR-208
+- [x] T302 [P] Make a new preview of the four pages from the website's own styles, on a computer and a phone, light and dark, in `admin-preview.html`. **Approved by the owner on 2026-12-27.** · NFR-208
 
 ---
 
@@ -24,7 +24,7 @@
 
 - [x] T303 Write the migration for the fields `Order.state`, `Order.revision`, `Order.state_changed_at`, `Order.stock_taken`, the collection `stock` with `Stock.quantity`, and the indexes of `data-model.md`, in `apps/api/migrations/0012_store_admin.py` · FR-201, FR-213
 - [x] T304 Add `stock` to the store collections in `apps/api/src/store_builder/core/database.py`, the three events of `data-model.md` in `apps/api/src/store_builder/core/events.py`, and an example record in `apps/api/tests/security/test_store_isolation.py` · NFR-201, NFR-202
-- [ ] T305 [P] Build the parts that all lists share, page numbers and the table that becomes blocks on a phone, in `apps/workspace/src/components/Pages.tsx` and `apps/workspace/src/app/globals.css` · NFR-204
+- [ ] T305 [P] Build the parts that all lists share, page numbers and the cards, in `apps/workspace/src/components/Pages.tsx` and `apps/workspace/src/app/globals.css` · NFR-204
 
 **Checkpoint**: old orders and old stores work as before, with the new migration.
 
@@ -41,7 +41,7 @@
 - [x] T308 [US1] Build the changes of state (`Order.state`, `Order.revision`) in `apps/api/src/store_builder/commerce/order_states.py` · FR-201 to FR-203, FR-207
 - [x] T309 [US1] Build the list with pages and counts, the search, and one order, as in `contracts/admin-api.md`, in `apps/api/src/store_builder/commerce/order_routes.py` · FR-204 to FR-206
 - [x] T310 [US1] Give the steps route the marks of `contracts/admin-api.md` in `apps/api/src/store_builder/workspaces/steps.py`, and update `apps/api/tests/integration/test_steps.py` · FR-220
-- [ ] T311 [US1] Give the admin its own menu, without the steps, as in `contracts/menu-ui.md`, with the look, the search, and the bell of `admin-preview.html`, in `apps/workspace/src/lib/steps.ts`, `apps/workspace/src/components/Menu.tsx`, and `Frame.tsx`. Entries appear when their story is built. · FR-220
+- [ ] T311 [US1] Give the admin its own menu, without the steps, as in `contracts/menu-ui.md`, with the look of `admin-preview.html`, in `apps/workspace/src/lib/steps.ts`, `apps/workspace/src/components/Menu.tsx`, and `Frame.tsx`. Entries appear when their story is built. · FR-220
 - [ ] T312 [US1] Build "Orders" with numbers, tabs, search, and pages in `apps/workspace/src/app/workspaces/[id]/orders/page.tsx`, and one order in `orders/[number]/page.tsx` · FR-202, FR-204 to FR-206, FR-221
 - [ ] T313 [US1] Update the tests that say "Test orders", nine steps, or "it can only be read", in `tests/e2e/`, and FR-041 in `specs/001-store-builder-mvp/spec.md` with a note · FR-207, FR-220
 - [ ] T314 [US1] Run all tests, and show the owner the pages beside `admin-preview.html` · NFR-204
