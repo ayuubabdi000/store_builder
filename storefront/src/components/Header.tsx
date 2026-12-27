@@ -14,7 +14,13 @@ export function Header() {
         </Link>
         <Menu links={links} />
         <div className="tools">
-          <Link href="/search">{t.search}</Link>
+          <Link href="/search">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-4-4" />
+            </svg>
+            <span className="tool-name">{t.search}</span>
+          </Link>
           <CartLink />
         </div>
       </div>

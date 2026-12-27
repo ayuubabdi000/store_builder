@@ -154,6 +154,7 @@ img {
 .tools > a:not(.cart-link) {
   display: inline-flex;
   align-items: center;
+  gap: 0.4rem;
   min-height: 44px;
   color: var(--text);
   text-decoration: none;
@@ -210,7 +211,7 @@ img {
   min-width: 0;
 }
 
-.search input {
+.search .field input {
   min-height: 48px;
   padding-inline: 1.1rem;
   border-radius: 999px;
@@ -704,12 +705,34 @@ dd {
 @media (max-width: 47.99rem) {
   .store-name {
     flex: 1;
-    min-width: 6rem;
+    min-width: 4.5rem;
     max-width: none;
   }
 
   .header-row {
-    column-gap: 1rem;
+    column-gap: 0.6rem;
+  }
+
+  .menu-button {
+    padding: 0 0.8rem;
+  }
+
+  .tools {
+    gap: 0;
+  }
+
+  .tools > a {
+    justify-content: center;
+    min-width: 44px;
+  }
+
+  /* The sign alone is enough here. Screen readers still read the word. */
+  .tool-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .menu-button {

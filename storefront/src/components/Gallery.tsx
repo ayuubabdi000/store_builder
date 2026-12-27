@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ProductPicture } from "@/components/Picture";
 import { picturesOf, type Product } from "@/lib/catalog";
 import { t } from "@/lib/text";
@@ -11,6 +11,18 @@ export function Gallery({ product }: { product: Product }) {
   const [shown, setShown] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
   const large = useRef<HTMLDialogElement>(null);
+  const last = useRef(0);
+  useEffect(() => {
+    last.current = shown;
+  }, [shown]);
+  useEffect(() => {
+    // A phone that is turned keeps its picture.
+    const list = strip.current;
+    if (!list) return;
+    const sizes = new ResizeObserver(() => list.scrollTo({ left: last.current * list.clientWidth, behavior: "instant" }));
+    sizes.observe(list);
+    return () => sizes.disconnect();
+  }, []);
   const [first] = pictures;
   if (!first) return null;
   if (first.kind === "placeholder") return <ProductPicture product={product} />;
