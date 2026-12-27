@@ -80,6 +80,15 @@ export function CartContents() {
         <p role="status">
           {t.total} <strong>{price(cart.total_minor, cart.currency)}</strong>
         </p>
+        {typeof cart.delivery_from_minor === "number" && (
+          <p>
+            {cart.delivery_from_minor === 0
+              ? t.deliveryFree
+              : t.deliveryFrom(price(cart.delivery_from_minor, cart.currency))}
+            {cart.collect && `, ${t.orCollect}`}
+          </p>
+        )}
+        {typeof cart.delivery_from_minor !== "number" && cart.collect && <p>{t.onlyCollect}</p>}
         {cart.can_order ? (
           <Link className="button" href="/checkout">
             {t.checkout}

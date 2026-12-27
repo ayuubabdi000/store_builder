@@ -31,6 +31,9 @@ export type Cart = {
   total_minor: number;
   can_order: boolean;
   price_check: string;
+  /** Only in a store with real orders. */
+  delivery_from_minor?: number | null;
+  collect?: boolean;
 };
 export type Order = {
   number: number;

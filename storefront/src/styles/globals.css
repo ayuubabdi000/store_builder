@@ -402,6 +402,24 @@ legend {
   gap: 2rem;
 }
 
+/* What to know before buying */
+
+.know {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 34rem;
+  margin-block: 1.25rem;
+  padding: 1rem 1.1rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.know strong {
+  text-decoration: underline;
+}
+
 /* Several pictures of one product */
 
 .gallery {

@@ -435,6 +435,11 @@
       "title": "Language",
       "type": "string"
     },
+    "real": {
+      "default": false,
+      "title": "Real",
+      "type": "boolean"
+    },
     "listed": {
       "default": false,
       "title": "Listed",

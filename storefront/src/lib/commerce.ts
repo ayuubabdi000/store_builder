@@ -3,6 +3,7 @@
 import "server-only";
 import { cache } from "react";
 import type { Product } from "./catalog";
+import { config } from "./config";
 
 /** Set when the store is started, never chosen by a visitor. Neither value is a secret. */
 export function storeAddress(): string {
@@ -20,6 +21,21 @@ async function read<T>(path: string): Promise<T | null> {
   if (!response.ok) throw new Error(`The catalog answered ${response.status}.`);
   return response.json() as Promise<T>;
 }
+
+/** What a shopper should know before buying. Only a store with real orders has it. */
+export type Selling = {
+  delivery_from_minor: number | null;
+  areas: number;
+  collect: boolean;
+  ways_to_pay: string[]; // names of services, or "cash"
+  return_days: number;
+  currency: string;
+};
+
+/** Nothing if it cannot be read: a product's page works without it. */
+export const getSelling = cache((): Promise<Selling | null> =>
+  config.real ? read<Selling>("/selling").catch(() => null) : Promise.resolve(null),
+);
 
 export const getProducts = cache(async (): Promise<Product[]> => {
   const products = await read<Product[]>("/products");

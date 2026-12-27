@@ -45,6 +45,7 @@ export type StoreConfig = {
   commerce: { currency: string; delivery_area: string; checkout: string };
   footer: string;
   language?: "en" | "so"; // English, if it is missing
+  real?: boolean; // whether it takes real orders. Otherwise they are only tests.
   listed?: boolean; // whether search engines may show the store
 };
 
