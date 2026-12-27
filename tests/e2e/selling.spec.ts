@@ -127,8 +127,8 @@ test("an owner prepares a store for real orders, and the operator answers", asyn
 });
 
 /** The operator's yes. The real way needs approved terms, and the test above checks that. */
-const allowRealOrders = () =>
-  execFileSync("uv", ["run", "--directory", "../../apps/api", "python", "-m", "tests.allow_real_orders"], {
+const allowRealOrders = (what = "store") =>
+  execFileSync("uv", ["run", "--directory", "../../apps/api", "python", "-m", "tests.allow_real_orders", what], {
     env: { ...process.env, ...settings },
   });
 
@@ -295,6 +295,50 @@ test("a shopper orders and pays the owner, who confirms it and delivers", async 
   await page.getByRole("button", { name: "Yes, it arrived" }).click();
   await expect(page.getByText("Nothing. It is delivered and paid.")).toBeVisible();
 
+  // The third one is canceled by the shopper, after a question.
+  const details = async () => {
+    await buy();
+    await shopper.getByLabel(/^Name/).fill("Amina Yusuf");
+    await shopper.getByLabel(/^Phone/).fill("+252 61 7654321");
+    await shopper.getByRole("radio", { name: /^Collect it yourself/ }).check();
+    await shopper.getByRole("radio", { name: /^EVC Plus/ }).check();
+    await button("See the full price").click();
+    await button(/^Order for/).click();
+    await expect(shopper.getByLabel("Address of this page, for copying")).toHaveValue(shopper.url());
+  };
+  await details();
+  await shopper.setViewportSize({ width: 360, height: 740 });
+  await press(shopper, shopper.locator("summary", { hasText: "Cancel this order…" }));
+  await check(shopper, "Order: cancel");
+  await shopper.setViewportSize({ width: 360, height: 740 });
+  await press(shopper, button("Yes, cancel it"));
+  await expect(shopper.getByRole("heading", { level: 1, name: "This order is canceled" })).toBeVisible();
+
+  // The fourth one is reported, and then ends by itself. The worker looks once a minute.
+  await details();
+  await press(shopper, shopper.locator("summary", { hasText: "Report this order…" }));
+  await shopper.getByLabel("What did you see?").fill("Nobody answers.");
+  await check(shopper, "Order: report");
+  await button("Send").click();
+  await expect(shopper.getByText("Your report has arrived")).toBeVisible();
+  allowRealOrders("time");
+  const late = shopper.getByRole("heading", { level: 1, name: "This order ended, because it was not paid in time" });
+  const last = shopper.url();
+  await expect(async () => {
+    await shopper.goto(last);
+    await expect(late).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 100_000, intervals: [5_000] });
+  await check(shopper, "Order: ended");
+  await page.goto(`${store}/orders/4`);
+  await expect(page.getByText("Ended by itself, because nobody paid", { exact: true })).toBeVisible();
+  await check(page, "Real order: ended");
+  await page.getByRole("button", { name: "I sent it back" }).click();
+  await expect(page.getByText("Write a sum such as 19.50.")).toBeVisible();
+  await page.getByLabel(/^How much arrived/).fill("10");
+  await page.getByLabel("How did you send it?").fill("By EVC Plus, today");
+  await page.getByRole("button", { name: "I sent it back" }).click();
+  await expect(page.getByText(/^\$10, .* By EVC Plus, today$/)).toBeVisible();
+
   await page.goto(`${store}/overview`);
   await expect(page.getByRole("heading", { name: /^You sold .* with 2 orders\./ })).toBeVisible();
   await expect(page.getByText("Only paid orders count.")).toBeVisible();
@@ -304,5 +348,12 @@ test("a shopper orders and pays the owner, who confirms it and delivers", async 
   await check(page, "Real customers");
   await page.getByRole("link", { name: "Amina Yusuf" }).click();
   await check(page, "One real customer");
+
+  const boss = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
+  await asOperator(boss);
+  await boss.goto("/operator/reports");
+  await expect(boss.getByText(/^About order 4, .*ordered by the shopper on .*canceled by itself on/)).toBeVisible();
+  await expect(boss.getByText("Amina")).toHaveCount(0);
+  await check(boss, "Reports with an order");
   expect(problems, problems.join("\n")).toEqual([]);
 });
