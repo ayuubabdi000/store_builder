@@ -1,7 +1,7 @@
 /** Everything that people see, checked for accessibility, with a keyboard, and at three widths. */
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { check, problems } from "./check";
+import { check, problems, watchPolicy } from "./check";
 import { answer } from "./steps";
 import { newestLink } from "./letters";
 
@@ -41,12 +41,13 @@ async function write(page: Page, target: Locator, text: string) {
 }
 
 test("the whole journey works with only a keyboard, and every page is accessible", async ({ page, browser }) => {
-  test.setTimeout(900_000);
+  test.setTimeout(1_500_000); // a laptop on battery needs three times as long as GitHub
   page.setDefaultTimeout(15_000);
   const button = (name: string | RegExp) => page.getByRole("button", { name });
   const asked = new Set<string>();
   page.on("request", (one) => /^https?:/.test(one.url()) && asked.add(new URL(one.url()).host));
   const link = (name: string | RegExp) => page.getByRole("main").getByRole("link", { name });
+  watchPolicy(page);
 
   await page.goto("/");
   await check(page, "Start");

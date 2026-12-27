@@ -7,7 +7,8 @@ RUN npm ci --no-audit --no-fund
 COPY apps/workspace .
 # Fixed when it is built.
 ARG API_URL
-RUN API_URL="$API_URL" npm run build && npm prune --omit=dev
+ARG PREVIEW_ORIGIN
+RUN API_URL="$API_URL" PREVIEW_ORIGIN="$PREVIEW_ORIGIN" npm run build && npm prune --omit=dev
 
 FROM node:24-slim
 WORKDIR /app

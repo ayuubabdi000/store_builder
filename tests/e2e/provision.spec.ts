@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { problems, watchPolicy } from "./check";
 import { approveAll } from "./steps";
 
 const frame = (page: Page) => page.frameLocator('iframe[title="Your store"]');
@@ -18,6 +19,13 @@ async function seeStore(page: Page, brand: string, product: string) {
 test("two owners create stores that only they can see", async ({ page, browser }) => {
   test.setTimeout(300_000);
   page.setDefaultTimeout(15_000);
+  watchPolicy(page);
+  const headers = (await page.goto("/sign-in"))!.headers();
+  expect(headers["strict-transport-security"]).toBe("max-age=31536000");
+  // Our own pages, and the frame with a preview. No other website may be shown or run.
+  expect(headers["content-security-policy"]).toContain("default-src 'self'");
+  expect(headers["content-security-policy"]).toContain("frame-src http://*.preview.localhost:8101;");
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
   await approveAll(page, "Bee & Co", "#1f5c4a", "Morning candle");
 
   // Stopping halfway loses nothing, and trying again makes one store.
@@ -56,6 +64,9 @@ test("two owners create stores that only they can see", async ({ page, browser }
     await expect(stranger.getByRole("heading", { name: "This preview is private" })).toBeVisible();
   }
   expect((await second.goto(page.url()))!.status()).toBe(404);
+
+  // Our own rules stopped nothing that we need. What the store tries next is stopped by its own.
+  expect(problems).toEqual([]);
 
   // The store's code runs apart from the workspace: it can read neither the page nor the account.
   const reached = await preview!.evaluate(async () => {

@@ -62,7 +62,7 @@ export default defineConfig({
         "npm --prefix ../../apps/workspace run start -- --port 3100",
       url: `${origin}/sign-in`,
       timeout: 120_000,
-      env: { API_URL: "http://127.0.0.1:8100", LANGUAGES: "en,so", LEGAL_DRAFTS: "show", OPERATOR_NAME: "Test Operator", OPERATOR_COUNTRY: "Testland", OPERATOR_EMAIL: "operator@example.com", NEXT_TELEMETRY_DISABLED: "1", NEXT_DIST_DIR: ".next/e2e" },
+      env: { API_URL: "http://127.0.0.1:8100", PREVIEW_ORIGIN: settings.PREVIEW_ORIGIN, LANGUAGES: "en,so", LEGAL_DRAFTS: "show", OPERATOR_NAME: "Test Operator", OPERATOR_COUNTRY: "Testland", OPERATOR_EMAIL: "operator@example.com", NEXT_TELEMETRY_DISABLED: "1", NEXT_DIST_DIR: ".next/e2e" },
     },
   ],
 });

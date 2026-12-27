@@ -6,6 +6,13 @@ import type { Page } from "@playwright/test";
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 export const problems: string[] = [];
 
+/** Notes everything that a page of ours wanted to load, and the browser refused. */
+export function watchPolicy(page: Page) {
+  page.on("console", (message) => {
+    if (/content security policy/i.test(message.text())) problems.push(`${page.url()}: ${message.text().slice(0, 300)}`);
+  });
+}
+
 /** What is too small to press or to read. Links inside a sentence are as high as their line. */
 function sizes(): string[] {
   const found: string[] = [];
