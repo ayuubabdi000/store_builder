@@ -44,7 +44,7 @@
 - [x] T311 [US1] Give the admin its own menu, without the steps, as in `contracts/menu-ui.md`, with the look of `admin-preview.html`, in `apps/workspace/src/lib/steps.ts`, `apps/workspace/src/components/Menu.tsx`, and `Frame.tsx`. Entries appear when their story is built. · FR-220
 - [x] T312 [US1] Build "Orders" with numbers, tabs, search, and pages in `apps/workspace/src/app/workspaces/[id]/orders/page.tsx`, and one order in `orders/[number]/page.tsx` · FR-202, FR-204 to FR-206, FR-221
 - [x] T313 [US1] Update the tests that say "Test orders", nine steps, or "it can only be read", in `tests/e2e/`, and FR-041 in `specs/001-store-builder-mvp/spec.md` with a note · FR-207, FR-220
-- [ ] T314 [US1] Run all tests, and show the owner the pages beside `admin-preview.html` · NFR-204
+- [x] T314 [US1] Run all tests, and show the owner the pages beside `admin-preview.html` · NFR-204
 
 **Checkpoint**: the smallest useful part. It can go online by itself.
 
@@ -56,11 +56,11 @@
 
 **Independent Test**: compare every number with a calculation by hand.
 
-- [ ] T315 [P] [US2] Write tests with orders on known days, two time zones, midnight, canceled orders, no orders, and wrong values, in `apps/api/tests/integration/test_overview.py` · FR-208 to FR-212
-- [ ] T316 [US2] Build the overview as in `data-model.md` ("Calculated, never saved") in `apps/api/src/store_builder/commerce/overview.py`, and register it in `apps/api/src/store_builder/app.py` · FR-208, FR-209, FR-211, FR-212
-- [ ] T317 [P] [US2] Build the chart with its table for screen readers in `apps/workspace/src/components/Chart.tsx` · FR-210
-- [ ] T318 [US2] Build the page with its empty state in `apps/workspace/src/app/workspaces/[id]/overview/page.tsx`, and lead owners of published stores there in `apps/workspace/src/lib/steps.ts` · FR-208 to FR-212, FR-221, FR-222
-- [ ] T319 [US2] Add the overview to `tests/e2e/order.spec.ts`, run all tests, and show the owner the page beside the preview · FR-208, FR-222, NFR-204
+- [x] T315 [P] [US2] Write tests with orders on known days, two time zones, midnight, canceled orders, no orders, and wrong values, in `apps/api/tests/integration/test_overview.py` · FR-208 to FR-212
+- [x] T316 [US2] Build the overview as in `data-model.md` ("Calculated, never saved") in `apps/api/src/store_builder/commerce/overview.py`, and register it in `apps/api/src/store_builder/app.py` · FR-208, FR-209, FR-211, FR-212
+- [x] T317 [P] [US2] Build the chart with its table for screen readers in `apps/workspace/src/components/Chart.tsx` · FR-210
+- [x] T318 [US2] Build the page with its empty state in `apps/workspace/src/app/workspaces/[id]/overview/page.tsx`, and lead owners of published stores there in `apps/workspace/src/lib/steps.ts` · FR-208 to FR-212, FR-221, FR-222
+- [x] T319 [US2] Add the overview to `tests/e2e/order.spec.ts`, run all tests, and show the owner the page beside the preview · FR-208, FR-222, NFR-204
 
 **Checkpoint**: an owner knows after one look what to do.
 
@@ -78,7 +78,7 @@
 - [ ] T323 [US3] Use it in `apps/api/src/store_builder/commerce/carts.py`, `storefront_routes.py`, and for the preview in `apps/api/src/store_builder/sandbox/proxy.py` · FR-215, FR-217
 - [ ] T337 [US3] Add the stock to the owner's download in `apps/api/src/store_builder/accounts/export.py`, and test that deleting a store or account deletes it, and that a blocked account cannot change it, in `apps/api/tests/integration/test_stock.py` · FR-213, NFR-201
 - [ ] T324 [US3] Take the pieces in the transaction of an order in `apps/api/src/store_builder/commerce/orders.py`, and return them when canceling in `order_states.py` · FR-214, FR-216
-- [ ] T325 [US3] Build the page in `apps/workspace/src/app/workspaces/[id]/stock/page.tsx`, and its mark in the menu and the overview · FR-212, FR-213
+- [ ] T325 [US3] Build the page in `apps/workspace/src/app/workspaces/[id]/stock/page.tsx`, its mark in the menu, and the numbers of sold-out and almost sold-out products under "What needs you" on the dashboard · FR-212, FR-213
 - [ ] T326 [US3] Add stock to `tests/e2e/order.spec.ts`, run all tests, and show the owner the page beside the preview · FR-213 to FR-217, NFR-204, NFR-206
 
 **Checkpoint**: stock and orders always agree.

@@ -19,7 +19,8 @@ canceled).
 
 ## Dashboard
 
-`GET /overview?days=7&zone=Africa/Nairobi`. `days` is 7 or 30, and `zone` a known time zone. Otherwise: 422.
+`GET /overview?days=7&zone=Africa/Nairobi`. `days` is 7 or 30, and `zone` a time zone that the database knows. Otherwise: 422. `currency` is nothing before the
+first order. `sold_out` and `almost_sold_out` come with the stock (Story 3).
 
 ```json
 {

@@ -68,7 +68,8 @@ has just changed. A record of its own avoids this.
 ### 3. Dashboard and customers
 
 Both are calculated by the database for each request, with one or two aggregations and the index on `created_at`. The browser sends its
-time zone, such as `Africa/Nairobi`, so that a day begins at the owner's midnight. An unknown zone is refused.
+time zone, such as `Africa/Nairobi`, so that a day begins at the owner's midnight. An unknown zone is refused. The database itself decides when a day
+begins, also where the clocks change, because it knows the zones on every computer.
 
 Customers are groups of orders by email address, only where it is still known. In web addresses a customer is "the shopper of order
 17", so neither a name nor an email address is ever in an address or log (NFR-202). For the same reason a search for a name is sent
