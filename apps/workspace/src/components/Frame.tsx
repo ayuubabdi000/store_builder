@@ -2,9 +2,11 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AgreeTerms } from "@/components/AgreeTerms";
 import { Icon } from "@/components/Icon";
 import { Menu, MenuTop } from "@/components/Menu";
 import { callApi, type StoreSteps, type User, type WorkspaceListItem } from "@/lib/api";
+import type { Language } from "@/lib/language";
 import { onNews, STEPS } from "@/lib/steps";
 import { TROUBLE } from "@/lib/texts";
 
@@ -16,13 +18,15 @@ type Props = {
   stores: WorkspaceListItem[];
   /** The open store, with its steps, or null if they could not be read. */
   store?: { id: string; first: StoreSteps | null };
+  /** For what everybody must understand. The menu is in English. */
+  language: Language;
   /** The name of a page that belongs to no store. */
   title?: string;
   children: ReactNode;
 };
 
 /** The menu and the top bar around an owner's pages. It stays while the pages inside it change. */
-export function Frame({ user, stores, store, title, children }: Props) {
+export function Frame({ user, stores, store, language, title, children }: Props) {
   const path = usePathname();
   const phone = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState(store?.first ?? null);
@@ -98,6 +102,7 @@ export function Frame({ user, stores, store, title, children }: Props) {
           <div role="status">
             {trouble.map((name) => TROUBLE[name] && <p key={name} className="service-note">{TROUBLE[name]}</p>)}
           </div>
+          {user.terms_needed && <AgreeTerms language={language} />}
           {children}
         </div>
       </div>

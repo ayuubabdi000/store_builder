@@ -14,7 +14,7 @@ type State =
   | { at: "open"; key: string; seen: Seen }
   | { at: "used"; key: string; seen: Seen };
 
-export function LinkWork({ language }: { language: Language }) {
+export function LinkWork({ language, terms }: { language: Language; terms?: string | null }) {
   const all = textsFor(language);
   const t = all.link;
   const [state, setState] = useState<State>({ at: "looking" });
@@ -70,7 +70,7 @@ export function LinkWork({ language }: { language: Language }) {
   }
 
   if (state.at === "open" && state.seen.kind === "invite")
-    return <AccountForm mode="register" language={language} invitation={{ key: state.key, email: state.seen.email }} />;
+    return <AccountForm mode="register" language={language} terms={terms} invitation={{ key: state.key, email: state.seen.email }} />;
 
   const heading = (text: string) => <h1 ref={title} tabIndex={-1}>{text}</h1>;
   if (state.at === "looking")

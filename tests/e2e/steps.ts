@@ -10,6 +10,13 @@ export async function confirmAddress(page: Page, email: string) {
   await page.getByRole("link", { name: "Go to your stores" }).click();
 }
 
+/** On the page "Publish": says who is behind the store, which every published store needs. */
+export async function sayWho(page: Page) {
+  await page.getByLabel("Your name, or the name of your business").fill("Bee Keeper");
+  await page.getByRole("button", { name: "Save contact" }).click();
+  await expect(page.getByRole("button", { name: "Change contact…" })).toBeVisible();
+}
+
 export async function submitBrief(page: Page) {
   const email = `e2e-${crypto.randomUUID()}@example.com`;
   await page.goto("/register");

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Frame } from "@/components/Frame";
 import { IdeaBox } from "@/components/IdeaBox";
 import type { WorkspaceListItem } from "@/lib/api";
+import { thisLanguage } from "@/lib/here";
 import { load, requireUser } from "@/lib/session";
 import { nextPage } from "@/lib/steps";
 import { date } from "@/lib/texts";
@@ -20,8 +21,9 @@ const progress = (store: WorkspaceListItem) => {
 export default async function WorkspacesPage() {
   const user = await requireUser();
   const stores = await load<WorkspaceListItem[]>("/workspaces");
+  const { language } = await thisLanguage();
   return (
-    <Frame user={user} stores={stores}>
+    <Frame user={user} stores={stores} language={language}>
       <div className="glow hero compact" id="new">
         <main>
           <h1>What will you sell?</h1>

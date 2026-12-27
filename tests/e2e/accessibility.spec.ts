@@ -106,6 +106,10 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await page.goto("/nothing-here");
   await expect(page.getByRole("link", { name: "Go to your stores" })).toBeVisible();
   await check(page, "Not found");
+  for (const name of ["Privacy", "Terms", "Contact"]) {
+    await page.goto(`/${name.toLowerCase()}`);
+    await check(page, name);
+  }
   await page.goto("/sign-in");
   await check(page, "Sign in");
   await page.goto("/register");
@@ -208,9 +212,12 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await page.keyboard.press("Enter");
   await check(page, "Look at a change");
   await press(page, button("Accept this change"));
-  await expect(page.getByRole("heading", { name: "You accepted this change" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You accepted this change" })).toBeVisible({ timeout: 15_000 }); // a preview may start at the same time
 
   await page.goto(`${store}/deploy`);
+  await check(page, "Publish without a contact");
+  await write(page, page.getByLabel("Your name, or the name of your business"), "Bee Keeper");
+  await press(page, button("Save contact"));
   await press(page, button("Publish this version"));
   await check(page, "Before publishing");
   await press(page, button("Yes, make it public"));
@@ -256,6 +263,16 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await press(shopper, shopper.getByRole("button", { name: "Menu" }));
   await expect(shopper.getByRole("navigation", { name: "Main" })).toBeVisible();
   await check(shopper, "Store: open menu");
+
+  // The pages of a store that Store Builder answers itself.
+  await shopper.goto(`${address}/-/contact`);
+  await check(shopper, "Store: who is behind it");
+  await shopper.goto(`${address}/-/report?lang=so`);
+  await check(shopper, "Store: report in Somali");
+  await shopper.goto(`${address}/-/report`);
+  await write(shopper, shopper.getByLabel("What did you see?"), "Only a test.");
+  await press(shopper, shopper.getByRole("button", { name: "Send" }));
+  await expect(shopper.getByRole("heading", { name: "Thank you" })).toBeVisible();
 
   await page.goto(`${store}/orders`);
   await check(page, "Test orders");

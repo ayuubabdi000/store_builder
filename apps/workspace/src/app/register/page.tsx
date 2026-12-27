@@ -10,11 +10,11 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 export default async function RegisterPage() {
   if (await findUser()) redirect("/workspaces");
   const { language, languages } = await thisLanguage();
-  const options = await loadIfPossible<{ by_invitation: boolean }>("/auth/options");
+  const options = await loadIfPossible<{ by_invitation: boolean; terms: string | null }>("/auth/options");
   return (
     <main className="split" lang={language}>
       <AccountSide language={language} languages={languages} />
-      <AccountForm mode="register" language={language} byInvitation={options?.by_invitation} />
+      <AccountForm mode="register" language={language} byInvitation={options?.by_invitation} terms={options?.terms} />
     </main>
   );
 }

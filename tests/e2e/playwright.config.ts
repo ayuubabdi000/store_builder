@@ -18,13 +18,14 @@ const settings = {
   MARKETPLACE_PROVIDER: "fake",
   DEPLOYMENT_PROVIDER: "fake",
   PUBLIC_API_URL: "http://127.0.0.1:8100",
+  LANGUAGES: "en,so",
   MAIL_PROVIDER: "pretend",
   MAIL_FOLDER: MAILBOX,
 };
 
 export default defineConfig({
   testDir: ".",
-  testIgnore: ["order.spec.ts", "accessibility.spec.ts", "menu.spec.ts", "closing.spec.ts", "account.spec.ts", "plan.spec.ts"], // they need published.config.ts
+  testIgnore: ["order.spec.ts", "accessibility.spec.ts", "menu.spec.ts", "closing.spec.ts", "account.spec.ts", "plan.spec.ts", "trust.spec.ts"], // they need published.config.ts
   timeout: 45_000,
   workers: 1,
   // On GitHub, a failure is also written beside the run, where it can be read without the log.
@@ -58,7 +59,7 @@ export default defineConfig({
         "npm --prefix ../../apps/workspace run start -- --port 3100",
       url: `${origin}/sign-in`,
       timeout: 120_000,
-      env: { API_URL: "http://127.0.0.1:8100", LANGUAGES: "en,so", NEXT_TELEMETRY_DISABLED: "1", NEXT_DIST_DIR: ".next/e2e" },
+      env: { API_URL: "http://127.0.0.1:8100", LANGUAGES: "en,so", LEGAL_DRAFTS: "show", OPERATOR_NAME: "Test Operator", OPERATOR_COUNTRY: "Testland", OPERATOR_EMAIL: "operator@example.com", NEXT_TELEMETRY_DISABLED: "1", NEXT_DIST_DIR: ".next/e2e" },
     },
   ],
 });

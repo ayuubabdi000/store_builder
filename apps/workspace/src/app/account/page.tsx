@@ -17,7 +17,7 @@ export default async function AccountPage() {
     thisLanguage(),
   ]);
   return (
-    <Frame user={user} stores={stores} title="Your account">
+    <Frame user={user} stores={stores} language={language} title="Your account">
       <main className="page products-page slim" lang={language}>
         <div className="title-row">
           <h1>{t.account.title}</h1>

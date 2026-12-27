@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { TermsBox } from "@/components/AgreeTerms";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type User } from "@/lib/api";
 import { explain, textsFor, type Language } from "@/lib/language";
@@ -14,9 +15,11 @@ type Props = {
   /** From a personal invitation: its key, and the address that it is for. */
   invitation?: { key: string; email: string };
   byInvitation?: boolean;
+  /** The version of the terms that is in force. */
+  terms?: string | null;
 };
 
-export function AccountForm({ mode, language, invitation, byInvitation }: Props) {
+export function AccountForm({ mode, language, invitation, byInvitation, terms }: Props) {
   const router = useRouter();
   const [fields, setFields] = useState<Fields>({});
   const [error, setError] = useState<ApiError | null>(null);
@@ -48,9 +51,13 @@ export function AccountForm({ mode, language, invitation, byInvitation }: Props)
     setFields(problems);
     setError(null);
     if (problems.email || problems.password) return;
+    if (isNew && terms && data.get("adult") !== "on") {
+      setError({ code: "", message: t.legal.mustAgree, next_action: "", work_saved: false });
+      return;
+    }
 
     setBusy(true);
-    const more = isNew ? { language, ...(invitation ? { invite: invitation.key } : {}) } : {};
+    const more = isNew ? { language, ...(invitation ? { invite: invitation.key } : {}), ...(terms ? { terms, adult: true } : {}) } : {};
     const result = await callApi<User>("POST", `/auth/${mode}`, { email, password, ...more });
     if (result.ok) {
       router.replace("/workspaces");
@@ -112,6 +119,7 @@ export function AccountForm({ mode, language, invitation, byInvitation }: Props)
         ) : (
           isNew && <p id="password-hint" className="hint">{t.form.twelve}</p>
         )}
+        {isNew && terms && <TermsBox language={language} />}
         <button type="submit" disabled={busy}>
           {busy ? words.busy : words.button}
         </button>

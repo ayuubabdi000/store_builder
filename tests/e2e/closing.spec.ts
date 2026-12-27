@@ -1,6 +1,6 @@
 import { stat } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { approveAll } from "./steps";
+import { approveAll, sayWho } from "./steps";
 
 const BUILDING = 200_000;
 const PASSWORD = "a long test password";
@@ -27,6 +27,7 @@ test("an owner takes a store offline, takes their data along, and leaves", async
   const preview = page.frameLocator('iframe[title="Your store"]');
   await expect(preview.getByRole("heading", { level: 1 })).toBeVisible({ timeout: BUILDING });
   await page.goto(`${store}/deploy`);
+  await sayWho(page);
   await page.getByRole("button", { name: "Publish this version" }).click();
   await page.getByRole("button", { name: "Yes, make it public" }).click();
   await expect(page.getByRole("heading", { name: "Your store is online" })).toBeVisible({ timeout: BUILDING });

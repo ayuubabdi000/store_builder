@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { approveAll } from "./steps";
+import { approveAll, sayWho } from "./steps";
 
 const BUILDING = 200_000;
 
@@ -28,6 +28,7 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await page.goto(`${store}/orders`);
   await expect(page.getByText("There are no orders yet.")).toBeVisible();
   await page.goto(`${store}/deploy`);
+  await sayWho(page);
   await page.getByRole("button", { name: "Publish this version" }).click();
   await page.getByRole("button", { name: "Yes, make it public" }).click();
   await expect(page.getByRole("heading", { name: "Your store is online" })).toBeVisible({ timeout: BUILDING });

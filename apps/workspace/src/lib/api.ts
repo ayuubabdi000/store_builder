@@ -2,7 +2,12 @@
 
 import { tellMenu } from "@/lib/steps";
 
-export type User = { id: string; email: string };
+export type User = { id: string; email: string; terms_needed: boolean };
+
+export type StoreContact = {
+  contact: { name: string; email: string; phone: string; whatsapp: boolean } | null;
+  due: string | null; // when a store without one goes offline
+};
 
 export type Workspace = {
   id: string;

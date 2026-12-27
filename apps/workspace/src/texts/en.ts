@@ -105,6 +105,23 @@ export const en = {
     deletingText: "Your stores are offline. Until then you can change your mind. The stores stay offline until you put them back.",
     keep: "Keep my account",
   },
+  legal: {
+    nav: "Legal",
+    privacy: "Privacy",
+    terms: "Terms",
+    contact: "Contact",
+    who: "Store Builder is run by:",
+    stores: "Questions about a store? Each store has a contact page of its own.",
+    waiting: "This page is still being written. It appears here as soon as it is ready.",
+    draft: "This is a draft. It is not in force, and a lawyer has not checked it.",
+    version: "Version of {date}",
+    agree: "I am 18 or older, and I agree to the terms and the privacy page.",
+    agreeButton: "I agree",
+    neededTitle: "Please read our terms",
+    needed: "You can look at everything, but changes need your agreement first. If you do not agree, you can download your data and delete your account.",
+    whatIsNew: "What is new:",
+    mustAgree: "Please tick the box first.",
+  },
   months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
 };
 

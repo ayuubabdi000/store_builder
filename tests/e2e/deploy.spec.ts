@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { approveAll } from "./steps";
+import { approveAll, sayWho } from "./steps";
 
 async function publish(page: Page) {
   await expect(page.getByRole("heading", { name: "Make this store public?" })).toBeVisible();
@@ -20,6 +20,8 @@ test("an owner publishes a store, and a failure changes nothing", async ({ page,
   await page.getByRole("main").getByRole("link", { name: "Publish" }).click({ timeout: 150_000 });
 
   // Nothing happens until the owner has confirmed that it will be public.
+  await expect(page.getByText("Say first who is behind this store.")).toBeVisible();
+  await sayWho(page);
   await expect(page.getByText("The store can be built")).toBeVisible();
   await page.getByRole("button", { name: "Publish this version" }).click();
   await page.getByRole("button", { name: "Not yet" }).click();

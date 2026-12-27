@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { Account, Deployments, Job, StoreSteps, StoreVersion, Workspace } from "@/lib/api";
+import type { Account, Deployments, Job, StoreContact, StoreSteps, StoreVersion, Workspace } from "@/lib/api";
 import { load, loadIfPossible, requireUser } from "@/lib/session";
+import { ContactForm } from "./ContactForm";
 import { DeleteStore } from "./DeleteStore";
 import { DeployWork } from "./DeployWork";
 
@@ -10,12 +11,13 @@ export const metadata: Metadata = { title: "Publish" };
 export default async function DeployPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
   const path = `/workspaces/${encodeURIComponent((await params).id)}`;
-  const [jobs, versions, deployments, steps, account] = await Promise.all([
+  const [jobs, versions, deployments, steps, account, contact] = await Promise.all([
     load<Job[]>(`${path}/jobs`),
     load<StoreVersion[]>(`${path}/versions`),
     load<Deployments>(`${path}/deployments`),
     loadIfPossible<StoreSteps>(`${path}/steps`),
     load<Account>("/account"),
+    load<StoreContact>(`${path}/contact`),
   ]);
   const { name } = steps ?? (await load<Workspace>(path));
   return (
@@ -30,6 +32,7 @@ export default async function DeployPage({ params }: { params: Promise<{ id: str
           firstJob={jobs[0]}
           firstDeployments={deployments}
           account={account}
+          hasContact={contact.contact !== null}
         />
       ) : (
         <section className="card" aria-labelledby="missing">
@@ -40,6 +43,7 @@ export default async function DeployPage({ params }: { params: Promise<{ id: str
           </p>
         </section>
       )}
+      {!deployments.delete_at && <ContactForm path={path} first={contact} email={account.email} />}
       <DeleteStore path={path} name={name} deleteAt={deployments.delete_at} />
     </main>
   );

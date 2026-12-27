@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Inter } from "next/font/google";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { LegalLinks } from "@/components/LegalLinks";
 import { readTheme, THEME_COOKIE } from "@/lib/theme";
 import "./tokens.css";
 import "./globals.css";
@@ -22,7 +23,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const theme = readTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (
     <html lang="en" className={`${display.variable} ${text.variable}`} data-theme={theme}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <LegalLinks />
+      </body>
     </html>
   );
 }

@@ -15,6 +15,7 @@ type Props = {
   firstJob: Job | undefined;
   firstDeployments: Deployments;
   account: Account;
+  hasContact: boolean;
 };
 
 const KIND = "publish_store";
@@ -29,7 +30,7 @@ const STATES: Record<Deployments["deployments"][number]["status"], string> = {
   cancelled: "Cancelled",
 };
 
-export function DeployWork({ path, version, firstJob, firstDeployments, account }: Props) {
+export function DeployWork({ path, version, firstJob, firstDeployments, account, hasContact }: Props) {
   const { job, content, error, busy, working, act } = useStoreWork(
     path,
     "/deployments",
@@ -80,6 +81,9 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account 
           {closed ? (
             <>
               <p>Shoppers only see that it is closed. Everything is saved.</p>
+              {content.closed_for.includes("contact") && (
+                <p>It opens again as soon as you say below who is behind it.</p>
+              )}
               {content.closed_for.includes("operator") ? (
                 <p>It was closed by the people who run Store Builder. Ask them why, and what you can do.</p>
               ) : (
@@ -174,6 +178,8 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account 
                 <h3>Confirm your email address first</h3>
                 <ConfirmAddress language="en" mail={account.mail} />
               </>
+            ) : !hasContact ? (
+              <p>Say first who is behind this store. You can do that just below.</p>
             ) : (
               <>
                 <ul className="tags" aria-label="Checks it passed">

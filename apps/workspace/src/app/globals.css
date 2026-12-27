@@ -2055,6 +2055,60 @@ aside.side,
   color: var(--warn);
 }
 
+.legal-links nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1rem;
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--link);
+}
+
+.legal .welcome {
+  padding-block: 1rem;
+}
+
+.legal main section h2 {
+  margin: 1.5rem 0 0.25rem;
+  font-size: 1.125rem;
+}
+
+.work .agree {
+  margin: 1rem;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0 0.625rem;
+  min-height: 44px;
+}
+
+.check input[type="checkbox"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  margin: 0;
+}
+
+.check label {
+  padding-block: 0.625rem;
+}
+
+.check p {
+  grid-column: 2;
+  margin: 0;
+}
+
 /* English or Somali. The words need more room than the signs for light and dark. */
 .switch.words button {
   width: auto;
