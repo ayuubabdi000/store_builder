@@ -31,6 +31,9 @@ BRIEF = {
 }
 
 
+CONTACT = {"name": "Bee Keeper", "email": "bee@example.com", "phone": "", "whatsapp": False}
+
+
 class Shop:
     """One signed-in owner with a submitted brief, and a worker that runs when told to."""
 
@@ -42,6 +45,7 @@ class Shop:
         workspace = client.post(f"{API}/workspaces", json={"name": "Shop"}).json()
         self.path = f"{API}/workspaces/{workspace['id']}"
         assert client.put(f"{self.path}/brief", json=BRIEF).status_code == 200
+        assert client.put(f"{self.path}/contact", json=CONTACT).status_code == 200
         self.usage_limit = 60_000
         self.search: Any = FakeSearch()
         self.images: Any = StandInImageModel()

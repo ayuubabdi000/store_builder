@@ -1,0 +1,302 @@
+"""The pages of a store that Store Builder answers itself, below /-/ (contracts/public-pages.md).
+
+The store's own code never sees them. They need no JavaScript, and load nothing.
+"""
+
+import hashlib
+import html
+import re
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from urllib.parse import parse_qsl, urlsplit
+
+from fastapi import APIRouter, Request, Response
+from pydantic import EmailStr, TypeAdapter, ValidationError
+
+from store_builder.core.config import Settings
+from store_builder.core.database import AccountData, Language, Record, TrustData
+from store_builder.previews.pages import protected
+from store_builder.workspaces.text import clean_line, clean_text
+
+POLICY = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"
+MOST_BYTES = 10_000
+MOST_REPORTS = 5  # an hour, from one address for one store
+MOST_FOR_STORE = 50
+_EMAIL = TypeAdapter(EmailStr)
+REASONS = ("fraud", "forbidden", "copied", "harmful", "personal_data", "other")
+STYLE = """body{margin:0;font:1rem/1.6 system-ui,sans-serif;color:#26302c;background:#f6f7f5}
+main{max-width:38rem;margin:0 auto;padding:1.5rem 1rem 3rem}
+h1{font-size:1.5rem;line-height:1.25}
+h2{font-size:1.125rem;margin:1.5rem 0 .25rem}a{color:#0b4f8a}p{margin:.5rem 0}
+nav a{display:inline-block;padding:.625rem .75rem .625rem 0}dt{font-weight:600;margin-top:.75rem}
+dd{margin:0;overflow-wrap:anywhere}dd a{display:inline-block;padding:.625rem 0}
+label{display:block;font-weight:600;margin-top:1rem}
+input,select,textarea{box-sizing:border-box;width:100%;min-height:2.75rem;padding:.5rem;
+font:inherit;color:inherit;background:#fff;border:1px solid #6b7671;border-radius:.375rem}
+textarea{min-height:8rem}button{margin-top:1rem;min-height:2.75rem;padding:.5rem 1.25rem;
+font:inherit;font-weight:600;color:#fff;background:#0b4f8a;border:0;border-radius:.375rem}
+.problem{color:#8f1d14;font-weight:600}
+:focus-visible{outline:3px solid #0b4f8a;outline-offset:2px}"""
+
+WORDS: dict[Language, dict[str, Any]] = {
+    "en": {
+        "back": "Back to the store",
+        "contact": "Contact",
+        "privacy": "Privacy",
+        "report": "Report this store",
+        "who": "Who is behind this store",
+        "name": "Name",
+        "email": "Email",
+        "phone": "Phone",
+        "whatsapp": "WhatsApp",
+        "missing": "The owner of this store has not said yet who they are.",
+        "own": "This store belongs to its owner, and not to Store Builder. Store Builder takes no "
+        "part in anything that you agree on with the owner.",
+        "test": "Orders in this store are only tests. Nobody pays, and nothing is sent.",
+        "report_text": "Tell the people who run Store Builder what is wrong. The owner of the "
+        "store does not see who wrote.",
+        "reason": "What is wrong?",
+        "reasons": ("Fraud", "Forbidden goods", "Copied brand or pictures", "Harmful or hateful",
+                    "Wrong use of personal data", "Something else"),
+        "what": "What did you see?",
+        "your_email": "Your email address (only if you want an answer)",
+        "send": "Send",
+        "thanks": "Thank you",
+        "thanks_text": "Your report has arrived. A person will read it.",
+        "wrong": "Please choose a reason, and write up to 1,000 letters. An email address must "
+        "look like name@example.com.",
+        "often": "There were too many reports from here. Please try again in an hour.",
+        "long": "That is too long.",
+        "origin": "Please open the store and try again.",
+        "privacy_parts": (
+            ("What is collected", "If you place a test order: your name, your email address, and "
+             "the products. If you use the cart: what is in it, for up to 7 days. If you report "
+             "the store: what you write."),
+            ("Why", "So that the owner of the store can see the order. A report is read by the "
+             "people who run Store Builder."),
+            ("Who sees it", "The owner of this store: {owner}. Store Builder keeps it for them. "
+             "It is not sold, and not used for advertising."),
+            ("How long", "Your name and email address are deleted after 30 days, and up to 14 "
+             "days later from safety copies. The order stays without them."),
+            ("Your rights", "You can ask the owner for a copy, for a correction, or to delete "
+             "your name and email address at once. Use the address on the contact page."),
+            ("Cookies", "One cookie, which remembers your cart. Nobody follows you."),
+        ),
+    },
+    "so": {
+        "back": "Ku noqo dukaanka",
+        "contact": "Xiriir",
+        "privacy": "Asturnaanta",
+        "report": "Ka warbixi dukaankan",
+        "who": "Cidda leh dukaankan",
+        "name": "Magac",
+        "email": "Iimayl",
+        "phone": "Telefoon",
+        "whatsapp": "WhatsApp",
+        "missing": "Milkiilaha dukaankani weli ma sheegin cidda uu yahay.",
+        "own": "Dukaankan waxaa leh milkiilihiisa, ma aha Store Builder. Store Builder kuma jiro "
+        "waxa aad milkiilaha kula heshiiso.",
+        "test": "Dalabyada dukaankani waa tijaabo keliya. Cidna lacag ma bixiso, waxbana lama "
+        "diro.",
+        "report_text": "U sheeg dadka maamula Store Builder waxa khaldan. Milkiilaha dukaanku ma "
+        "arko cidda qortay.",
+        "reason": "Maxaa khaldan?",
+        "reasons": ("Khiyaano", "Alaab mamnuuc ah", "Astaan ama sawirro la koobiyeeyay",
+                    "Waxyeello ama nacayb", "Si khaldan u isticmaalka xogta shakhsiga ah",
+                    "Wax kale"),
+        "what": "Maxaad aragtay?",
+        "your_email": "Ciwaanka iimaylkaaga (haddii aad jawaab rabto oo keliya)",
+        "send": "Dir",
+        "thanks": "Mahadsanid",
+        "thanks_text": "Warbixintaadu way soo gaartay. Qof ayaa akhriyi doona.",
+        "wrong": "Fadlan dooro sabab, qorna ilaa 1,000 xaraf. Ciwaanka iimaylku waa inuu u "
+        "ekaado magac@example.com.",
+        "often": "Warbixinno badan ayaa halkan ka yimid. Fadlan isku day mar kale saacad kaddib.",
+        "long": "Aad bay u dheer tahay.",
+        "origin": "Fadlan fur dukaanka oo isku day mar kale.",
+        "privacy_parts": (
+            ("Waxa la ururiyo", "Haddii aad dalab tijaabo ah samayso: magacaaga, ciwaanka "
+             "iimaylkaaga, iyo alaabta. Haddii aad isticmaasho dambiisha: waxa ku jira, ilaa 7 "
+             "maalmood. Haddii aad dukaanka ka warbixiso: waxa aad qorto."),
+            ("Sababta", "Si milkiilaha dukaanku u arko dalabka. Warbixinta waxaa akhriya dadka "
+             "maamula Store Builder."),
+            ("Cidda aragta", "Milkiilaha dukaankan: {owner}. Store Builder ayaa u hayta. Lama "
+             "iibiyo, xayeysiisna looma isticmaalo."),
+            ("Muddada", "Magacaaga iyo iimaylkaaga waxaa la tirtiraa 30 maalmood kaddib, "
+             "nuqullada badbaadadana ilaa 14 maalmood oo dheeraad ah. Dalabku wuu sii jiraa "
+             "iyada oo aanay ku jirin."),
+            ("Xuquuqdaada", "Waxaad milkiilaha weydiisan kartaa nuqul, sixid, ama inuu isla "
+             "markiiba tirtiro magacaaga iyo iimaylkaaga. Isticmaal ciwaanka bogga xiriirka."),
+            ("Cookies", "Hal cookie oo xasuusta dambiishaada. Cidna kuma raacdo."),
+        ),
+    },
+}  # fmt: skip
+
+
+def _page(settings: Settings, language: Language, name: str, title: str, body: str) -> str:
+    words = WORDS[language]
+    pages = ["contact", *(["privacy"] if settings.terms_version else []), "report"]
+    query = "?lang=so" if language == "so" else ""
+    links = "".join(f'<a href="/-/{page}{query}">{words[page]}</a> ' for page in pages)
+    if "so" in languages(settings):
+        links += (
+            f'<a href="/-/{name}" lang="en">English</a>'
+            if language == "so"
+            else f'<a href="/-/{name}?lang=so" lang="so">Soomaali</a>'
+        )
+    return (
+        f'<!doctype html><html lang="{language}"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width"><meta name="robots" content="noindex">'
+        f"<title>{html.escape(title)}</title><style>{STYLE}</style><main>"
+        f'<nav><a href="/">{words["back"]}</a> {links}</nav><h1>{html.escape(title)}</h1>'
+        f"{body}</main></html>"
+    )
+
+
+def languages(settings: Settings) -> list[Language]:
+    return ["en", "so"] if "so" in settings.languages.split(",") else ["en"]
+
+
+def _contact(store: Record, words: dict[str, Any]) -> str:
+    contact = store.get("contact")
+    if not contact:
+        return f"<p>{words['missing']}</p><p>{words['test']}</p>"
+    email = html.escape(contact["email"])
+    parts = [
+        f"<dt>{words['name']}</dt><dd>{html.escape(contact['name'])}</dd>",
+        f'<dt>{words["email"]}</dt><dd><a href="mailto:{email}">{email}</a></dd>',
+    ]
+    if phone := contact["phone"]:
+        parts.append(f'<dt>{words["phone"]}</dt><dd><a href="tel:{phone}">{phone}</a></dd>')
+        if contact["whatsapp"]:
+            chat = f"https://wa.me/{phone.removeprefix('+')}"
+            parts.append(
+                f"<dt>{words['whatsapp']}</dt>"
+                f'<dd><a href="{chat}" rel="noreferrer">{phone}</a></dd>'
+            )
+    return f"<dl>{''.join(parts)}</dl><p>{words['own']}</p><p>{words['test']}</p>"
+
+
+def _privacy(store: Record, words: dict[str, Any]) -> str:
+    owner = html.escape((store.get("contact") or {}).get("name", "?"))
+    return "".join(
+        f"<h2>{title}</h2><p>{text.format(owner=owner)}</p>"
+        for title, text in words["privacy_parts"]
+    )
+
+
+def _form(words: dict[str, Any], given: dict[str, str], problem: str = "") -> str:
+    chosen = given.get("reason", "")
+    options = "".join(
+        f'<option value="{key}"{" selected" if key == chosen else ""}>{label}</option>'
+        for key, label in zip(REASONS, words["reasons"], strict=True)
+    )
+    alert = f'<p class="problem" role="alert">{problem}</p>' if problem else ""
+    text, email = (html.escape(given.get(key, "")) for key in ("text", "email"))
+    return (
+        f'<p>{words["report_text"]}</p>{alert}<form method="post">'
+        f'<label for="reason">{words["reason"]}</label>'
+        f'<select id="reason" name="reason">{options}</select>'
+        f'<label for="text">{words["what"]}</label>'
+        f'<textarea id="text" name="text" maxlength="1000" required>{text}</textarea>'
+        f'<label for="email">{words["your_email"]}</label>'
+        f'<input id="email" name="email" type="email" maxlength="254" value="{email}">'
+        f"<button>{words['send']}</button></form>"
+    )
+
+
+def _read_form(body: bytes) -> dict[str, str]:
+    pairs = parse_qsl(body.decode(errors="replace"), keep_blank_values=True, max_num_fields=10)
+    return dict(pairs)
+
+
+def _checked(given: dict[str, str]) -> Record | None:
+    """The report, or None if something is missing or strange."""
+    text = clean_text(given.get("text", ""))
+    email = clean_line(given.get("email", ""))
+    if set(given) - {"reason", "text", "email"} or given.get("reason") not in REASONS:
+        return None
+    if not 1 <= len(text) <= 1000:
+        return None
+    report: Record = {"reason": given["reason"], "text": text}
+    if email:
+        try:
+            report["email"] = _EMAIL.validate_python(email)
+        except ValidationError:
+            return None
+    return report
+
+
+def trust_routes(settings: Settings) -> APIRouter:
+    """For the program that shows stores. `nothing` stands for an address without a store."""
+    router = APIRouter(prefix="/-", tags=["trust"])
+    base = re.escape(urlsplit(settings.shops_origin).netloc)
+    address = re.compile(rf"([a-z0-9-]{{1,63}})\.{base}")
+    scheme = urlsplit(settings.shops_origin).scheme
+
+    def answer(page: str, status: int = 200) -> Response:
+        return protected(Response(page, status, media_type="text/html"), POLICY)
+
+    async def store_at(request: Request) -> tuple[Record | None, Language]:
+        host = address.fullmatch(request.headers.get("host", ""))
+        trust: TrustData = request.app.state.trust
+        store = await trust.open_store(host[1]) if host else None
+        wanted = request.query_params.get("lang")
+        return store, "so" if wanted == "so" and "so" in languages(settings) else "en"
+
+    def nothing() -> Response:
+        return answer("<!doctype html><title>404</title><h1>There is nothing here</h1>", 404)
+
+    @router.get("/{name}")
+    async def show(name: str, request: Request) -> Response:
+        store, language = await store_at(request)
+        ready = name in ("contact", "report") or (name == "privacy" and settings.terms_version)
+        if store is None or not ready:
+            return nothing()
+        words = WORDS[language]
+        bodies = {
+            "contact": lambda: (words["who"], _contact(store, words)),
+            "privacy": lambda: (words["privacy"], _privacy(store, words)),
+            "report": lambda: (words["report"], _form(words, {})),
+        }
+        title, body = bodies[name]()
+        return answer(_page(settings, language, name, title, body))
+
+    @router.post("/report")
+    async def report(request: Request) -> Response:
+        store, language = await store_at(request)
+        if store is None:
+            return nothing()
+        words = WORDS[language]
+
+        def again(problem: str, status: int, given: dict[str, str] | None = None) -> Response:
+            body = _form(words, given or {}, words[problem])
+            return answer(_page(settings, language, "report", words["report"], body), status)
+
+        if request.headers.get("origin") != f"{scheme}://{request.headers.get('host', '')}":
+            return again("origin", 403)
+        size = request.headers.get("content-length", "")
+        if not re.fullmatch(r"\d{1,6}", size) or int(size) > MOST_BYTES:
+            return again("long", 413)
+        try:
+            given = _read_form(await request.body())
+        except ValueError:
+            given = {}
+        found = _checked(given)
+        if found is None:
+            return again("wrong", 422, given)
+        now = datetime.now(UTC)
+        # The web server in front names the visitor. Only a fingerprint of it is counted.
+        visitor = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+        accounts: AccountData = request.app.state.accounts
+        for name, most in ((visitor, MOST_REPORTS), ("all", MOST_FOR_STORE)):
+            about = f"report\n{store['_id']}\n{name}\n{now:%Y%m%d%H}"
+            key = hashlib.sha256(about.encode()).digest()
+            if await accounts.count_attempt(key, now + timedelta(hours=1)) > most:
+                return again("often", 429, given)
+        trust: TrustData = request.app.state.trust
+        await trust.add_report(store["_id"], found, now)
+        body = f"<p>{words['thanks_text']}</p>"
+        return answer(_page(settings, language, "report", words["thanks"], body))
+
+    return router

@@ -31,6 +31,7 @@ CODE = {
     r"|<\s*(?:script|iframe|object|embed|style|link|base|meta)\b",
     "addresses outside the store": r"\b(?:https?|wss?|ftp):|[\"'`(]\s*//\w|\bjavascript:",
     "the test store notice": r"test-notice|TestNotice",
+    "our own line and pages": r"(?i:sb-line)|[\"'`(]\s*/-/",
     "hidden letters": r"\\[ux]",
     "a place above the notice": f"(?i:{TOP})",
     "payment details": r"(?i:\bcc-(?:name|number|exp|csc)|\bcvv\b|\bcvc\b|\bcard[ _-]?number"
@@ -42,6 +43,7 @@ STYLES = {
     "layers": r"@layer\b",
     "the test store notice": r"notice|role\s*[*^$~|]?=",
     "addresses": r"\burl\s*\(|\bimage-set\s*\(|\bsrc\s*\(|\b(?:https?|data|javascript):",
+    "our own line": r"(?i:sb-line)",
     "hidden letters": r"\\",
     "a place above the notice": TOP,
 }

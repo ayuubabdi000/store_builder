@@ -22,7 +22,7 @@ from store_builder.jobs.worker import Worker
 from tests.conftest import ORIGIN
 from tests.fakes.coding_model import FakeModel
 from tests.integration.test_provisioning import build, own_store, ready
-from tests.shop import API, Shop
+from tests.shop import API, CONTACT, Shop
 
 STEPS = ["prepare_publish", "upload_store", "test_store", "go_live"]
 
@@ -203,6 +203,7 @@ def test_another_owner_reaches_nothing(app: FastAPI, shop: Shop) -> None:
         assert other.get(f"{shop.path}/deployments").status_code == 404
         # Nor through a store of their own.
         mine = other.post(f"{API}/workspaces", json={"name": "Mine"}).json()["id"]
+        other.put(f"{API}/workspaces/{mine}/contact", json=CONTACT)
         answer = other.post(f"{API}/workspaces/{mine}/versions/{version}/deploy")
         assert answer.status_code == 404
     assert not shop.records("deployments")

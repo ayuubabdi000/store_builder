@@ -3,10 +3,11 @@
 import logging
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
-from typing import IO
+from typing import IO, Literal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
+from pydantic import Field
 from starlette.background import BackgroundTask
 
 from store_builder.accounts.deleting import DeletionView, change_mind, delete_account
@@ -23,9 +24,11 @@ from store_builder.auth.routes import (
     session_key,
 )
 from store_builder.auth.service import User, attempt_key, hash_password, limit_attempts
-from store_builder.core.database import AccountData, Language, LeavingData
+from store_builder.core.config import Settings
+from store_builder.core.database import AccountData, Language, LeavingData, TrustData
 from store_builder.core.errors import AppError, not_found
 from store_builder.mail.messages import mail_works, tell
+from store_builder.trust.terms import check
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/account", tags=["account"])
@@ -44,6 +47,11 @@ class AccountView(Strict):
 
 class ChangeAccount(Strict):
     language: Language
+
+
+class Agree(Strict):
+    version: str = Field(max_length=40)
+    adult: Literal[True]
 
 
 class ChangePassword(Password):
@@ -84,6 +92,15 @@ async def change(
 ) -> AccountView:
     await access.set_language(user.id, body.language)
     return await _view(user, accounts, request)
+
+
+@router.post("/terms", status_code=204)
+async def agree(body: Agree, user: CurrentUser, request: Request) -> None:
+    settings: Settings = request.app.state.settings
+    if version := check(settings, body.version, body.adult):
+        trust: TrustData = request.app.state.trust
+        await trust.agree(user.id, version)
+        logger.info("terms agreed", extra={"user_id": user.id, "version": version})
 
 
 @router.post("/password", status_code=204)

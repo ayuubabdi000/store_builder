@@ -34,6 +34,7 @@ from store_builder.previews import pages
 from store_builder.previews.links import LASTS, Kind, Pass, Signer
 from store_builder.previews.running import AllBusy, Previews
 from store_builder.sandbox.provider import SandboxProvider, open_sandboxes
+from store_builder.trust.line import line
 
 logger = logging.getLogger(__name__)
 COOKIE = "__Host-preview"  # browsers accept this name only from this exact address
@@ -177,6 +178,14 @@ def create_gateway(
         if preview.state == "failed":
             text = "Your store is safe. Go to your workspace and open the preview again."
             return note(502, "The preview could not be opened", text)
-        return private(await pages.store_page(preview, request, workspace, "private, max-age=1800"))
+        return private(
+            await pages.store_page(
+                preview,
+                request,
+                workspace,
+                "private, max-age=1800",
+                line(privacy=bool(settings.terms_version), links=False),
+            )
+        )
 
     return app

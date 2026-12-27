@@ -21,6 +21,7 @@ from store_builder.core.database import (
     AccountData,
     HostedData,
     LeavingData,
+    TrustData,
     connect,
     is_ready,
     require_replica_set,
@@ -37,6 +38,7 @@ from store_builder.jobs.routes import router as job_router
 from store_builder.marketplace.routes import photo_router
 from store_builder.marketplace.routes import router as search_router
 from store_builder.previews.routes import router as preview_router
+from store_builder.trust.contact import router as contact_router
 from store_builder.workspaces.briefs import router as brief_router
 from store_builder.workspaces.changes import router as change_router
 from store_builder.workspaces.routes import router as workspace_router
@@ -61,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.accounts = AccountData(client[settings.mongodb_database])
             app.state.hosted = HostedData(client[settings.mongodb_database])
             app.state.access = AccessData(client[settings.mongodb_database])
+            app.state.trust = TrustData(client[settings.mongodb_database])
             app.state.leaving = LeavingData(client[settings.mongodb_database])
             logger.info("api started", extra={"environment": settings.app_env})
             yield
@@ -128,6 +131,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         store_router,
         preview_router,
         deployment_router,
+        contact_router,
         closing_router,
         store_deletion_router,
         change_router,

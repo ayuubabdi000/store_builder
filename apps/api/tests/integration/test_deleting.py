@@ -92,7 +92,13 @@ def test_a_deleted_store_leaves_nothing(owner: Owner, other: Owner) -> None:
     pass_time(owner)
     assert owner.record(gone) is None and owner.record(keep) is not None
     left = owner.call(counts, owner.db)
-    for name in STORE_COLLECTIONS | OF_PEOPLE - {"users", "sessions", "links", "messages"}:
+    for name in STORE_COLLECTIONS | OF_PEOPLE - {
+        "users",
+        "sessions",
+        "links",
+        "messages",
+        "reports",
+    }:
         assert left[name] == before[name] + 1, name
     text = owner.call(everything, owner.db)
     assert "Gone" not in text and gone.address not in text and "Keep" in text

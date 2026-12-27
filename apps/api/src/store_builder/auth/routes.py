@@ -1,6 +1,7 @@
 """Account routes, and the sign-in check that other routes depend on."""
 
 import logging
+import re
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -20,12 +21,14 @@ from store_builder.core.database import (
 )
 from store_builder.core.errors import AppError
 from store_builder.mail.messages import mail_works, tell
+from store_builder.trust.terms import check, terms_needed
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["accounts"])
 
 Email = Annotated[EmailStr, Field(max_length=254), AfterValidator(str.lower)]
 
+FREE = re.compile(r"/api/v1/(?:auth|account)(?:/|$)")  # what nobody has to agree for
 NewPassword = Annotated[str, Field(min_length=12, max_length=128)]
 
 
@@ -36,6 +39,8 @@ class NewAccount(BaseModel):
     password: NewPassword
     invite: str | None = Field(None, max_length=200)
     language: Language = "en"
+    terms: str | None = Field(None, max_length=40)
+    adult: bool = False
 
 
 class Forgot(BaseModel):
@@ -47,6 +52,7 @@ class Forgot(BaseModel):
 class Options(BaseModel):
     mail: bool  # Store Builder can send messages
     by_invitation: bool
+    terms: str | None  # the version that is in force
 
 
 class SignIn(BaseModel):
@@ -88,9 +94,13 @@ def session_key(request: Request) -> bytes:
 
 async def signed_in_user(request: Request, accounts: Accounts) -> User:
     token = _token(request)
-    user = await service.find_user(accounts, token) if token else None
+    settings: Settings = request.app.state.settings
+    user = await service.find_user(accounts, token, settings.terms_version) if token else None
     if user is None:
         raise AppError(401, "signed_out", "You are signed out.", "Sign in to continue.")
+    # Without agreeing, a person can still look at everything, take it along, and leave.
+    if user.terms_needed and request.method != "GET" and not FREE.match(request.url.path):
+        raise terms_needed()
     return user
 
 
@@ -127,10 +137,11 @@ async def register(
 ) -> User:
     await service.limit_attempts(accounts, ("register", visitor(request), 20))
     settings: Settings = request.app.state.settings
+    terms = check(settings, body.terms, body.adult)
     if body.invite:
-        user = await _register_invited(access, body)
+        user = await _register_invited(access, body, terms)
     elif settings.may_join(body.email):
-        user = await service.register(accounts, body.email, body.password, body.language)
+        user = await service.register(accounts, body.email, body.password, body.language, terms)
     else:
         raise service.closed()
     await tell(request, "confirm", user.email, user.id)
@@ -169,14 +180,14 @@ async def sign_out(request: Request, response: Response, accounts: Accounts) -> 
     )
 
 
-async def _register_invited(access: AccessData, body: NewAccount) -> User:
+async def _register_invited(access: AccessData, body: NewAccount, terms: str | None) -> User:
     key = service.hash_token(body.invite or "")
     invitation = await access.find_link(key, datetime.now(UTC))
     if invitation is None or invitation["kind"] != "invite":
         raise link_over()
     if invitation["email"] != body.email:
         raise service.closed()
-    record = await service.new_user(body.email, body.password, body.language)
+    record = await service.new_user(body.email, body.password, body.language, terms)
     try:
         if not await access.create_invited(record, key, datetime.now(UTC)):
             raise link_over()
@@ -188,7 +199,11 @@ async def _register_invited(access: AccessData, body: NewAccount) -> User:
 @router.get("/options")
 async def options(request: Request) -> Options:
     settings: Settings = request.app.state.settings
-    return Options(mail=mail_works(request), by_invitation=bool(settings.allowed_emails.strip()))
+    return Options(
+        mail=mail_works(request),
+        by_invitation=bool(settings.allowed_emails.strip()),
+        terms=settings.terms_version or None,
+    )
 
 
 @router.post("/forgot", status_code=202)

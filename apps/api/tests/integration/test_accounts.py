@@ -226,6 +226,15 @@ def test_signing_out_everywhere(app: FastAPI, amina: TestClient) -> None:
     assert other.get(f"{AUTH}/me").status_code == 200
 
 
+def test_everybody_is_signed_out(app: FastAPI, amina: TestClient, post: Mailbox) -> None:
+    phone, key = browser(app, amina), post.key(EMAIL)
+    sign_in(phone)
+    assert post.call(AccessData(post.db).end_all_access) == 2
+    assert amina.get(f"{AUTH}/me").status_code == phone.get(f"{AUTH}/me").status_code == 401
+    assert use(amina, key).status_code == 410
+    assert sign_in(amina) == 200
+
+
 def test_the_language_is_kept(amina: TestClient, post: Mailbox) -> None:
     assert me(amina)["language"] == "en"
     english = post.letters(EMAIL)[-1]["subject"]
@@ -240,7 +249,11 @@ def test_without_an_email_service(app: FastAPI, client: TestClient, tmp_path: Pa
     post = Mailbox(app, client, tmp_path)
     settings = app.state.settings
     settings.allowed_emails = "operator@example.com"
-    assert client.get(f"{AUTH}/options").json() == {"mail": False, "by_invitation": True}
+    assert client.get(f"{AUTH}/options").json() == {
+        "mail": False,
+        "by_invitation": True,
+        "terms": None,
+    }
     access = AccessData(post.db)
     invited = key_in(post.call(invite, access, settings, "Amina@example.com"))
     assert client.post(f"{AUTH}/links/look", json={"key": invited}).json() == {

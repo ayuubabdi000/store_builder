@@ -7,6 +7,7 @@ import re
 from fastapi import Request, Response
 
 from store_builder.previews.running import PageFailed, Preview
+from store_builder.trust.line import with_line
 
 logger = logging.getLogger(__name__)
 # What a store may learn about a visit. Never cookies or addresses.
@@ -52,8 +53,10 @@ def note(status: int, title: str, text: str, frames: str, *, refresh: bool = Fal
     return protected(Response(page, status, headers, "text/html"), OWN_POLICY + frames)
 
 
-async def store_page(preview: Preview, request: Request, frames: str, keep: str) -> Response:
-    """`keep` is how long a browser may keep the files that never change."""
+async def store_page(
+    preview: Preview, request: Request, frames: str, keep: str, added: bytes
+) -> Response:
+    """`keep` is how long a browser may keep files that never change. `added` is our own line."""
     target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
     headers = {name: request.headers[name] for name in ASKED if name in request.headers}
     try:
@@ -67,4 +70,7 @@ async def store_page(preview: Preview, request: Request, frames: str, keep: str)
         kept["location"] = place  # never to another site
     if page.status == 200 and request.url.path.startswith("/_next/static/"):
         kept["cache-control"] = keep
-    return protected(Response(page.body, page.status, kept), STORE_POLICY + frames)
+    body = page.body
+    if page.status == 200 and page.headers.get("content-type", "").startswith("text/html"):
+        body = with_line(body, added)
+    return protected(Response(body, page.status, kept), STORE_POLICY + frames)

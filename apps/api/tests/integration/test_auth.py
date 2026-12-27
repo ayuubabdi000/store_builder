@@ -22,7 +22,7 @@ def code(response) -> str:
 def test_register_sign_out_and_sign_in(client: TestClient) -> None:
     created = client.post(f"{API}/register", json=ACCOUNT)
     assert created.status_code == 201
-    assert set(created.json()) == {"id", "email"}
+    assert set(created.json()) == {"id", "email", "terms_needed"}
     assert client.get(f"{API}/me").json() == created.json()
 
     assert client.post(f"{API}/sign-out").status_code == 204

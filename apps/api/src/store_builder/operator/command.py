@@ -1,9 +1,16 @@
-"""Makes links for people whom the operator knows (FR-307). Run it where the API runs:
+"""What the operator does until there are pages for it (FR-307, FR-326). Run it where the API runs:
 
 python -m store_builder.operator.command invite somebody@example.com
 python -m store_builder.operator.command link somebody@example.com password
 python -m store_builder.operator.command link somebody@example.com confirm
 python -m store_builder.operator.command address old@example.com new@example.com
+python -m store_builder.operator.command reports
+python -m store_builder.operator.command keep the-stores-address
+python -m store_builder.operator.command block the-stores-address
+python -m store_builder.operator.command unblock the-stores-address
+python -m store_builder.operator.command people the-stores-address (or: all)
+python -m store_builder.operator.command sign-everybody-out
+python -m store_builder.operator.command leak "What happened, in a few words"
 
 Hand the link over personally, after making sure who it is. Whoever has it can use it, once.
 """
@@ -11,12 +18,14 @@ Hand the link over personally, after making sure who it is. Whoever has it can u
 import asyncio
 import sys
 from typing import Literal, cast
+from uuid import UUID
 
 from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from store_builder.accounts.links import make_link
 from store_builder.core.config import Settings, get_settings
-from store_builder.core.database import AccessData, Record, connect
+from store_builder.core.database import AccessData, Record, TrustData, connect
+from store_builder.sandbox.provider import MOST_SHOPS
 
 _EMAIL = TypeAdapter(EmailStr)
 
@@ -70,10 +79,53 @@ async def address(access: AccessData, settings: Settings, old: str, new: str) ->
     return made
 
 
+async def _store(trust: TrustData, name: str) -> UUID:
+    """Takes the first part of the address, or the whole of it."""
+    plain = name.strip().lower().removeprefix("https://").partition(".")[0]
+    found = await trust.store_named(plain)
+    if found is None:
+        raise Refused("There is no store with this address.")
+    return found
+
+
+async def reports(trust: TrustData) -> str:
+    parts = []
+    for name, found in await trust.new_reports():
+        parts.append(f"{name}: {len(found)} report{'s' if len(found) > 1 else ''}")
+        for one in found:
+            who = one.get("email", "without an address")
+            # Printed in a terminal, where strange signs could do harm.
+            text = "".join(c if c.isprintable() else " " for c in one["text"])
+            parts.append(f"  {one['created_at']:%Y-%m-%d %H:%M} {one['reason']}, {who}: {text}")
+    return "\n".join(parts) or "There are no new reports."
+
+
+async def keep(trust: TrustData, name: str) -> str:
+    await trust.decide(await _store(trust, name), "kept")
+    return "Its new reports are done. The store stays online."
+
+
+async def block(trust: TrustData, name: str) -> str:
+    await trust.block(await _store(trust, name))
+    return "The store is offline, and only you can lift that."
+
+
+async def unblock(trust: TrustData, name: str) -> str:
+    await trust.unblock(await _store(trust, name), MOST_SHOPS)
+    return "The block is lifted."
+
+
+async def people(trust: TrustData, name: str) -> str:
+    """Everybody whose data could be affected, for the first hours after a leak."""
+    found = await trust.people(None if name == "all" else await _store(trust, name))
+    return "\n".join([*found, f"{len(found)} people"])
+
+
 async def main(words: list[str]) -> str:
     settings = get_settings()
     client = connect(settings.mongodb_uri.get_secret_value())
     access = AccessData(client[settings.mongodb_database])
+    trust = TrustData(client[settings.mongodb_database])
     try:
         match words:
             case ["invite", email]:
@@ -82,6 +134,27 @@ async def main(words: list[str]) -> str:
                 return await link(access, settings, email, cast("Literal['password']", kind))
             case ["address", old, new]:
                 return await address(access, settings, old, new)
+            case ["reports"]:
+                return await reports(trust)
+            case ["keep", name]:
+                return await keep(trust, name)
+            case ["block", name]:
+                await access.note("blocked")
+                return await block(trust, name)
+            case ["unblock", name]:
+                await access.note("unblocked")
+                return await unblock(trust, name)
+            case ["people", name]:
+                await access.note("people_listed")
+                return await people(trust, name)
+            case ["sign-everybody-out"]:
+                await access.note("all_signed_out")
+                return (
+                    f"{await access.end_all_access()} sessions ended. All open links are over too."
+                )
+            case ["leak", what]:
+                await trust.add_leak(what[:2000])
+                return "Recorded, with the time. Now follow docs/leak-plan.md."
         raise SystemExit(__doc__)
     finally:
         await client.close()

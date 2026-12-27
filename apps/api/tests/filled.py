@@ -21,12 +21,13 @@ OF_PEOPLE = {
     "sessions",
     "links",
     "messages",
+    "reports",
     "workspaces",
     "stores",
     "checkpoints",
     "checkpoint_writes",
 }
-OF_NOBODY = {"migrations", "rate_limits", "deletions", "server", "signs", "operator_log"}
+OF_NOBODY = {"migrations", "rate_limits", "deletions", "server", "signs", "operator_log", "leaks"}
 
 
 @dataclass

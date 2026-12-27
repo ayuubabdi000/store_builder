@@ -9,7 +9,7 @@ import logging
 from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID, uuid4
 
@@ -618,6 +618,11 @@ class AccessData:
     async def end_sessions(self, user_id: UUID) -> None:
         await self._database["sessions"].delete_many({"user_id": user_id})
 
+    async def end_all_access(self) -> int:
+        """After a leak: every session and every open link ends. Returns how many sessions."""
+        await self._database["links"].delete_many({})
+        return (await self._database["sessions"].delete_many({})).deleted_count
+
     async def set_language(self, user_id: UUID, language: Language) -> None:
         change = {"$set": {"language": language}}
         await self._database["users"].update_one({"_id": user_id}, change)
@@ -679,6 +684,78 @@ class AccessData:
 
 def _usable(token_hash: bytes, now: datetime) -> Record:
     return {"token_hash": token_hash, "expires_at": {"$gt": now}, "used_at": {"$exists": False}}
+
+
+class TrustData:
+    """Who is behind a store, and what people report about it."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def set_contact(self, store_id: UUID, contact: Record) -> None:
+        change = {"$set": {"contact": contact}, "$unset": {"contact_due": 1}}
+        await self._database["stores"].update_one({"_id": store_id}, change)
+
+    async def open_store(self, name: str) -> Record | None:
+        """What shoppers may know about the open store at an address."""
+        query = {"public_name": name, "public_access": True, **_NOT_CLOSED}
+        return await self._database["stores"].find_one(query, {"contact": 1})
+
+    async def add_report(self, store_id: UUID, report: Record, now: datetime) -> None:
+        about = {"_id": uuid4(), "on_store": store_id, "created_at": now, "state": "new"}
+        await self._database["reports"].insert_one({**report, **about})
+
+    async def new_reports(self) -> list[tuple[str, list[Record]]]:
+        """The address of each store with new reports, and these, the oldest first."""
+        cursor = self._database["reports"].find({"state": "new"}).sort("created_at", 1)
+        by_store: dict[UUID, list[Record]] = {}
+        for report in await cursor.limit(1000).to_list():
+            by_store.setdefault(report["on_store"], []).append(report)
+        stores = await self._database["stores"].find({"_id": {"$in": [*by_store]}}).to_list()
+        return [(store.get("public_name", "?"), by_store[store["_id"]]) for store in stores]
+
+    async def decide(self, store_id: UUID, state: Literal["kept", "blocked"]) -> None:
+        now = datetime.now(UTC)
+        fields = {"state": state, "decided_at": now, "delete_at": now + timedelta(days=365)}
+        await self._database["reports"].update_many(
+            {"on_store": store_id, "state": "new"}, {"$set": fields}
+        )
+
+    async def store_named(self, name: str) -> UUID | None:
+        store = await self._database["stores"].find_one({"public_name": name}, {"_id": 1})
+        return store["_id"] if store else None
+
+    async def block(self, store_id: UUID) -> None:
+        await LeavingData(self._database).close(store_id, "operator")
+        await self.decide(store_id, "blocked")
+
+    async def unblock(self, store_id: UUID, places: int) -> None:
+        await LeavingData(self._database).lift_or_wait(store_id, "operator", places)
+
+    async def people(self, store_id: UUID | None) -> list[str]:
+        """The addresses of everybody whose data is in one store, or in all."""
+        stores = self._database["stores"]
+        ids = [store_id] if store_id else [one["_id"] for one in await stores.find().to_list()]
+        spaces = await stores.distinct("workspace_id", {"_id": {"$in": ids}})
+        owners = await self._database["workspaces"].distinct("owner_id", {"_id": {"$in": spaces}})
+        query: Record = {"_id": {"$in": owners}} if store_id else {}
+        found = set(await self._database["users"].distinct("email", query))
+        for name, field_name, key in (
+            ("orders", "customer_email", "store_id"),
+            ("reports", "email", "on_store"),
+        ):
+            found |= set(await self._database[name].distinct(field_name, {key: {"$in": ids}}))
+        return sorted(one for one in found if one)
+
+    async def add_leak(self, what: str) -> None:
+        leak = {"_id": uuid4(), "found_at": datetime.now(UTC), "what": what}
+        await self._database["leaks"].insert_one(leak)
+
+    async def agree(self, user_id: UUID, version: str) -> None:
+        entry = {"version": version, "agreed_at": datetime.now(UTC)}
+        await self._database["users"].update_one(
+            {"_id": user_id, "terms.version": {"$ne": version}}, {"$push": {"terms": entry}}
+        )
 
 
 class SignData:
@@ -923,6 +1000,26 @@ class LeavingData:
 
         return await _together(self._database, work)
 
+    async def lift_or_wait(self, store_id: UUID, reason: Reason, places: int | None) -> None:
+        """Takes the reason away. Without a free place the owner can put the store back later."""
+        if not await self.lift(store_id, reason, places=places):
+
+            async def work(session: AsyncClientSession) -> None:
+                await self._close(store_id, "owner", session)
+                await self._database["stores"].update_one(
+                    {"_id": store_id}, {"$pull": {"closed_for": reason}}, session=session
+                )
+
+            await _together(self._database, work)
+
+    async def close_without_contact(self, now: datetime) -> int:
+        """Closes published stores whose owner did not say in time who is behind them."""
+        late = {"contact_due": {"$lte": now}, "contact": {"$exists": False}, "public_access": True}
+        closed = 0
+        for store in await self._database["stores"].find(late, {"_id": 1}).to_list():
+            closed += await self.close(store["_id"], "contact")
+        return closed
+
     async def waiting(self, subject_id: UUID) -> datetime | None:
         """When this store or account will be deleted, if somebody asked for it."""
         found = await self._database["deletions"].find_one(
@@ -1110,6 +1207,7 @@ class LeavingData:
             await self._remove(name, threads)
         for name in sorted(STORE_COLLECTIONS):
             await self._remove(name, {"store_id": store_id})
+        await self._remove("reports", {"on_store": store_id})
         if store:
             await self._remove("workspaces", {"_id": store["workspace_id"]})
             await self._remove("stores", {"_id": store_id})
@@ -1149,6 +1247,10 @@ class RetentionData:
         """Removes the name and email address from old orders. Returns how many it changed."""
         changed = await self._database["orders"].update_many(
             {"details_until": {"$lte": now}}, {"$set": _NO_SHOPPER}
+        )
+        # Who wrote a report is needed only for an answer.
+        await self._database["reports"].update_many(
+            {"created_at": {"$lte": now - timedelta(days=30)}}, {"$unset": {"email": 1}}
         )
         return changed.modified_count
 

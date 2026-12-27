@@ -16,6 +16,7 @@ from store_builder.deployments.providers import api_address
 from store_builder.deployments.service import DEPLOYMENTS, approve_and_queue, passed_checks
 from store_builder.jobs.queue import FAILURES
 from store_builder.sandbox.provider import MOST_SHOPS
+from store_builder.trust.contact import need_contact
 from store_builder.workspaces.access import Workspace, closed_for
 
 logger = logging.getLogger(__name__)
@@ -110,6 +111,7 @@ async def deploy(
             "Open the link in our message, or ask for a new one under “Your account”.",
             work_saved=True,
         )
+    need_contact(workspace.record["store"])
     hosted: HostedData = request.app.state.hosted
     if (
         settings.deployment_provider == "server"

@@ -11,6 +11,7 @@ from store_builder.core.database import LeavingData
 from store_builder.core.errors import AppError
 from store_builder.core.events import new_event
 from store_builder.sandbox.provider import MOST_SHOPS
+from store_builder.trust.contact import need_contact
 from store_builder.workspaces.access import OwnedWorkspace, Workspace, closed_for
 
 logger = logging.getLogger(__name__)
@@ -59,6 +60,8 @@ async def put_back(workspace: Workspace, user: CurrentUser, request: Request) ->
             "Ask them why, and what you can do.",
             work_saved=True,
         )
+    if "contact" in closed_for(workspace.record["store"]):
+        need_contact(workspace.record["store"])
     leaving: LeavingData = request.app.state.leaving
     settings: Settings = request.app.state.settings
     opened = await leaving.lift(

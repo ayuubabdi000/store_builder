@@ -21,9 +21,11 @@ from fastapi import FastAPI, Request, Response
 from store_builder.commerce.shop_api import protect_shop_api, shop_routes
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
+    AccountData,
     Hosted,
     HostedData,
     SignData,
+    TrustData,
     connect,
     require_replica_set,
 )
@@ -35,6 +37,8 @@ from store_builder.deployments.smoke import STAMP, stamp
 from store_builder.previews.pages import note, store_page
 from store_builder.previews.running import Preview
 from store_builder.sandbox.provider import SandboxProvider, open_sandboxes
+from store_builder.trust.line import line
+from store_builder.trust.pages import trust_routes
 
 logger = logging.getLogger(__name__)
 PAUSE = 2.0  # seconds between looks at what is wanted
@@ -141,6 +145,8 @@ def create_shops(
         try:
             await require_replica_set(client)
             app.state.hosted = HostedData(client[settings.mongodb_database])
+            app.state.trust = TrustData(client[settings.mongodb_database])
+            app.state.accounts = AccountData(client[settings.mongodb_database])
             signs = SignData(client[settings.mongodb_database])
             shops = Shops(app.state.hosted, sandboxes or open_sandboxes(settings), signs)
             app.state.shops = shops
@@ -169,11 +175,12 @@ def create_shops(
 
     # Answered here, and never by the code of the store.
     app.include_router(shop_routes(settings, visits))
+    app.include_router(trust_routes(settings))
 
     @app.api_route("/{path:path}", methods=["GET", "HEAD"])
     async def show(request: Request) -> Response:
         host = address.fullmatch(request.headers.get("host", ""))
-        if host is None:
+        if host is None or request.url.path.startswith("/-/"):
             return nothing_here()
         name, testing = host[1], False
         if re.fullmatch(r"[0-9a-f]{32}", name):
@@ -192,7 +199,9 @@ def create_shops(
             deployment_id = found
         store = app.state.shops.get(deployment_id)
         if store and store.state == "ready":
-            return await store_page(store, request, FRAMES, KEEP)
+            return await store_page(
+                store, request, FRAMES, KEEP, line(privacy=bool(settings.terms_version))
+            )
         if testing and store and store.state == "failed":
             return note(NOT_STARTED, "It could not be started", "", FRAMES)
         return note(503, "This store is opening", "It takes a moment.", FRAMES, refresh=True)

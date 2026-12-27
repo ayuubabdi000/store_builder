@@ -26,6 +26,7 @@ _hashing = asyncio.Semaphore(4)
 class User(BaseModel):
     id: UUID
     email: str
+    terms_needed: bool = False  # there are terms in force that this person has not agreed to
 
 
 def hash_token(token: str) -> bytes:
@@ -74,22 +75,30 @@ async def hash_password(password: str) -> str:
         return await asyncio.to_thread(_hasher.hash, password)
 
 
-async def new_user(email: str, password: str, language: Language) -> Record:
+async def new_user(
+    email: str, password: str, language: Language, terms: str | None = None
+) -> Record:
+    now = datetime.now(UTC)
     return {
+        **({"terms": [{"version": terms, "agreed_at": now}]} if terms else {}),
         "_id": uuid4(),
         "email": email,
         "password_hash": await hash_password(password),
         "language": language,
-        "created_at": datetime.now(UTC),
+        "created_at": now,
     }
 
 
 async def register(
-    accounts: AccountData, email: str, password: str, language: Language = "en"
+    accounts: AccountData,
+    email: str,
+    password: str,
+    language: Language = "en",
+    terms: str | None = None,
 ) -> User:
     if await accounts.find_user_by_email(email):
         raise closed()
-    record = await new_user(email, password, language)
+    record = await new_user(email, password, language, terms)
     try:
         await accounts.create_user(record)
     except DuplicateRecord:
@@ -128,9 +137,13 @@ async def start_session(accounts: AccountData, user: User) -> str:
     return token
 
 
-async def find_user(accounts: AccountData, token: str) -> User | None:
+async def find_user(accounts: AccountData, token: str, terms: str = "") -> User | None:
     record = await accounts.find_session_user(hash_token(token), datetime.now(UTC))
-    return User(id=record["_id"], email=record["email"]) if record else None
+    if record is None:
+        return None
+    agreed = any(one["version"] == terms for one in record.get("terms", []))
+    needed = bool(terms) and not agreed
+    return User(id=record["_id"], email=record["email"], terms_needed=needed)
 
 
 async def end_session(accounts: AccountData, token: str) -> None:

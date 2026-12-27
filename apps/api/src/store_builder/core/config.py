@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     # Lets the watcher see which part has stopped. Others learn only that something has.
     watch_key: SecretStr = SecretStr("")
     backup_sign: str = ""  # a file that changes with every good backup
+    languages: str = "en"  # "en,so" once a Somali speaker has approved the texts
+    # The version of the terms and privacy texts that the operator has approved. While it is empty,
+    # nobody sees or agrees to them.
+    terms_version: str = Field("", max_length=40)
     worker_concurrency: int = Field(2, ge=1, le=20)
     # The stand-in writes example answers without any AI, for development and tests.
     # "compatible" is any service that uses OpenAI's request format. Only that one needs the
