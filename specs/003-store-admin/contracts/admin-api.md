@@ -8,7 +8,7 @@ workspace: 404. Sums are whole numbers in the smallest unit, as everywhere.
 | Request | Answer |
 |---------|--------|
 | `GET /orders?page=1&state=new` | `counts` of `new`, `done`, `canceled`; `total` for this choice; `orders`, 25 for each page, newest first. `state` can be left out. |
-| `POST /orders/search` with `{"text": "...", "page": 1}` | The same form. Digits, with or without `#`, find that number. Anything else is looked for in names and email addresses, without regard to capital letters. 2 to 100 characters. |
+| `POST /orders/search` with `{"text": "...", "page": 1}` | The same form. Digits, with or without `#`, find that number. Anything else is looked for in names and email addresses, without regard to capital letters. 1 to 9 digits, or a text of 2 to 100 characters. |
 | `GET /orders/{number}` | One order with `state`, `revision`, and `state_changed_at` |
 | `POST /orders/{number}/state` with `{"state": "done", "revision": 1}` | The changed order |
 

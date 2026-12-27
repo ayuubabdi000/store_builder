@@ -94,6 +94,18 @@ Two menus in the same frame. The pages for making a store keep their menu with e
 The address decides which menu is shown. The route for the steps keeps its answer, and gets the marks for the new pages.
 See [contracts/menu-ui.md](contracts/menu-ui.md).
 
+### 6. What came with real store owners
+
+`specs/004-real-users` was built in between. This feature must fit to it (added on 2026-12-27):
+
+- `stock` is a store collection, so it is deleted with a store or account. Its numbers, and the states of orders, are in the owner's download.
+- Forgetting one shopper exists: `POST /orders/{number}/forget`. "Customers" uses the same way for all orders of a person, with a record in
+  `deletions`, so that a restored backup does not bring the name back.
+- "Orders" keeps the button for forgetting the shopper of one order.
+- A blocked account, or a store that is being deleted, can look at its orders and stock, but not change them. The search sends its text in the
+  body, so it is refused then too.
+- The migration keeps the number `0012`. It runs after `0018` on the real server, and only adds to the rules of `orders`.
+
 ## Risks
 
 | Risk | Answer |
