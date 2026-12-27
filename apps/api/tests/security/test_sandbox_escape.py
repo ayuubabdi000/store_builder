@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from store_builder.agents.schemas import TEST_NOTICE, TEST_NOTICES
+from store_builder.agents.schemas import REAL_NOTICES, TEST_NOTICE, TEST_NOTICES
 from store_builder.commerce.versions import Files
 from store_builder.sandbox.checks import CheckResult
 from store_builder.sandbox.code_policy import code_problems
@@ -33,6 +33,14 @@ PRODUCT = {
     "options": [],
     "variants": [],
     "availability": "available",
+}
+SELLING = {
+    "delivery_from_minor": 150,
+    "areas": 1,
+    "collect": True,
+    "ways_to_pay": ["EVC Plus", "cash"],
+    "return_days": 14,
+    "currency": "USD",
 }
 # Runs each time a page is shown, which the attack in the self-test does not.
 ATTACK = """// @ts-nocheck
@@ -95,6 +103,7 @@ async def show(files: Files, must_show: str, paths: list[str]) -> tuple[CheckRes
         answers = {
             "/storefront/v1/stores/example/products": [PRODUCT],
             "/storefront/v1/stores/example/products/tall-candle": PRODUCT,
+            "/storefront/v1/stores/example/selling": SELLING,
         }
         found = answers.get(str(path))
         return 200 if found else 404, "application/json", json.dumps(found or {}).encode()
@@ -150,3 +159,18 @@ async def test_a_store_in_somali_finds_products(files: Files) -> None:
     ):
         result, _ = await show({**files, **config}, shown, [path])
         assert result.passed, result
+
+
+async def test_a_real_store_says_what_buying_means(files: Files) -> None:
+    """The box on a product's page comes from Store Builder, and a design cannot change it."""
+    settings = json.loads(files["store.config.json"]) | {"real": True}
+    settings["pages"]["notices"] = [REAL_NOTICES["en"]]
+    config = {"store.config.json": json.dumps(settings).encode()}
+    box = (
+        "<span>Delivery from $1.50, or collect it for free</span>"
+        "<span>Pay with EVC Plus, cash on delivery</span><span>Return it within 14 days</span>"
+    )
+    for shown in (box, ' data-real="yes"'):  # the second one tells our own line what it is
+        result, asked = await show({**files, **config}, shown, ["/products/tall-candle"])
+        assert result.passed, (shown, result)
+        assert "/storefront/v1/stores/example/selling" in asked

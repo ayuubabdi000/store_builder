@@ -6,18 +6,20 @@ Whoever is not the operator never gets here: `gate` answers as for an address th
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from fastapi import APIRouter, Request, Response
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
 from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import Accounts, session_key
 from store_builder.auth.service import find_user, limit_attempts
+from store_builder.commerce.selling import incomplete, missing_parts, ways
 from store_builder.core.config import Settings
 from store_builder.core.database import AccessData, OperatorData, Record, SignUpData
 from store_builder.core.errors import AppError, error_response, not_found
+from store_builder.core.events import new_event
 from store_builder.health.status import look
 from store_builder.operator.command import Refused, invite, link
 from store_builder.operator.proof import step_of
@@ -199,6 +201,91 @@ async def decide(store_id: UUID, body: Decision, request: Request) -> None:
     await data_of(request).decide(store_id, body.decision, body.note)
     note = request.app.state.access.note
     await note("report_decided", owner, on_store=store_id, reason=f"{body.decision}: {body.note}")
+
+
+@router.get("/requests")
+async def requests(request: Request) -> dict[str, list[Record]]:
+    """Stores that asked for real orders, and those that may take them (FR-406)."""
+    return await data_of(request).real_stores()
+
+
+async def _real(request: Request, store_id: UUID) -> tuple[Record, Record]:
+    """The store, and its ways to sell, with what is missing by now."""
+    found = await data_of(request).real_store(store_id)
+    if found is None:
+        raise not_found()
+    about, store = found
+    user = await request.app.state.accounts.about_user(about["account_id"]) or {}
+    selling = await ways(store)
+    missing = missing_parts(selling, about, "confirmed_at" in user)
+    shown = ("methods", "areas", "collect", "returns", "return_days", "pay_hours")
+    return about, {**{name: selling[name] for name in shown}, "missing": missing}
+
+
+@router.get("/requests/{store_id}")
+async def one_request(store_id: UUID, request: Request) -> Record:
+    """With the payment details, because judging them is the reason for the decision."""
+    about, selling = await _real(request, store_id)
+    note = request.app.state.access.note
+    await note("payment_details_seen", about["account_id"], on_store=store_id)
+    return {**about, **selling}
+
+
+class RealDecision(Strict):
+    decision: Literal["given", "refused", "stopped"]
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+
+    @model_validator(mode="after")
+    def no_without_a_reason(self) -> Self:
+        if self.decision != "given" and len(self.reason) < 3:
+            raise ValueError("Write a reason. The owner reads it.")
+        return self
+
+
+@router.post("/stores/{store_id}/real", status_code=204)
+async def decide_real(store_id: UUID, body: RealDecision, request: Request) -> None:
+    await _store(request, store_id)
+    before = "given" if body.decision == "stopped" else "asked"
+    found = await data_of(request).real_store(store_id)
+    if found is None or found[0]["real"]["state"] != before:
+        raise _nothing_asked()
+    about, selling = await _real(request, store_id)
+    settings: Settings = request.app.state.settings
+    if body.decision == "given":
+        if not settings.terms_version:
+            raise AppError(
+                409,
+                "terms_missing",
+                "There are no terms in force yet.",
+                "Real orders need approved terms and a privacy text first.",
+                work_saved=True,
+            )
+        if settings.real_orders == "off":
+            raise AppError(
+                409,
+                "not_ready",
+                "Real orders are not switched on yet.",
+                "The server guide says when to set REAL_ORDERS.",
+                work_saved=True,
+            )
+        if selling["missing"]:
+            raise incomplete(selling["missing"])
+    reason = "" if body.decision == "given" else body.reason
+    event = new_event("real.decided", decision=body.decision)
+    if not await data_of(request).set_real(store_id, before, body.decision, reason, event):
+        raise _nothing_asked()
+    access: AccessData = request.app.state.access
+    await access.note(
+        f"real_{body.decision}", about["account_id"], on_store=store_id, reason=reason
+    )
+    if settings.mail_provider != "off":
+        await access.tell("real_decided", about["email"], about["account_id"])
+
+
+def _nothing_asked() -> AppError:
+    return AppError(
+        409, "nothing_asked", "This changed in the meantime.", "Look at the store again."
+    )
 
 
 class Grant(Strict):

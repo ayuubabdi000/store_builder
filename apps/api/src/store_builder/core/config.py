@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     # The version of the terms and privacy texts that the operator has approved. While it is empty,
     # nobody sees or agrees to them.
     terms_version: str = Field("", max_length=40)
+    # Whether stores can take real orders at all. The operator still decides about each store.
+    real_orders: Literal["on", "off"] = "off"
     # The email address of the operator's own account. It has no limits, and opens the overview.
     operator_account: str = ""
     # Shared with the operator's authenticator app. Without it there is no overview.

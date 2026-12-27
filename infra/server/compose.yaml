@@ -38,6 +38,7 @@ x-settings: &settings
   MAIL_PROVIDER: ${MAIL_PROVIDER:-off}
   LANGUAGES: ${LANGUAGES:-en}
   TERMS_VERSION: ${TERMS_VERSION:-}
+  REAL_ORDERS: ${REAL_ORDERS:-off}
 
 services:
   store-builder-mongo:

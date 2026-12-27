@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from store_builder.agents.schemas import Strict
 from store_builder.auth.service import hash_token
+from store_builder.commerce.selling import is_real, ways
 from store_builder.commerce.stock import Pieces, enough, pieces_of
 from store_builder.commerce.storefront_routes import PublicImage, public_product
 from store_builder.core.database import DuplicateRecord, Record, StoreData
@@ -57,6 +58,9 @@ class CartView(Strict):
     total_minor: int  # of everything that can be ordered
     can_order: bool
     price_check: str  # names exactly what the shopper sees
+    # What getting the products costs at least, only in a store with real orders.
+    delivery_from_minor: int | None = None
+    collect: bool = False
 
 
 EMPTY = CartView(
@@ -129,6 +133,8 @@ async def describe(store: StoreData, items: Sequence[Record]) -> CartView:
         return EMPTY
     seen = [line.model_dump(mode="json", exclude={"image", "slug"}) for line in lines]
     currency = str(products[lines[0].product_id]["currency"])
+    selling = await ways(store) if is_real(await store.about()) else None
+    prices = [area["price_minor"] for area in selling["areas"]] if selling else []
     return CartView(
         items=lines,
         count=sum(line.quantity for line in lines),
@@ -136,6 +142,8 @@ async def describe(store: StoreData, items: Sequence[Record]) -> CartView:
         total_minor=sum(line.line_total_minor for line in lines if line.available),
         can_order=all(line.available for line in lines),
         price_check=hashlib.sha256(json.dumps([currency, seen]).encode()).hexdigest(),
+        delivery_from_minor=min(prices, default=None),
+        collect=bool(selling and selling["collect"]["on"]),
     )
 
 

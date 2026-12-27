@@ -188,6 +188,7 @@ _STORE_FIELDS = frozenset(
         "testing_until",
         "language",
         "listed",
+        "real",
         "closed_for",
     }
 )
@@ -1100,6 +1101,7 @@ class OperatorData:
             "work": ("jobs", day),
             "failures": ("jobs", {**day, "status": "failed"}),
             "new_reports": ("reports", {"state": "new"}),
+            "requests": ("stores", {"real.state": "asked"}),
         }
         return {
             name: await self._database[place].count_documents(query)
@@ -1222,6 +1224,55 @@ class OperatorData:
             }
             for one in stores
         ]
+
+    async def real_stores(self) -> dict[str, list[Record]]:
+        """Stores that asked for real orders, the oldest first, and those that may take them."""
+        found: dict[str, list[Record]] = {}
+        for state in ("asked", "given"):
+            cursor = self._database["stores"].find({"real.state": state}).sort("real.asked_at", 1)
+            found[state] = [await self._real(one) for one in await cursor.limit(500).to_list()]
+        return found
+
+    async def _real(self, store: Record) -> Record:
+        owner = await self.owner_of(store["_id"])
+        user = await self._database["users"].find_one({"_id": owner}, {"email": 1}) or {}
+        orders = {"store_id": store["_id"], "is_test": False}
+        return {
+            "store_id": store["_id"],
+            "account_id": owner,
+            "email": user.get("email"),
+            "address": store.get("public_name") if store["public_access"] else None,
+            "asked_at": store["real"].get("asked_at"),
+            "orders": await self._database["orders"].count_documents(orders),
+        }
+
+    async def real_store(self, store_id: UUID) -> tuple[Record, StoreData] | None:
+        """One of them, with what the operator needs for a decision."""
+        store = await self._database["stores"].find_one({"_id": store_id})
+        if store is None or not store.get("real"):
+            return None
+        about = {**await self._real(store), "real": store["real"], "contact": store.get("contact")}
+        return about, StoreData(self._database, store_id)
+
+    async def set_real(
+        self, store_id: UUID, before: str, state: str, reason: str, event: Record
+    ) -> bool:
+        """False if the owner or another window changed it meanwhile."""
+        fields: Record = {"real.state": state, "real.decided_at": datetime.now(UTC)}
+        change: Record = {"$set": fields | ({"real.reason": reason} if reason else {})}
+        if not reason:
+            change["$unset"] = {"real.reason": 1}
+
+        async def work(session: AsyncClientSession) -> bool:
+            changed = await self._database["stores"].update_one(
+                {"_id": store_id, "real.state": before}, change, session=session
+            )
+            if changed.modified_count:
+                record = {**event, "store_id": store_id}
+                await self._database["events"].insert_one(record, session=session)
+            return changed.modified_count == 1
+
+        return await _together(self._database, work)
 
     async def decide(self, store_id: UUID, decision: Literal["kept", "blocked"], note: str) -> None:
         await self._database["reports"].update_many(

@@ -7,7 +7,7 @@ import re
 from fastapi import Request, Response
 
 from store_builder.previews.running import PageFailed, Preview
-from store_builder.trust.line import with_line
+from store_builder.trust.line import Lines, with_line
 
 logger = logging.getLogger(__name__)
 # What a store may learn about a visit. Never cookies or addresses.
@@ -54,7 +54,7 @@ def note(status: int, title: str, text: str, frames: str, *, refresh: bool = Fal
 
 
 async def store_page(
-    preview: Preview, request: Request, frames: str, keep: str, added: dict[str, bytes]
+    preview: Preview, request: Request, frames: str, keep: str, added: Lines
 ) -> Response:
     """`keep` is how long a browser may keep files that never change. `added` is our own line."""
     # As it was asked for: words in an address may have signs of their own, such as a question mark.

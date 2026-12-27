@@ -33,6 +33,7 @@ WORDS = {
         "Privacy",
         "Report this store",
         "If you order, the owner of this store sees your name and email address for 30 days.",
+        "Delivery and returns",
     ),
     "so": (
         "La xiriir",
@@ -40,20 +41,35 @@ WORDS = {
         "Ka warbixi dukaankan",
         "Haddii aad dalbato, milkiilaha dukaankan wuxuu arkaa magacaaga iyo iimaylkaaga 30 "
         "maalmood.",
+        "Gaarsiinta iyo celinta",
     ),
 }
 SOMALI = re.compile(rb"<html\b[^>]*\slang=[\"']so[\"']")
+# Set by a protected file of the store, only in a version that is made for real orders.
+REAL = re.compile(rb"<html\b[^>]*\sdata-real=[\"']yes[\"']")
 
 
-def lines(*, privacy: bool, links: bool = True) -> dict[str, bytes]:
-    """The line in each language that a store can have."""
-    return {one: line(privacy=privacy, links=links, language=one) for one in WORDS}
+Lines = dict[tuple[str, bool], bytes]  # by the language, and whether the store is real
 
 
-def line(*, privacy: bool, links: bool = True, language: str = "en") -> bytes:
-    contact, private, report, note = WORDS[language]
+def lines(*, privacy: bool, links: bool = True) -> Lines:
+    """The line for each kind of store."""
+    return {
+        (one, real): line(privacy=privacy, links=links, language=one, real=real)
+        for one in WORDS
+        for real in (False, True)
+    }
+
+
+def line(*, privacy: bool, links: bool = True, language: str = "en", real: bool = False) -> bytes:
+    contact, private, report, note, info = WORDS[language]
     asked = "?lang=so" if language == "so" else ""
-    pages = [(contact, "contact"), *([(private, "privacy")] if privacy else []), (report, "report")]
+    pages = [
+        (contact, "contact"),
+        *([(info, "info")] if real else []),
+        *([(private, "privacy")] if privacy else []),
+        (report, "report"),
+    ]
     # In a preview they lead nowhere, because nobody else sees it.
     shown = "".join(
         f'<a href="/-/{page}{asked}">{name}</a>' if links else f"<span>{name} </span>"
@@ -62,7 +78,8 @@ def line(*, privacy: bool, links: bool = True, language: str = "en") -> bytes:
     return f'<{NAME} role="note">{STYLE}{shown}<span> {note}</span></{NAME}>'.encode()
 
 
-def with_line(page: bytes, added: dict[str, bytes]) -> bytes:
+def with_line(page: bytes, added: Lines) -> bytes:
     """Directly after the beginning of the page, only once, and in the page's own language."""
-    mine = added["so" if SOMALI.search(page[:2000]) else "en"]
+    start = page[:2000]
+    mine = added["so" if SOMALI.search(start) else "en", bool(REAL.search(start))]
     return BODY.sub(lambda found: found[0] + mine, page, count=1)

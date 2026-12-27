@@ -12,6 +12,18 @@ from store_builder.workspaces.text import clean_line, clean_text
 TEST_NOTICE = "This is a test store. Orders are not real."  # on every page of every store
 # The same in each language that a store can have.
 TEST_NOTICES = {"en": TEST_NOTICE, "so": "Kani waa dukaan tijaabo ah. Dalabyadu run maaha."}
+# In its place, once the operator has allowed real orders.
+REAL_NOTICES = {
+    "en": "You pay the owner of this store directly.",
+    "so": "Lacagta waxaad si toos ah u siinaysaa milkiilaha dukaankan.",
+}
+
+
+def notice_of(language: str, real: bool) -> str:
+    """What every page of a store has to show. No agent chooses it."""
+    return (REAL_NOTICES if real else TEST_NOTICES)[language]
+
+
 Agent = Literal["supervisor", "business", "brand", "product", "store_builder", "design", "code"]
 Artifact = Literal["business_spec", "brand", "catalog", "store_config", "design", "code"]
 

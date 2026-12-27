@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Request, Response
 
 from store_builder.agents.schemas import NameValue, ProductOption, Strict
+from store_builder.commerce.selling import is_real, ways
 from store_builder.commerce.stock import NOTHING_COUNTED, Pieces, enough, pieces_of
 from store_builder.core.config import Settings
 from store_builder.core.database import PublicData, Record, StoreData
@@ -51,6 +52,34 @@ class PublicProduct(Strict):
     options: list[ProductOption]
     variants: list[PublicVariant]
     availability: Availability
+
+
+class PublicSelling(Strict):
+    """What shoppers should know before they buy (FR-439). No number that receives money."""
+
+    delivery_from_minor: int | None  # of the cheapest area
+    areas: int
+    collect: bool
+    ways_to_pay: list[str]  # such as "EVC Plus", or "cash"
+    return_days: int
+    currency: str
+
+
+async def public_selling(store: StoreData) -> PublicSelling | None:
+    """Nothing, unless the store takes real orders."""
+    if not is_real(await store.about()):
+        return None
+    selling = await ways(store)
+    product = await store.find_one("products", APPROVED)
+    prices = [area["price_minor"] for area in selling["areas"]]
+    return PublicSelling(
+        delivery_from_minor=min(prices, default=None),
+        areas=len(prices),
+        collect=selling["collect"]["on"],
+        ways_to_pay=[one.get("service", "cash") for one in selling["methods"] if one["on"]],
+        return_days=selling["return_days"],
+        currency=product["currency"] if product else "USD",
+    )
 
 
 async def open_public_store(public_id: str, request: Request) -> StoreData:
@@ -119,6 +148,15 @@ async def read_store(public_id: str, request: Request, response: Response) -> Pu
         raise not_found()
     response.headers["Cache-Control"] = "no-store"
     return PublicStore(name=brand["name"], currency=product["currency"])
+
+
+@router.get("/selling")
+async def read_selling(public_id: str, request: Request, response: Response) -> PublicSelling:
+    store = await open_public_store(public_id, request)
+    response.headers["Cache-Control"] = "no-store"
+    if (found := await public_selling(store)) is None:
+        raise not_found()
+    return found
 
 
 @router.get("/products")

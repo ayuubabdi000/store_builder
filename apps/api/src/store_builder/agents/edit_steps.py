@@ -13,7 +13,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from store_builder.agents.code import run_code
 from store_builder.agents.design import DesignAnswer, run_design
-from store_builder.agents.schemas import TEST_NOTICES, DesignSpec
+from store_builder.agents.schemas import DesignSpec, notice_of
 from store_builder.agents.tools import Toolbox
 from store_builder.commerce.storefront_routes import APPROVED, approved_products
 from store_builder.commerce.versions import (
@@ -106,6 +106,7 @@ class Workshop:
             if passed(self.results):
                 public_id = (await job.store.about())["public_id"]
                 read = partial(read_catalog, job.store, public_id)
+                settings = self._config["settings"]
                 self.results.append(
                     await open_pages(
                         job.services.sandboxes,
@@ -113,7 +114,7 @@ class Workshop:
                         public_id,
                         read,
                         await self._pages(),
-                        TEST_NOTICES[self._config["settings"].get("language", "en")],
+                        notice_of(settings.get("language", "en"), settings.get("real", False)),
                     )
                 )
         except SandboxUnavailable as problem:

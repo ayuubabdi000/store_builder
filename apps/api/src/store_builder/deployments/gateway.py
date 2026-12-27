@@ -37,6 +37,7 @@ from store_builder.deployments.smoke import STAMP, stamp
 from store_builder.previews.pages import note, store_page
 from store_builder.previews.running import Preview
 from store_builder.sandbox.provider import SandboxProvider, open_sandboxes
+from store_builder.shopping.pages import shopping_routes
 from store_builder.trust.line import lines
 from store_builder.trust.pages import trust_routes
 
@@ -175,6 +176,7 @@ def create_shops(
 
     # Answered here, and never by the code of the store.
     app.include_router(shop_routes(settings, visits))
+    app.include_router(shopping_routes(settings))
     app.include_router(trust_routes(settings))
 
     @app.api_route("/{path:path}", methods=["GET", "HEAD"])

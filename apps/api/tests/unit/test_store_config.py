@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from store_builder.agents.schemas import TEST_NOTICES
+from store_builder.agents.schemas import REAL_NOTICES, TEST_NOTICES
 from store_builder.agents.store_builder_agent import Arrangement, build_config, question
 from store_builder.commerce.store_config import (
     SCHEMA_FILE,
@@ -157,3 +157,25 @@ def test_a_store_changes_its_language_and_back() -> None:
     assert config_problems(somali, GOODS) == []
     assert with_choices(somali, {"language": "en"}) == first
     assert with_choices(first, {"listed": True, "real": {"state": "given"}}).listed is True
+
+
+def test_only_a_real_store_loses_the_test_notice() -> None:
+    first = arranged(GOODS)
+    for state in ("asked", "refused", "stopped"):
+        assert with_choices(first, {"real": {"state": state}}) == first
+    real = with_choices(first, {"real": {"state": "given"}, "language": "so"})
+    assert real.real and real.pages.notices == [REAL_NOTICES["so"]]
+    assert config_problems(real, GOODS) == []
+    # A store cannot say one thing and be the other.
+    for wrong in (
+        real.model_copy(update={"real": False}),
+        first.model_copy(update={"real": True}),
+        change(
+            pages={
+                **first.pages.model_dump(),
+                "notices": [*first.pages.notices, REAL_NOTICES["en"]],
+            }
+        ),
+    ):
+        assert any("notices" in problem for problem in config_problems(wrong, GOODS))
+    assert with_choices(real, {}) == first  # stopped again

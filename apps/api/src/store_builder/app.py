@@ -16,6 +16,7 @@ from store_builder.commerce.order_routes import router as order_router
 from store_builder.commerce.overview import router as overview_router
 from store_builder.commerce.products import router as product_router
 from store_builder.commerce.provisioning import router as store_router
+from store_builder.commerce.selling_routes import router as selling_router
 from store_builder.commerce.stock_routes import router as stock_router
 from store_builder.commerce.storefront_routes import router as storefront_router
 from store_builder.core.config import Settings, get_settings
@@ -151,6 +152,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         order_router,
         overview_router,
         stock_router,
+        selling_router,
         customer_router,
         job_router,
         note_router,

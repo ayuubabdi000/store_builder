@@ -13,7 +13,18 @@ from uuid import UUID
 from pydantic import Field
 
 from store_builder.agents.brand import look_problems
-from store_builder.agents.schemas import TEST_NOTICES, Colors, Line, Name, Phrase, Strict, Text
+from store_builder.agents.schemas import (
+    REAL_NOTICES,
+    TEST_NOTICES,
+    Colors,
+    Line,
+    Name,
+    Phrase,
+    Strict,
+    Text,
+    notice_of,
+)
+from store_builder.commerce.selling import is_real
 from store_builder.core.database import Record
 
 SCHEMA_VERSION = 1
@@ -96,6 +107,7 @@ class StoreConfig(Strict):
     commerce: Commerce
     footer: Short = ""
     language: Literal["en", "so"] = "en"  # of all words that are not the owner's own
+    real: bool = False  # whether it takes real orders, once the operator has said yes
     listed: bool = False  # whether search engines may show it. Never for a test store.
 
 
@@ -152,8 +164,11 @@ def config_problems(config: StoreConfig, products: Sequence[Record]) -> list[str
             problems.append(f'catalog.filters: no product has "{one.name}".')
     if any(product["currency"] != config.commerce.currency for product in products):
         problems.append("commerce.currency: it must be the currency of the products.")
-    if TEST_NOTICES[config.language] not in config.pages.notices:
-        problems.append("pages.notices: shoppers must see that this is a test store.")
+    needed = notice_of(config.language, config.real)
+    wrong = {*TEST_NOTICES.values(), *REAL_NOTICES.values()} - {needed}
+    if needed not in config.pages.notices or wrong & set(config.pages.notices):
+        what = "you pay the owner directly" if config.real else "this is a test store"
+        problems.append(f"pages.notices: shoppers must see that {what}.")
     look = look_problems(config.brand.colors.model_dump(), config.brand.font)
     return problems + [f"brand.{name}: {text}" for name, text in look.items()]
 
@@ -184,12 +199,19 @@ def _in_language(item: MenuItem, language: Literal["en", "so"]) -> MenuItem:
 def with_choices(settings: StoreConfig, about: Record) -> StoreConfig:
     """The owner's language, with the notice in it, and whether search engines may come."""
     language: Literal["en", "so"] = about.get("language", "en")
-    others = [one for one in settings.pages.notices if one not in TEST_NOTICES.values()]
-    pages = settings.pages.model_copy(update={"notices": [TEST_NOTICES[language], *others]})
-    real = (about.get("real") or {}).get("state") == "given"
+    ours = {*TEST_NOTICES.values(), *REAL_NOTICES.values()}
+    others = [one for one in settings.pages.notices if one not in ours]
+    real = is_real(about)
+    pages = settings.pages.model_copy(update={"notices": [notice_of(language, real), *others]})
     listed = real and bool(about.get("listed"))
     menu = [_in_language(item, language) for item in settings.navigation]
-    changes = {"language": language, "listed": listed, "pages": pages, "navigation": menu}
+    changes = {
+        "language": language,
+        "real": real,
+        "listed": listed,
+        "pages": pages,
+        "navigation": menu,
+    }
     return settings.model_copy(update=changes)
 
 

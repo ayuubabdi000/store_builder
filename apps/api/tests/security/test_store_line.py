@@ -62,3 +62,11 @@ def test_it_speaks_the_language_of_the_page() -> None:
     # A text that only looks like it, further down, changes nothing.
     other = with_line(b'<html lang="en"><body>&lt;html lang="so"&gt;', added).decode()
     assert ">Contact<" in other
+
+
+def test_a_real_store_links_to_delivery_and_returns() -> None:
+    added = lines(privacy=True)
+    test = with_line(b'<html lang="en" style="x"><body>', added)
+    real = with_line(b'<html lang="so" data-real="yes" style="x"><body>', added).decode()
+    assert b"/-/info" not in test and 'href="/-/info?lang=so"' in real
+    assert "Gaarsiinta iyo celinta" in real

@@ -73,6 +73,15 @@ async def save(body: Contact, workspace: Workspace, request: Request) -> Contact
     settings: Settings = request.app.state.settings
     trust: TrustData = request.app.state.trust
     leaving: LeavingData = request.app.state.leaving
+    real = (workspace.record["store"].get("real") or {}).get("state")
+    if real == "given" and not body.phone:
+        raise AppError(
+            409,
+            "phone_needed",
+            "Shoppers with real orders must be able to call you.",
+            "Keep a phone number, or stop real orders first.",
+            work_saved=True,
+        )
     contact = body.model_dump()
     contact["whatsapp"] = bool(body.phone) and body.whatsapp
     store_id = workspace.store.store_id

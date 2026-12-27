@@ -16,6 +16,7 @@ from fastapi import APIRouter, Request
 from store_builder.agents.edit_steps import CHANGES, design_new_store
 from store_builder.agents.schemas import Strict
 from store_builder.agents.store_builder_agent import arrange_store
+from store_builder.commerce.selling import is_real
 from store_builder.commerce.store_config import (
     SCHEMA_VERSION,
     Picture,
@@ -103,16 +104,12 @@ async def read(workspace: Workspace, request: Request) -> StoreView:
         language=about.get("language", "en"),
         languages=_languages(settings),
         listed=bool(about.get("listed")),
-        can_be_listed=_is_real(about),
+        can_be_listed=is_real(about),
     )
 
 
 def _languages(settings: Settings) -> list[Language]:
     return ["en", "so"] if "so" in settings.languages.split(",") else ["en"]
-
-
-def _is_real(about: Record) -> bool:
-    return (about.get("real") or {}).get("state") == "given"
 
 
 @router.put("/settings")
@@ -126,7 +123,7 @@ async def choose(body: StoreChoices, workspace: Workspace, request: Request) -> 
             "Choose another one.",
             work_saved=True,
         )
-    if body.listed and not _is_real(await workspace.store.about()):
+    if body.listed and not is_real(await workspace.store.about()):
         raise AppError(
             409,
             "only_real_stores",

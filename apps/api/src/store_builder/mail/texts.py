@@ -17,6 +17,8 @@ KINDS = (
     "blocked",
     "join",
     "known",
+    "payment_changed",
+    "real_decided",
 )
 # kind: (subject, text). {link} is a one-time link, and {home} the address of Store Builder.
 TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
@@ -76,6 +78,16 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Hello,\n\nsomebody tried to make an account with this address, but you already have "
             "one. Nothing has changed.\n\nSign in: {home}/sign-in\nNew password: {home}/forgot"
             "\n\nIf it was not you, you can ignore this message.\n",
+        ),
+        "payment_changed": (
+            "Your payment details were changed",
+            "Hello,\n\nthe way shoppers pay you was changed in one of your stores. Look at it: "
+            "{home}/workspaces\n\nIf it was not you, set a new password now: {home}/forgot\n",
+        ),
+        "real_decided": (
+            "An answer about real orders",
+            "Hello,\n\nthere is a decision about real orders in one of your stores. You find it "
+            "under “Payment and delivery”: {home}/workspaces\n",
         ),
     },
     "so": {
@@ -139,6 +151,17 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Salaan,\n\nqof ayaa isku dayay inuu akoon ku sameeyo ciwaankan, laakiin hore ayaad "
             "mid u leedahay. Waxba isma beddelin.\n\nSoo gal: {home}/sign-in\nFuraha sirta ah oo "
             "cusub: {home}/forgot\n\nHaddii aanad adigu ahayn, iska dhaaf fariintan.\n",
+        ),
+        "payment_changed": (
+            "Faahfaahinta lacag bixintaada waa la beddelay",
+            "Salaan,\n\nsida iibsadayaashu kuu bixiyaan lacagta ayaa laga beddelay mid ka mid ah "
+            "dukaamadaada. Eeg: {home}/workspaces\n\nHaddii aanad adigu beddelin, hadda samee "
+            "furaha sirta ah oo cusub: {home}/forgot\n",
+        ),
+        "real_decided": (
+            "Jawaab ku saabsan dalabyada dhabta ah",
+            "Salaan,\n\nwaxaa la go'aamiyay dalabyada dhabta ah ee mid ka mid ah dukaamadaada. "
+            "Waxaad ka heli doontaa “Payment and delivery”: {home}/workspaces\n",
         ),
     },
 }

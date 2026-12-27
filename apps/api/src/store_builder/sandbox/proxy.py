@@ -14,6 +14,7 @@ from store_builder.commerce.storefront_routes import (
     PublicProduct,
     find_product,
     public_products,
+    public_selling,
 )
 from store_builder.core.database import StoreData
 from store_builder.core.errors import AppError
@@ -21,7 +22,7 @@ from store_builder.images.storage import find_public_image
 
 ADDRESS = re.compile(
     r"/storefront/v1/stores/(?P<store>[\w-]{1,40})/"
-    r"(?:products(?:/(?P<slug>[a-z0-9-]{1,120}))?|images/(?P<image>[0-9a-f-]{36}))"
+    r"(?:(?P<selling>selling)|products(?:/(?P<slug>[a-z0-9-]{1,120}))?|images/(?P<image>[0-9a-f-]{36}))"
 )
 JSON = "application/json"
 Answer = tuple[int, str, bytes]  # status, type, content
@@ -36,6 +37,9 @@ async def read_catalog(store: StoreData, public_id: str, method: Any, path: Any)
     try:
         if wanted["image"]:
             return 200, "image/webp", (await find_public_image(store, wanted["image"]))["data"]
+        if wanted["selling"]:
+            selling = await public_selling(store)
+            return (200, JSON, selling.model_dump_json().encode()) if selling else MISSING
         if wanted["slug"]:
             product = await find_product(store, wanted["slug"])
             return 200, JSON, product.model_dump_json().encode()
