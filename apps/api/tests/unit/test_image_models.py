@@ -113,7 +113,7 @@ async def test_settings() -> None:
     base: dict[str, Any] = {"mongodb_uri": "mongodb://x", "_env_file": None}
     real = {
         "app_env": "production",
-        "coding_model_provider": "kaggle",
+        "coding_model_provider": "compatible",
         "marketplace_provider": "apish",
         "deployment_provider": "off",
         "sandbox_runtime": "runsc",
@@ -125,6 +125,9 @@ async def test_settings() -> None:
     off = Settings(**base, **real, image_model_provider="off")
     async with open_image_model(off) as model:
         assert model is None
+    # The license of that text model forbids any business.
+    with pytest.raises(ValidationError, match="CODING_MODEL_PROVIDER"):
+        Settings(**base, **{**real, "coding_model_provider": "kaggle"}, image_model_provider="off")
 
 
 def test_unusable_pictures_are_refused() -> None:

@@ -54,10 +54,9 @@ def main() -> None:
     # For an authenticator app. It shows the codes that open the operator's overview.
     values["OPERATOR_SECRET"] = base64.b32encode(secrets.token_bytes(20)).decode()
     values |= {name: mine.get(name, "") for name in COPIED}
-    if mine.get("CODING_MODEL_PROVIDER") == "compatible":
-        values["CODING_MODEL_PROVIDER"] = "compatible"
-        values["CODING_MODEL_NAME"] = mine.get("CODING_MODEL_NAME", "")
-        values["CODING_MODEL_PER_MINUTE"] = mine.get("CODING_MODEL_PER_MINUTE", "0")
+    values["CODING_MODEL_PROVIDER"] = "compatible"  # the only one that a real server may use
+    values["CODING_MODEL_NAME"] = mine.get("CODING_MODEL_NAME", "")
+    values["CODING_MODEL_PER_MINUTE"] = mine.get("CODING_MODEL_PER_MINUTE") or "0"
     pictures = mine.get("IMAGE_MODEL_URL") and mine.get("IMAGE_MODEL_PROVIDER") != "off"
     values["IMAGE_MODEL_PROVIDER"] = "kaggle" if pictures else "off"
     if mine.get("IMAGE_MODEL_PROVIDER") == "cloudflare":

@@ -25,7 +25,7 @@ x-settings: &settings
   PREVIEW_ORIGIN: https://preview.${DOMAIN}
   PREVIEW_SIGNING_SECRET: ${PREVIEW_SIGNING_SECRET:?}
   PUBLIC_API_URL: https://api.${DOMAIN}
-  CODING_MODEL_PROVIDER: ${CODING_MODEL_PROVIDER:-kaggle}
+  CODING_MODEL_PROVIDER: ${CODING_MODEL_PROVIDER:-compatible}
   MARKETPLACE_PROVIDER: apish
   IMAGE_MODEL_PROVIDER: ${IMAGE_MODEL_PROVIDER:-off}
   DEPLOYMENT_PROVIDER: ${DEPLOYMENT_PROVIDER:-off}
@@ -223,7 +223,7 @@ services:
     build:
       context: ../..
       dockerfile: infra/server/workspace.Dockerfile
-      args: { API_URL: "http://store-builder-api:8000" }
+      args: { API_URL: "http://store-builder-api:8000", PREVIEW_ORIGIN: "https://preview.${DOMAIN}" }
     environment:
       API_URL: http://store-builder-api:8000
       LANGUAGES: ${LANGUAGES:-en} # "en,so" once a Somali speaker has approved the texts
@@ -285,6 +285,9 @@ services:
       traefik.tcp.routers.sb-shops.tls.passthrough: "true"
       traefik.tcp.routers.sb-shops.service: sb-previews
       traefik.tcp.services.sb-previews.loadbalancer.server.port: "443"
+      # Says who the visitor is. Without it everybody would share the web server's own address.
+      # Newer versions of Traefik have another name for this, but older ones know only this one.
+      traefik.tcp.services.sb-previews.loadbalancer.proxyprotocol.version: "2"
 
   store-builder-backup:
     <<: *every

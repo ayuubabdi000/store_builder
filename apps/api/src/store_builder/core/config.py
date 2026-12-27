@@ -124,6 +124,10 @@ class Settings(BaseSettings):
     def no_examples_for_customers(self) -> Self:
         if self.app_env == "production" and self.coding_model_provider == "stand_in":
             raise ValueError("Choose a real CODING_MODEL_PROVIDER in production.")
+        if self.app_env == "production" and self.coding_model_provider == "kaggle":
+            raise ValueError(
+                "CODING_MODEL_PROVIDER=kaggle is only for tests: its license forbids business."
+            )
         if self.app_env == "production" and self.marketplace_provider == "fake":
             raise ValueError("Choose a real MARKETPLACE_PROVIDER in production.")
         if self.app_env == "production" and self.image_model_provider == "stand_in":
