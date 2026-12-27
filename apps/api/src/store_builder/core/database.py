@@ -48,6 +48,7 @@ STORE_COLLECTIONS = frozenset(
         "carts",
         "orders",
         "stock",
+        "selling",
     }
 )
 

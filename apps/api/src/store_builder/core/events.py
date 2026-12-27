@@ -36,6 +36,11 @@ EventType = Literal[
     "order.changed",
     "stock.changed",
     "customer.forgotten",
+    "selling.changed",
+    "real.asked",
+    "real.decided",
+    "order.step",
+    "order.request",
 ]
 
 

@@ -105,6 +105,7 @@ async def _store(
         "created_at": _plain(workspace["created_at"]),
         "address": live["url"] if live else None,
         "contact": _plain(workspace["store"].get("contact")),
+        "payment_and_delivery": _plain(await store.find_one("selling", {})),
         "brief": _plain(brief),
         "brand": _plain(brands[0]) if brands else None,
         "products": products,

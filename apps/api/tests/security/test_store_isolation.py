@@ -165,6 +165,26 @@ EXAMPLES = {
         "created_at": NOW,
     },
     "stock": {"product_id": uuid4(), "variant_id": None, "quantity": 5, "updated_at": NOW},
+    "selling": {
+        "methods": [
+            {
+                "id": uuid4(),
+                "kind": "mobile",
+                "service": "EVC Plus",
+                "number": "0612345678",
+                "name": "Asha",
+                "on": True,
+            },
+            {"id": uuid4(), "kind": "cash", "highest_minor": 5_000, "on": False},
+        ],
+        "areas": [{"id": uuid4(), "name": "Hodan", "price_minor": 150, "time": "1 day"}],
+        "collect": {"on": True, "place": "Bakara market", "time": "9 to 17"},
+        "returns": "Send it back within 14 days.",
+        "return_days": 14,
+        "pay_hours": 48,
+        "revision": 1,
+        "updated_at": NOW,
+    },
     "jobs": {"kind": "generate", "status": "queued", "attempts": 0, "created_at": NOW},
     "events": {"type": "job.queued", "created_at": NOW},
 }
