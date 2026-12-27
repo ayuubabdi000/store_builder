@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Orders" };
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string; state?: string; step?: string }> };
 const KNOWN: readonly string[] = ["new", "done", "canceled", "all"];
 /** Where real orders are. What needs the owner comes first. */
-const PLACES: [keyof Waiting, string][] = [
+const PLACES: [Exclude<keyof Waiting, "late">, string][] = [
   ["to_check", "Check payment"],
   ["to_deliver", "To deliver"],
   ["to_return", "Money to return"],
@@ -82,6 +82,7 @@ async function RealList({ path, all, waiting, wanted, page }: Real) {
     waiting.to_deliver > 0 && (waiting.to_deliver === 1 ? "1 order to deliver" : `${waiting.to_deliver} orders to deliver`),
     waiting.to_return > 0 && `money to return for ${waiting.to_return === 1 ? "1 order" : `${waiting.to_return} orders`}`,
   ].filter(Boolean);
+  const late = waiting.late === 1 ? "One payment waits" : `${waiting.late} payments wait`;
   return (
     <main className="page products-page">
       <h1>Orders</h1>
@@ -89,6 +90,11 @@ async function RealList({ path, all, waiting, wanted, page }: Real) {
         <strong>{said.length === 0 ? "Nothing waits for you." : `For you: ${said.join(", ")}.`}</strong> Details of shoppers are deleted 30
         days after their order has ended.
       </p>
+      {waiting.late > 0 && (
+        <p className="notice">
+          <strong>{late} for you for a long time.</strong> The shopper cannot do anything. Look into your account, and answer.
+        </p>
+      )}
       <OrdersWork
         path={path}
         list={list}

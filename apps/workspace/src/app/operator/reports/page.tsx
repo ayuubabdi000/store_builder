@@ -1,14 +1,20 @@
 import Link from "next/link";
 import { askOperator } from "@/lib/operator";
+import type { Step } from "@/lib/api";
 import { day } from "@/lib/texts";
+import { STEPS } from "../../workspaces/[id]/orders/OrderCard";
 import { OperatorForm } from "../OperatorForm";
 import { Overview, ProofPage } from "../Overview";
+
+/** Without anything about the shopper, and without written words. */
+type ReportedOrder = { number: number; paid: boolean; steps: { step: Step; at: string; by: "shopper" | "owner" | "time" }[] };
+const BY = { shopper: "by the shopper", owner: "by the owner", time: "by itself" };
 
 type Reported = {
   store_id: string;
   address: string | null;
   account_id: string | null;
-  reports: { reason: string; text: string; email: string | null; created_at: string }[];
+  reports: { reason: string; text: string; email: string | null; created_at: string; order: ReportedOrder | null }[];
 };
 
 export default async function ReportsPage() {
@@ -25,6 +31,12 @@ export default async function ReportsPage() {
               <li key={one.created_at}>
                 <strong>{one.reason.replaceAll("_", " ")}</strong>
                 <span>{one.text}</span>
+                {one.order && (
+                  <span>
+                    About order {one.order.number}, {one.order.paid ? "paid" : "not paid"}:{" "}
+                    {one.order.steps.map(({ step, at, by }, index) => `${index === 0 ? "ordered" : STEPS[step].toLowerCase()} ${BY[by]} on ${day(at)}`).join("; ")}.
+                  </span>
+                )}
                 <span className="hint">{day(one.created_at)}{one.email && `, ${one.email}`}</span>
               </li>
             ))}

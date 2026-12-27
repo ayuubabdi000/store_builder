@@ -11,6 +11,9 @@ import { StepActions } from "./StepActions";
 
 const ENDED = ["delivered", "canceled"];
 
+/** Nobody paid in time. The money can still come later. */
+const endedByItself = (real: RealPart) => real.step === "canceled" && real.steps.at(-1)!.by === "time";
+
 /** What happened, in the order that it did, and who did it. */
 function story(real: RealPart) {
   return real.steps.map((one, index) => {
@@ -58,6 +61,9 @@ export function RealOrder({ path, order, real }: { path: string; order: OneOrder
             )}
             <StepActions path={path} order={order} real={real} />
           </section>
+          {endedByItself(real) && !real.paid && (
+            <MoneyBack path={path} number={order.number} revision={order.revision} late={order.currency} />
+          )}
           {real.to_return_minor > 0 && (
             <MoneyBack path={path} number={order.number} revision={order.revision} sum={money(real.to_return_minor)} />
           )}
@@ -183,6 +189,14 @@ function Now({ order, real, money }: { order: OneOrder; real: RealPart; money: (
   if (step === "ready") return <p>The shopper can collect it.{cash}</p>;
   if (step === "delivered") {
     return <p>{real.paid ? "Nothing. It is delivered and paid." : `It is delivered, but not paid. If ${total} arrives later, put it one step back, and then choose “Delivered” again.`}</p>;
+  }
+  if (endedByItself(real) && !real.paid) {
+    return (
+      <p>
+        Nothing. It ended by itself, because nobody paid in time, and its pieces are free again.
+        {real.choices.includes("to_deliver") && " If the money came late, you can still take the order up again."}
+      </p>
+    );
   }
   return <p>{real.to_return_minor > 0 ? "The shopper paid. Send the money back." : "Nothing. It is canceled."}</p>;
 }

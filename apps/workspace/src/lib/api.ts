@@ -299,7 +299,7 @@ export type StoreChange = {
 export type OrderState = "new" | "done" | "canceled";
 
 export type Step = "to_pay" | "to_check" | "to_deliver" | "on_the_way" | "ready" | "delivered" | "canceled";
-export type Waiting = Record<"to_check" | "to_deliver" | "under_way" | "to_return" | "to_pay" | "delivered" | "canceled", number>;
+export type Waiting = Record<"to_check" | "to_deliver" | "under_way" | "to_return" | "to_pay" | "delivered" | "canceled" | "late", number>;
 
 export type RealPart = {
   step: Step;
