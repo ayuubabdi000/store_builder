@@ -1,8 +1,12 @@
-"""The owner's orders: pages, search, states (FR-201 to FR-207), and forgetting (FR-314)."""
+"""The owner's orders: pages, search, and forgetting.
+
+Tests have states, and real orders have steps.
+"""
 
 import re
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Query, Request
 from pydantic import Field, StringConstraints
@@ -16,16 +20,83 @@ from store_builder.commerce.order_states import (
     revision_of,
     state_of,
 )
+from store_builder.commerce.order_steps import (
+    ENDED,
+    NextStep,
+    Returned,
+    Step,
+    change_step,
+    choices,
+    clean_reference,
+    is_paid,
+    missing_money,
+    money_to_return,
+    note_returned,
+)
 from store_builder.commerce.orders import OrderLine, order_lines
 from store_builder.core.database import LeavingData, Record, StoreData
 from store_builder.core.errors import AppError, not_found
 from store_builder.core.events import new_event
+from store_builder.shopping.links import link_of
 from store_builder.workspaces.access import Workspace
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/orders", tags=["orders"])
 PAGE = 25
 NUMBER = re.compile(r"#?([0-9]{1,9})")
 PageNumber = Annotated[int, Field(ge=1, le=10_000)]
+
+
+# Money that has to go back, until the owner has noted that it was sent.
+OWED: Record = {"payment.to_return_minor": {"$gt": 0}, "payment.returned_at": {"$exists": False}}
+
+
+class Delivery(Strict):
+    kind: Literal["area", "collect"]
+    name: str
+    price_minor: int
+    time: str
+
+
+class Payment(Strict):
+    """Whom the shopper paid, and what is known about it."""
+
+    kind: Literal["mobile", "bank", "cash"]
+    service: str = ""
+    number: str = ""
+    name: str = ""
+    reference: str | None = None  # deleted with the shopper's other details
+    reference_changed: bool = False
+    reported_at: datetime | None = None
+    arrived_minor: int | None = None
+    confirmed_at: datetime | None = None
+    returned_minor: int = 0  # what the owner has sent back
+    returned_at: datetime | None = None
+    returned_note: str = ""
+
+
+class StepDone(Strict):
+    step: Step
+    at: datetime
+    by: Literal["shopper", "owner", "time"]
+    note: str
+
+
+class RealPart(Strict):
+    """What only a real order has."""
+
+    step: Step
+    choices: list[Step]  # what the owner may choose now
+    steps: list[StepDone]
+    customer_phone: str | None
+    customer_address: str | None
+    delivery: Delivery
+    payment: Payment
+    goods_minor: int
+    paid: bool
+    missing_minor: int
+    to_return_minor: int
+    pay_until: datetime | None
+    details_until: datetime | None
 
 
 class OwnerOrder(Strict):
@@ -39,6 +110,24 @@ class OwnerOrder(Strict):
     items: list[OrderLine]
     total_minor: int
     created_at: datetime
+    real: RealPart | None  # nothing for a test
+
+
+class OneOrder(OwnerOrder):
+    # Other orders with the same payment number. One payment may have been used twice.
+    same_reference: list[int]
+
+
+class Waiting(Strict):
+    """How many real orders are at each place. Several of them wait for the owner."""
+
+    to_check: int = 0
+    to_deliver: int = 0
+    under_way: int = 0  # on the way, or ready to collect
+    to_return: int = 0
+    to_pay: int = 0
+    delivered: int = 0
+    canceled: int = 0
 
 
 class Counts(Strict):
@@ -49,6 +138,7 @@ class Counts(Strict):
 
 class OrderList(Strict):
     counts: Counts  # of all orders of the store
+    waiting: Waiting | None  # nothing until the first real order
     total: int  # how many this choice has, on all pages
     orders: list[OwnerOrder]
 
@@ -70,6 +160,35 @@ def _known(order: Record) -> bool:
     return until is not None and until > datetime.now(UTC)
 
 
+def _real_part(order: Record, known: bool) -> RealPart | None:
+    if order["is_test"]:
+        return None
+    payment, back = order["payment"], money_to_return(order)
+    same = ("kind", "service", "number", "name", "reported_at", "arrived_minor", "confirmed_at",
+            "returned_at", "returned_note")  # fmt: skip
+    reported = [one for one in order["steps"] if one["step"] == "to_check"]
+    return RealPart(
+        step=order["step"],
+        choices=choices(order),
+        steps=[StepDone(**one) for one in order["steps"]],
+        customer_phone=order["customer_phone"] if known else None,
+        customer_address=order["customer_address"] if known else None,
+        delivery=Delivery(**order["delivery"]),
+        payment=Payment(
+            **{name: payment[name] for name in same if name in payment},
+            reference=payment.get("reference") if known else None,
+            reference_changed=len(reported) > 1,
+            returned_minor=payment["to_return_minor"] if "returned_at" in payment else 0,
+        ),
+        goods_minor=order["goods_minor"],
+        paid=is_paid(order),
+        missing_minor=missing_money(order),
+        to_return_minor=back,
+        pay_until=order.get("pay_until"),
+        details_until=order["details_until"] if known else None,
+    )
+
+
 def order_view(order: Record) -> OwnerOrder:
     known = _known(order)
     return OwnerOrder(
@@ -83,6 +202,7 @@ def order_view(order: Record) -> OwnerOrder:
         items=order_lines(order),
         total_minor=order["total_minor"],
         created_at=order["created_at"],
+        real=_real_part(order, known),
     )
 
 
@@ -91,6 +211,23 @@ async def count_states(store: StoreData) -> Counts:
         "orders", [{"$group": {"_id": {"$ifNull": ["$state", "new"]}, "count": {"$sum": 1}}}]
     )
     return Counts(**{one["_id"]: one["count"] for one in groups})
+
+
+async def count_steps(store: StoreData) -> Waiting | None:
+    """None if the store never had a real order."""
+    groups = await store.aggregate(
+        "orders",
+        [
+            {"$match": {"is_test": False}},
+            {"$group": {"_id": "$step", "count": {"$sum": 1}}},
+        ],
+    )
+    if not groups:
+        return None
+    found = {one["_id"]: one["count"] for one in groups}
+    found["under_way"] = found.pop("on_the_way", 0) + found.pop("ready", 0)
+    owed = await store.aggregate("orders", [{"$match": OWED}, {"$count": "total"}])
+    return Waiting(**found, to_return=owed[0]["total"] if owed else 0)
 
 
 async def _list(store: StoreData, query: Record, page: int) -> OrderList:
@@ -106,6 +243,7 @@ async def _list(store: StoreData, query: Record, page: int) -> OrderList:
     )
     return OrderList(
         counts=await count_states(store),
+        waiting=await count_steps(store),
         total=counted[0]["total"] if counted else 0,
         orders=[order_view(order) for order in found],
     )
@@ -116,17 +254,26 @@ async def recent(
     workspace: Workspace,
     page: Annotated[PageNumber, Query()] = 1,
     state: State | None = None,
+    step: Literal[Step, "under_way", "to_return"] | None = None,
 ) -> OrderList:
-    """The newest ones first."""
-    return await _list(workspace.store, in_state(state) if state else {}, page)
+    """The newest ones first. `step` finds only real orders."""
+    query = in_state(state) if state else {}
+    if step == "to_return":
+        query = OWED
+    elif step:
+        query = {"step": {"$in": ["on_the_way", "ready"]} if step == "under_way" else step}
+    return await _list(workspace.store, query, page)
 
 
 @router.post("/search")
 async def search(body: Search, workspace: Workspace) -> OrderList:
-    """By number, or by a part of the name or email address."""
+    """By number, a part of the name, email address, or phone number, or by payment number."""
+    found: list[Record] = []
     if number := NUMBER.fullmatch(body.text):
-        return await _list(workspace.store, {"number": int(number[1])}, body.page)
-    if len(body.text) < 2:
+        found.append({"number": int(number[1])})
+        if len(number[1]) < 4:
+            return await _list(workspace.store, found[0], body.page)
+    elif len(body.text) < 2:
         raise AppError(
             422,
             "invalid_input",
@@ -135,19 +282,30 @@ async def search(body: Search, workspace: Workspace) -> OrderList:
             fields={"text": "Type at least two letters."},
         )
     part = {"$regex": re.escape(body.text), "$options": "i"}
-    query = {
-        "details_until": {"$gt": datetime.now(UTC)},
-        "$or": [{"customer_name": part}, {"customer_email": part}],
-    }
-    return await _list(workspace.store, query, body.page)
+    known = {"details_until": {"$gt": datetime.now(UTC)}}
+    theirs: list[Record] = [{"customer_name": part}, {"customer_email": part}]
+    # A phone number at home begins with a zero, and the saved one with the country.
+    digits = re.sub(r"[\s()./+-]", "", body.text).lstrip("0")
+    if re.fullmatch(r"\d{4,15}", digits):
+        theirs.append({"customer_phone": {"$regex": digits}})
+    if reference := clean_reference(body.text):
+        theirs.append({"payment.reference": reference})
+    found.append({**known, "$or": theirs})
+    return await _list(workspace.store, {"$or": found}, body.page)
 
 
 @router.get("/{number}")
-async def one(number: int, workspace: Workspace) -> OwnerOrder:
-    order = await workspace.store.find_one("orders", {"number": number})
+async def one(number: int, workspace: Workspace) -> OneOrder:
+    store = workspace.store
+    order = await store.find_one("orders", {"number": number})
     if order is None:
         raise not_found()
-    return order_view(order)
+    seen = order_view(order)
+    same: list[Record] = []
+    if seen.real and (reference := seen.real.payment.reference):
+        query = {"payment.reference": reference, "number": {"$ne": number}}
+        same = await store.find("orders", query, sort=[("number", 1)], limit=10)
+    return OneOrder(**dict(seen), same_reference=[each["number"] for each in same])
 
 
 @router.post("/{number}/state")
@@ -159,9 +317,53 @@ async def change(
     )
 
 
+@router.post("/{number}/step")
+async def step(number: int, body: NextStep, workspace: Workspace, user: CurrentUser) -> OwnerOrder:
+    """Leads a real order on. Only here does money count as received."""
+    return order_view(await change_step(workspace.store, number, body, user.id))
+
+
+@router.post("/{number}/returned")
+async def returned(
+    number: int, body: Returned, workspace: Workspace, user: CurrentUser
+) -> OwnerOrder:
+    """The money went back to the shopper."""
+    return order_view(await note_returned(workspace.store, number, body, user.id))
+
+
+class PrivateLink(Strict):
+    address: str
+
+
+@router.post("/{number}/link")
+async def private_link(number: int, workspace: Workspace, request: Request) -> PrivateLink:
+    """The shopper's own page of a real order, for somebody who lost its address."""
+    store, settings = workspace.store, request.app.state.settings
+    order = await store.find_one("orders", {"number": number, "is_test": False})
+    name = (await store.about()).get("public_name")
+    if order is None or not name:
+        raise not_found()
+    shops = urlsplit(settings.shops_origin)
+    link = link_of(settings, store.store_id, order["_id"])
+    return PrivateLink(address=f"{shops.scheme}://{name}.{shops.netloc}/-/order/{link}")
+
+
+def order_open() -> AppError:
+    return AppError(
+        409,
+        "order_open",
+        "This order is not finished yet.",
+        "You need the details to deliver it. First mark it as delivered, or cancel it.",
+        work_saved=True,
+    )
+
+
 @router.post("/{number}/forget", status_code=204)
 async def forget(number: int, workspace: Workspace, user: CurrentUser, request: Request) -> None:
-    """Deletes the name and email address of one order. The order stays."""
+    """Deletes the shopper's details of one order. The order stays."""
+    order = await workspace.store.find_one("orders", {"number": number})
+    if order and not order["is_test"] and order["step"] not in ENDED:
+        raise order_open()
     leaving: LeavingData = request.app.state.leaving
     event = new_event("shopper.forgotten", user_id=user.id, number=number)
     if not await leaving.forget_shopper(workspace.store.store_id, number, event):

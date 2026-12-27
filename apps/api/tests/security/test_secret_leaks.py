@@ -22,19 +22,23 @@ from store_builder.app import create_app
 from store_builder.core.config import Settings
 from store_builder.core.database import STORE_COLLECTIONS
 from store_builder.core.logging import HIDDEN, JsonFormatter, hide, redact
+from store_builder.deployments.gateway import create_shops
 from store_builder.models_gateway.coding import ModelReply, ModelRequest
 from store_builder.models_gateway.stand_in import StandInModel
 from store_builder.operator.proof import code_at, new_secret
 from store_builder.sandbox.provider import DockerSandbox
 from store_builder.sandbox.selftest import example_store, try_to_escape
 from tests.conftest import ORIGIN
-from tests.fakes.sandbox import FakeSandboxes
+from tests.fakes.sandbox import FakeSandboxes, FakeStore, page
 from tests.filled import OF_NOBODY, OF_PEOPLE
 from tests.integration.test_deployments import publish
 from tests.integration.test_images import Watched, make
+from tests.integration.test_orders import Shopper
+from tests.integration.test_orders import publish as publish_shop
 from tests.integration.test_provisioning import build
 from tests.integration.test_storefront_api import approve
 from tests.letters import Mailbox
+from tests.real import go_real, order_now, send
 from tests.shop import API, BRIEF, Shop
 
 SECRETS = [name for name, field in Settings.model_fields.items() if field.annotation is SecretStr]
@@ -194,6 +198,58 @@ def test_the_operator_and_messages_leak_nothing(
         assert len(text) > 200, f"nothing was found in {place}, so nothing was checked"
         for mark in (*MARKS, secret, key, invited):
             assert mark not in text, f"a secret is in {place}"
+
+
+def test_a_shoppers_details_stay_in_the_order(planted: Shop, logs: io.StringIO) -> None:
+    """Name, phone, address, payment number, and private link (005, FR-413, NFR-402)."""
+    shop, model = planted, Listening()
+    shop.sandboxes = FakeSandboxes()
+    goods = publish_shop(shop, "bee")
+    make(shop, "hero")
+    assert build(shop, model)["status"] == "succeeded"
+    go_real(shop)
+    store = FakeStore(lambda _: page("A page"))
+    listening = logging.getLogger().handlers[:]
+    with TestClient(create_shops(shop.app.state.settings, store, pause=60)) as running:
+        logging.getLogger().handlers.extend(listening)  # a program that starts takes them away
+        shopper = Shopper(running, "bee")
+        typed = {"name": "Plantedname Shopper", "phone": "+252 61 5550199",
+                 "address": "Plantedstreet 7", "email": "planted@example.com"}  # fmt: skip
+        place = order_now(shop, shopper, goods[0], **typed)
+        send(shopper, place, {"do": "paid", "reference": "PLANTEDNUMBER1"})
+        assert "PLANTEDNUMBER1" in shopper.client.get(place).text
+        # What the store's own program is asked, whatever a browser sends.
+        shopper.client.get("/", headers={"Referer": f"https://bee.example{place}"})
+        shopper.client.get("/products/anything")
+    # The web server writes each visit.
+    logging.getLogger("uvicorn.access").warning(
+        '%s - "%s %s HTTP/%s" %d', "10.0.0.1:1", "GET", f"{place}?lang=so", "1.1", 200
+    )
+    shop.post("orders/1/step", {"to": "to_deliver", "revision": 2})
+    shop.post("orders/search", {"text": "Plantedname"})
+    shop.post("jobs", {"kind": "edit_store", "request": "Make the buttons square"})
+    shop.work(model)
+
+    async def kept(but: str) -> str:
+        names = COLLECTIONS - {but}
+        return text_of([await shop.db[name].find({}).to_list() for name in names])
+
+    # The log of the test's own browser names every address. The program's own log must not.
+    lines = [one for one in logs.getvalue().splitlines() if '"logger": "httpx' not in one]
+    found = {
+        "texts for the AI": text_of(model.prompts),
+        "sandboxes": text_of(shop.sandboxes.sent),
+        "the store's own program": text_of([vars(one) for one in [store]]),
+        "everything but the order": shop.call(kept, "orders"),
+        "logs": "\n".join(lines),
+        "the status": shop.client.get("/status").text,
+    }
+    assert "/-/order/" in found["logs"] and HIDDEN in found["logs"]
+    marks = ("Plantedname", "5550199", "Plantedstreet", "planted@", "PLANTEDNUMBER1")
+    for where, text in found.items():
+        for mark in (*marks, place.rpartition("/")[2]):
+            assert mark not in text, f"a shopper's detail is in {where}"
+    assert all(mark in shop.call(kept, "carts") for mark in marks if mark != "5550199")
 
 
 def test_known_secrets_are_hidden_in_any_text() -> None:

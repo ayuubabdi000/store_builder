@@ -18,7 +18,7 @@ from store_builder.workspaces.text import clean_line
 router = APIRouter(prefix="/workspaces/{workspace_id}/contact", tags=["contact"])
 
 
-def _phone(value: str) -> str:
+def phone_number(value: str) -> str:
     """With the country's number, because shoppers can be anywhere."""
     plain = re.sub(r"[\s()./-]", "", value)
     if plain and not re.fullmatch(r"\+[1-9]\d{6,14}", plain):
@@ -33,7 +33,7 @@ def _line(value: Any) -> Any:
 class Contact(Strict):
     name: Annotated[str, BeforeValidator(_line), Field(min_length=2, max_length=80)]
     email: Annotated[EmailStr, Field(max_length=254), AfterValidator(str.lower)]
-    phone: Annotated[str, Field(max_length=40), AfterValidator(_phone)] = ""
+    phone: Annotated[str, Field(max_length=40), AfterValidator(phone_number)] = ""
     whatsapp: bool = False
 
 

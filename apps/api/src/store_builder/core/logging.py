@@ -13,6 +13,8 @@ _SECRET_NAME = re.compile(
 _SECRET_TEXT = [
     (re.compile(r"(\w+://)[^\s/@]+@"), rf"\1{HIDDEN}@"),  # user:password in an address
     (re.compile(r"(?i)\b(bearer|basic)\s+[\w.~+/=-]+"), rf"\1 {HIDDEN}"),
+    # The private link of an order. Whoever has it sees the order (005, NFR-402).
+    (re.compile(r"(/-/order/)[\w%-]+"), rf"\1{HIDDEN}"),
     (re.compile(r"\bsk-[\w-]{8,}"), HIDDEN),  # model provider keys
 ]
 # The secrets that this program was started with. They are hidden wherever they turn up, also in the

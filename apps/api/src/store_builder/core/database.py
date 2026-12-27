@@ -1755,7 +1755,7 @@ class LeavingData:
         return [StoreData(self._database, one["_id"]) for one in await self._stores_of(owner_id)]
 
     async def forget_shopper(self, store_id: UUID, number: int, event: Record) -> bool:
-        """Removes the name and email address from one order. False if there is no such order."""
+        """Removes the shopper's details from one order. False if there is no such order."""
         now = datetime.now(UTC)
 
         async def work(session: AsyncClientSession) -> bool:
@@ -1774,16 +1774,18 @@ class LeavingData:
         return await _together(self._database, work)
 
     async def forget_customer(self, store_id: UUID, number: int, event: Record) -> int:
-        """The same for every order with the email address of this one. Returns how many."""
+        """The same for every order of the same person. Returns how many."""
         now = datetime.now(UTC)
         orders = self._database["orders"]
 
         async def work(session: AsyncClientSession) -> int:
             this = {"store_id": store_id, "number": number, "details_until": {"$gt": now}}
             order = await orders.find_one(this, session=session)
-            if order is None or order["customer_email"] is None:
+            # Real orders are of one person by the phone number, and tests by the email address.
+            key = "customer_email" if order and order["is_test"] else "customer_phone"
+            if order is None or order[key] is None:
                 return 0
-            same = {"store_id": store_id, "customer_email": order["customer_email"]}
+            same = {"store_id": store_id, "is_test": order["is_test"], key: order[key]}
             found = await orders.find(same, {"_id": 1}, session=session).to_list()
             await self._forget_now([one["_id"] for one in found], now, session)
             details = {**event["details"], "orders": len(found)}
@@ -1814,9 +1816,7 @@ class LeavingData:
         await self._database["deletions"].insert_many(entries, session=session)
 
     async def _forget(self, order_id: UUID, session: AsyncClientSession | None = None) -> None:
-        await self._database["orders"].update_one(
-            {"_id": order_id}, {"$set": _NO_SHOPPER}, session=session
-        )
+        await self._database["orders"].update_one({"_id": order_id}, _NO_SHOPPER, session=session)
 
     async def delete_due(self, now: datetime) -> int:
         """Deletes what has waited long enough. Safe to repeat after a stop at any place."""
@@ -1912,8 +1912,53 @@ class LeavingData:
         await self._remove("server", {"_id": "restored"})
 
 
-# An order without its shopper.
-_NO_SHOPPER = {"customer_name": None, "customer_email": None, "details_until": None}
+def _without(part: str, fields: Record) -> Record:
+    """Changes a part of an order only where it is there. Tests have none of them."""
+    return {
+        "$cond": [
+            {"$eq": [{"$type": f"${part}"}, "object"]},
+            {"$mergeObjects": [f"${part}", fields]},
+            "$$REMOVE",
+        ]
+    }
+
+
+def _each_without(part: str, fields: Record) -> Record:
+    emptied = {"$mergeObjects": ["$$one", fields]}
+    return {
+        "$cond": [
+            {"$isArray": f"${part}"},
+            {"$map": {"input": f"${part}", "as": "one", "in": emptied}},
+            "$$REMOVE",
+        ]
+    }
+
+
+_REAL = {"$eq": ["$is_test", False]}
+# An order without its shopper: every field and every free text that could name a person.
+_NO_SHOPPER: list[Record] = [
+    {
+        "$set": {
+            "customer_name": None,
+            "customer_email": None,
+            "details_until": None,
+            "customer_phone": {"$cond": [_REAL, None, "$$REMOVE"]},
+            "customer_address": {"$cond": [_REAL, None, "$$REMOVE"]},
+            "payment": _without(
+                "payment",
+                {
+                    "reference": None,
+                    "returned_note": {
+                        "$cond": [{"$gt": ["$payment.returned_note", None]}, "", "$$REMOVE"]
+                    },
+                },
+            ),
+            "steps": _each_without("steps", {"note": ""}),
+            "requests": _each_without("requests", {"text": "", "reply": ""}),
+            "answer": _without("answer", {"text": ""}),
+        }
+    }
+]
 
 
 class RetentionData:
@@ -1931,9 +1976,9 @@ class RetentionData:
         return len(found)
 
     async def forget_shoppers(self, now: datetime) -> int:
-        """Removes the name and email address from old orders. Returns how many it changed."""
+        """Removes the shopper's details from old orders. Returns how many it changed."""
         changed = await self._database["orders"].update_many(
-            {"details_until": {"$lte": now}}, {"$set": _NO_SHOPPER}
+            {"details_until": {"$lte": now}}, _NO_SHOPPER
         )
         # Who wrote a report is needed only for an answer.
         await self._database["reports"].update_many(

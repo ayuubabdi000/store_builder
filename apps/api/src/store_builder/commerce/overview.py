@@ -7,8 +7,9 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 
 from store_builder.agents.schemas import Strict
-from store_builder.commerce.order_routes import count_states
+from store_builder.commerce.order_routes import Waiting, count_states, count_steps
 from store_builder.commerce.order_states import State, state_of
+from store_builder.commerce.order_steps import Step
 from store_builder.commerce.stock import running_out
 from store_builder.core.database import Record, StoreData, UnknownZone
 from store_builder.core.errors import AppError
@@ -17,7 +18,13 @@ from store_builder.workspaces.access import Workspace
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/overview", tags=["overview"])
 MOST = 5  # best sellers, and latest orders
-SOLD: Record = {"state": {"$ne": "canceled"}}  # also orders from before there were states
+# Tests count until there is a real order, and never together with one (005, FR-421).
+TESTS: Record = {"is_test": True, "state": {"$ne": "canceled"}}
+PAID: Record = {
+    "is_test": False,
+    "state": {"$ne": "canceled"},
+    "payment.confirmed_at": {"$exists": True},
+}
 
 
 class Compared(Strict):
@@ -41,17 +48,20 @@ class BestSeller(Strict):
 class Latest(Strict):
     number: int
     state: State
+    step: Step | None  # nothing for a test
     total_minor: int
     created_at: datetime
 
 
 class Attention(Strict):
-    new_orders: int
+    new_orders: int  # tests, while there is no real order
+    waiting: Waiting | None
     sold_out: int  # products of which at least one version is
     almost_sold_out: int
 
 
 class Overview(Strict):
+    tests: bool  # whether all of these numbers are of tests
     published: bool  # it was online at least once
     currency: str | None  # nothing before the first order
     days: Literal[7, 30]
@@ -65,7 +75,9 @@ class Overview(Strict):
 
 async def overview_of(store: StoreData, days: Literal[7, 30], zone: str, now: datetime) -> Overview:
     period = await store.days(now, zone, days)
-    this = {"created_at": {"$gte": period.first, "$lte": now}, **SOLD}
+    waiting = await count_steps(store)
+    sold = PAID if waiting else TESTS
+    this = {"created_at": {"$gte": period.first, "$lte": now}, **sold}
     sums = {"sales": {"$sum": "$total_minor"}, "orders": {"$sum": 1}}
     local = {"date": "$created_at", "format": "%Y-%m-%d", "timezone": zone}
     found = await store.aggregate(
@@ -74,7 +86,7 @@ async def overview_of(store: StoreData, days: Literal[7, 30], zone: str, now: da
     earlier = await store.aggregate(
         "orders",
         [
-            {"$match": {"created_at": {"$gte": period.before, "$lt": period.first}, **SOLD}},
+            {"$match": {"created_at": {"$gte": period.before, "$lt": period.first}, **sold}},
             {"$group": {"_id": None, **sums}},
         ],
     )
@@ -96,7 +108,9 @@ async def overview_of(store: StoreData, days: Literal[7, 30], zone: str, now: da
             {"$limit": MOST},
         ],
     )
-    latest = await store.find("orders", {}, sort=[("number", -1)], limit=MOST)
+    latest = await store.find(
+        "orders", {"is_test": sold["is_test"]}, sort=[("number", -1)], limit=MOST
+    )
     was_online = {"status": {"$in": ["live", "replaced"]}}
     out, low = await running_out(store)
     by_day = {one["_id"]: one for one in found}
@@ -105,6 +119,7 @@ async def overview_of(store: StoreData, days: Literal[7, 30], zone: str, now: da
     none = {"sales": 0, "orders": 0}
     before = earlier[0] if earlier else none
     return Overview(
+        tests=waiting is None,
         published=await store.find_one(DEPLOYMENTS, was_online) is not None,
         currency=latest[0]["currency"] if latest else None,
         days=days,
@@ -124,13 +139,17 @@ async def overview_of(store: StoreData, days: Literal[7, 30], zone: str, now: da
             Latest(
                 number=one["number"],
                 state=state_of(one),
+                step=one.get("step"),
                 total_minor=one["total_minor"],
                 created_at=one["created_at"],
             )
             for one in latest
         ],
         attention=Attention(
-            new_orders=(await count_states(store)).new, sold_out=out, almost_sold_out=low
+            new_orders=0 if waiting else (await count_states(store)).new,
+            waiting=waiting,
+            sold_out=out,
+            almost_sold_out=low,
         ),
     )
 

@@ -82,7 +82,12 @@ def test_a_week_by_hand(owner: Owner, honey: Store) -> None:
     ]  # fmt: skip
     assert [one["number"] for one in week["latest"]] == [6, 5, 4, 3, 2]
     assert [one["state"] for one in week["latest"]][:2] == ["new", "canceled"]
-    assert week["attention"] == {"new_orders": 3, "sold_out": 0, "almost_sold_out": 0}
+    assert week["attention"] == {
+        "new_orders": 3,
+        "sold_out": 0,
+        "almost_sold_out": 0,
+        "waiting": None,
+    }
 
     month = seen(owner, honey, 30)
     assert month["sales"] == {"now": 4200 + 5000, "before": 0} and len(month["by_day"]) == 30
@@ -180,3 +185,53 @@ def test_wrong_values_and_other_people(
     # No name or email address of a shopper is in the answer.
     mine = owner.client.get(path, params={"zone": HOME}).text
     assert "Asha" not in mine and "asha@" not in mine
+
+
+def paid_order(owner: Owner, store: Store, number: int, at: datetime, total: int,
+               step: str = "to_deliver", paid: bool = True) -> None:  # fmt: skip
+    order(owner, store, number, at, (CANDLE, "Candle", 1, total - 100))
+    state = {"delivered": "done", "canceled": "canceled"}.get(step, "new")
+    payment = {"kind": "mobile", "service": "EVC Plus", "number": "061 234", "name": "Asha"}
+    if paid:
+        payment |= {"confirmed_at": at, "arrived_minor": total}
+    fields = {
+        "is_test": False, "step": step, "state": state, "total_minor": total,
+        "steps": [{"step": step, "at": at, "by": "owner", "note": ""}],
+        "delivery": {"kind": "area", "name": "Hodan", "price_minor": 100, "time": ""},
+        "payment": payment, "goods_minor": total - 100,
+    }  # fmt: skip
+
+    async def change() -> None:
+        query = {"store_id": store.id, "number": number}
+        await owner.db["orders"].update_one(query, {"$set": fields})
+
+    owner.call(change)
+
+
+def test_only_paid_real_orders_are_sales(owner: Owner, honey: Store) -> None:
+    order(owner, honey, 1, NOW - timedelta(days=2), (WAX, "Wax", 1, 9_000))  # a test
+    first = seen(owner, honey)
+    assert first["tests"] is True and first["sales"]["now"] == 9_000
+    assert first["attention"]["new_orders"] == 1 and first["attention"]["waiting"] is None
+    # The first real order, even an unpaid one, ends the time of tests.
+    paid_order(owner, honey, 2, NOW, 500, step="to_pay", paid=False)
+    now = seen(owner, honey)
+    assert now["tests"] is False and now["sales"]["now"] == now["orders"]["now"] == 0
+    assert [one["number"] for one in now["latest"]] == [2]
+    paid_order(owner, honey, 3, NOW, 700, step="to_check", paid=False)
+    paid_order(owner, honey, 4, NOW, 1_100)
+    paid_order(owner, honey, 5, NOW, 2_100, step="delivered")
+    paid_order(owner, honey, 6, NOW, 4_100, step="canceled")  # paid, and canceled
+    paid_order(owner, honey, 7, NOW, 8_100, step="on_the_way", paid=False)  # cash, not here yet
+    paid_order(owner, honey, 8, NOW - timedelta(days=9), 300, step="delivered")
+    now = seen(owner, honey)
+    assert now["sales"] == {"now": 1_100 + 2_100, "before": 300}
+    assert now["orders"] == {"now": 2, "before": 1}
+    assert [(one["name"], one["pieces"], one["sales"]) for one in now["best_sellers"]] == [
+        ("Candle", 2, 1_000 + 2_000)
+    ]
+    assert now["attention"]["new_orders"] == 0
+    assert now["attention"]["waiting"] == {
+        "to_check": 1, "to_deliver": 1, "under_way": 1, "to_return": 0, "to_pay": 1,
+        "delivered": 2, "canceled": 1,
+    }  # fmt: skip

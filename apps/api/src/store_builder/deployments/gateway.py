@@ -18,6 +18,7 @@ from uuid import UUID
 
 from fastapi import FastAPI, Request, Response
 
+from store_builder.commerce.selling import takes
 from store_builder.commerce.shop_api import protect_shop_api, shop_routes
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
@@ -34,7 +35,7 @@ from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, 
 from store_builder.core.logging import configure_logging
 from store_builder.deployments.server import NOT_STARTED, PROOF, proof
 from store_builder.deployments.smoke import STAMP, stamp
-from store_builder.previews.pages import note, store_page
+from store_builder.previews.pages import STORE_POLICY, note, protected, store_page
 from store_builder.previews.running import Preview
 from store_builder.sandbox.provider import SandboxProvider, open_sandboxes
 from store_builder.shopping.pages import shopping_routes
@@ -176,7 +177,7 @@ def create_shops(
 
     # Answered here, and never by the code of the store.
     app.include_router(shop_routes(settings, visits))
-    app.include_router(shopping_routes(settings))
+    app.include_router(shopping_routes(settings, visits))
     app.include_router(trust_routes(settings))
 
     @app.api_route("/{path:path}", methods=["GET", "HEAD"])
@@ -202,6 +203,12 @@ def create_shops(
             if not visits.allows(name, MOST_PER_STORE):
                 return note(429, "This store is very busy", "Try again in a minute.", FRAMES)
             deployment_id = found
+            # Where a real order begins. A store's own page for it is only made for tests.
+            if request.url.path == "/checkout":
+                shop = await app.state.hosted.open_shop(name)
+                if shop and await takes(shop) != "tests":
+                    leading = Response(status_code=303, headers={"Location": "/-/order"})
+                    return protected(leading, STORE_POLICY + FRAMES)
         store = app.state.shops.get(deployment_id)
         if store and store.state == "ready":
             return await store_page(

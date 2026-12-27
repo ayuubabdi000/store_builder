@@ -95,7 +95,10 @@ async def _store(
         for order in orders
         for item in order["items"]
     ]
-    columns = ("number", "date", "state", "customer_name", "customer_email", "product", "version")
+    columns = (
+        "number", "date", "is_test", "state", "step", "customer_name", "customer_email",
+        "customer_phone", "customer_address", "payment_number", "product", "version",
+    )  # fmt: skip
     archive.writestr(
         f"{folder}/orders.csv", _table(rows, (*columns, "quantity", "sum", "currency"))
     )
@@ -153,6 +156,11 @@ async def _pictures(archive: zipfile.ZipFile, folder: str, store: StoreData) -> 
     return pictures
 
 
+# What only a real order has.
+_REAL_ORDER = ("step", "steps", "customer_phone", "customer_address", "language", "delivery",
+               "payment", "goods_minor", "pay_until", "ended_at", "requests", "answer")  # fmt: skip
+
+
 def _order(order: Record) -> Record:
     return {
         "number": order["number"],
@@ -160,6 +168,9 @@ def _order(order: Record) -> Record:
         "state": order.get("state", "new"),
         "customer_name": order["customer_name"],
         "customer_email": order["customer_email"],
+        "is_test": order["is_test"],
+        **{key: _plain(order[key]) for key in _REAL_ORDER if key in order},
+        "payment_number": order.get("payment", {}).get("reference"),
         "currency": order["currency"],
         "total": _money(order["total_minor"]),
         "items": [
@@ -235,15 +246,16 @@ def _page(account: Record, stores: list[Record]) -> str:
             parts.append(
                 f"<tr><td>{e(one['name'])}</td><td>{e(one['description'])}</td><td>{price}</td></tr>"
             )
-        parts.append("</table><h3>Test orders</h3><table>")
+        parts.append("</table><h3>Orders</h3><table>")
         parts.append("<tr><th>Number</th><th>Shopper</th><th>Products</th><th>Total</th></tr>")
         for one in store["orders"]:
-            who = " ".join(filter(None, (one["customer_name"], one["customer_email"])))
+            named = ("customer_name", "customer_email", "customer_phone", "customer_address")
+            who = " ".join(filter(None, (one.get(name) for name in named)))
             what = ", ".join(f"{i['quantity']} x {i['product']}" for i in one["items"])
             total = e(f"{one['total']} {one['currency']}")
-            parts.append(
-                f"<tr><td>{one['number']}</td><td>{e(who)}</td><td>{e(what)}</td><td>{total}</td></tr>"
-            )
+            number = f"{one['number']} (test)" if one["is_test"] else str(one["number"])
+            cells = "".join(f"<td>{cell}</td>" for cell in (number, e(who), e(what), total))
+            parts.append(f"<tr>{cells}</tr>")
         parts.append("</table><h3>Pictures</h3><p>")
         for one in store["pictures"]:
             parts.append(f'<img src="{e(one["file"])}" alt="{e(one["shows"])}">')

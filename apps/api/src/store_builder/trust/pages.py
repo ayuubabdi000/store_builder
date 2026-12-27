@@ -13,6 +13,7 @@ from urllib.parse import parse_qsl, quote, urlsplit
 from fastapi import APIRouter, Request, Response
 from pydantic import EmailStr, TypeAdapter, ValidationError
 
+from store_builder.commerce.selling import takes
 from store_builder.core.config import Settings
 from store_builder.core.database import AccountData, HostedData, Language, Record, TrustData
 from store_builder.core.limits import visitor_of
@@ -55,6 +56,7 @@ WORDS: dict[Language, dict[str, Any]] = {
         "own": "This store belongs to its owner, and not to Store Builder. Store Builder takes no "
         "part in anything that you agree on with the owner.",
         "test": "Orders in this store are only tests. Nobody pays, and nothing is sent.",
+        "real": "You pay the owner directly. Store Builder never receives your money.",
         "report_text": "Tell the people who run Store Builder what is wrong. The owner of the "
         "store does not see who wrote.",
         "reason": "What is wrong?",
@@ -84,6 +86,24 @@ WORDS: dict[Language, dict[str, Any]] = {
              "your name and email address at once. Use the address on the contact page."),
             ("Cookies", "One cookie, which remembers your cart. Nobody follows you."),
         ),
+        "real_privacy_parts": (
+            ("What is collected", "If you order: your name, phone number, address (not if you "
+             "collect it), your email address if you give one, the products, how you pay, and the "
+             "payment number that you write. If you use the cart: what is in it, for up to 7 days. "
+             "If you report the store: what you write. Never a card number, a PIN, or a code."),
+            ("Why", "So that the owner of the store can find your payment, deliver your order, and "
+             "reach you about it. A report is read by the people who run Store Builder."),
+            ("Who sees it", "The owner of this store: {owner}. Store Builder keeps it for them. "
+             "It is not sold, not used for advertising, and never given to an AI. Everybody who "
+             "has the private address of your order sees its products and steps, but not your full "
+             "name, phone number, or address."),
+            ("How long", "All details about you are deleted 30 days after your order has ended, "
+             "and at the latest 180 days after you ordered if it never ends. Up to 14 days later "
+             "they are gone from safety copies. The order stays without them."),
+            ("Your rights", "You can ask the owner for a copy, for a correction, or to delete "
+             "your details as soon as your order has ended. Use the address on the contact page."),
+            ("Cookies", "One cookie, which remembers your cart. Nobody follows you."),
+        ),
     },
     "so": {
         "back": "Ku noqo dukaanka",
@@ -100,6 +120,8 @@ WORDS: dict[Language, dict[str, Any]] = {
         "waxa aad milkiilaha kula heshiiso.",
         "test": "Dalabyada dukaankani waa tijaabo keliya. Cidna lacag ma bixiso, waxbana lama "
         "diro.",
+        "real": "Lacagta waxaad si toos ah u siinaysaa milkiilaha. Store Builder weligeed "
+        "lacagtaada ma hesho.",
         "report_text": "U sheeg dadka maamula Store Builder waxa khaldan. Milkiilaha dukaanku ma "
         "arko cidda qortay.",
         "reason": "Maxaa khaldan?",
@@ -131,6 +153,26 @@ WORDS: dict[Language, dict[str, Any]] = {
              "markiiba tirtiro magacaaga iyo iimaylkaaga. Isticmaal ciwaanka bogga xiriirka."),
             ("Cookies", "Hal cookie oo xasuusta dambiishaada. Cidna kuma raacdo."),
         ),
+        "real_privacy_parts": (
+            ("Waxa la ururiyo", "Haddii aad dalbato: magacaaga, telefoonkaaga, cinwaankaaga (maya "
+             "haddii aad adigu soo qaadato), iimaylkaaga haddii aad bixiso, alaabta, sida aad u "
+             "bixiso, iyo lambarka lacag bixinta ee aad qorto. Haddii aad isticmaasho dambiisha: "
+             "waxa ku jira, ilaa 7 maalmood. Haddii aad dukaanka ka warbixiso: waxa aad qorto. "
+             "Weligeed ma aha lambarka kaarka, PIN, ama koodh."),
+            ("Sababta", "Si milkiilaha dukaanku u helo lacagtaada, u soo gaarsiiyo dalabkaaga, "
+             "oo uu kaala soo xiriiro. Warbixinta waxaa akhriya dadka maamula Store Builder."),
+            ("Cidda aragta", "Milkiilaha dukaankan: {owner}. Store Builder ayaa u hayta. Lama "
+             "iibiyo, xayeysiis looma isticmaalo, AI-na lama siiyo. Qof kasta oo haysta ciwaanka "
+             "gaarka ah ee dalabkaaga wuxuu arkaa alaabta iyo tallaabooyinka, laakiin ma arko "
+             "magacaaga oo dhan, telefoonkaaga, ama cinwaankaaga."),
+            ("Muddada", "Dhammaan xogtaada waxaa la tirtiraa 30 maalmood kaddib marka dalabkaagu "
+             "dhammaado, ugu dambayn 180 maalmood kaddib markaad dalbatay haddii uusan dhammaan. "
+             "Nuqullada badbaadada waxay ka baxdaa ilaa 14 maalmood oo dheeraad ah. Dalabku wuu "
+             "sii jiraa iyada oo aanay ku jirin."),
+            ("Xuquuqdaada", "Waxaad milkiilaha weydiisan kartaa nuqul, sixid, ama inuu tirtiro "
+             "xogtaada isla marka dalabkaagu dhammaado. Isticmaal ciwaanka bogga xiriirka."),
+            ("Cookies", "Hal cookie oo xasuusta dambiishaada. Cidna kuma raacdo."),
+        ),
     },
 }  # fmt: skip
 
@@ -159,10 +201,11 @@ def languages(settings: Settings) -> list[Language]:
     return ["en", "so"] if "so" in settings.languages.split(",") else ["en"]
 
 
-def _contact(store: Record, words: dict[str, Any]) -> str:
+def _contact(store: Record, words: dict[str, Any], sells: bool) -> str:
+    orders = words["real" if sells else "test"]
     contact = store.get("contact")
     if not contact:
-        return f"<p>{words['missing']}</p><p>{words['test']}</p>"
+        return f"<p>{words['missing']}</p><p>{orders}</p>"
     email = html.escape(contact["email"])
     parts = [
         f"<dt>{words['name']}</dt><dd>{html.escape(contact['name'])}</dd>",
@@ -176,14 +219,14 @@ def _contact(store: Record, words: dict[str, Any]) -> str:
                 f"<dt>{words['whatsapp']}</dt>"
                 f'<dd><a href="{chat}" rel="noreferrer">{phone}</a></dd>'
             )
-    return f"<dl>{''.join(parts)}</dl><p>{words['own']}</p><p>{words['test']}</p>"
+    return f"<dl>{''.join(parts)}</dl><p>{words['own']}</p><p>{orders}</p>"
 
 
-def _privacy(store: Record, words: dict[str, Any]) -> str:
+def _privacy(store: Record, words: dict[str, Any], sells: bool) -> str:
     owner = html.escape((store.get("contact") or {}).get("name", "?"))
     return "".join(
         f"<h2>{title}</h2><p>{text.format(owner=owner)}</p>"
-        for title, text in words["privacy_parts"]
+        for title, text in words["real_privacy_parts" if sells else "privacy_parts"]
     )
 
 
@@ -207,7 +250,7 @@ def _form(words: dict[str, Any], given: dict[str, str], problem: str = "") -> st
     )
 
 
-def _read_form(body: bytes) -> dict[str, str]:
+def read_form(body: bytes) -> dict[str, str]:
     pairs = parse_qsl(body.decode(errors="replace"), keep_blank_values=True, max_num_fields=10)
     return dict(pairs)
 
@@ -280,9 +323,15 @@ def trust_routes(settings: Settings) -> APIRouter:
         if store is None or not ready:
             return nothing()
         words = WORDS[language]
+        hosted: HostedData = request.app.state.hosted
+        shop = await hosted.open_shop(store["public_name"])
+        # Also after an owner has stopped, because their open orders still have these details.
+        sells = shop is not None and (
+            await takes(shop) == "real" or bool(await shop.find_one("orders", {"is_test": False}))
+        )
         bodies = {
-            "contact": lambda: (words["who"], _contact(store, words)),
-            "privacy": lambda: (words["privacy"], _privacy(store, words)),
+            "contact": lambda: (words["who"], _contact(store, words, sells)),
+            "privacy": lambda: (words["privacy"], _privacy(store, words, sells)),
             "report": lambda: (words["report"], _form(words, {})),
         }
         title, body = bodies[name]()
@@ -305,7 +354,7 @@ def trust_routes(settings: Settings) -> APIRouter:
         if not re.fullmatch(r"\d{1,6}", size) or int(size) > MOST_BYTES:
             return again("long", 413)
         try:
-            given = _read_form(await request.body())
+            given = read_form(await request.body())
         except ValueError:
             given = {}
         found = _checked(given)

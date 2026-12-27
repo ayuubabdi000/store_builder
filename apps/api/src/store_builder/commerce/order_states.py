@@ -1,4 +1,4 @@
-"""New, done, or canceled (FR-201 to FR-203). Nothing else of an order can be changed (FR-207)."""
+"""Test orders: new, done, or canceled (003, FR-201 to FR-203). Real ones have steps."""
 
 from datetime import UTC, datetime
 from typing import Literal
@@ -28,7 +28,7 @@ def in_state(state: State) -> Record:
     return {"state": {"$in": ["new", None]} if state == "new" else state}
 
 
-def _changed() -> AppError:
+def changed() -> AppError:
     return AppError(
         409,
         "order_changed",
@@ -45,6 +45,14 @@ async def change_state(
     order = await store.find_one("orders", {"number": number})
     if order is None:
         raise not_found()
+    if not order["is_test"]:
+        raise AppError(
+            409,
+            "use_steps",
+            "This is a real order.",
+            "Open it, and choose its next step.",
+            work_saved=True,
+        )
     now = state_of(order)
     if now == "canceled":
         raise AppError(
@@ -55,7 +63,7 @@ async def change_state(
             work_saved=True,
         )
     if seen != revision_of(order):
-        raise _changed()
+        raise changed()
     if (now, to) == ("done", "canceled"):
         raise AppError(
             409,
@@ -65,7 +73,7 @@ async def change_state(
             work_saved=True,
         )
     if (now, to) not in ALLOWED:
-        raise _changed()
+        raise changed()
     same = {"revision": {"$in": [1, None]} if seen == 1 else seen}
     fields = {"state": to, "revision": seen + 1, "state_changed_at": datetime.now(UTC)}
     event = new_event("order.changed", user_id=user_id, number=number, before=now, after=to)
@@ -82,5 +90,5 @@ async def change_state(
             Insert("events", [event]),
         )
     except ConditionFailed:
-        raise _changed() from None  # another window was a moment faster
+        raise changed() from None  # another window was a moment faster
     return {**order, **fields}

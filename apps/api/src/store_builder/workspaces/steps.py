@@ -11,6 +11,7 @@ from fastapi import APIRouter
 from store_builder.agents.edit_steps import CHANGES
 from store_builder.agents.schemas import Strict
 from store_builder.commerce.brand import latest_brand
+from store_builder.commerce.order_routes import count_steps
 from store_builder.commerce.order_states import in_state
 from store_builder.commerce.products import view_catalog
 from store_builder.commerce.provisioning import approvals_needed, offers_update
@@ -109,7 +110,7 @@ async def _store(store: StoreData) -> list[Step]:
     ready = await _count(store, CHANGES, {"status": "ready", "base_version_id": version})
     live = await store.find_one(DEPLOYMENTS, {"status": "live"})
     published = await store.find_one(DEPLOYMENTS, {"status": {"$in": ["live", "replaced"]}})
-    new = await _count(store, "orders", in_state("new")) if published else 0
+    new = await _orders_waiting(store) if published else 0
     return [
         Step(id="store", state=_waiting(await offers_update(store))),
         Step(id="change", state=_waiting(ready > 0, "open"), count=ready or None),
@@ -120,6 +121,14 @@ async def _store(store: StoreData) -> list[Step]:
             count=new or None,
         ),
     ]
+
+
+async def _orders_waiting(store: StoreData) -> int:
+    """Payments to check, orders to deliver, and money to return, or new tests."""
+    waiting = await count_steps(store)
+    if waiting:
+        return waiting.to_check + waiting.to_deliver + waiting.to_return
+    return await _count(store, "orders", in_state("new"))
 
 
 async def _count(store: StoreData, collection: str, query: Record) -> int:

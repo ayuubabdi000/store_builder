@@ -5,67 +5,36 @@ They work without JavaScript and load nothing. A store's own design can neither 
 
 import html
 import re
-from decimal import Decimal
 from typing import Any
 from urllib.parse import quote, urlsplit
+from uuid import UUID
 
 from fastapi import APIRouter, Request, Response
 
-from store_builder.commerce.selling import is_real, ways
+from store_builder.commerce.carts import CartView, describe, find_cart
+from store_builder.commerce.order_steps import clean_reference, report_payment
+from store_builder.commerce.orders import place_real_order
+from store_builder.commerce.selling import is_real, takes, ways
+from store_builder.commerce.shop_api import (
+    COOKIE,
+    MOST_CHANGES,
+    MOST_ORDERS,
+    MOST_ORDERS_OF_ONE,
+)
 from store_builder.core.config import Settings
 from store_builder.core.database import HostedData, Language, Record, StoreData
+from store_builder.core.errors import AppError
+from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
 from store_builder.previews.pages import protected
+from store_builder.shopping.details import Details, read_details
+from store_builder.shopping.forms import check_page, details_form, order_page
+from store_builder.shopping.links import link_of, order_of
+from store_builder.shopping.looks import money, page, rows
 from store_builder.shopping.words import WORDS
-from store_builder.trust.pages import POLICY, languages
+from store_builder.trust.pages import MOST_BYTES, POLICY, languages, read_form
 
-# The same calm look in every store. See specs/005-customer-journey/preview.html.
-STYLE = """body{margin:0;font:1rem/1.6 system-ui,sans-serif;color:#26302c;background:#f6f7f5}
-a{color:#0b4f8a}.top{background:#fff;border-bottom:1px solid #d5dad7}
-.top div{max-width:34rem;margin:auto;padding:.6rem 1rem;display:flex;flex-wrap:wrap;
-justify-content:space-between;align-items:center;gap:0 1rem}
-.top strong{font-size:1.125rem;overflow-wrap:anywhere}.top a{padding:.625rem 0}
-main{max-width:34rem;margin:0 auto;padding:1.25rem 1rem 3rem}
-h1{font-size:1.6rem;line-height:1.2;margin:.5rem 0}h2{font-size:1.125rem;margin:0 0 .5rem}
-p{margin:.5rem 0;overflow-wrap:anywhere}.text{white-space:pre-line}.soft{color:#55605b}
-.box{background:#fff;border:1px solid #d5dad7;border-radius:.75rem;
-padding:1rem 1.1rem;margin:1rem 0}
-.warn{border-color:#d9b25c;background:#fdf7e7}dl{margin:0}
-dl div{display:flex;justify-content:space-between;gap:1rem;padding:.45rem 0;
-border-top:1px solid #e4e8e5}dl div:first-child{border-top:0}
-dt,dd{margin:0;min-width:0;overflow-wrap:anywhere}dd{flex:none;max-width:60%;text-align:right}
-.go{box-sizing:border-box;display:block;margin-top:.75rem;padding:.8rem 1.25rem;font-weight:600;
-color:#1f5c4a;background:#fff;border:1px solid #1f5c4a;border-radius:.5rem;text-align:center;
-text-decoration:none}:focus-visible{outline:3px solid #0b4f8a;outline-offset:2px}"""
-
-SIGNS = {"USD": "$", "EUR": "€", "GBP": "£"}
-
-
-def money(minor: int, currency: str) -> str:
-    """As the store's own pages write it: "$12.50", or "KES 1,200"."""
-    amount = Decimal(minor) / 100
-    text = f"{amount:,.0f}" if minor % 100 == 0 else f"{amount:,.2f}"
-    return f"{SIGNS[currency]}{text}" if currency in SIGNS else f"{currency}\u00a0{text}"
-
-
-def page(language: Language, store: str, title: str, body: str) -> str:
-    words = WORDS[language]
-    name = html.escape(store)
-    return (
-        f'<!doctype html><html lang="{language}"><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width"><meta name="robots" content="noindex">'
-        f"<title>{html.escape(title)} | {name}</title><style>{STYLE}</style>"
-        f'<div class="top"><div><strong>{name}</strong><a href="/">{words["back"]}</a></div></div>'
-        f"<main><h1>{html.escape(title)}</h1>{body}</main></html>"
-    )
-
-
-def _rows(rows: list[tuple[str, str]]) -> str:
-    """Every text is made safe here, and nowhere else."""
-    lines = (
-        f"<div><dt>{html.escape(name)}</dt><dd>{html.escape(value)}</dd></div>"
-        for name, value in rows
-    )
-    return f"<dl>{''.join(lines)}</dl>"
+MOST_CHANGES_OF_ONE = 60  # a minute, for one visitor, and without the orders
+MOST_NUMBERS_OF_ONE = 10  # payment numbers
 
 
 def info(selling: Record, currency: str, words: dict[str, Any], question: str) -> str:
@@ -93,8 +62,8 @@ def info(selling: Record, currency: str, words: dict[str, Any], question: str) -
     back = words["days"].format(days=days) if days else words["no_days"]
     ask = f'<a class="go" href="{html.escape(question)}">{words["ask"]}</a>' if question else ""
     return (
-        f'<section class="box"><h2>{words["delivery"]}</h2>{_rows(ways_to_get)}</section>'
-        f'<section class="box"><h2>{words["pay"]}</h2>{_rows(ways_to_pay)}'
+        f'<section class="box"><h2>{words["delivery"]}</h2>{rows(ways_to_get)}</section>'
+        f'<section class="box"><h2>{words["pay"]}</h2>{rows(ways_to_pay)}'
         f"<p>{words['directly']}</p></section>"
         f'<section class="box warn"><strong>{words["secret"]}</strong></section>'
         f'<section class="box"><h2>{words["returns"]}</h2><p>{back} {words["wrong"]}</p>'
@@ -103,39 +72,225 @@ def info(selling: Record, currency: str, words: dict[str, Any], question: str) -
     )
 
 
-def shopping_routes(settings: Settings) -> APIRouter:
+def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
     """For the program that shows stores."""
-    router = APIRouter(prefix="/-", tags=["shopping"])
+    router = APIRouter(tags=["shopping"])
     base = re.escape(urlsplit(settings.shops_origin).netloc)
     address = re.compile(rf"([a-z0-9-]{{1,63}})\.{base}")
+    scheme = urlsplit(settings.shops_origin).scheme
 
-    async def real_store(request: Request) -> tuple[StoreData, Record] | None:
-        """The store at this address, if shoppers can really buy there."""
+    async def open_store(request: Request) -> StoreData | None:
         host = address.fullmatch(request.headers.get("host", ""))
         hosted: HostedData = request.app.state.hosted
-        store = await hosted.open_shop(host[1]) if host else None
-        if store is None or not is_real(about := await store.about()):
-            return None
-        return store, about
+        return await hosted.open_shop(host[1]) if host else None
 
-    def spoken(request: Request, about: Record) -> Language:
-        wanted = request.query_params.get("lang") or about.get("language")
+    def spoken(request: Request, usual: str | None) -> Language:
+        wanted = request.query_params.get("lang") or usual
         return "so" if wanted == "so" and "so" in languages(settings) else "en"
 
-    @router.get("/info")
-    async def show(request: Request, product: str = "") -> Response:
-        found = await real_store(request)
-        if found is None:
-            missing = page("en", "Store Builder", "There is nothing here", "")
-            return protected(Response(missing, 404, media_type="text/html"), POLICY)
-        store, about = found
-        language = spoken(request, about)
+    def answer(shown: str, status: int = 200) -> Response:
+        return protected(Response(shown, status, media_type="text/html"), POLICY)
+
+    def private(response: Response) -> Response:
+        """A store's own code runs at the same address, and must learn nothing from these pages."""
+        response = protected(response, POLICY)
+        # Never the private link: neither in the address that a next page sees, nor in the history.
+        response.headers["Referrer-Policy"] = "origin"
+        # A page of the store that opens this one in a window cannot look into it.
+        response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+        return response
+
+    def shown_page(shown: str, status: int = 200) -> Response:
+        return private(Response(shown, status, media_type="text/html"))
+
+    def lead(place: str) -> Response:
+        return private(Response(status_code=303, headers={"Location": place}))
+
+    def nothing(language: Language = "en") -> Response:
+        return answer(page(language, "Store Builder", WORDS[language]["nothing"], ""), 404)
+
+    def refused(request: Request, kinds: list[tuple[str, int, int]]) -> bool:
+        """Whether there were too many visits. The visitor comes first, as in shop_api.py."""
+        host = request.headers.get("host", "").partition(".")[0]
+        limits = [(f"{kind} {host}", most) for kind, _, most in kinds]
+        if visitor := visitor_of(request):
+            limits = [(f"{kind} of {visitor}", most) for kind, most, _ in kinds] + limits
+        return not all(visits.allows(name, most) for name, most in limits)
+
+    def by_a_script(request: Request) -> bool:
+        """These pages are only opened by people. Browsers say what a page is loaded for."""
+        return request.headers.get("sec-fetch-dest", "document") != "document"
+
+    async def names(store: StoreData) -> tuple[str, str]:
+        """The store's own name, and its currency."""
         brand = await store.find_one("brand_profiles", {"status": "approved"}) or {}
         sold = await store.find_one("products", {"status": "approved"}) or {}
+        return brand.get("name", ""), sold.get("currency", "USD")
+
+    async def form_of(request: Request, language: Language, name: str) -> dict[str, str] | Response:
+        """What was typed, or the answer if it cannot be accepted."""
+        words = WORDS[language]
+        if request.headers.get("origin") != f"{scheme}://{request.headers.get('host', '')}":
+            return shown_page(page(language, name, words["origin"], ""), 403)
+        size = request.headers.get("content-length", "")
+        if not re.fullmatch(r"\d{1,6}", size) or int(size) > MOST_BYTES:
+            return shown_page(page(language, name, words["long"], ""), 413)
+        try:
+            return read_form(await request.body())
+        except ValueError:
+            return {}
+
+    def too_often(language: Language, name: str) -> Response:
+        words = WORDS[language]
+        body = f"<p>{words['often_text']}</p>"
+        return shown_page(page(language, name, words["often"], body), 429)
+
+    @router.get("/-/info")
+    async def show(request: Request, product: str = "") -> Response:
+        store = await open_store(request)
+        if store is None or not is_real(about := await store.about()):
+            return nothing()
+        language = spoken(request, about.get("language"))
+        name, currency = await names(store)
         question = f"/-/ask?product={quote(product[:140])}" if product else ""
         words = WORDS[language]
-        body = info(await ways(store), sold.get("currency", "USD"), words, question)
-        shown = page(language, brand.get("name", ""), words["info"], body)
-        return protected(Response(shown, media_type="text/html"), POLICY)
+        body = info(await ways(store), currency, words, question)
+        return answer(page(language, name, words["info"], body))
+
+    async def begin(
+        request: Request, store: StoreData, language: Language, name: str
+    ) -> tuple[Record, CartView] | Response:
+        """The cart that is ordered now, or where the shopper goes instead."""
+        words = WORDS[language]
+        cart = await find_cart(store, request.cookies.get(COOKIE))
+        if cart and cart["status"] == "ordered":
+            order = await store.find_one("orders", {"cart_id": cart["_id"], "is_test": False})
+            if order and request.method == "POST":  # a second press, or a lost connection
+                return lead(f"/-/order/{link_of(settings, store.store_id, order['_id'])}")
+        match await takes(store):
+            case "tests":
+                return nothing(language)
+            case "nothing":
+                body = (
+                    f"<p>{words['no_orders_text']}</p>"
+                    f'<a class="go" href="/-/contact">{words["contact"]}</a>'
+                )
+                return shown_page(page(language, name, words["no_orders"], body), 409)
+        if cart is None or cart["status"] != "open":
+            return lead("/cart")
+        seen = await describe(store, cart["items"])
+        # The cart says itself what is missing.
+        return (cart, seen) if seen.items and seen.can_order else lead("/cart")
+
+    @router.get("/-/order")
+    async def order_form(request: Request) -> Response:
+        store = await open_store(request)
+        if store is None or by_a_script(request):
+            return nothing()
+        about = await store.about()
+        language = spoken(request, about.get("language"))
+        name, _ = await names(store)
+        if refused(request, [("cart", MOST_PER_CLIENT, MOST_PER_STORE)]):
+            return too_often(language, name)
+        found = await begin(request, store, language, name)
+        if isinstance(found, Response):
+            return found
+        body = details_form(
+            Details(), await ways(store), found[1], language, about, languages(settings)
+        )
+        return shown_page(page(language, name, WORDS[language]["where"], body))
+
+    @router.post("/-/order")
+    async def order(request: Request) -> Response:
+        store = await open_store(request)
+        if store is None or by_a_script(request):
+            return nothing()
+        about = await store.about()
+        language = spoken(request, about.get("language"))
+        words, (name, _) = WORDS[language], await names(store)
+        given = await form_of(request, language, name)
+        if isinstance(given, Response):
+            return given
+        kinds = [("form", MOST_CHANGES_OF_ONE, MOST_CHANGES)]
+        if given.get("do") == "order":
+            kinds.append(("order", MOST_ORDERS_OF_ONE, MOST_ORDERS))
+        if refused(request, kinds):
+            return too_often(language, name)
+        found = await begin(request, store, language, name)
+        if isinstance(found, Response):
+            return found
+        seen, selling, spoken_here = found[1], await ways(store), languages(settings)
+        details = read_details(given, selling, seen, words)
+        if given.get("do") == "change" or details.problems:
+            if given.get("do") == "change":
+                details.problems.clear()
+            body = details_form(details, selling, seen, language, about, spoken_here)
+            status = 422 if details.problems else 200
+            return shown_page(page(language, name, words["where"], body), status)
+
+        def check(changed: bool) -> Response:
+            body = check_page(details, seen, language, about, spoken_here, changed=changed)
+            status = 409 if changed else 200
+            return shown_page(page(language, name, words["right"], body), status)
+
+        if given.get("do") != "order":
+            return check(False)
+        if given.get("agreed") != details.agreed(seen):
+            return check(True)
+        buyer = details.buyer(language, selling["pay_hours"])
+        token = request.cookies.get(COOKIE)
+        try:
+            made = await place_real_order(store, token, seen.price_check, buyer)
+        except AppError as problem:
+            if problem.status != 409:
+                return too_often(language, name)
+            return lead("/cart")  # something was sold in this moment. The cart says what.
+        return lead(f"/-/order/{link_of(settings, store.store_id, made['_id'])}")
+
+    async def placed(request: Request, link: str) -> tuple[StoreData, Record] | None:
+        """The order behind a private link. It works however the store sells by now."""
+        store = await open_store(request)
+        if store is None or by_a_script(request):
+            return None
+        order_id: UUID | None = order_of(settings, store.store_id, link)
+        found = await store.find_one("orders", {"_id": order_id}) if order_id else None
+        return (store, found) if found and not found["is_test"] else None
+
+    @router.get("/-/order/{link}")
+    async def follow(request: Request, link: str) -> Response:
+        found = await placed(request, link)
+        if found is None:
+            return nothing()
+        store, one = found
+        language = spoken(request, one["language"])
+        name, _ = await names(store)
+        if refused(request, [("cart", MOST_PER_CLIENT, MOST_PER_STORE)]):
+            return too_often(language, name)
+        return shown_page(order_page(one, await store.about(), name, language, languages(settings)))
+
+    @router.post("/-/order/{link}")
+    async def change(request: Request, link: str) -> Response:
+        found = await placed(request, link)
+        if found is None:
+            return nothing()
+        store, one = found
+        language = spoken(request, one["language"])
+        name, _ = await names(store)
+        given = await form_of(request, language, name)
+        if isinstance(given, Response):
+            return given
+        if refused(request, [("number", MOST_NUMBERS_OF_ONE, MOST_CHANGES)]):
+            return too_often(language, name)
+        typed = given.get("reference", "")
+        reference = clean_reference(typed)
+        if given.get("do") != "paid" or reference is None:
+            shown = order_page(
+                one, await store.about(), name, language, languages(settings), typed[:100]
+            )
+            return shown_page(shown, 422)
+        await report_payment(store, one["_id"], reference)
+        # The page says what counts now, also if the owner was faster.
+        asked = f"?lang={language}" if language != one["language"] else ""
+        return lead(f"/-/order/{link}{asked}")
 
     return router
