@@ -267,10 +267,16 @@ export type StoreChange = {
   created_at: string;
 };
 
+export type OrderState = "new" | "done" | "canceled";
+
 export type Orders = {
-  total: number; // also those that are not listed
+  counts: Record<OrderState, number>; // of all orders of the store
+  total: number; // on all pages
   orders: {
     number: number;
+    state: OrderState;
+    revision: number; // named again with each change
+    state_changed_at: string | null;
     customer_name: string | null; // both are deleted after 30 days
     customer_email: string | null;
     currency: string;

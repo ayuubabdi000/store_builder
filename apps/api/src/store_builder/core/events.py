@@ -33,6 +33,9 @@ EventType = Literal[
     "deletion.requested",
     "deletion.withdrawn",
     "shopper.forgotten",
+    "order.changed",
+    "stock.changed",
+    "customer.forgotten",
 ]
 
 

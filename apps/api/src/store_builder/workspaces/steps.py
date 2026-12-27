@@ -11,6 +11,7 @@ from fastapi import APIRouter
 from store_builder.agents.edit_steps import CHANGES
 from store_builder.agents.schemas import Strict
 from store_builder.commerce.brand import latest_brand
+from store_builder.commerce.order_states import in_state
 from store_builder.commerce.products import view_catalog
 from store_builder.commerce.provisioning import approvals_needed, offers_update
 from store_builder.core.database import Record, StoreData
@@ -93,12 +94,16 @@ async def _store(store: StoreData) -> list[Step]:
     ready = await _count(store, CHANGES, {"status": "ready", "base_version_id": version})
     live = await store.find_one(DEPLOYMENTS, {"status": "live"})
     published = await store.find_one(DEPLOYMENTS, {"status": {"$in": ["live", "replaced"]}})
-    orders = await _count(store, "orders", {}) if published else None
+    new = await _count(store, "orders", in_state("new")) if published else 0
     return [
         Step(id="store", state=_waiting(await offers_update(store))),
         Step(id="change", state=_waiting(ready > 0, "open"), count=ready or None),
         Step(id="publish", state=_waiting(live is None or live["version_id"] != version)),
-        Step(id="orders", state="open" if published else "locked", count=orders),
+        Step(
+            id="orders",
+            state=_waiting(new > 0, "open") if published else "locked",
+            count=new or None,
+        ),
     ]
 
 

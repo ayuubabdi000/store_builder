@@ -69,7 +69,7 @@ def test_the_whole_way_to_an_order(shop: Shop) -> None:
     [version] = shop.records("store_versions")
     publish(shop, str(version["_id"]))
     now = steps(shop)
-    assert (now["publish"], now["orders"]) == ("done", "open 0")
+    assert (now["publish"], now["orders"]) == ("done", "open")
 
 
 def test_products_say_how_many_answers_are_missing(shop: Shop) -> None:
@@ -130,7 +130,7 @@ def test_an_accepted_change_is_not_online_yet(shop: Shop) -> None:
     ask(shop, model(code()))
     assert decide(shop, "accept").status_code == 200
     now = steps(shop)
-    assert (now["publish"], now["orders"]) == ("waiting", "open 0")
+    assert (now["publish"], now["orders"]) == ("waiting", "open")
 
 
 def test_only_its_owner_can_read_them(

@@ -330,7 +330,9 @@ def test_stores_never_see_each_others_orders(
         assert elsewhere.client.post(
             "/shop-api/orders", json={**WHO, "price_check": "x"}, headers=elsewhere.headers
         ).json()["error"]["code"] == "cart_empty"  # fmt: skip
-        assert owner_sees(shop)["total"] == 1 and owner_sees(other) == {"total": 0, "orders": []}
+        assert owner_sees(shop)["total"] == 1 and owner_sees(other) == {
+        "counts": {"new": 0, "done": 0, "canceled": 0}, "total": 0, "orders": [],
+    }  # fmt: skip
         assert client.get(f"{shop.path}/orders").status_code == 404
         # Each store counts for itself.
         fresh = Shopper(gateway, "wax")

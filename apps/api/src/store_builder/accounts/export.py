@@ -88,7 +88,7 @@ async def _store(
         for order in orders
         for item in order["items"]
     ]
-    columns = ("number", "date", "customer_name", "customer_email", "product", "version")
+    columns = ("number", "date", "state", "customer_name", "customer_email", "product", "version")
     archive.writestr(
         f"{folder}/orders.csv", _table(rows, (*columns, "quantity", "sum", "currency"))
     )
@@ -142,6 +142,7 @@ def _order(order: Record) -> Record:
     return {
         "number": order["number"],
         "date": _plain(order["created_at"]),
+        "state": order.get("state", "new"),
         "customer_name": order["customer_name"],
         "customer_email": order["customer_email"],
         "currency": order["currency"],

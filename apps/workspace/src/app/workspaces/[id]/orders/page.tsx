@@ -8,14 +8,19 @@ import { ForgetButton } from "./ForgetButton";
 
 export const metadata: Metadata = { title: "Test orders" };
 
+const PAGE = 25;
+
 const price = (minor: number, currency: string) =>
   new Intl.NumberFormat("en", { style: "currency", currency }).format(minor / 100);
 
 /** Nothing here changes an order. Only the details of a shopper can be deleted. */
-export default async function OrdersPage({ params }: { params: Promise<{ id: string }> }) {
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> };
+
+export default async function OrdersPage({ params, searchParams }: Props) {
   await requireUser();
   const path = `/workspaces/${encodeURIComponent((await params).id)}`;
-  const { total, orders } = await load<Orders>(`${path}/orders`);
+  const page = Math.max(1, Number.parseInt((await searchParams).page ?? "1", 10) || 1);
+  const { total, orders } = await load<Orders>(`${path}/orders?page=${Math.min(page, 10_000)}`);
   return (
     <main className="page products-page">
       <h1>Test orders</h1>
@@ -26,7 +31,7 @@ export default async function OrdersPage({ params }: { params: Promise<{ id: str
           addresses are deleted after 30 days.
         </span>
       </p>
-      {orders.length === 0 ? (
+      {total === 0 ? (
         <p className="empty">
           There are no orders yet. Shoppers can place test orders once your store is{" "}
           <Link href={`${path}/deploy`}>published</Link>.
@@ -35,7 +40,7 @@ export default async function OrdersPage({ params }: { params: Promise<{ id: str
         <>
           <p className="hint">
             {total === 1 ? "1 order" : `${total} orders`}
-            {total > orders.length && `. These are the newest ${orders.length}.`}
+            {total > PAGE && `, page ${page} of ${Math.ceil(total / PAGE)}`}
           </p>
           {/* The roles stay when a phone shows each row as a block. */}
           <div className="orders-box">
@@ -90,6 +95,12 @@ export default async function OrdersPage({ params }: { params: Promise<{ id: str
               </tbody>
             </table>
           </div>
+          {total > PAGE && (
+            <nav className="actions" aria-label="Pages">
+              {page > 1 && <Link className="pill light" href={`${path}/orders?page=${page - 1}`}>Newer orders</Link>}
+              {page * PAGE < total && <Link className="pill light" href={`${path}/orders?page=${page + 1}`}>Older orders</Link>}
+            </nav>
+          )}
         </>
       )}
     </main>

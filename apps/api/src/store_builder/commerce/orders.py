@@ -89,6 +89,8 @@ def _record(cart: Record, seen: CartView, number: int, customer: Customer) -> Re
         ],
         "total_minor": seen.total_minor,
         "created_at": now,
+        "state": "new",
+        "revision": 1,
     }
 
 

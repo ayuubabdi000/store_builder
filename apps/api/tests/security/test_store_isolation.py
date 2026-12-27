@@ -164,6 +164,7 @@ EXAMPLES = {
         "total_minor": 200,
         "created_at": NOW,
     },
+    "stock": {"product_id": uuid4(), "variant_id": None, "quantity": 5, "updated_at": NOW},
     "jobs": {"kind": "generate", "status": "queued", "attempts": 0, "created_at": NOW},
     "events": {"type": "job.queued", "created_at": NOW},
 }
