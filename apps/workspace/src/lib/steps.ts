@@ -17,7 +17,10 @@ export const STEPS: { id: Step["id"]; name: string; page: string; also?: string;
 ];
 
 /** The admin of a store. Its other pages follow (specs/003-store-admin). */
-export const ADMIN: typeof STEPS = [{ id: "orders", name: "Orders", page: "orders", icon: "orders" }];
+export const ADMIN: { id: Step["id"] | "overview"; name: string; page: string; icon: IconName }[] = [
+  { id: "overview", name: "Dashboard", page: "overview", icon: "computer" },
+  { id: "orders", name: "Orders", page: "orders", icon: "orders" },
+];
 
 /** What a number beside a step means. */
 export const COUNTED: Partial<Record<Step["id"], (count: number) => string>> = {
@@ -29,6 +32,7 @@ export const COUNTED: Partial<Record<Step["id"], (count: number) => string>> = {
 
 /** Where an owner continues with a store. */
 export const nextPage = (store: WorkspaceListItem) => {
+  if (store.store_status === "live") return "overview"; // it was published, so its owner runs it now
   if (store.store_status !== "draft") return "preview";
   return store.brief_submitted ? "generate" : "brief";
 };

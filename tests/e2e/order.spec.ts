@@ -34,6 +34,12 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await expect(page.getByRole("heading", { name: "Your store is online" })).toBeVisible({ timeout: BUILDING });
   const address = (await page.getByRole("link", { name: "Open my store" }).getAttribute("href"))!;
 
+  // Without an order, the dashboard says how to make one.
+  await page.goto("/workspaces");
+  await page.locator(".stores").getByRole("link", { name: "Candle shop" }).click();
+  await expect(page).toHaveURL(/\/overview$/); // a published store opens where its owner runs it
+  await expect(page.getByRole("heading", { name: "Your first order" })).toBeVisible();
+
   // The shopper has no account.
   const shopper = await (await browser.newContext()).newPage();
   shopper.setDefaultTimeout(15_000);
@@ -114,6 +120,35 @@ test("a shopper places a test order, which only that store's owner sees", async 
   // The owner runs the store in its admin.
   await page.goto(`${store}/deploy`);
   await page.getByRole("link", { name: /^Run your store.*3 new$/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  const whole = 3 * 50 + 2 * 50; // three candles for one shopper, and one each for two
+  const sold = Number((await page.getByRole("heading", { name: /^You sold/ }).textContent())!.match(/\$([\d.]+) with 3 orders\./)![1]);
+  expect(sold).toBeGreaterThan(whole); // and the first shopper's second product
+  const table = page.getByRole("table", { name: "Sales in the last 7 days" });
+  await expect(table.getByRole("row")).toHaveCount(8);
+  await expect(table.getByRole("row").last()).toContainText("3 orders");
+  await expect(page.locator(".best li").first()).toContainText("Morning candle");
+  await expect(page.locator(".best li").first()).toContainText("5 sold");
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.screenshot({ path: "test-results/dashboard-1440.png", fullPage: true });
+  await page.getByRole("button", { name: "Last 30 days" }).click();
+  await expect(page.getByRole("table", { name: "Sales in the last 30 days" }).getByRole("row")).toHaveCount(31);
+  await fits(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  // Every bar is inside the colored box, also the last one.
+  const cut = () =>
+    page.locator(".week").evaluate((box) => {
+      const { left, right } = box.getBoundingClientRect();
+      return [...box.querySelectorAll(".bars i, .bars span")].filter((one) => one.getBoundingClientRect().left < left || one.getBoundingClientRect().right > right).length;
+    });
+  expect(await cut()).toBe(0);
+  await page.screenshot({ path: "test-results/dashboard-360.png", fullPage: true });
+  await page.getByRole("button", { name: "Last 7 days" }).click();
+  await expect(page.getByText("$261", { exact: true })).toBeVisible();
+  expect(await cut()).toBe(0);
+  await page.screenshot({ path: "test-results/dashboard-360-week.png", fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole("link", { name: /^3 new orders/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Orders" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: /^Orders/ })).toHaveAccessibleName("Orders 3 new waiting for you");
   await expect(page.getByText("Every order is a test.")).toBeVisible();

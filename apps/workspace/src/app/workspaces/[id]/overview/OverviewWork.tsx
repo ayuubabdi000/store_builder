@@ -1,0 +1,180 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Chart } from "@/components/Chart";
+import { Notice } from "@/components/Notice";
+import { When } from "@/components/When";
+import { callApi, type ApiError, type Overview } from "@/lib/api";
+import { price, StateTag } from "../orders/OrderCard";
+
+type Period = 7 | 30;
+
+/** A day such as 2026-12-27, whatever the time zone is. */
+const said = (day: string, how: Intl.DateTimeFormatOptions) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString("en", { ...how, timeZone: "UTC" });
+
+const orders = (count: number) => (count === 1 ? "1 order" : `${count} orders`);
+
+/** Short enough to stand above a bar on a phone. Only a currency with a sign, such as $, is named. */
+function brief(minor: number, currency: string) {
+  const parts = new Intl.NumberFormat("en", {
+    style: "currency", currency, currencyDisplay: "narrowSymbol", notation: "compact", minimumFractionDigits: 0, maximumSignificantDigits: 3,
+  }).formatToParts(minor / 100);
+  return parts.filter((part) => part.type !== "literal" && (part.type !== "currency" || part.value.length === 1)).map((part) => part.value).join("");
+}
+
+export function OverviewWork({ path }: { path: string }) {
+  const [days, setDays] = useState<Period>(7);
+  const [seen, setSeen] = useState<Overview | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+
+  // Only the browser knows when a day begins for this person.
+  useEffect(() => {
+    let left = false;
+    const ask = (zone: string) => callApi<Overview>("GET", `${path}/overview?days=${days}&zone=${encodeURIComponent(zone)}`);
+    void (async () => {
+      const here = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      let result = await ask(here);
+      if (!result.ok && result.error.code === "invalid_input") result = await ask("UTC");
+      if (left) return;
+      setError(result.ok ? null : result.error);
+      if (result.ok) setSeen(result.data);
+    })();
+    return () => {
+      left = true;
+    };
+  }, [path, days]);
+
+  return (
+    <>
+      <div className="title-row">
+        <h1>Dashboard</h1>
+        {seen && seen.latest.length > 0 && (
+          <div className="choices" role="group" aria-label="Days">
+            {([7, 30] as const).map((one) => (
+              <button key={one} type="button" className="choice" aria-pressed={days === one} onClick={() => setDays(one)}>
+                Last {one} days
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {error && <Notice error={error} />}
+      {seen === null ? (
+        !error && <p role="status">One moment…</p>
+      ) : seen.latest.length === 0 ? (
+        <Beginning path={path} published={seen.published} />
+      ) : (
+        <Numbers path={path} seen={seen} />
+      )}
+    </>
+  );
+}
+
+function Beginning({ path, published }: { path: string; published: boolean }) {
+  return (
+    <section className="card" aria-labelledby="first">
+      <h2 id="first">{published ? "Your first order" : "Publish your store first"}</h2>
+      <p>
+        {published
+          ? "There are no orders yet. Make the first one yourself: open your store, put a product into the cart, and place a test order. Nobody pays, and nothing is shipped."
+          : "Your sales and orders appear here once shoppers can open your store."}
+      </p>
+      <Link className="pill" href={`${path}/deploy`}>{published ? "Go to my store’s address" : "Publish my store"}</Link>
+    </section>
+  );
+}
+
+function Numbers({ path, seen }: { path: string; seen: Overview }) {
+  const money = (minor: number) => price(minor, seen.currency ?? "USD");
+  const { days, sales, by_day: list, best_sellers: best, attention } = seen;
+  const more = sales.now - sales.before;
+  const compared =
+    seen.orders.before === 0
+      ? `There were no orders in the ${days} days before.`
+      : more === 0
+        ? `That is as much as in the ${days} days before.`
+        : `That is ${money(Math.abs(more))} ${more > 0 ? "more" : "less"} than in the ${days} days before.`;
+  return (
+    <>
+      <section className="week glow" aria-labelledby="sales">
+        <div role="status">
+          <h2 id="sales">
+            {seen.orders.now === 0 ? `No sales in the last ${days} days.` : `You sold ${money(sales.now)} with ${orders(seen.orders.now)}.`}
+          </h2>
+          <p>{compared} All of it is a test: nobody paid.</p>
+        </div>
+        <Chart
+          title={`Sales in the last ${days} days`}
+          columns={["Day", "Sales", "Orders"]}
+          bars={list.map((one, index) => ({
+            name: said(one.day, { month: "long", day: "numeric" }),
+            short:
+              index === list.length - 1 ? "Today"
+              : days === 7 ? said(one.day, { weekday: "short" })
+              : index % 7 === 1 ? said(one.day, { month: "short", day: "numeric" })
+              : "",
+            value: one.sales,
+            label: brief(one.sales, seen.currency ?? "USD"),
+            words: money(one.sales),
+            more: orders(one.orders),
+          }))}
+        />
+      </section>
+      <div className="two">
+        <section className="card" aria-labelledby="needs">
+          <h2 id="needs">What needs you</h2>
+          {attention.new_orders === 0 ? (
+            <p>Nothing. Everything is done.</p>
+          ) : (
+            <ul className="needs">
+              <li>
+                <Link href={`${path}/orders?state=new`}>
+                  <span>{attention.new_orders === 1 ? "1 new order" : `${attention.new_orders} new orders`}</span>
+                  <span>Work on {attention.new_orders === 1 ? "it" : "them"}</span>
+                </Link>
+              </li>
+            </ul>
+          )}
+        </section>
+        <section className="card" aria-labelledby="best">
+          <h2 id="best">Best sellers</h2>
+          {best.length === 0 ? (
+            <p>Nothing was sold in the last {days} days.</p>
+          ) : (
+            <ol className="best">
+              {best.map((one) => (
+                <li key={one.product_id}>
+                  <strong>{one.name}</strong>
+                  <span>{one.pieces} sold</span>
+                  <span className="track" aria-hidden="true"><i style={{ width: `${(one.pieces / best[0]!.pieces) * 100}%` }} /></span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+        <section className="card whole" aria-labelledby="latest">
+          <h2 id="latest">Latest orders</h2>
+          <table className="bill">
+            <thead>
+              <tr><th scope="col">Order</th><th scope="col">State</th><th scope="col">Total</th></tr>
+            </thead>
+            <tbody>
+              {seen.latest.map((one) => (
+                <tr key={one.number}>
+                  <th scope="row">
+                    <Link href={`${path}/orders/${one.number}`} prefetch={false}>Order {one.number}</Link>
+                    <span className="hint"><When at={one.created_at} /></span>
+                  </th>
+                  <td><StateTag state={one.state} /></td>
+                  <td>{money(one.total_minor)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </>
+  );
+}

@@ -49,7 +49,9 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
   await page.goto(publish.replace(/deploy$/, "orders"));
   await expect(page.getByText("There are no orders yet.")).toBeVisible();
   await expect(menu(page)).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link")).toHaveText([/^Orders/]);
+  await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link")).toHaveText([/^Dashboard/, /^Orders/]);
+  await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Dashboard" }).click();
+  await expect(page.getByRole("heading", { name: "Publish your store first" })).toBeVisible();
   await expect(page.getByRole("banner").getByText(/^Step/)).toHaveCount(0);
   await page.getByRole("link", { name: "Edit your store" }).click();
   await expect(menu(page).getByRole("link")).toHaveCount(8);

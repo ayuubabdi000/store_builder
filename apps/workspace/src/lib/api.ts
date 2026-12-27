@@ -294,6 +294,18 @@ export type Order = {
   created_at: string;
 };
 
+export type Overview = {
+  published: boolean;
+  currency: string | null; // nothing before the first order
+  days: 7 | 30;
+  sales: { now: number; before: number }; // in the same number of days before
+  orders: { now: number; before: number };
+  by_day: { day: string; sales: number; orders: number }[];
+  best_sellers: { product_id: string; name: string; pieces: number; sales: number }[];
+  latest: Pick<Order, "number" | "state" | "total_minor" | "created_at">[];
+  attention: { new_orders: number };
+};
+
 export type Deployments = {
   available: boolean;
   is_example: boolean;

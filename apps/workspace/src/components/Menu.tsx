@@ -51,7 +51,7 @@ export function Menu({ user, stores, open, elsewhere, chosen }: Props) {
           <ol>
             {(open.admin ? ADMIN : STEPS).map(({ id, name, page, icon }) => {
               const step = open.steps?.find((one) => one.id === id);
-              const count = step?.count != null ? COUNTED[id]?.(step.count) : undefined;
+              const count = step?.count != null ? COUNTED[step.id]?.(step.count) : undefined;
               const state = step?.state ?? "open";
               return (
                 <li key={id}>

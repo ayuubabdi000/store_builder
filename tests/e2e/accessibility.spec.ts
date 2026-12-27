@@ -227,6 +227,14 @@ test("the whole journey works with only a keyboard, and every page is accessible
 
   await page.goto(`${store}/orders`);
   await check(page, "Orders");
+  await press(page, page.getByRole("link", { name: "Dashboard" }));
+  await expect(page.getByRole("heading", { name: /^You sold .* with 1 order\.$/ })).toBeVisible();
+  await check(page, "Dashboard");
+  await press(page, page.getByRole("button", { name: "Last 30 days" }));
+  await expect(page.getByText("in the 30 days before")).toBeVisible();
+  await check(page, "Dashboard: 30 days");
+  await press(page, page.getByRole("link", { name: /^1 new order/ }));
+  await expect(page.getByRole("heading", { level: 1, name: "Orders" })).toBeVisible();
   await press(page, page.getByRole("button", { name: "Cancel… order 1" }));
   await check(page, "Orders: before canceling");
   await press(page, page.getByRole("button", { name: "No, keep it" }));
