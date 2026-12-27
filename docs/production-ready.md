@@ -80,7 +80,7 @@ These are not mistakes. They are how it is built now.
 | Pictures | 200 |
 | One product in a cart | 20 pieces |
 | New orders | 30 a minute |
-| Orders that the owner can see | The newest 100. The store admin will show all. |
+| Orders that the owner can see | All, in pages of 25 |
 | Names of shoppers | Deleted after 30 days, and up to 2 weeks later from the nightly copies |
 | Currency | One, which cannot change after products are approved |
 | Language | The workspace and the store's buttons are in English |

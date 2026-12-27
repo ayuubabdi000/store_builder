@@ -91,10 +91,10 @@
 
 **Independent Test**: two orders with one address and one with another. Forget one shopper.
 
-- [ ] T327 [P] [US4] Write tests for groups, sums without canceled orders, details that are deleted, forgetting, and addresses without personal details, in `apps/api/tests/integration/test_customers.py` · FR-209, FR-218, FR-219, NFR-202, NFR-203
-- [ ] T328 [US4] Build the list, one customer, and forgetting as in `contracts/admin-api.md`, in the same way as for one order (`LeavingData.forget_shopper`), in `apps/api/src/store_builder/commerce/customers.py`, and register it in `app.py` · FR-218, FR-219
-- [ ] T329 [US4] Build the pages in `apps/workspace/src/app/workspaces/[id]/customers/page.tsx` and `customers/[number]/page.tsx` · FR-218, FR-219, FR-221
-- [ ] T330 [US4] Add customers to `tests/e2e/order.spec.ts`, run all tests, and show the owner the pages beside the preview · FR-218, FR-219, NFR-204
+- [x] T327 [P] [US4] Write tests for groups, sums without canceled orders, details that are deleted, forgetting, and addresses without personal details, in `apps/api/tests/integration/test_customers.py` · FR-209, FR-218, FR-219, NFR-202, NFR-203
+- [x] T328 [US4] Build the list, one customer, and forgetting as in `contracts/admin-api.md`, in the same way as for one order (`LeavingData.forget_shopper`), in `apps/api/src/store_builder/commerce/customers.py`, and register it in `app.py` · FR-218, FR-219
+- [x] T329 [US4] Build the pages in `apps/workspace/src/app/workspaces/[id]/customers/page.tsx` and `customers/[number]/page.tsx` · FR-218, FR-219, FR-221
+- [x] T330 [US4] Add customers to `tests/e2e/order.spec.ts`, run all tests, and show the owner the pages beside the preview · FR-218, FR-219, NFR-204
 
 ---
 
