@@ -2,43 +2,11 @@
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { check, problems, watchPolicy } from "./check";
+import { press, reach, write } from "./keyboard";
 import { answer } from "./steps";
 import { newestLink } from "./letters";
 
 const BUILDING = 200_000;
-
-/** Moves with the Tab key until this has the focus, and expects to see where the focus is. */
-async function reach(page: Page, target: Locator) {
-  await expect(target).toBeVisible();
-  for (let presses = 0; presses < 150; presses++) {
-    if (await target.evaluate((element) => element === document.activeElement)) {
-      const seen = await target.evaluate((element) => {
-        const visible = (one: Element | null) => {
-          if (!one) return false;
-          const { outlineStyle, outlineWidth, boxShadow } = getComputedStyle(one);
-          return (outlineStyle !== "none" && outlineWidth !== "0px") || boxShadow !== "none";
-        };
-        return visible(element) || visible(element.closest("label"));
-      });
-      if (!seen) problems.push(`No visible focus: ${target}`);
-      return;
-    }
-    await page.keyboard.press("Tab");
-  }
-  throw new Error(`The keyboard cannot reach ${target}`);
-}
-
-async function press(page: Page, target: Locator) {
-  await expect(target).toBeEnabled();
-  await reach(page, target);
-  await page.keyboard.press("Enter");
-}
-
-async function write(page: Page, target: Locator, text: string) {
-  await reach(page, target);
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.keyboard.type(text);
-}
 
 test("the whole journey works with only a keyboard, and every page is accessible", async ({ page, browser }) => {
   test.setTimeout(1_500_000); // a laptop on battery needs three times as long as GitHub
@@ -279,7 +247,7 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await page.goto(`${store}/deploy`);
   await page.setViewportSize({ width: 1440, height: 800 });
   await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: /^Publish.*done$/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /^Run your store.*1 new$/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Run your store.*1 to do$/ })).toBeVisible();
   // Nothing is loaded from any other website. The second address shows the store in its frame.
   expect([...asked].filter((host) => host !== "localhost:3100" && !host.endsWith("preview.localhost:8101"))).toEqual([]);
   expect(problems, problems.join("\n")).toEqual([]);

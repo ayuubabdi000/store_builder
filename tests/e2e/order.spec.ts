@@ -119,7 +119,7 @@ test("a shopper places a test order, which only that store's owner sees", async 
 
   // The owner runs the store in its admin.
   await page.goto(`${store}/deploy`);
-  await page.getByRole("link", { name: /^Run your store.*3 new$/ }).click();
+  await page.getByRole("link", { name: /^Run your store.*3 to do$/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
   const whole = 3 * 50 + 2 * 50; // three candles for one shopper, and one each for two
   const sold = Number((await page.getByRole("heading", { name: /^You sold/ }).textContent())!.match(/\$([\d.]+) with 3 orders\./)![1]);
@@ -150,7 +150,7 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole("link", { name: /^3 new orders/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Orders" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: /^Orders/ })).toHaveAccessibleName("Orders 3 new waiting for you");
+  await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: /^Orders/ })).toHaveAccessibleName("Orders 3 to do waiting for you");
   await expect(page.getByText("Every order is a test.")).toBeVisible();
   const cards = page.locator(".order-card");
   const show = (name: string) => page.getByRole("navigation", { name: "Show" }).getByRole("link", { name: new RegExp(`^${name}`) });

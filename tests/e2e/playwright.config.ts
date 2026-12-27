@@ -6,7 +6,7 @@ import { OPERATOR } from "./operator";
 const mongo = "127.0.0.1:27018/?directConnection=true";
 const origin = "http://localhost:3100";
 
-const settings = {
+export const settings = {
   APP_ENV: "test",
   MONGODB_URI: `mongodb://sb_app:local-only@${mongo}`,
   MONGODB_ADMIN_URI: `mongodb://sb_migrate:local-only@${mongo}`,
