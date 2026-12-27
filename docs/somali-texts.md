@@ -494,3 +494,112 @@ The last four are messages to owners.
 | 396 | Hello,<br>the way shoppers pay you was changed in one of your stores. Look at it: {home}/workspaces<br>If it was not you, set a new password now: {home}/forgot | Salaan,<br>sida iibsadayaashu kuu bixiyaan lacagta ayaa laga beddelay mid ka mid ah dukaamadaada. Eeg: {home}/workspaces<br>Haddii aanad adigu beddelin, hadda samee furaha sirta ah oo cusub: {home}/forgot | |
 | 397 | An answer about real orders | Jawaab ku saabsan dalabyada dhabta ah | |
 | 398 | Hello,<br>there is a decision about real orders in one of your stores. You find it under “Payment and delivery”: {home}/workspaces | Salaan,<br>waxaa la go'aamiyay dalabyada dhabta ah ee mid ka mid ah dukaamadaada. Waxaad ka heli doontaa “Payment and delivery”: {home}/workspaces | |
+
+## Ordering for real
+
+The order form, paying the owner, and the page of an order. The last ones are the privacy page of a store with real orders.
+The drafts of the terms and the privacy text also changed: `apps/workspace/src/texts/legal/index.ts`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 399 | Where should it go? | Xaggee la geeyaa? | |
+| 400 | Only the owner sees this, to deliver your order. It is deleted 30 days after your order has ended. | Milkiilaha keliya ayaa arka, si uu dalabkaaga kuu gaarsiiyo. Waxaa la tirtiraa 30 maalmood kaddib marka dalabkaagu dhammaado. | |
+| 401 | Name | Magac | |
+| 402 | Phone | Telefoon | |
+| 403 | With + and the number of your country | Ku bilow + iyo lambarka dalkaaga | |
+| 404 | So that the owner can reach you about the delivery. | Si milkiiluhu kaaga soo waco gaarsiinta. | |
+| 405 | How do you get it? | Sideed u helaysaa? | |
+| 406 | Address | Cinwaan | |
+| 407 | Not needed if you collect it | Looma baahna haddii aad adigu soo qaadato | |
+| 408 | Email | Iimayl | |
+| 409 | Only if you want, so that the owner can write to you | Haddii aad rabto oo keliya, si milkiiluhu wax kuugu soo qoro | |
+| 410 | See the full price | Arag qiimaha oo dhan | |
+| 411 | Please look at this again: | Fadlan mar kale eeg: | |
+| 412 | Write your name. | Qor magacaaga. | |
+| 413 | Begin with + and the number of your country, like +252 61 2345678. | Ku bilow + iyo lambarka dalkaaga, sida +252 61 2345678. | |
+| 414 | Choose how you get it. | Dooro sida aad u helayso. | |
+| 415 | Write where it should go, with up to 300 letters. | Qor meesha la geynayo, ilaa 300 xaraf. | |
+| 416 | Write an address like name@example.com, or nothing. | Qor ciwaan sida magac@example.com, ama waxba ha qorin. | |
+| 417 | Choose how you pay. | Dooro sida aad u bixinayso lacagta. | |
+| 418 | Cash is only possible up to {price}. Choose another way. | Lacagta caddaanka ah waa ilaa {price} oo keliya. Dooro si kale. | |
+| 419 | Is everything right? | Wax walba ma sax baa? | |
+| 420 | Delivery to {name} | Gaarsiinta {name} | |
+| 421 | Total | Wadarta | |
+| 422 | To | Loo dirayo | |
+| 423 | Paying with | Lagu bixinayo | |
+| 424 | Sold by {name}, and not by Store Builder. | Waxaa iibinaya {name}, ee ma aha Store Builder. | |
+| 425 | (opens a new page) | (bog cusub ayuu furayaa) | |
+| 426 | Order for {price} | Ku dalbo {price} | |
+| 427 | Change something | Wax ka beddel | |
+| 428 | Something changed while you were here. Please look at the price again. Nothing is ordered yet. | Wax baa isbeddelay intii aad halkan joogtay. Fadlan mar kale eeg qiimaha. Weli waxba lama dalban. | |
+| 429 | This store takes no orders at the moment | Dukaankani hadda dalab ma qaato | |
+| 430 | You can write to its owner, or come back later. | Milkiilaha waad u qori kartaa, ama mar dambe soo noqo. | |
+| 431 | Too many tries | Isku dayo badan | |
+| 432 | Nothing was changed. Try again in a minute. | Waxba lama beddelin. Isku day mar kale daqiiqad kaddib. | |
+| 433 | That is too long | Aad bay u dheer tahay | |
+| 434 | Please open the store and try again | Fadlan fur dukaanka oo isku day mar kale | |
+| 435 | There is nothing here | Halkan waxba ma yaalliin | |
+| 436 | Order {number} | Dalabka {number} | |
+| 437 | Pay {price} to finish your order | Bixi {price} si dalabkaagu u dhammaado | |
+| 438 | The owner is checking your payment | Milkiiluhu wuxuu hubinayaa lacagtaada | |
+| 439 | Your order is being prepared | Dalabkaaga waa la diyaarinayaa | |
+| 440 | On the way to {name} | Wuxuu ku socdaa {name} | |
+| 441 | Ready to collect | Diyaar baa, kaalay qaado | |
+| 442 | Delivered | Waa la gaarsiiyay | |
+| 443 | This order is canceled | Dalabkan waa la joojiyay | |
+| 444 | Send the money from your own phone or bank. It goes directly to the owner of this store, and not to Store Builder. | Lacagta ka dir telefoonkaaga ama bangigaaga. Waxay si toos ah u tagaysaa milkiilaha dukaankan, ee uma tagayso Store Builder. | |
+| 445 | The owner could not find your payment. Look at the payment number again, and correct it, or write to the owner. | Milkiiluhu ma helin lacagtaada. Mar kale eeg lambarka lacag bixinta oo sax, ama u qor milkiilaha. | |
+| 446 | The owner compares your payment number with their own account. You do not have to do anything. | Milkiiluhu wuxuu lambarkaaga barbar dhigayaa xisaabtiisa. Adigu waxba ma aha inaad samayso. | |
+| 447 | The owner received your money. | Milkiiluhu lacagtaada wuu helay. | |
+| 448 | Please have {price} ready in cash. | Fadlan diyaarso {price} oo caddaan ah. | |
+| 449 | It takes: {time}. | Waqtiga: {time}. | |
+| 450 | Collect it here: {name}. | Halkan ka soo qaado: {name}. | |
+| 451 | Thank you for your order. | Waad ku mahadsan tahay dalabkaaga. | |
+| 452 | Nothing will be sent. If you have a question, write to the owner. | Waxba lama soo diri doono. Haddii aad su'aal qabto, u qor milkiilaha. | |
+| 453 | Please do not pay for it any more. | Fadlan lacag dambe ha u bixin. | |
+| 454 | Amount | Lacagta | |
+| 455 | Name | Magaca | |
+| 456 | Write as the reason | Sabab ahaan u qor | |
+| 457 | Nobody needs it, not even the owner. | Cidna uma baahna, xataa milkiilaha. | |
+| 458 | Have you paid? | Ma bixisay? | |
+| 459 | Payment number | Lambarka lacag bixinta | |
+| 460 | From the message of your service | Ka eeg fariinta adeeggaaga | |
+| 461 | I have paid | Waan bixiyay | |
+| 462 | You wrote: {reference} | Waxaad qortay: {reference} | |
+| 463 | Correct the number | Sax lambarka | |
+| 464 | Write the number of the payment, with 4 to 40 letters and digits. Never your PIN. | Qor lambarka lacag bixinta, 4 ilaa 40 xaraf iyo tiro. Weligaa ha qorin PIN-kaaga. | |
+| 465 | We keep your order for {time} more. | Dalabkaaga waxaan kuu haynaynaa {time} oo dheeraad ah. | |
+| 466 | Save this page. With its address you can always come back to your order. Give it only to people who may see your order. | Kaydi boggan. Ciwaankiisa ayaad mar walba dalabkaaga ugu soo noqon kartaa. Sii oo keliya dadka arki kara dalabkaaga. | |
+| 467 | The owner says that {price} is still missing. | Milkiiluhu wuxuu leeyahay weli waxaa maqan {price}. | |
+| 468 | The owner sends {price} back to you. | Milkiiluhu wuxuu kuu soo celinayaa {price}. | |
+| 469 | The owner sent {price} back to you: {note} | Milkiiluhu wuxuu kuu soo celiyay {price}: {note} | |
+| 470 | Your order | Dalabkaaga | |
+| 471 | For {name}, phone ending in {phone} | Loogu talagalay {name}, telefoonku wuxuu ku dhammaadaa {phone} | |
+| 472 | What happened | Waxa dhacay | |
+| 473 | Ordered | Waa la dalbaday | |
+| 474 | Payment not found | Lacagta lama helin | |
+| 475 | You wrote a payment number | Waxaad qortay lambarka lacag bixinta | |
+| 476 | Being prepared | Waa la diyaarinayaa | |
+| 477 | Payment received | Lacagta waa la helay | |
+| 478 | On the way | Wuu soo socdaa | |
+| 479 | Ready to collect | Diyaar baa in la qaato | |
+| 480 | Delivered | Waa la gaarsiiyay | |
+| 481 | Canceled | Waa la joojiyay | |
+| 482 | Write to the owner on WhatsApp | Milkiilaha ugu qor WhatsApp | |
+| 483 | Hello, this is about order {number}. | Salaan, waxay ku saabsan tahay dalabka {number}. | |
+| 484 | just now | hadda | |
+| 485 | {n} minutes ago | {n} daqiiqo ka hor | |
+| 486 | 1 hour ago | 1 saac ka hor | |
+| 487 | {n} hours ago | {n} saacadood ka hor | |
+| 488 | {n} days ago | {n} maalmood ka hor | |
+| 489 | {n} hours | {n} saacadood | |
+| 490 | {n} days | {n} maalmood | |
+| 491 | less than 2 hours | wax ka yar 2 saacadood | |
+| 492 | If you order, the owner of this store sees your name, phone number, and address. They are deleted 30 days after your order has ended. | Haddii aad dalbato, milkiilaha dukaankan wuxuu arkaa magacaaga, telefoonkaaga, iyo cinwaankaaga. Waxaa la tirtiraa 30 maalmood kaddib marka dalabkaagu dhammaado. | |
+| 493 | You pay the owner directly. Store Builder never receives your money. | Lacagta waxaad si toos ah u siinaysaa milkiilaha. Store Builder weligeed lacagtaada ma hesho. | |
+| 494 | What is collected: If you order: your name, phone number, address (not if you collect it), your email address if you give one, the products, how you pay, and the payment number that you write. If you use the cart: what is in it, for up to 7 days. If you report the store: what you write. Never a card number, a PIN, or a code. | Waxa la ururiyo: Haddii aad dalbato: magacaaga, telefoonkaaga, cinwaankaaga (maya haddii aad adigu soo qaadato), iimaylkaaga haddii aad bixiso, alaabta, sida aad u bixiso, iyo lambarka lacag bixinta ee aad qorto. Haddii aad isticmaasho dambiisha: waxa ku jira, ilaa 7 maalmood. Haddii aad dukaanka ka warbixiso: waxa aad qorto. Weligeed ma aha lambarka kaarka, PIN, ama koodh. | |
+| 495 | Why: So that the owner of the store can find your payment, deliver your order, and reach you about it. A report is read by the people who run Store Builder. | Sababta: Si milkiilaha dukaanku u helo lacagtaada, u soo gaarsiiyo dalabkaaga, oo uu kaala soo xiriiro. Warbixinta waxaa akhriya dadka maamula Store Builder. | |
+| 496 | Who sees it: The owner of this store: {owner}. Store Builder keeps it for them. It is not sold, not used for advertising, and never given to an AI. Everybody who has the private address of your order sees its products and steps, but not your full name, phone number, or address. | Cidda aragta: Milkiilaha dukaankan: {owner}. Store Builder ayaa u hayta. Lama iibiyo, xayeysiis looma isticmaalo, AI-na lama siiyo. Qof kasta oo haysta ciwaanka gaarka ah ee dalabkaaga wuxuu arkaa alaabta iyo tallaabooyinka, laakiin ma arko magacaaga oo dhan, telefoonkaaga, ama cinwaankaaga. | |
+| 497 | How long: All details about you are deleted 30 days after your order has ended, and at the latest 180 days after you ordered if it never ends. Up to 14 days later they are gone from safety copies. The order stays without them. | Muddada: Dhammaan xogtaada waxaa la tirtiraa 30 maalmood kaddib marka dalabkaagu dhammaado, ugu dambayn 180 maalmood kaddib markaad dalbatay haddii uusan dhammaan. Nuqullada badbaadada waxay ka baxdaa ilaa 14 maalmood oo dheeraad ah. Dalabku wuu sii jiraa iyada oo aanay ku jirin. | |
+| 498 | Your rights: You can ask the owner for a copy, for a correction, or to delete your details as soon as your order has ended. Use the address on the contact page. | Xuquuqdaada: Waxaad milkiilaha weydiisan kartaa nuqul, sixid, ama inuu tirtiro xogtaada isla marka dalabkaagu dhammaado. Isticmaal ciwaanka bogga xiriirka. | |
+| 499 | Cookies: One cookie, which remembers your cart. Nobody follows you. | Cookies: Hal cookie oo xasuusta dambiishaada. Cidna kuma raacdo. | |

@@ -32,6 +32,7 @@ all values, and [design-preview.html](design-preview.html) shows every screen.
 | 16b | Dashboard of a store | Owner | **Built**, as in [admin-preview.html](admin-preview.html) | None |
 | 16c | Stock of a store | Owner | **Built**, as in [admin-preview.html](admin-preview.html) | None |
 | 16d | Customers of a store, and one customer | Owner | **Built**, as in [admin-preview.html](admin-preview.html) | None |
+| 16f | One real order: check the money, deliver, and money to return | Owner | **Built** | None |
 | 16e | Payment and delivery, and asking for real orders | Owner | **Built**, as in [preview.html](specs/005-customer-journey/preview.html) | None |
 | 17 | Store home | Shopper | **Built** | 5 |
 | 18 | All products | Shopper | **Built** | 5 |
@@ -41,6 +42,7 @@ all values, and [design-preview.html](design-preview.html) shows every screen.
 | 20b | Delivery, paying, and returns, only in a store with real orders | Shopper | **Built** | None |
 | 21 | Cart | Shopper | **Built** | 5 |
 | 22 | Test order form | Shopper | **Built** | 5 |
+| 22b | Real order: details, full price, paying the owner, and the order's private page | Shopper | **Built**, as in [preview.html](specs/005-customer-journey/preview.html) | None |
 | 23 | Order confirmation | Shopper | **Built** | 5 |
 | 24 | Error and "not found" | Everyone | **Built** | 6 |
 | 25 | Forgotten password, and what a link from a message opens | Everyone | **Built** | None |

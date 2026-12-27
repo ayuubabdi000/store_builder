@@ -98,14 +98,14 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 
 **Independent Test**: sum, receiver, and order number on the page are the same as the owner sees.
 
-- [ ] T530 [P] [US4] Write tests for each field, areas, collecting, cash with a highest sum, sums, changes in between, a double press, copies in the order, and two stores, in `TESTS/test_real_orders.py` · FR-407 to FR-411, NFR-401
-- [ ] T531 [P] [US4] Plant a name, phone number, address, payment number, and link, and look for them in logs, events, alarms, texts for the AI, and the store's own program, in `apps/api/tests/security/test_secret_leaks.py` · FR-413, NFR-402
-- [ ] T532 [US4] Build the private link in `API/shopping/links.py`, and hide it in the record of visits in `API/core/logging.py` · FR-422, NFR-402
-- [ ] T533 [US4] Build real orders in `API/commerce/orders.py`: delivery (`Order.delivery`), sums (`Order.goods_minor`), copies of the payment details (`Order.payment`), and the first step · FR-408, FR-409, FR-414
-- [ ] T534 [US4] Write the words of all pages in English and Somali in `API/shopping/words.py`, with the fixed sentences of `contracts/shopper-pages.md` · FR-410, FR-412, FR-428, FR-430
-- [ ] T535 [US4] Build the pages for details, checking the sum, returns, and payment as in `contracts/shopper-pages.md` in `API/shopping/pages.py`, and let `API/deployments/gateway.py` answer `/checkout` in real stores · FR-407 to FR-413, FR-429
-- [ ] T536 [US4] Limit orders and payment numbers for each visitor in `API/shopping/pages.py` · NFR-407
-- [ ] T537 [US4] Update the privacy page and the line on every page in `API/trust/pages.py` and `API/trust/line.py`, and the draft in `apps/workspace/src/texts/legal/`. **A lawyer has to approve it later.** · FR-428, FR-429
+- [x] T530 [P] [US4] Write tests for each field, areas, collecting, cash with a highest sum, sums, changes in between, a double press, copies in the order, and two stores, in `TESTS/test_real_orders.py` · FR-407 to FR-411, NFR-401
+- [x] T531 [P] [US4] Plant a name, phone number, address, payment number, and link, and look for them in logs, events, alarms, texts for the AI, and the store's own program, in `apps/api/tests/security/test_secret_leaks.py` · FR-413, NFR-402
+- [x] T532 [US4] Build the private link in `API/shopping/links.py`, and hide it in the record of visits in `API/core/logging.py` · FR-422, NFR-402
+- [x] T533 [US4] Build real orders in `API/commerce/orders.py`: delivery (`Order.delivery`), sums (`Order.goods_minor`), copies of the payment details (`Order.payment`), and the first step · FR-408, FR-409, FR-414
+- [x] T534 [US4] Write the words of all pages in English and Somali in `API/shopping/words.py`, with the fixed sentences of `contracts/shopper-pages.md` · FR-410, FR-412, FR-428, FR-430
+- [x] T535 [US4] Build the pages for details, checking the sum, returns, and payment as in `contracts/shopper-pages.md` in `API/shopping/pages.py`, and let `API/deployments/gateway.py` answer `/checkout` in real stores · FR-407 to FR-413, FR-429
+- [x] T536 [US4] Limit orders and payment numbers for each visitor in `API/shopping/pages.py` · NFR-407
+- [x] T537 [US4] Update the privacy page and the line on every page in `API/trust/pages.py` and `API/trust/line.py`, and the draft in `apps/workspace/src/texts/legal/`. **A lawyer has to approve it later.** · FR-428, FR-429
 
 ---
 
@@ -115,14 +115,14 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 
 **Independent Test**: a paid order, a wrong number, and one with cash each come to the right end.
 
-- [ ] T538 [P] [US6] Write tests for every row of "Steps" in `data-model.md` and for every other change, which must be refused, with two windows, too little and too much money, a number used twice, and money to return, in `TESTS/test_order_steps.py` · FR-414 to FR-418
-- [ ] T539 [US6] Build the steps (`Order.step`, `Order.steps`) with the stock in one transaction in `API/commerce/order_steps.py` · FR-414 to FR-418
-- [ ] T540 [US6] Build the routes of `contracts/owner-api.md` for orders in `API/commerce/order_routes.py`, and close `PATCH` for real orders · FR-414 to FR-417, FR-420
-- [ ] T541 [US6] Count only paid real orders as sales, and find customers by phone number, in `API/commerce/overview.py` and `API/commerce/customers.py`. Tests in `TESTS/test_overview.py` and `TESTS/test_customers.py`. · FR-420, FR-421
-- [ ] T542 [US6] Set `Order.details_until` with the steps, and delete all new details, in `API/core/database.py`. Tests in `TESTS/test_deleting.py`. · FR-427
-- [ ] T543 [US6] Add the new details to the download in `API/accounts/export.py`. Tests in `TESTS/test_export.py`. · FR-431
-- [ ] T544 [US6] Show steps, payment, delivery, and money to return in `PAGES/workspaces/[id]/orders/` and `overview/`, and phone numbers in `customers/` · FR-416 to FR-418, FR-420
-- [ ] T545 [US6] Write the browser test of the whole way, on a phone and with only the keyboard, in `tests/e2e/selling.spec.ts`, and run all tests · NFR-403
+- [x] T538 [P] [US6] Write tests for every row of "Steps" in `data-model.md` and for every other change, which must be refused, with two windows, too little and too much money, a number used twice, and money to return, in `TESTS/test_order_steps.py` · FR-414 to FR-418
+- [x] T539 [US6] Build the steps (`Order.step`, `Order.steps`) with the stock in one transaction in `API/commerce/order_steps.py` · FR-414 to FR-418
+- [x] T540 [US6] Build the routes of `contracts/owner-api.md` for orders in `API/commerce/order_routes.py`, and close `PATCH` for real orders · FR-414 to FR-417, FR-420
+- [x] T541 [US6] Count only paid real orders as sales, and find customers by phone number, in `API/commerce/overview.py` and `API/commerce/customers.py`. Tests in `TESTS/test_overview.py` and `TESTS/test_customers.py`. · FR-420, FR-421
+- [x] T542 [US6] Set `Order.details_until` with the steps, and delete all new details, in `API/core/database.py`. Tests in `TESTS/test_deleting.py`. · FR-427
+- [x] T543 [US6] Add the new details to the download in `API/accounts/export.py`. Tests in `TESTS/test_export.py`. · FR-431
+- [x] T544 [US6] Show steps, payment, delivery, and money to return in `PAGES/workspaces/[id]/orders/` and `overview/`, and phone numbers in `customers/` · FR-416 to FR-418, FR-420
+- [x] T545 [US6] Write the browser test of the whole way, on a phone and with only the keyboard, in `tests/e2e/selling.spec.ts`, and run all tests · NFR-403
 
 **Checkpoint**: Release 3 can go to the server, for invented orders only.
 

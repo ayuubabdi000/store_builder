@@ -17,6 +17,9 @@ Data Protection Act asks for the list of services.
 | Briefs, plans, brands, products, pictures, wishes for changes | Owners | The store itself | Until the store is deleted |
 | Name, email address, and phone of a store's contact page | Owners | **Public**, so that shoppers know who is behind a store | Until it is changed, or the store is deleted |
 | Name and email address of a test order | Shoppers | For the owner of that store | 30 days, or earlier if the owner deletes them |
+| Name, phone number, address, and email address (if given) of a real order | Shoppers | So that the owner can deliver and call | 30 days after the order has ended, or earlier if the owner deletes them then. 180 days at most if it never ends. |
+| How somebody paid, the payment number, and notes in an order | Shoppers | So that the owner finds the payment | The same. The sums stay, without a name. |
+| Whom shoppers pay: service, number, and name | Owners | **Shown to everybody who has ordered** | Until the store is deleted, also in its orders |
 | Carts, without a name | Shoppers | The cart | 7 days |
 | A photo to search with | Owners | Product search | 24 hours |
 | Reports: reason, text, and an email address if given | Anybody | Deciding about a store | One year after the decision, the address 30 days |
@@ -43,7 +46,7 @@ Every night everything is copied. Copies are deleted after 14 days.
 
 ## Not kept
 
-Payment details, addresses of homes, dates of birth, identity papers, places, and what somebody looks at in a store.
+Card numbers, PINs, codes of payment services, dates of birth, identity papers, places, and what somebody looks at in a store.
 
 ## To decide with the lawyer
 

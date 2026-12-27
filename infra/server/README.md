@@ -207,7 +207,8 @@ If your server was installed before stores could be published on it, do this fir
 - **Reports about stores**: look at "Reports" in your overview once a day.
 - **Real orders**: owners can prepare payment and delivery, and ask you under "Requests". You can only say yes once the terms are in force and
   `REAL_ORDERS=on` is set. **Leave it off** until Release 4 of the customer journey is on this server, and everything under "What must be true
-  first" in `specs/005-customer-journey/spec.md` is done.
+  first" in `specs/005-customer-journey/spec.md` is done. The private page of each order depends on `PREVIEW_SIGNING_SECRET`: with a new value, every link
+  that shoppers saved stops working. Owners find the new ones on the page of each order.
 - **Somali**: sign-in, sign-up, the account page, and emails exist in Somali too. When a Somali speaker has approved the texts, set
   `LANGUAGES=en,so`, save, and press **Deploy**.
 - **Backups**: made every night at 02:30 UTC, tested by restoring them into a separate database, and deleted after 14 days. They

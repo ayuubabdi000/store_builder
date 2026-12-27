@@ -98,11 +98,13 @@ Owner: missing, `refused`, or `stopped` → `asked`. The owner can also end it (
 | `to_pay` | `canceled` | Shopper, owner, time | Returns the pieces |
 | `to_check` | `canceled` | Owner | Returns the pieces |
 | `to_deliver` | `on_the_way` (area), `ready` (collect) | Owner | - |
-| `to_deliver`, `on_the_way`, `ready` | `delivered` | Owner | With cash: `arrived_minor`, `confirmed_at`, only after a yes |
+| `to_deliver`, `on_the_way`, `ready` | `delivered` | Owner | With cash: `arrived_minor`, `confirmed_at`, only after a yes. After a no it is delivered and not paid. |
 | `to_deliver`, `on_the_way`, `ready` | `canceled` | Owner | Returns the pieces. Paid money goes to `to_return_minor`. |
 | `canceled` by time | `to_deliver` | Owner | Takes the pieces again, or is refused |
 
 One step back, by the owner: `delivered`, `on_the_way`, and `ready` to the step before. Every change needs the `revision` that was seen.
+A shopper can correct the payment number until there are 20 steps, and the owner can go back until there are 40, so that the 50 are never reached before the end.
+An order that ended by itself cannot come back once its details are deleted.
 
 **Money**: paid is `confirmed_at`. Missing is `total_minor` - `arrived_minor`, if above zero. Extra is the opposite, and goes to `to_return_minor`.
 
@@ -122,4 +124,4 @@ exists). `selling`: `store_id`, unique.
 ## Deletion and download
 
 `selling` is a store collection, so it goes with the store. Deleting a shopper's details also empties `customer_phone`, `customer_address`, and `payment.reference`, and
-the notes of all steps, and the texts of requests and of the answer. The download has all new fields.
+the notes of all steps and of money that went back, and the texts of requests and of the answer. The download has all new fields.

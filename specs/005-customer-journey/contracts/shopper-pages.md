@@ -35,5 +35,13 @@ English, and Somali once the texts are approved.
 
 **The line on every page** is in the store's language, and also has "Delivery and returns" (real stores), and "My orders" (real stores).
 
+**Hidden from the store's own code**, which runs at the same address: `Referrer-Policy: origin`, so that neither a next page nor the browser's list of pages names a private link.
+`Cross-Origin-Opener-Policy: same-origin`, so that no window of the store can look inside. A request that is not for a whole page (`Sec-Fetch-Dest`) gets 404.
+
+**Which orders a store takes** is decided by the version that shoppers see, together with the operator's yes. If the version says "you pay the owner" and there is no yes any more, the store
+takes nothing: `/-/order` answers 409, and `/shop-api/orders` answers 409 `real_store`. Private pages of open orders go on working.
+
+**Times** are written as "3 hours ago", because the page does not know the shopper's time zone.
+
 **Safety**: changes only from the store's own address. `Cache-Control: no-store` and `noindex` on all of them. A link in WhatsApp is made by the shopper's own press, and
 Store Builder sends nothing there.
