@@ -753,7 +753,7 @@ Four new messages are in `apps/api/src/store_builder/mail/texts.py`, from `secon
 | 622 | This code was used with your number already. This is the full price. | Koodkan hore ayaa loogu isticmaalay lambarkaaga. Kani waa qiimaha oo dhan. | |
 | 623 | There were too many tries. Leave it empty, or wait 15 minutes. | Isku dayo badan ayaa dhacay. Faaruq uga tag, ama sug 15 daqiiqo. | |
 | 624 | For a company? | Ma shirkad baa? | |
-| 625 | Name of the company | Magaca shirkadda | |
+| 625 | Company name | Magaca shirkadda | |
 | 626 | Only for the receipt, which keeps it | Rasiidhka oo keliya, kaas oo haynaya | |
 | 627 | Its tax number | Lambarkeeda canshuurta | |
 | 628 | Write the name of the company too, or leave both empty. | Qor sidoo kale magaca shirkadda, ama labadaba faaruq uga tag. | |

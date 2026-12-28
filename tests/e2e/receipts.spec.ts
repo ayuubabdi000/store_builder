@@ -26,7 +26,7 @@ test("a company gets a receipt with tax, and the owner gets the month", async ({
 
   const { shopper, button, buy } = await shopAt(browser, address);
   await buy();
-  await shopper.getByLabel(/^Name/).first().fill("Amina Yusuf");
+  await shopper.getByLabel(/^Name/).fill("Amina Yusuf");
   await shopper.getByLabel(/^Phone/).fill("+252 61 7654321");
   await shopper.getByRole("radio", { name: /^Collect it yourself/ }).check();
   await shopper.getByRole("radio", { name: /^EVC Plus/ }).check();
@@ -34,7 +34,7 @@ test("a company gets a receipt with tax, and the owner gets the month", async ({
   await shopper.getByLabel(/^Its tax number/).fill("C-77");
   await button("See the full price").click();
   await expect(shopper.getByText("Write the name of the company too")).toBeVisible();
-  await shopper.getByLabel(/^Name of the company/).fill("Hodan Trading");
+  await shopper.getByLabel(/^Company name/).fill("Hodan Trading");
   await check(shopper, "Order: for a company");
   await button("See the full price").click();
   await button(/^Order for/).click();

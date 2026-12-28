@@ -47,7 +47,7 @@ WORDS: dict[Language, dict[str, Any]] = {
         "bad_email": "Write an address like name@example.com, or nothing.",
         "bad_pay": "Choose how you pay.",
         "company": "For a company?",
-        "company_name": "Name of the company",
+        "company_name": "Company name",
         "company_help": "Only for the receipt, which keeps it",
         "tax_number": "Its tax number",
         "bad_company": "Write the name of the company too, or leave both empty.",
