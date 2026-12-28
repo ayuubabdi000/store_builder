@@ -91,7 +91,7 @@ def create_gateway(
         """Everything is checked on every visit, so nothing stays open by mistake."""
         host = address.fullmatch(request.headers.get("host", ""))
         permission = signer.read(kind, text)
-        if host is None or permission is None or permission.version_id != UUID(host[1]):
+        if host is None or permission is None or permission.workspace_id != UUID(host[1]):
             return None
         accounts: AccountData = request.app.state.accounts
         user = await accounts.find_session_user(
@@ -125,7 +125,7 @@ def create_gateway(
         accounts: AccountData = request.app.state.accounts
         hosted: HostedData = request.app.state.hosted
         if host := address.fullmatch(domain):
-            real = await accounts.version_exists(UUID(host[1]))
+            real = await accounts.has_version(UUID(host[1]))
         elif host := shop.fullmatch(domain):
             real = await hosted.find_shown(host[1]) is not None
         else:

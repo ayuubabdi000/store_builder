@@ -86,8 +86,9 @@ def test_the_owner_sees_the_store(shop: Shop, gateway: TestClient, store: FakeSt
     assert shop.post("previews").json()["error"]["code"] == "no_store"
     created(shop)
     owner = Visitor(gateway, link(shop))
-    version = own_store(shop)["current_version_id"]
-    assert owner.host == f"{version.hex}.preview.localhost:8001"
+    # One address for all of its versions, because each address needs a certificate.
+    workspace = own_store(shop)["workspace_id"]
+    assert owner.host == f"{workspace.hex}.preview.localhost:8001"
     opened = owner.open()
     assert opened.status_code == 303 and opened.headers["location"] == "/"
     for part in ("__Host-", "HttpOnly", "Secure", "SameSite=None", "Partitioned"):
@@ -298,14 +299,15 @@ def test_unsafe_settings_are_refused() -> None:
 def test_only_real_previews_get_a_certificate(shop: Shop, gateway: TestClient) -> None:
     ready(shop)
     build(shop)
-    [version] = shop.records("store_versions")
+    [version], store = shop.records("store_versions"), own_store(shop)
     base = "preview.localhost:8001"
     asked = {
-        f"{version['_id'].hex}.{base}": 200,
+        f"{store['workspace_id'].hex}.{base}": 200,
         f"{uuid4().hex}.{base}": 404,
         base: 404,
-        f"x.{version['_id'].hex}.{base}": 404,
-        f"{version['_id'].hex}.example.com": 404,
+        f"x.{store['workspace_id'].hex}.{base}": 404,
+        f"{version['_id'].hex}.{base}": 404,
+        f"{store['workspace_id'].hex}.example.com": 404,
     }
     for domain, status in asked.items():
         assert gateway.get("/_certificate", params={"domain": domain}).status_code == status, domain

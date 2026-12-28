@@ -530,12 +530,18 @@ class AccountData:
     def __init__(self, database: Database) -> None:
         self._database = database
 
-    async def version_exists(self, version_id: UUID) -> bool:
-        """Whether a preview address belongs to a real store. Says nothing about whose it is."""
-        for name in ("store_versions", "change_requests"):  # a change has a preview of its own
-            if await self._database[name].find_one({"_id": version_id}, {"_id": 1}):
-                return True
-        return False
+    async def has_version(self, workspace_id: UUID) -> bool:
+        """Whether this workspace has a store that can be shown to its owner."""
+        store = await self._database["stores"].find_one({"workspace_id": workspace_id}, {"_id": 1})
+        if store is None:
+            return False
+        query = {"store_id": store["_id"]}
+        return any(
+            [
+                await self._database[name].find_one({**query, **more}, {"_id": 1}) is not None
+                for name, more in (("store_versions", {}), ("change_requests", {"status": "ready"}))
+            ]
+        )
 
     async def create_user(self, user: Record) -> None:
         try:

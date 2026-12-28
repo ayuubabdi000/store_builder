@@ -214,8 +214,8 @@ If your server was installed before stores could be published on it, do this fir
 - **Backups**: made every night at 02:30 UTC, tested by restoring them into a separate database, and deleted after 14 days. They
   are on the same server, so they do not help if the whole server is lost. Turn on Hostinger's own VPS backups too, or
   use Dokploy's **Volume Backups** to send the `backups` volume somewhere else.
-- **Certificates**: each new store version and each published store gets its own free certificate, at most 50 a week
-  together. If that is ever not enough, one certificate for all can replace them.
+- **Certificates**: the preview of each store and each published store gets its own free certificate, at most 50 a week
+  together. New versions need no new one. If that is ever not enough, one certificate for all can replace them.
 - **Visitors' addresses**: the web server names each visitor of a store to the program with the certificates (PROXY protocol), so that
   limits count people and not the server. If that ever stops working, only the limits for the whole store are left.
 - **After a restart**: published stores open again by themselves, within a few minutes.

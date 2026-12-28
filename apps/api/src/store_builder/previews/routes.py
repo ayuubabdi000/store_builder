@@ -47,4 +47,7 @@ async def create(
         session=session_key(request).hex(),
     )
     origin = urlsplit(settings.preview_origin)
-    return PreviewLink(address=f"{origin.scheme}://{version_id.hex}.{origin.netloc}/_open/{link}")
+    # One address for all versions of a store. Each address needs a certificate, and there are only
+    # 50 a week, which new stores need too.
+    host = f"{workspace.record['_id'].hex}.{origin.netloc}"
+    return PreviewLink(address=f"{origin.scheme}://{host}/_open/{link}")
