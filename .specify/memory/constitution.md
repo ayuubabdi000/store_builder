@@ -100,6 +100,9 @@ Services for sending emails and for alarms are allowed, each through a replaceab
 Shoppers may pay a store's owner **directly and by hand**, as approved in `specs/005-customer-journey/spec.md` (added on 2026-12-27). Store
 Builder MUST NOT receive, hold, or send money, and MUST NOT ask for a card number, a PIN, or a code of a payment service.
 
+Owners may pay the operator for their plan through a payment service that never holds the money, on the service's own page, as approved in
+`specs/007-chainpayments/spec.md` (added on 2026-12-28). Only a proven answer of the service, or the operator, may mark a plan as paid.
+
 After the MVP, these limits stay until a specification of their own is approved: no payments through Store Builder, no external commerce
 platform, no mobile apps, and no autonomous backend or database changes.
 
@@ -133,4 +136,4 @@ Repository documentation MUST list environment variable names only, never secret
 - **Compliance** MUST be checked in every plan and code review. Any exception MUST be documented
   with its justification in `plan.md`.
 
-**Version**: 1.5.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-27
+**Version**: 1.6.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-28

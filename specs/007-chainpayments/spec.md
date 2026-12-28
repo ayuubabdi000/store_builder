@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-28
 
-**Status**: Draft. Waits for the approval of the project owner.
+**Status**: Approved by the project owner on 2026-12-28, with the change of the constitution to 1.6.0
 
 **Input**: User description: "Integrate ChainPayments into Store Builder", with a paid plan that is activated exactly once and only after a proven payment. Written from the [official documentation](https://chainpayments.io/docs), read on 2026-12-28.
 
