@@ -295,6 +295,8 @@ Phase 20 is **built and not tested yet**, because the owner stopped the tests. A
 
 **Independent Test**: 30 stores online, each visited and ordered from.
 
+**Stopped by the owner on 2026-12-28**, before anything was built. Waking takes 2 seconds without gVisor, and is not measured with it. Go on with T705: it needs gVisor (89 MB, the owner decides about the download) or a trial on the real server. How it was tried: after building, the sandbox packs `.next` without its `cache`, `types`, and `trace` with `tar`, and a new sandbox unpacks it and only runs `next start`.
+
 - [ ] T701 [US14] Keep the finished files of a published store, with a check number, in `API/deployments/` · FR-532
 - [ ] T702 [P] [US14] Write tests for sleeping, waking, two visitors at once, a full server, a changed file, the files of another store, deleting, and orders while a store sleeps, in `TESTS/test_sleeping.py` · FR-532, NFR-501
 - [ ] T703 [US14] Start a store from its finished files in `sandbox/` and `API/sandbox/` · FR-532

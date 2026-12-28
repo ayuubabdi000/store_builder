@@ -72,3 +72,17 @@ design fails keeps the standard design, and its owner can ask again. Earlier rou
 - Several owners at once. The text service allows 5 requests a minute for everybody together, so two people wait longer.
 - Real marketplace searches at this scale, because each one costs a credit.
 - The quality of texts and designs in the eyes of other people.
+
+## Waking a store that sleeps
+
+Measured on 2026-12-28 on the development computer, for Release 5 (T705 of `specs/006-complete-product/tasks.md`). The target is
+5 seconds until the first page is there. It was the example store, without products, in a sandbox with the limits of a published store.
+
+| How it starts | First page there | Tried |
+|---------------|------------------|-------|
+| Built again, as today | 17.7 seconds | Once |
+| From its finished files, 4 MB packed | 1.8 to 2.0 seconds | 5 times |
+
+**This was without gVisor, so it does not show yet that the target is met.** The real server uses gVisor, which is slower: opening
+a store took 6 to 10 seconds without it, and 40 seconds with it on a busy computer (`specs/001-store-builder-mvp/research.md`).
+Memory was not measured. The owner decided to stop before measuring with gVisor.

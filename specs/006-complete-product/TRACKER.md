@@ -51,7 +51,7 @@
 | Part | State | On GitHub | What it means |
 |------|-------|-----------|---------------|
 | Owners pay you | 🔨 built, not tested | No | You write plans and prices, owners pay you directly, and only your yes counts. Without a plan of yours, nothing changes. |
-| More stores online | ⬜ next | - | Stores that nobody visits sleep |
+| More stores online | ⏸ stopped by you | - | Waking takes 2 seconds without gVisor. With gVisor, as on your server, it is not measured. Six stores stay the limit. |
 | Test copy, and going back | ⬜ | - | A mistake reaches the copy, not real people |
 | Your prices, and whom to pay | 🙋 | - | You type them in under "Plans", in your own overview |
 | Lawyer or accountant for what you sell | 🙋 | - | Before the first owner pays |
