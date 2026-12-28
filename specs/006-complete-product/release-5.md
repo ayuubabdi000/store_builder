@@ -1,6 +1,6 @@
 # Plan of Release 5: Growing
 
-**Date**: 2026-12-28 | **State**: waits for approval | **Wishes**: Stories 13 to 15, FR-530 to FR-535, in [spec.md](spec.md) | **Tasks**: Phases 20 to 23 in [tasks.md](tasks.md)
+**Date**: 2026-12-28 | **State**: approved on 2026-12-28 | **Wishes**: Stories 13 to 15, FR-530 to FR-535, in [spec.md](spec.md) | **Tasks**: Phases 20 to 23 in [tasks.md](tasks.md)
 
 ## Summary
 

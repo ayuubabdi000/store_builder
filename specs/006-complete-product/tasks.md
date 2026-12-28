@@ -268,7 +268,9 @@ Before anything of it goes to a server, all tests run once, and T650, T664, and 
 
 # Release 5: Growing
 
-**Input**: [release-5.md](release-5.md). Waits for approval.
+**Input**: [release-5.md](release-5.md). Approved on 2026-12-28.
+
+Phase 20 is **built and not tested yet**, because the owner stopped the tests. A cross means here: the code and its tests are written, and the types fit.
 
 ## Phase 20: Owners Pay for Store Builder, User Story 15 (P3)
 
@@ -276,14 +278,14 @@ Before anything of it goes to a server, all tests run once, and T650, T664, and 
 
 **Independent Test**: one invented owner tries, pays, forgets to pay, and pays again.
 
-- [ ] T691 [US15] Write the migration `apps/api/migrations/0034_plans.py` with "What Is Saved" of `release-5.md` · FR-533
-- [ ] T692 [P] [US15] Write tests for no plan at all, trying, choosing, confirming, refusing, paying early, a changed price, all notes, the 14 days, going offline, coming back, own limits, a waiting payment at the end, helpers, and two owners, in `TESTS/test_plans.py` · FR-533 to FR-535, NFR-501
-- [ ] T693 [P] [US15] Write tests that an unpaid owner can finish an order, download, and leave, and that shoppers still open their orders, in `TESTS/test_unpaid.py` · FR-535
-- [ ] T694 [US15] Build plans and payments in `API/accounts/plans.py`, and use their limits in `API/usage/limits.py` · FR-533, FR-534
-- [ ] T695 [US15] Send the notes, take unpaid stores offline, and bring them back, in the timer of the API · FR-535
-- [ ] T696 [US15] Build the owner's page "Plan" in `PAGES/account/plan/` · FR-534
-- [ ] T697 [US15] Build plans, waiting payments, and whom to pay for the operator in `API/operator/routes.py` and `PAGES/operator/` · FR-533, FR-534
-- [ ] T698 [US15] Add both to the download, to deleting, and to `docs/personal-data.md` · FR-539
+- [x] T691 [US15] Write the migration `apps/api/migrations/0034_plans.py` with "What Is Saved" of `release-5.md` · FR-533
+- [x] T692 [P] [US15] Write tests for no plan at all, trying, choosing, confirming, refusing, paying early, a changed price, all notes, the 14 days, going offline, coming back, own limits, a waiting payment at the end, helpers, and two owners, in `TESTS/test_plans.py` · FR-533 to FR-535, NFR-501
+- [x] T693 [P] [US15] Write tests that an unpaid owner can finish an order, download, and leave, and that shoppers still open their orders, in `TESTS/test_unpaid.py` · FR-535
+- [x] T694 [US15] Build plans and payments in `API/accounts/plans.py`, and use their limits in `API/usage/limits.py` · FR-533, FR-534
+- [x] T695 [US15] Send the notes, take unpaid stores offline, and bring them back, in the timer of the API · FR-535
+- [x] T696 [US15] Build the owner's page "Plan" in `PAGES/account/plan/` · FR-534
+- [x] T697 [US15] Build plans, waiting payments, and whom to pay for the operator in `API/operator/routes.py` and `PAGES/operator/` · FR-533, FR-534
+- [x] T698 [US15] Add both to the download, to deleting, and to `docs/personal-data.md` · FR-539
 - [ ] T699 Write your prices and whom to pay on the operator pages. **Needs the owner.** · FR-533
 - [ ] T700 Ask a lawyer or accountant about terms, receipts, and tax for what you sell. **Needs the owner.** · FR-534
 

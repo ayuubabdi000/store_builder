@@ -46,13 +46,22 @@
 | Public reviews | 🔨 built, not tested | No | Only after a delivered real order. Owners can answer and report, and not remove. |
 | One sentence about reviews in the terms | 🙋 | - | A lawyer reads it, before the first public review |
 
+## Release 5: Growing
+
+| Part | State | On GitHub | What it means |
+|------|-------|-----------|---------------|
+| Owners pay you | 🔨 built, not tested | No | You write plans and prices, owners pay you directly, and only your yes counts. Without a plan of yours, nothing changes. |
+| More stores online | ⬜ next | - | Stores that nobody visits sleep |
+| Test copy, and going back | ⬜ | - | A mistake reaches the copy, not real people |
+| Your prices, and whom to pay | 🙋 | - | You type them in under "Plans", in your own overview |
+| Lawyer or accountant for what you sell | 🙋 | - | Before the first owner pays |
+
 ## The later releases
 
 Each gets its own plan when it is its turn, and you approve it before I build.
 
 | Release | What it brings | State | Needs you |
 |---------|----------------|-------|-----------|
-| 5. Growing | Owners pay you, more stores, test copy | 📋 [plan](release-5.md) written, waits for your yes | Your prices. A bigger server only if the measurements say so. |
 | Later | Automatic payment | ⬜ | A payment company that accepts owners in Somalia |
 
 ## Waiting for you, from everything before

@@ -840,3 +840,37 @@ Also new: the parts about photos, reviews, and cookies in `apps/api/src/store_bu
 | 693 | bought here | halkan ayuu ka iibsaday | |
 | 694 | Back to the product | Ku noqo alaabta | |
 | 695 | Reviews | Qiimaynaha | |
+
+## Plans of owners
+
+Also new: five messages in `apps/api/src/store_builder/mail/texts.py`, from `plan_ends` to `plan_refused`, and three problems
+in `apps/workspace/src/texts/so.ts`, from `plan_ended` to `payment_waiting`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 696 | Your plan | Qorshahaaga | |
+| 697 | See your plan | Eeg qorshahaaga | |
+| 698 | Store Builder costs you nothing now. | Hadda Store Builder lacag kaama qaado. | |
+| 699 | “{name}” is paid until {date}. Nothing is taken from you automatically. | “{name}” waa la bixiyay ilaa {date}. Wax si toos ah lagaama qaado. | |
+| 700 | “{name}” ended on {date}. Everything still works until {offline}. Then your stores go offline until you choose a plan. | “{name}” wuxuu dhammaaday {date}. Wax walba way shaqeynayaan ilaa {offline}. Kaddib dukaamadaadu way xirmayaan ilaa aad qorshe doorato. | |
+| 701 | “{name}” ended on {date}, so your stores are offline. Nothing is deleted. You can still finish open orders, download your data, and leave. | “{name}” wuxuu dhammaaday {date}, markaa dukaamadaadu way xiran yihiin. Waxba lama tirtirin. Weli waad dhammaystiri kartaa dalabyada furan, soo dejisan kartaa xogtaada, oo bixi kartaa. | |
+| 702 | Choose a plan | Dooro qorshe | |
+| 703 | There is no plan to choose now. | Hadda ma jiro qorshe la doorto. | |
+| 704 | {price} for {months} months | {price} muddo {months} bilood ah | |
+| 705 | {price} for 1 month | {price} muddo 1 bil ah | |
+| 706 | A month: {ai} AI works, {searches} product searches, {pictures} pictures. {stores} stores, {online} of them online. | Bishii: {ai} shaqo AI, {searches} raadin alaab, {pictures} sawir. {stores} dukaan, {online} ka mid ah online. | |
+| 707 | How to pay | Sida loo bixiyo | |
+| 708 | Pay it yourself, in this way. Store Builder never touches your money. | Adigu sidan u bixi. Store Builder weligiis lacagtaada ma taabto. | |
+| 709 | Write this as the reason, so that we know it is you: | Tan u qor sababta, si aan u ogaanno inaad adigu tahay: | |
+| 710 | The number of your payment | Lambarka lacag bixintaada | |
+| 711 | It is in the message that you got after paying. Never type a card number or a PIN here. | Wuxuu ku jiraa farriinta aad heshay markaad bixisay. Weligaa halkan ha ku qorin lambarka kaarka ama PIN. | |
+| 712 | I have paid | Waan bixiyay | |
+| 713 | being checked | waa la hubinayaa | |
+| 714 | If you pay early, the time is added at the end. | Haddii aad hore u bixiso, waqtiga waxaa lagu daraa dhammaadka. | |
+| 715 | Your payments | Lacag bixinnadaada | |
+| 716 | arrived | way timid | |
+| 717 | not found | lama helin | |
+| 718 | The reason: {why} | Sababta: {why} | |
+| 719 | Your plan ends on {date}. | Qorshahaagu wuxuu dhammaanayaa {date}. | |
+| 720 | Your plan has ended. After 14 days your stores go offline. | Qorshahaagu wuu dhammaaday. 14 maalmood kaddib dukaamadaadu way xirmayaan. | |
+| 721 | Your plan has ended, so your stores are offline. | Qorshahaagu wuu dhammaaday, markaa dukaamadaadu way xiran yihiin. | |
