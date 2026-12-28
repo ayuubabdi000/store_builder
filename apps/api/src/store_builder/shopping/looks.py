@@ -39,7 +39,10 @@ form:has(#collect:checked) .place{display:none}
 button{box-sizing:border-box;display:block;width:100%;margin-top:1.25rem;min-height:3.25rem;
 padding:.6rem 1.25rem;font:inherit;font-weight:600;color:#fff;background:#1f5c4a;border:0;
 border-radius:.5rem}.plain{background:none;color:#0b4f8a;text-decoration:underline;
-font-weight:400;margin-top:.25rem}.problem{color:#8f1d14;font-weight:600}
+font-weight:400;margin-top:.25rem}
+.second{color:#1f5c4a;background:#fff;border:1px solid #1f5c4a;margin-top:.75rem}
+.hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.problem{color:#8f1d14;font-weight:600}
 .sum{font-size:1.25rem;font-weight:700}.sum dd{max-width:70%}
 .big dd{font-size:1.35rem;font-weight:700;overflow-wrap:anywhere;flex:0 1 auto}
 .to dd{flex:0 1 auto;white-space:pre-line;overflow-wrap:anywhere}

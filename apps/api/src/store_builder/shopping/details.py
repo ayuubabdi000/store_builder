@@ -38,7 +38,7 @@ class Details:
         seen = [cart.price_check, self.delivery, self.payment, self.total(cart)]
         return hashlib.sha256(json.dumps(seen, sort_keys=True).encode()).hexdigest()
 
-    def buyer(self, language: Language, pay_hours: int) -> Buyer:
+    def buyer(self, language: Language, selling: Record) -> Buyer:
         collects = self.delivery["kind"] == COLLECT
         return Buyer(
             name=self.given["name"],
@@ -48,7 +48,8 @@ class Details:
             delivery=self.delivery,
             payment=self.payment,
             language=language,
-            pay_hours=pay_hours,
+            pay_hours=selling["pay_hours"],
+            return_days=selling["return_days"],
         )
 
 

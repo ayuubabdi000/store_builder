@@ -103,7 +103,9 @@ WORDS: dict[Language, dict[str, Any]] = {
              "they are gone from safety copies. The order stays without them."),
             ("Your rights", "You can ask the owner for a copy, for a correction, or to delete "
              "your details as soon as your order has ended. Use the address on the contact page."),
-            ("Cookies", "One cookie, which remembers your cart. Nobody follows you."),
+            ("Cookies", "Two cookies. One remembers your cart for 7 days. The other one remembers "
+             "which orders were placed on this device, for up to 180 days, and you can empty it "
+             "under \"My orders\". No program of the store can read them. Nobody follows you."),
         ),
     },
     "so": {
@@ -172,7 +174,10 @@ WORDS: dict[Language, dict[str, Any]] = {
              "sii jiraa iyada oo aanay ku jirin."),
             ("Xuquuqdaada", "Waxaad milkiilaha weydiisan kartaa nuqul, sixid, ama inuu tirtiro "
              "xogtaada isla marka dalabkaagu dhammaado. Isticmaal ciwaanka bogga xiriirka."),
-            ("Cookies", "Hal cookie oo xasuusta dambiishaada. Cidna kuma raacdo."),
+            ("Cookies", "Laba cookie. Mid wuxuu xasuustaa dambiishaada 7 maalmood. Kan kale wuxuu "
+             "xasuustaa dalabyada qalabkan laga sameeyay, ilaa 180 maalmood, waadna ka tirtiri "
+             "kartaa \"Dalabyadayda\". Barnaamij dukaanku leeyahay ma akhrin karo. Cidna kuma "
+             "raacdo."),
         ),
     },
 }  # fmt: skip
@@ -255,8 +260,8 @@ def report_form(
     )
 
 
-def read_form(body: bytes) -> dict[str, str]:
-    pairs = parse_qsl(body.decode(errors="replace"), keep_blank_values=True, max_num_fields=10)
+def read_form(body: bytes, most: int = 10) -> dict[str, str]:
+    pairs = parse_qsl(body.decode(errors="replace"), keep_blank_values=True, max_num_fields=most)
     return dict(pairs)
 
 

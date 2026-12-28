@@ -158,7 +158,8 @@ async def _pictures(archive: zipfile.ZipFile, folder: str, store: StoreData) -> 
 
 # What only a real order has.
 _REAL_ORDER = ("step", "steps", "customer_phone", "customer_address", "language", "delivery",
-               "payment", "goods_minor", "pay_until", "ended_at", "requests", "answer")  # fmt: skip
+               "payment", "goods_minor", "pay_until", "ended_at", "requests", "answer",
+               "return_days")  # fmt: skip
 
 
 def _order(order: Record) -> Record:

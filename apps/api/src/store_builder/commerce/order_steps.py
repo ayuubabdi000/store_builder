@@ -71,6 +71,19 @@ def money_to_return(order: Record) -> int:
     return 0 if "returned_at" in payment else int(payment.get("to_return_minor", 0))
 
 
+def sent_back(order: Record) -> int:
+    """All that the owner has ever sent back for this order."""
+    payment = order["payment"]
+    last = payment.get("to_return_minor", 0) if "returned_at" in payment else 0
+    return int(payment.get("returned_minor", last))
+
+
+def open_request(order: Record) -> Record | None:
+    """A shopper's request that is not finished yet. There is never more than one."""
+    wanted = ("asked", "accepted")
+    return next((one for one in order.get("requests", []) if one["state"] in wanted), None)
+
+
 def ended_by_itself(order: Record) -> bool:
     last = order["steps"][-1]
     return bool(last["step"] == "canceled" and last["by"] == "time")
@@ -93,6 +106,9 @@ def choices(order: Record) -> list[Step]:
         found = [steps[-2]["step"]]
     elif ended_by_itself(order) and not is_paid(order) and order["details_until"] is not None:
         found = ["to_deliver"]  # the money came late
+    if open_request(order):
+        # First the shopper gets an answer. Then the order can end in another way.
+        found = [one for one in found if one != "canceled" and step != "delivered"]
     if len(steps) >= MOST_BEFORE_THE_END:
         found = [one for one in found if not _goes_back(step, one)]
     return found
@@ -104,7 +120,7 @@ def _goes_back(step: Step, to: Step) -> bool:
     ))  # fmt: skip
 
 
-async def _find(store: StoreData, number: int) -> Record:
+async def find_real(store: StoreData, number: int) -> Record:
     order = await store.find_one("orders", {"number": number})
     if order is None:
         raise not_found()
@@ -141,7 +157,7 @@ def _later(order: Record, now: datetime) -> datetime:
 
 async def change_step(store: StoreData, number: int, wish: NextStep, user_id: UUID) -> Record:
     """The owner's change. `wish.revision` is what they looked at while deciding."""
-    order = await _find(store, number)
+    order = await find_real(store, number)
     if wish.revision != revision_of(order):
         raise changed()
     step, to, now = order["step"], wish.to, datetime.now(UTC)
@@ -173,7 +189,7 @@ async def change_step(store: StoreData, number: int, wish: NextStep, user_id: UU
         fields["ended_at"] = now
     elif step in ENDED:
         gone.append("ended_at")
-    if order["details_until"] is not None:
+    if order["details_until"] is not None and not open_request(order):
         if to in ENDED:
             fields["details_until"] = now + DETAILS_LAST
         elif step in ENDED:
@@ -205,9 +221,10 @@ def _give_back(payment: Record) -> None:
     """All that arrived, without what was sent back before."""
     if "confirmed_at" not in payment:
         return
-    before = payment.get("to_return_minor", 0) if "returned_at" in payment else 0
+    before = sent_back({"payment": payment})
     if payment["arrived_minor"] > before:
         payment["to_return_minor"] = payment["arrived_minor"] - before
+        payment["returned_minor"] = before
         payment.pop("returned_at", None)
 
 
@@ -262,7 +279,7 @@ async def _save(
 
 async def note_returned(store: StoreData, number: int, wish: Returned, user_id: UUID) -> Record:
     """The owner has sent the money back, and says how."""
-    order = await _find(store, number)
+    order = await find_real(store, number)
     if wish.revision != revision_of(order):
         raise changed()
     amount, payment = money_to_return(order), dict(order["payment"])
@@ -285,6 +302,7 @@ async def note_returned(store: StoreData, number: int, wish: Returned, user_id: 
     payment = {
         **payment,
         "to_return_minor": amount,
+        "returned_minor": sent_back(order) + amount,
         "returned_at": now,
         "returned_note": "; ".join(notes)[-200:],
     }

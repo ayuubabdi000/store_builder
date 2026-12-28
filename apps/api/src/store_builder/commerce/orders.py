@@ -54,6 +54,7 @@ class Buyer:
     payment: Record
     language: Language
     pay_hours: int
+    return_days: int
 
 
 class OrderLine(Strict):
@@ -140,6 +141,7 @@ def _real(order: Record, buyer: Buyer) -> Record:
         "language": buyer.language,
         "delivery": buyer.delivery,
         "payment": buyer.payment,
+        "return_days": buyer.return_days,
         "goods_minor": order["total_minor"],
         "total_minor": order["total_minor"] + buyer.delivery["price_minor"],
         "step": step,

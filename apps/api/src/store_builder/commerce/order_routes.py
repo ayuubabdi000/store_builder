@@ -6,12 +6,14 @@ Tests have states, and real orders have steps.
 import re
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Query, Request
 from pydantic import Field, StringConstraints
 
 from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import CurrentUser
+from store_builder.commerce import requests
 from store_builder.commerce.order_states import (
     State,
     change_state,
@@ -31,6 +33,8 @@ from store_builder.commerce.order_steps import (
     missing_money,
     money_to_return,
     note_returned,
+    open_request,
+    sent_back,
 )
 from store_builder.commerce.orders import OrderLine, order_lines
 from store_builder.commerce.selling import ways
@@ -48,6 +52,10 @@ PageNumber = Annotated[int, Field(ge=1, le=10_000)]
 
 # Money that has to go back, until the owner has noted that it was sent.
 OWED: Record = {"payment.to_return_minor": {"$gt": 0}, "payment.returned_at": {"$exists": False}}
+
+
+HELP: Record = {"requests": {"$elemMatch": {"state": {"$in": ["asked", "accepted"]}}}}
+SLOW = timedelta(days=3)
 
 
 class Delivery(Strict):
@@ -81,6 +89,36 @@ class StepDone(Strict):
     note: str
 
 
+class RequestItem(Strict):
+    product_name: str
+    variant_label: str
+    quantity: int
+
+
+class HelpRequest(Strict):
+    """What a shopper said is wrong, and how it goes on."""
+
+    id: UUID
+    at: datetime
+    reason: requests.Reason
+    items: list[RequestItem]
+    text: str
+    state: Literal["asked", "accepted", "refused", "finished"]
+    most_minor: int  # that can go back for it
+    way: Literal["money", "replace"] | None = None
+    reply: str = ""
+    money_minor: int | None = None
+    back_to_stock: bool | None = None
+    answered_at: datetime | None = None
+    finished_at: datetime | None = None
+
+
+class HowItWas(Strict):
+    good: bool
+    text: str
+    at: datetime
+
+
 class RealPart(Strict):
     """What only a real order has."""
 
@@ -97,6 +135,8 @@ class RealPart(Strict):
     to_return_minor: int
     pay_until: datetime | None
     details_until: datetime | None
+    requests: list[HelpRequest]
+    answer: HowItWas | None
 
 
 class OwnerOrder(Strict):
@@ -130,6 +170,8 @@ class Waiting(Strict):
     canceled: int = 0
     # Payments that wait for the owner longer than a shopper has for paying.
     late: int = 0
+    requests: int = 0  # for help, that wait for an answer or for their end
+    slow_requests: int = 0  # without an answer for three days
 
 
 class Counts(Strict):
@@ -180,7 +222,7 @@ def _real_part(order: Record, known: bool) -> RealPart | None:
             **{name: payment[name] for name in same if name in payment},
             reference=payment.get("reference") if known else None,
             reference_changed=len(reported) > 1,
-            returned_minor=payment["to_return_minor"] if "returned_at" in payment else 0,
+            returned_minor=sent_back(order),
         ),
         goods_minor=order["goods_minor"],
         paid=is_paid(order),
@@ -188,7 +230,24 @@ def _real_part(order: Record, known: bool) -> RealPart | None:
         to_return_minor=back,
         pay_until=order.get("pay_until"),
         details_until=order["details_until"] if known else None,
+        requests=[_request(order, one) for one in order.get("requests", [])],
+        answer=HowItWas(**order["answer"]) if "answer" in order else None,
     )
+
+
+def _request(order: Record, one: Record) -> HelpRequest:
+    names = {(line["product_id"], line["variant_id"]): line for line in order["items"]}
+    lines = [(names[i["product_id"], i["variant_id"]], i["quantity"]) for i in one["items"]]
+    items = [
+        RequestItem(
+            product_name=line["product_name"],
+            variant_label=line["variant_label"],
+            quantity=quantity,
+        )
+        for line, quantity in lines
+    ]
+    most = requests.most_money(order, one)
+    return HelpRequest(**{**one, "items": items}, most_minor=most)
 
 
 def order_view(order: Record) -> OwnerOrder:
@@ -232,7 +291,13 @@ async def count_steps(store: StoreData) -> Waiting | None:
     since = datetime.now(UTC) - timedelta(hours=(await ways(store))["pay_hours"])
     slow = {"step": "to_check", "payment.reported_at": {"$lte": since}}
     late = await store.aggregate("orders", [{"$match": slow}, {"$count": "total"}])
+    old = {"state": "asked", "at": {"$lte": datetime.now(UTC) - SLOW}}
+    forgotten = {"requests": {"$elemMatch": old}}
+    help_now = await store.aggregate("orders", [{"$match": HELP}, {"$count": "total"}])
+    slowly = await store.aggregate("orders", [{"$match": forgotten}, {"$count": "total"}])
     return Waiting(
+        requests=help_now[0]["total"] if help_now else 0,
+        slow_requests=slowly[0]["total"] if slowly else 0,
         **found,
         to_return=owed[0]["total"] if owed else 0,
         late=late[0]["total"] if late else 0,
@@ -263,12 +328,12 @@ async def recent(
     workspace: Workspace,
     page: Annotated[PageNumber, Query()] = 1,
     state: State | None = None,
-    step: Literal[Step, "under_way", "to_return"] | None = None,
+    step: Literal[Step, "under_way", "to_return", "requests"] | None = None,
 ) -> OrderList:
     """The newest ones first. `step` finds only real orders."""
     query = in_state(state) if state else {}
-    if step == "to_return":
-        query = OWED
+    if step in ("to_return", "requests"):
+        query = OWED if step == "to_return" else HELP
     elif step:
         query = {"step": {"$in": ["on_the_way", "ready"]} if step == "under_way" else step}
     return await _list(workspace.store, query, page)
@@ -340,6 +405,14 @@ async def returned(
     return order_view(await note_returned(workspace.store, number, body, user.id))
 
 
+@router.post("/{number}/requests/{request_id}")
+async def answer_request(
+    number: int, request_id: UUID, body: requests.Reply, workspace: Workspace, user: CurrentUser
+) -> OwnerOrder:
+    """Yes or no to a shopper's request, and later its end."""
+    return order_view(await requests.answer(workspace.store, number, request_id, body, user.id))
+
+
 class PrivateLink(Strict):
     address: str
 
@@ -355,12 +428,17 @@ async def private_link(number: int, workspace: Workspace, request: Request) -> P
     return PrivateLink(address=address_of(settings, name, store.store_id, order["_id"]))
 
 
+def is_open(order: Record) -> bool:
+    """Whether the owner still needs the details of the shopper."""
+    return order["step"] not in ENDED or open_request(order) is not None
+
+
 def order_open() -> AppError:
     return AppError(
         409,
         "order_open",
         "This order is not finished yet.",
-        "You need the details to deliver it. First mark it as delivered, or cancel it.",
+        "You still need the details. First bring the order and every request for help to its end.",
         work_saved=True,
     )
 
@@ -369,7 +447,7 @@ def order_open() -> AppError:
 async def forget(number: int, workspace: Workspace, user: CurrentUser, request: Request) -> None:
     """Deletes the shopper's details of one order. The order stays."""
     order = await workspace.store.find_one("orders", {"number": number})
-    if order and not order["is_test"] and order["step"] not in ENDED:
+    if order and not order["is_test"] and is_open(order):
         raise order_open()
     leaving: LeavingData = request.app.state.leaving
     event = new_event("shopper.forgotten", user_id=user.id, number=number)

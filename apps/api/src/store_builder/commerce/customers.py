@@ -12,6 +12,7 @@ from fastapi import APIRouter, Query, Request
 from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import CurrentUser
 from store_builder.commerce.order_routes import (
+    HELP,
     PAGE,
     OwnerOrder,
     PageNumber,
@@ -138,7 +139,7 @@ async def forget(
     if order is None:
         raise not_found()
     if not order["is_test"]:
-        still_open = {**_theirs(order), "step": {"$nin": list(ENDED)}}
+        still_open = {**_theirs(order), "$or": [{"step": {"$nin": list(ENDED)}}, HELP]}
         if await store.find_one("orders", still_open):
             raise order_open()
     leaving: LeavingData = request.app.state.leaving

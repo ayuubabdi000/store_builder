@@ -234,4 +234,5 @@ def test_only_paid_real_orders_are_sales(owner: Owner, honey: Store) -> None:
     assert now["attention"]["waiting"] == {
         "to_check": 1, "to_deliver": 1, "under_way": 1, "to_return": 0, "to_pay": 1,
         "delivered": 2, "canceled": 1, "late": 0,
+        "requests": 0, "slow_requests": 0,
     }  # fmt: skip

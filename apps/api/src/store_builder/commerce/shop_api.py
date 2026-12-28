@@ -31,6 +31,18 @@ MOST_CHANGES_OF_ONE = 200
 MOST_ORDERS_OF_ONE = 10
 
 
+def remember_cart(response: Response, token: str) -> None:
+    response.set_cookie(
+        COOKIE,
+        token,
+        max_age=int(carts.LASTS.total_seconds()),
+        httponly=True,
+        secure=True,
+        samesite="strict",
+        path="/",
+    )
+
+
 def protect_shop_api(app: FastAPI, settings: Settings) -> None:
     """Refuses requests that other websites, or programs without an address, could send."""
     scheme = urlsplit(settings.shops_origin).scheme
@@ -99,15 +111,7 @@ def shop_routes(settings: Settings, visits: Counter) -> APIRouter:
     @router.put("/cart/items")
     async def put(wish: Wish, store: Shop, request: Request, response: Response) -> CartView:
         cart = await carts.put_item(store, request.cookies.get(COOKIE), wish)
-        response.set_cookie(
-            COOKIE,
-            cart.token,
-            max_age=int(carts.LASTS.total_seconds()),
-            httponly=True,
-            secure=True,
-            samesite="strict",
-            path="/",
-        )
+        remember_cart(response, cart.token)
         return await carts.describe(store, cart.record["items"])
 
     @router.delete("/cart/items")

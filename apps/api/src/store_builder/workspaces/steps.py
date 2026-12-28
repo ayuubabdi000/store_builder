@@ -124,10 +124,10 @@ async def _store(store: StoreData) -> list[Step]:
 
 
 async def _orders_waiting(store: StoreData) -> int:
-    """Payments to check, orders to deliver, and money to return, or new tests."""
+    """Payments, orders, money to return, and requests for help, or new tests."""
     waiting = await count_steps(store)
     if waiting:
-        return waiting.to_check + waiting.to_deliver + waiting.to_return
+        return waiting.to_check + waiting.to_deliver + waiting.to_return + waiting.requests
     return await _count(store, "orders", in_state("new"))
 
 

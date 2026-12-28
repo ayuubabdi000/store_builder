@@ -4,6 +4,7 @@ Every text from an owner or a shopper is made safe with `e` or in `rows`.
 """
 
 import html
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -15,13 +16,16 @@ from store_builder.commerce.order_steps import (
     is_paid,
     missing_money,
     money_to_return,
+    sent_back,
 )
 from store_builder.core.database import Language, Record
 from store_builder.shopping.details import COLLECT, FIELDS, Details
+from store_builder.shopping.help import again_form, help_form, how_was_it, requests_box
 from store_builder.shopping.looks import TIMES, money, page, rows
 from store_builder.shopping.words import WORDS
 
 e = html.escape
+NO_TIMES = {"pay_hours": 0, "return_days": 0}  # not shown on the page with the full sum
 OTHER: dict[Language, tuple[Language, str]] = {"en": ("so", "Soomaali"), "so": ("en", "English")}
 
 
@@ -182,7 +186,7 @@ def check_page(
         (_delivery_line(delivery, words), money(cost, currency) if cost else words["free"]),
         (words["total"], total),
     ]
-    buyer = details.buyer(language, 0)
+    buyer = details.buyer(language, NO_TIMES)
     to = "\n".join(one for one in (buyer.name, buyer.phone, buyer.email, buyer.address) if one)
     hidden = "".join(
         f'<input type="hidden" name="{name}" value="{e(details.given[name])}">' for name in FIELDS
@@ -222,6 +226,12 @@ def _ago(at: datetime, now: datetime, words: dict[str, Any]) -> str:
     else:
         said = words["days_ago"].format(n=minutes // (24 * 60))
     return f'<time datetime="{at.isoformat()}">{said}</time>'
+
+
+def times(
+    records: Sequence[Record], field: str, now: datetime, words: dict[str, Any]
+) -> dict[datetime, str]:
+    return {one[field]: _ago(one[field], now, words) for one in records}
 
 
 def _left(until: datetime, now: datetime, words: dict[str, Any]) -> str:
@@ -288,7 +298,7 @@ def _money_notes(order: Record, words: dict[str, Any], currency: str) -> str:
     if back := money_to_return(order):
         notes.append(words["extra"].format(price=money(back, currency)))
     elif "returned_at" in payment:
-        sent = money(payment["to_return_minor"], currency)
+        sent = money(sent_back(order), currency)
         notes.append(words["sent_back"].format(price=sent, note=payment["returned_note"]))
     return "".join(f'<p class="box warn">{e(one)}</p>' for one in notes)
 
@@ -391,6 +401,11 @@ class Around:
     report: str = ""  # the form for a report
     report_open: bool = False
     reported: bool = False
+    link: str = ""  # the last part of the address
+    reasons: Sequence[str] = ()  # what the shopper can say is wrong now
+    help_given: Mapping[str, str] | None = None  # what could not be sent
+    answer_given: Mapping[str, str] | None = None
+    sells: bool = False  # so that the same can be ordered again
 
 
 def order_page(
@@ -435,16 +450,22 @@ def order_page(
             order, words, currency, language, around.typed,
             closed=around.closed, changed=around.pay_changed,
         )  # fmt: skip
+    asked = requests_box(order, language, times(order.get("requests", []), "at", now, words))
+    again = ""
+    if around.sells and order["step"] in ("delivered", "canceled"):
+        again = again_form(around.link, order["number"], language)
     keep = ""
     if order["step"] == "to_pay" and order["pay_until"] > now:
         keep = f"<p>{words['keep'].format(time=_left(order['pay_until'], now, words))}</p>"
     other, name = OTHER[language]
     switch = f'<p><a href="?lang={other}" lang="{other}">{name}</a></p>' if other in known else ""
     body = (
-        f"{said}<p>{e(text)}</p>{_money_notes(order, words, currency)}{pay}{keep}"
+        f"{said}{asked}<p>{e(text)}</p>{_money_notes(order, words, currency)}{pay}{keep}"
         f"{_save_link(around.address, words)}"
         f'<section class="box"><h2>{words["products"]}</h2>{rows(lines, "sum")}{who}</section>'
         f'<section class="box"><h2>{words["happened"]}</h2>{_steps(order, now, words)}</section>'
+        f"{help_form(order, around.reasons, language, around.help_given)}"
+        f"{how_was_it(order, language, around.answer_given)}{again}"
         f"{_contact(order, around.about, words, around.closed)}"
         f"{_cancel(words, language) if order['step'] == 'to_pay' else ''}"
         f"<details{' open' if around.report_open else ''}><summary>{words['report']}</summary>"

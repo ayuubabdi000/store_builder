@@ -36,6 +36,7 @@ WORDS = {
         "Delivery and returns",
         "If you order, the owner of this store sees your name, phone number, and address. They are "
         "deleted 30 days after your order has ended.",
+        "My orders",
     ),
     "so": (
         "La xiriir",
@@ -46,6 +47,7 @@ WORDS = {
         "Gaarsiinta iyo celinta",
         "Haddii aad dalbato, milkiilaha dukaankan wuxuu arkaa magacaaga, telefoonkaaga, iyo "
         "cinwaankaaga. Waxaa la tirtiraa 30 maalmood kaddib marka dalabkaagu dhammaado.",
+        "Dalabyadayda",
     ),
 }
 SOMALI = re.compile(rb"<html\b[^>]*\slang=[\"']so[\"']")
@@ -66,12 +68,12 @@ def lines(*, privacy: bool, links: bool = True) -> Lines:
 
 
 def line(*, privacy: bool, links: bool = True, language: str = "en", real: bool = False) -> bytes:
-    contact, private, report, test_note, info, real_note = WORDS[language]
+    contact, private, report, test_note, info, real_note, mine = WORDS[language]
     note = real_note if real else test_note
     asked = "?lang=so" if language == "so" else ""
     pages = [
         (contact, "contact"),
-        *([(info, "info")] if real else []),
+        *([(info, "info"), (mine, "orders")] if real else []),
         *([(private, "privacy")] if privacy else []),
         (report, "report"),
     ]
