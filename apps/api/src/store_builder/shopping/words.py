@@ -60,8 +60,9 @@ WORDS: dict[Language, dict[str, Any]] = {
         "is ordered yet.",
         "no_orders": "This store takes no orders at the moment",
         "no_orders_text": "You can write to its owner, or come back later.",
-        "often": "Too many tries",
-        "often_text": "Nothing was changed. Try again in a minute.",
+        "often": "Please wait a moment",
+        "often_text": "Very much is going on right now. Nothing was changed. Try again in a "
+        "minute.",
         "long": "That is too long",
         "origin": "Please open the store and try again",
         "nothing": "There is nothing here",
@@ -244,8 +245,9 @@ WORDS: dict[Language, dict[str, Any]] = {
         "Weli waxba lama dalban.",
         "no_orders": "Dukaankani hadda dalab ma qaato",
         "no_orders_text": "Milkiilaha waad u qori kartaa, ama mar dambe soo noqo.",
-        "often": "Isku dayo badan",
-        "often_text": "Waxba lama beddelin. Isku day mar kale daqiiqad kaddib.",
+        "often": "Fadlan wax yar sug",
+        "often_text": "Hadda wax badan ayaa socda. Waxba lama beddelin. Isku day mar kale daqiiqad "
+        "kaddib.",
         "long": "Aad bay u dheer tahay",
         "origin": "Fadlan fur dukaanka oo isku day mar kale",
         "nothing": "Halkan waxba ma yaalliin",
