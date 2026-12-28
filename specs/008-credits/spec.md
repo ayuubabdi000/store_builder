@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-28
 
-**Status**: Draft. Waits for the approval of the project owner.
+**Status**: Approved by the project owner on 2026-12-28
 
 **Input**: User description: "plan credit system like real ai company base ai economics", and then "no free plan"
 
