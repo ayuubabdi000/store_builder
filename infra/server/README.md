@@ -220,6 +220,17 @@ If your server was installed before stores could be published on it, do this fir
   limits count people and not the server. If that ever stops working, only the limits for the whole store are left.
 - **After a restart**: published stores open again by themselves, within a few minutes.
 
+  **A second step for owners.** They can protect their accounts with a code from an app too. It is offered as soon as the setting
+  `ACCOUNT_SECRET` has a value of at least 32 characters. This makes one:
+
+     ```bash
+     python -c "import secrets; print(secrets.token_hex(32))"
+     ```
+
+  Put it into your password manager, and **never change it**: a new value ends the second step of everybody, and nobody of them can sign in
+  until you remove it on the page of their account. For your own account, there is a command:
+  `python -m store_builder.operator.command second-step-off you@example.com "New secret"`.
+
 ### Restore a backup
 
 This replaces everything in the database. Stop the `api`, `worker`, `previews`, and `shops` containers first. In the terminal of the
