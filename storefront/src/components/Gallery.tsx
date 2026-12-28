@@ -49,7 +49,7 @@ export function Gallery({ product }: { product: Product }) {
             aria-label={`${t.enlarge}: ${image.alt}, ${t.picture(index + 1, pictures.length)}`}
             onClick={() => large.current?.showModal()}
           >
-            <ProductPicture product={{ image }} later={index > 0} />
+            <ProductPicture product={{ image }} first={index === 0} later={index > 0} />
           </button>
         ))}
       </div>
@@ -63,7 +63,7 @@ export function Gallery({ product }: { product: Product }) {
               aria-current={index === shown}
               onClick={() => show(index)}
             >
-              <ProductPicture product={{ image }} named later />
+              <ProductPicture product={{ image }} place="tiny" named later />
             </button>
           ))}
         </div>
@@ -72,7 +72,7 @@ export function Gallery({ product }: { product: Product }) {
         <button type="button" className="button">
           {t.close}
         </button>
-        <ProductPicture product={{ image: here }} later />
+        <ProductPicture product={{ image: here }} place="full" later />
       </dialog>
     </div>
   );

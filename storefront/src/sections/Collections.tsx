@@ -15,7 +15,7 @@ export function Collections({ section, products }: { section: Section; products:
             first && (
               <li key={collection.slug}>
                 <Link className="card" href={`/collections/${collection.slug}`}>
-                  <ProductPicture product={first} named />
+                  <ProductPicture product={first} place="card" named later />
                   <span className="card-name">{collection.name}</span>
                 </Link>
               </li>

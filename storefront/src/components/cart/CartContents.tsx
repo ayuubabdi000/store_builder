@@ -39,7 +39,7 @@ export function CartContents() {
           const name = line.label ? `${line.name}, ${line.label}` : line.name;
           return (
             <li key={`${line.product_id} ${line.variant_id}`}>
-              <ProductPicture product={line} />
+              <ProductPicture product={line} place="tiny" />
               <div className="cart-line">
                 <Link className="card-name" href={`/products/${line.slug}`}>
                   {line.name}
