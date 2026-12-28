@@ -30,6 +30,7 @@ export function TableWork({ path }: { path: string }) {
     setSaved(null);
     setLook(null);
     setError(null);
+    setChange(true); // a choice counts for one table only
     if (!chosen) return;
     if (chosen.size > MOST_BYTES) return setError(fromMoment("This file is too large. At most 1 megabyte is possible."));
     setFile(chosen);
