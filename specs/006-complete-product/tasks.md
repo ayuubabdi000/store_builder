@@ -311,13 +311,15 @@ Phase 20 is **built and not tested yet**, because the owner stopped the tests. A
 
 **Independent Test**: a broken version on the copy, and the real website goes on.
 
-- [ ] T708 [US13] Make the finished programs on GitHub after green checks, with a search for passwords, in `.github/workflows/ci.yml` · FR-530
-- [ ] T709 [US13] Refuse a migration that removes or renames something, with a check in `apps/api/tests/` · FR-531
-- [ ] T710 [US13] Use finished programs by number in `infra/server/compose.yaml`, and keep the last five · FR-531
-- [ ] T711 [US13] Write the copy in `infra/copy/`, with its own names, network, passwords, and one store · FR-530
-- [ ] T712 [US13] Fill it with invented stores and people, with a program that refuses to run on a real website · FR-530
+**Built on 2026-12-28, and not tested yet**, because the owner stopped the tests. Docker reads the three setups, and the types fit. No container was started. Open: T713, trying to go back on this computer, and T715, the steps on the server.
+
+- [x] T708 [US13] Make the finished programs on GitHub after green checks, with a search for passwords, in `.github/workflows/ci.yml` · FR-530
+- [x] T709 [US13] Refuse a migration that removes or renames something, with a check in `apps/api/tests/` · FR-531
+- [x] T710 [US13] Use finished programs by number in `infra/server/finished.yaml`, and keep them all · FR-531
+- [x] T711 [US13] Write the copy in `infra/copy/`, with its own names, network, passwords, and one store · FR-530
+- [x] T712 [US13] Fill it with invented stores and people, with a program that refuses to run on a real website · FR-530
 - [ ] T713 [US13] Try going back on this computer, with an order between both versions, and measure the time · FR-531, SC-509
-- [ ] T714 Write the steps for the copy, the change in Dokploy, and going back in `infra/server/README.md` · FR-530, FR-531
+- [x] T714 Write the steps for the copy, the change in Dokploy, and going back in `infra/server/README.md` · FR-530, FR-531
 - [ ] T715 Set up the copy and change Dokploy. **Needs the owner.** · FR-530
 
 ## Phase 23: Final Checks of Release 5

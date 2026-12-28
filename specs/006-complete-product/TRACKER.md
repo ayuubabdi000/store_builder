@@ -52,7 +52,8 @@
 |------|-------|-----------|---------------|
 | Owners pay you | 🔨 built, not tested | No | You write plans and prices, owners pay you directly, and only your yes counts. Without a plan of yours, nothing changes. |
 | More stores online | ⏸ stopped by you | - | Waking takes 2 seconds without gVisor. With gVisor, as on your server, it is not measured. Six stores stay the limit. |
-| Test copy, and going back | ⬜ | - | A mistake reaches the copy, not real people |
+| Test copy, and going back | 🔨 built, not tested | No | A mistake reaches the copy, not real people. Off until you follow the steps in the server guide. |
+| GitHub variable, Hostinger entries, Dokploy | 🙋 | - | The steps are in `infra/server/README.md`, under "New versions". Only after all tests are green. |
 | Your prices, and whom to pay | 🙋 | - | You type them in under "Plans", in your own overview |
 | Lawyer or accountant for what you sell | 🙋 | - | Before the first owner pays |
 

@@ -45,10 +45,10 @@ A new version is tried on a copy first, and the version before can come back. Mo
 
 | No. | Decision | Why | Not chosen |
 |-----|----------|-----|------------|
-| G18 | GitHub makes the finished programs once, after its checks are green, each with the number of its version. The copy and the real website use exactly the same ones. | FR-530: what you have tried is what you get. It is free for a public project. | Building on the server each time, as today |
-| G19 | The copy runs on your present server under addresses of its own, with its own database, passwords, and network, and with one store. You start it to try something, and stop it afterwards. | A second server costs money | A second server. Better, if you want to pay for it. |
+| G18 | GitHub makes the finished programs once, after its checks are green, each with the number of its version. Off until the owner sets `FINISHED_PROGRAMS`, because everybody can download them. The database and certificate programs are still made on the server, as today, because going back must not touch them. The copy and the real website use exactly the same ones. | FR-530: what you have tried is what you get. It is free for a public project. | Building on the server each time, as today |
+| G19 | The copy runs on your present server under addresses of its own, with its own database, passwords, and network, with one store, and with pretended AI, search, pictures, and emails. You start it to try something, and stop it afterwards. | A second server costs money | A second server. Better, if you want to pay for it. |
 | G20 | The copy never gets a backup or a key of the real website. A program fills it with invented stores and people, and it refuses to run anywhere else. | FR-530 | Copying real data and hiding names |
-| G21 | Going back means choosing the number of the version before. The last five stay. | FR-531, within 10 minutes | Undoing the code first |
+| G21 | Going back means choosing the number of the version before. All of them stay on GitHub, because that is free. | FR-531, within 10 minutes | Undoing the code first |
 | G22 | A version may only add to the database, so that the version before still works with it. A check on GitHub refuses one that removes or renames something. No order is lost, because the database does not go back. | FR-531 | Going back to a backup, which loses orders |
 
 ## What Is Saved
