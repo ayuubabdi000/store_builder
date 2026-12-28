@@ -8,7 +8,7 @@ import hashlib
 import re
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -22,6 +22,7 @@ from store_builder.core.config import Settings
 from store_builder.core.database import AccountData, HostedData, StoreData
 from store_builder.core.errors import AppError, error_response, not_found
 from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
+from store_builder.deployments.visitors import Visitors, person_of
 
 PREFIX = "/shop-api"
 COOKIE = "__Host-cart"  # browsers accept this name only from this exact address
@@ -46,6 +47,12 @@ async def too_many_codes(request: Request, store_id: UUID) -> bool:
     accounts: AccountData = request.app.state.accounts
     key = hashlib.sha256(about.encode()).digest()
     return await accounts.count_attempt(key, now + timedelta(seconds=window)) > MOST_CODES
+
+
+def count_person(request: Request, store: StoreData, stage: Literal["carts", "orders"]) -> None:
+    """For the owner's numbers. Who it was is not saved (006, FR-519)."""
+    visitors: Visitors = request.app.state.visitors
+    visitors.note(store.store_id, person_of(visitor_of(request), request.headers), stage)
 
 
 def remember_cart(response: Response, token: str) -> None:
@@ -128,6 +135,7 @@ def shop_routes(settings: Settings, visits: Counter) -> APIRouter:
     @router.put("/cart/items")
     async def put(wish: Wish, store: Shop, request: Request, response: Response) -> CartView:
         cart = await carts.put_item(store, request.cookies.get(COOKIE), wish)
+        count_person(request, store, "carts")
         remember_cart(response, cart.token)
         return await carts.describe(store, cart.record["items"], cart.record.get("code"))
 
@@ -153,6 +161,8 @@ def shop_routes(settings: Settings, visits: Counter) -> APIRouter:
 
     @router.post("/orders", status_code=201)
     async def order(customer: Customer, store: Shop, request: Request) -> OrderView:
-        return await place_order(store, request.cookies.get(COOKIE), customer)
+        placed = await place_order(store, request.cookies.get(COOKIE), customer)
+        count_person(request, store, "orders")
+        return placed
 
     return router

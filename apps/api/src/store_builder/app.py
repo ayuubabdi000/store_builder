@@ -23,6 +23,7 @@ from store_builder.commerce.selling_routes import router as selling_router
 from store_builder.commerce.stock_routes import router as stock_router
 from store_builder.commerce.storefront_routes import router as storefront_router
 from store_builder.commerce.table_routes import router as table_router
+from store_builder.commerce.visitor_routes import router as visitor_router
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
     AccessData,
@@ -169,6 +170,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         discount_router,
         table_router,
         receipt_router,
+        visitor_router,
     ):
         workspace_api.include_router(router)
     app.include_router(workspace_api)

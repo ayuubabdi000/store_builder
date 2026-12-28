@@ -87,6 +87,9 @@ WORDS: dict[Language, dict[str, Any]] = {
             ("Your rights", "You can ask the owner for a copy, for a correction, or to delete "
              "your name and email address at once. Use the address on the contact page."),
             ("Cookies", "One cookie, which remembers your cart. Nobody follows you."),
+            ("Counting visits", "The owner sees how many people came each day, and which products "
+             "were opened. For one day we recognize a device, and at midnight we forget how. "
+             "Internet addresses are not saved for this, and nobody is followed."),
         ),
         "real_privacy_parts": (
             ("What is collected", "If you order: your name, phone number, address (not if you "
@@ -107,6 +110,9 @@ WORDS: dict[Language, dict[str, Any]] = {
             ("Cookies", "Two cookies. One remembers your cart for 7 days. The other one remembers "
              "which orders were placed on this device, for up to 180 days, and you can empty it "
              "under \"My orders\". No program of the store can read them. Nobody follows you."),
+            ("Counting visits", "The owner sees how many people came each day, and which products "
+             "were opened. For one day we recognize a device, and at midnight we forget how. "
+             "Internet addresses are not saved for this, and nobody is followed."),
         ),
     },
     "so": {
@@ -156,6 +162,9 @@ WORDS: dict[Language, dict[str, Any]] = {
             ("Xuquuqdaada", "Waxaad milkiilaha weydiisan kartaa nuqul, sixid, ama inuu isla "
              "markiiba tirtiro magacaaga iyo iimaylkaaga. Isticmaal ciwaanka bogga xiriirka."),
             ("Cookies", "Hal cookie oo xasuusta dambiishaada. Cidna kuma raacdo."),
+            ("Tirinta booqashada", "Milkiiluhu wuxuu arkaa inta qof ee maalin kasta timid, iyo "
+             "alaabta la furay. Hal maalin ayaan qalab garanaynaa, saqda dhexena waan ilownaa. "
+             "Ciwaannada internetka looma kaydiyo arrintan, cidna lama raaco."),
         ),
         "real_privacy_parts": (
             ("Waxa la ururiyo", "Haddii aad dalbato: magacaaga, telefoonkaaga, cinwaankaaga (maya "
@@ -179,6 +188,9 @@ WORDS: dict[Language, dict[str, Any]] = {
              "xasuustaa dalabyada qalabkan laga sameeyay, ilaa 180 maalmood, waadna ka tirtiri "
              "kartaa \"Dalabyadayda\". Barnaamij dukaanku leeyahay ma akhrin karo. Cidna kuma "
              "raacdo."),
+            ("Tirinta booqashada", "Milkiiluhu wuxuu arkaa inta qof ee maalin kasta timid, iyo "
+             "alaabta la furay. Hal maalin ayaan qalab garanaynaa, saqda dhexena waan ilownaa. "
+             "Ciwaannada internetka looma kaydiyo arrintan, cidna lama raaco."),
         ),
     },
 }  # fmt: skip

@@ -63,6 +63,7 @@ class Preview:
         self.state: Literal["starting", "ready", "failed", "ended"] = "starting"
         self.last_used = time.monotonic()
         self._store, self._version_id = store, version_id
+        self.store_id = store.store_id
         self._numbers = count(1)
         self._pages: dict[int, asyncio.Future[Page]] = {}
         self._answers: set[asyncio.Task[None]] = set()

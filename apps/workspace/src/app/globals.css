@@ -2832,3 +2832,7 @@ details.card > summary {
   border-color: var(--link);
   color: var(--link);
 }
+
+.card.visitors {
+  margin-top: 1rem;
+}

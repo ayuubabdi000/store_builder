@@ -61,6 +61,17 @@ export type TableLook = {
   wrong: string;
 };
 
+/** How many people looked at a store. */
+export type Visitors = {
+  days: number;
+  visitors: number;
+  looked: number; // who opened a product
+  carts: number;
+  orders: number;
+  by_day: { day: string; visitors: number; looked: number; carts: number; orders: number }[];
+  opened: { name: string; visitors: number }[];
+};
+
 export type InBoth = Record<"en" | "so", string>;
 
 /** Something in a store that is against the rules, or that a person has to look at. */

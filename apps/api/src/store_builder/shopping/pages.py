@@ -32,6 +32,7 @@ from store_builder.commerce.shop_api import (
     MOST_CHANGES,
     MOST_ORDERS,
     MOST_ORDERS_OF_ONE,
+    count_person,
     remember_cart,
     too_many_codes,
 )
@@ -314,6 +315,7 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
             if problem.status != 409:
                 return too_often(language, name)
             return lead("/cart")  # something was sold in this moment. The cart says what.
+        count_person(request, store, "orders")
         return leading_to(request, store, made)
 
     async def placed(request: Request, link: str) -> tuple[StoreData, Record, bool] | None:

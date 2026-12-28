@@ -178,6 +178,7 @@ EXAMPLES = {
         "revision": 1,
         "created_at": NOW,
     },
+    "visit_days": {"day": "2027-01-05", "visitors": 3, "delete_at": LATER},
     "receipts": {
         "number": 1,
         "kind": "paid",

@@ -53,6 +53,7 @@ STORE_COLLECTIONS = frozenset(
         "codes",
         "code_uses",
         "receipts",
+        "visit_days",
     }
 )
 
@@ -1817,6 +1818,20 @@ class HostedData:
                 else not any(job["status"] in ("failed", "cancelled") for job in one["job_id"])
             )
         ]
+
+    async def add_visits(self, store_id: UUID, day: str, sums: Mapping[str, int]) -> None:
+        """Adds to the sums of one day, which delete themselves after 90 days."""
+        ends = datetime.fromisoformat(day).replace(tzinfo=UTC) + timedelta(days=91)
+        for _ in range(2):
+            try:
+                await self._database["visit_days"].update_one(
+                    {"store_id": store_id, "day": day},
+                    {"$inc": dict(sums), "$setOnInsert": {"_id": uuid4(), "delete_at": ends}},
+                    upsert=True,
+                )
+                return
+            except DuplicateKeyError:
+                continue  # another one made the day in this moment
 
     async def find_shown(self, name: str) -> UUID | None:
         """What an address shows, unless it failed its first test there."""
