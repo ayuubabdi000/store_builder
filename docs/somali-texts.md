@@ -780,3 +780,23 @@ Four new messages are in `apps/api/src/store_builder/mail/texts.py`, from `secon
 | 649 | To print it, or to save it as a file, choose “Print” or “Share” in the menu of your browser. | Si aad u daabacdo ama fayl ahaan u kaydsato, ka dooro “Print” ama “Share” liiska barowsarkaaga. | |
 | 650 | Back to the order | Ku noqo dalabka | |
 | 651 | Written with Store Builder for the seller, who received the money directly. | Waxaa lagu qoray Store Builder iyadoo loogu talagalay iibiyaha, kaas oo si toos ah u helay lacagta. | |
+
+## Helpers
+
+Also new: "Tirinta booqashada" (counting visits) and the sentence about helpers, both in `apps/api/src/store_builder/trust/pages.py`, and the
+message `domain_lost` in `apps/api/src/store_builder/mail/texts.py`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 652 | Help in a store | Ka caawi dukaan | |
+| 653 | Help in the store “{store}” | Ka caawi dukaanka “{store}” | |
+| 654 | You can lead its orders and answer shoppers. You see their names, numbers, and addresses. Use them only for these orders. | Waxaad maamuli kartaa dalabyadiisa oo waad u jawaabi kartaa macaamiisha. Waxaad arkaysaa magacyadooda, lambarradooda, iyo cinwaannadooda. U isticmaal dalabyadan oo keliya. | |
+| 655 | You can change its products, pictures of products, and stock. | Waxaad beddeli kartaa alaabtiisa, sawirrada alaabta, iyo kaydka. | |
+| 656 | You can lead its orders and answer shoppers, and change its products and stock. You see names, numbers, and addresses of shoppers. Use them only for these orders. | Waxaad maamuli kartaa dalabyadiisa oo waad u jawaabi kartaa macaamiisha, waxaadna beddeli kartaa alaabta iyo kaydka. Waxaad arkaysaa magacyada, lambarrada, iyo cinwaannada macaamiisha. U isticmaal dalabyadan oo keliya. | |
+| 657 | Yes, I help | Haa, waan caawinayaa | |
+| 658 | You have an account with {email}. Sign in with it, then come back to this page. | Waxaad leedahay akoon {email} ah. Ku soo gal, kaddibna ku soo noqo boggan. | |
+| 659 | This invitation is for {email}, and you are signed in with another address. Sign out, sign in with that one, then come back to this page. | Casuumaddan waxaa loogu talagalay {email}, adiguna waxaad ku soo gashay ciwaan kale. Ka bax, ku soo gal kaas, kaddibna ku soo noqo boggan. | |
+| 660 | I have signed in | Waan soo galay | |
+| 661 | Choose a password for your own account with {email}. Nobody else sees it, also not the owner of the store. | U dooro furaha sirta ah akoonkaaga {email}. Cid kale ma aragto, xitaa milkiilaha dukaanka. | |
+| 662 | Make my account and help | Samee akoonkayga oo caawi | |
+| 663 | It works once, for 7 days. Ask the owner of the store for a new one. | Hal mar ayay shaqaysaa, muddo 7 maalmood ah. Weydii milkiilaha dukaanka mid cusub. | |

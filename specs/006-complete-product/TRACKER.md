@@ -23,13 +23,24 @@
 | Receipts with tax | ✅ | No | One for each paid real order, numbered without gaps, and a month as one file |
 | How long receipts must be kept | 🙋 | - | Ask an accountant before the first real order |
 
+## Release 3: Easier work
+
+**Built on 2026-12-28, not tested yet.** Before it goes to a server, all tests run once.
+
+| Part | State | On GitHub | What it means |
+|------|-------|-----------|---------------|
+| Products from a table | 🔨 built, not tested | No | Up to 100 products from a CSV file, with every mistake shown before saving |
+| Visitor numbers | 🔨 built, not tested | No | How many came, looked, filled a cart, and ordered. Nobody is followed. |
+| Helpers | 🔨 built, not tested | No | Up to 5 people with an own account, and only what is on a list |
+| Own web address | 🔨 built, switched off | No | Such as `honeywick.com`. Old links go on working. |
+| Trial of an own web address on your server | 🙋 | - | Together with you, after a backup. The steps are in the [server guide](../../infra/server/README.md). |
+
 ## The later releases
 
 Each gets its own plan when it is its turn, and you approve it before I build.
 
 | Release | What it brings | State | Needs you |
 |---------|----------------|-------|-----------|
-| 3. Easier work | Products from a table, visitor numbers, own web address, helpers | ⬜ | An email service |
 | 4. Trust | Photos of damage, remembered address, reviews | ⬜ | Nothing |
 | 5. Growing | Test copy, 30 stores, owners pay you | ⬜ | A bigger server, your prices |
 | Later | Automatic payment | ⬜ | A payment company that accepts owners in Somalia |

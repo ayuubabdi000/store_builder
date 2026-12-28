@@ -52,7 +52,7 @@ strangers. Real orders are built, with money that goes directly to the owner, bu
 | C5 | Emails to shoppers about their order. **Built on 2026-12-27**, one for each step. | Needs A3 |
 | C5b | **The lawyer's answer to three questions**: Store Builder's part in a sale, the text about returns, and whether showing payment details needs a permission in Somalia | You, with the lawyer |
 | C5c | **One complete order on the real server with a real phone**, before the first real shopper | You, with [quickstart.md](../specs/005-customer-journey/quickstart.md) |
-| C6 | Each owner's own web address, such as `honeywick.com` | I build it |
+| C6 | Each owner's own web address, such as `honeywick.com`. Built on 2026-12-28, **switched off, and not tried on a real server.** | One trial, together with you |
 | ~~C7~~ | ~~Stores in Google.~~ Test stores ask search engines to stay away. The owner of a store with real orders can let them in. | **Built on 2026-12-28** |
 | C7b | **Smaller pictures for phones.** Built on 2026-12-28: the big photo of a product comes after 3.6 seconds instead of 13.4, and after 5.6 in stores from before. | Nothing |
 | C8 | Permission for suppliers' photos and texts. The owner confirms photos, but nobody checks it. | Each owner |

@@ -146,3 +146,70 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 - [x] T646 Add the new data to the download, to deleting, and to the privacy draft. Warn before a store with receipts is deleted. · FR-539
 - [x] T647 Update the documents and the list of Somali texts · FR-538
 - [ ] T648 Ask an accountant how long receipts must be kept, and what must be on them. **Needs the owner.** · FR-513
+
+---
+
+# Release 3: Easier Work
+
+**Input**: [release-3.md](release-3.md). Approved on 2026-12-28.
+
+**Built on 2026-12-28, and not tested yet**, because the owner asked to build only. A cross means here: the code and its tests are written, and the types fit.
+Before anything of it goes to a server, all tests run once, and T650, T664, and T670 are done.
+
+## Phase 10: Setup
+
+- [x] T649 Write one migration for each part, beginning with `apps/api/migrations/0028_table.py`, with "What Is Saved" of `release-3.md`. Older records stay valid. · FR-516 to FR-524
+- [ ] T650 Find out which visits of a store reach the server, in a browser and with a store from before, and write it into `release-3.md` · FR-518, NFR-502
+
+## Phase 11: Products from a Table, User Story 6 (P2)
+
+**Goal**: 60 products in under 10 minutes.
+
+**Independent Test**: a table with 60 products, of which 5 have mistakes.
+
+- [x] T651 [P] [US6] Write tests for commas, semicolons, tabs, letters of old programs, formulas, versions, each mistake with its row, the same table again, 100 products, forbidden goods, changes in the meantime, and two owners, in `TESTS/test_table.py` · FR-516, FR-517, NFR-501
+- [x] T652 [US6] Read tables in `API/commerce/table.py`, without saving anything · FR-516, FR-517
+- [x] T653 [US6] Save the right rows in `API/commerce/table_routes.py`, with remembered prices, stock, and the rules · FR-517
+- [x] T654 [US6] Build the page `PAGES/workspaces/[id]/products/table/`, with the example, the mistakes, and old and new beside each other · FR-516, FR-517
+
+## Phase 12: How Many People Looked, User Story 7 (P2)
+
+**Goal**: an owner sees whether too few people come, or too few buy.
+
+**Independent Test**: 10 counted visits in different ways.
+
+- [x] T655 [P] [US7] Write tests for 10 counted visits, two pages on one day, the next day, two stores, programs, pages loaded in advance, a restart, a busy moment, and a search for addresses in everything that is saved, in `TESTS/test_visitors.py` · FR-518, FR-519, NFR-501
+- [x] T656 [US7] Count in memory in `API/deployments/visitors.py`, and save only sums · FR-518, FR-519
+- [x] T657 [US7] Show the numbers in the Dashboard, `PAGES/workspaces/[id]/overview/`, and as a table for screen readers · FR-518, NFR-503
+- [x] T658 [US7] Say on the store's own privacy page what is counted, in English and Somali · FR-519, FR-538
+
+## Phase 13: Helpers, User Story 9 (P3)
+
+**Goal**: a sister answers orders without the password.
+
+**Independent Test**: every page and action with each kind of helper.
+
+- [x] T659 [US9] Give every address of a workspace the word for who may use it, in all route files, and check it in `API/workspaces/access.py`. Without a word it is only for the owner. · FR-522, FR-523
+- [x] T660 [P] [US9] Write the test that goes through all addresses with every kind of helper, and tests for inviting, a link used twice, 5 helpers, a removed helper in the middle of work, an owner who leaves, and a helper with an own store, in `TESTS/test_helpers.py` · FR-522, FR-523, NFR-501
+- [x] T661 [US9] Build invitations and helpers in `API/workspaces/helpers.py` · FR-522
+- [x] T662 [US9] Name who did it in orders, prices, stock, and discounts · FR-524
+- [x] T663 [US9] Build the page "Helpers", show helpers only their own menu, and finish an invitation in `PAGES/link/` · FR-522, FR-523, FR-538
+
+## Phase 14: An Own Web Address, User Story 8 (P3)
+
+**Goal**: the store is at `honeywick.com`, and every old link works.
+
+**Independent Test**: a real address, and old links to the old one.
+
+- [ ] T664 [US8] Try on this computer whether the web server passes on addresses that it does not know, with the version of the real server, and write down the result and the way back · FR-520
+- [x] T665 [P] [US8] Write tests for the proof, a foreign address, two owners, `www.`, old links, a cart and an order at both addresses, an address that leads elsewhere, and certificates, in `TESTS/test_domains.py` · FR-520, FR-521, NFR-501
+- [x] T666 [US8] Build proof and looking again in `API/deployments/domains.py`, and find a store by its own address in `gateway.py`, `shop_api.py`, `pages.py`, and the program for certificates · FR-520, FR-521
+- [x] T667 [US8] Build the page for the address in `PAGES/workspaces/[id]/deploy/`, with plain steps · FR-520
+- [x] T668 [US8] Change `infra/server/compose.yaml` and `infra/server/README.md`, switched off · FR-520
+- [ ] T669 [US8] Try it once on the real server, with a backup made before. **Needs the owner**, and an address that you own. · FR-520, FR-521
+
+## Phase 15: Final Checks of Release 3
+
+- [ ] T670 [P] Write one short browser test for each part in `tests/e2e/table.spec.ts`, `visitors.spec.ts`, and `helpers.spec.ts` · NFR-503
+- [x] T671 Add the new data to the download, to deleting, and to the privacy draft · FR-539
+- [x] T672 Update the documents and the list of Somali texts · FR-538

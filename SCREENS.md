@@ -57,7 +57,7 @@ all values, and [design-preview.html](design-preview.html) shows every screen.
 Screens 25 to 31 came with [real store owners](specs/004-real-users/spec.md), and were built without a design tool.
 
 Added later, and not in the prompts below: the public page with the rules (`/rules`), "Our rules" on the pages Brief, Products, and
-Publish, the code when signing in, the second step and the devices on the account page, "Discounts" and "Receipts" for owners, the receipt of an order, and "To decide" and "Rules" for the operator.
+Publish, the code when signing in, the second step and the devices on the account page, "Discounts", "Receipts", "Helpers", products from a table, visitors on the Dashboard, and an own web address under "Publish" for owners, the invitation for a helper, the receipt of an order, and "To decide" and "Rules" for the operator.
 
 ## Prompt 1: Style, Home, Accounts, and Your Stores
 
