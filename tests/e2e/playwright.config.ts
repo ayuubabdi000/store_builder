@@ -22,6 +22,7 @@ export const settings = {
   LANGUAGES: "en,so",
   OPERATOR_ACCOUNT: OPERATOR.email,
   OPERATOR_SECRET: OPERATOR.secret,
+  ACCOUNT_SECRET: "only-for-tests-only-for-tests-only-for-tests",
   MAIL_PROVIDER: "pretend",
   MAIL_FOLDER: MAILBOX,
 };
