@@ -17,13 +17,14 @@ export const STEPS: { id: Step["id"]; name: string; page: string; also?: string;
 ];
 
 /** The admin of a store (specs/003-store-admin). */
-export const ADMIN: { id: Step["id"] | "overview" | "customers" | "selling" | "discounts" | "receipts" | "helpers"; name: string; page: string; icon: IconName }[] = [
+export const ADMIN: { id: Step["id"] | "overview" | "customers" | "selling" | "discounts" | "receipts" | "reviews" | "helpers"; name: string; page: string; icon: IconName }[] = [
   { id: "overview", name: "Dashboard", page: "overview", icon: "computer" },
   { id: "orders", name: "Orders", page: "orders", icon: "orders" },
   { id: "customers", name: "Customers", page: "customers", icon: "customers" },
   { id: "stock", name: "Stock", page: "stock", icon: "products" },
   { id: "discounts", name: "Discounts", page: "discounts", icon: "discount" },
   { id: "receipts", name: "Receipts", page: "receipts", icon: "brief" },
+  { id: "reviews", name: "Reviews", page: "reviews", icon: "check" },
   { id: "helpers", name: "Helpers", page: "helpers", icon: "customers" },
   { id: "selling", name: "Payment and delivery", page: "selling", icon: "payment" },
 ];
@@ -37,7 +38,7 @@ export const COUNTED: Partial<Record<Step["id"], (count: number) => string>> = {
   stock: (count) => `${count} out`,
 };
 
-const HELP = { orders: ["overview", "orders", "customers", "receipts"], products: ["products", "images", "stock"] };
+const HELP = { orders: ["overview", "orders", "customers", "receipts", "reviews"], products: ["products", "images", "stock"] };
 
 /** The pages that somebody may open. Helpers have one short menu, and owners two. */
 export function pagesFor(helps: WorkspaceListItem["helps"], admin: boolean) {

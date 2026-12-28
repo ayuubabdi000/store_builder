@@ -58,7 +58,7 @@ export const terms: Both = {
     title: "Terms",
     parts: [
       ["Between whom", "These terms are between you and {name}, {country}, who runs Store Builder."],
-      ["What you get", "Tools to design an online store with the help of an AI, and an address where others can see it. **Every order is only a test until we allow real orders for your store.** Do not count on income from it."],
+      ["What you get", "Tools to design an online store with the help of an AI, and an address where others can see it. **Every order is only a test until we allow real orders for your store.** Do not count on income from it. People who bought something can review it. You can answer and report reviews, but not remove them, and we decide about reports."],
       ["Who may join", "You are 18 or older, your details are true, and you keep your password to yourself."],
       ["Your store is yours", "Your texts, pictures, and products stay yours. We may show and store them only to run your store. You are responsible for what your store says and shows."],
       ["What is forbidden", "Fraud, stolen or copied goods and brands, weapons, drugs, adult content, hate, and everything else that is against the law. [The operator completes this list.]"],

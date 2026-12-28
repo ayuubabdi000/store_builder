@@ -10,6 +10,7 @@ const PAGES = [
   ["/reports", "Reports"],
   ["/requests", "Requests"],
   ["/reviews", "To decide"],
+  ["/product-reviews", "Reviews"],
   ["/rules", "Rules"],
   ["/settings", "Settings"],
   ["/record", "Record"],

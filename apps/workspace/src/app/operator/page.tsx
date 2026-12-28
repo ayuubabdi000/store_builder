@@ -3,7 +3,7 @@ import { askOperator } from "@/lib/operator";
 import { OperatorForm } from "./OperatorForm";
 import { Overview, ProofPage } from "./Overview";
 
-type Numbers = Record<"accounts" | "stores" | "online" | "work" | "failures" | "new_reports" | "requests" | "reviews", number> & { parts: string[] };
+type Numbers = Record<"accounts" | "stores" | "online" | "work" | "failures" | "new_reports" | "requests" | "reviews" | "product_reviews", number> & { parts: string[] };
 const NAMES: [keyof Omit<Numbers, "parts">, string][] = [
   ["accounts", "Accounts"],
   ["stores", "Stores"],
@@ -13,6 +13,7 @@ const NAMES: [keyof Omit<Numbers, "parts">, string][] = [
   ["new_reports", "New reports"],
   ["requests", "Requests"],
   ["reviews", "To decide"],
+  ["product_reviews", "Reported reviews"],
 ];
 
 export default async function OperatorPage() {

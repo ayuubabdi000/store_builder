@@ -100,6 +100,20 @@ export type Domain = {
   places: string[];
 };
 
+/** What a shopper wrote about a product. Owners can answer and report it, and nothing else. */
+export type ProductReview = {
+  id: string;
+  product: string;
+  stars: number;
+  text: string;
+  language: "en" | "so";
+  month: string;
+  reply: string | null;
+  shown: boolean;
+  report: { reason: "insult" | "names_somebody" | "no_review"; state: "waiting" | "kept" | "removed"; why: string | null } | null;
+};
+export type ProductReviews = { count: number; average: number | null; reviews: ProductReview[] };
+
 export type InBoth = Record<"en" | "so", string>;
 
 /** Something in a store that is against the rules, or that a person has to look at. */
