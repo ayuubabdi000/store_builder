@@ -41,6 +41,26 @@ export type Receipts = {
 
 export type Codes = { currency: string; codes: DiscountCode[]; lowered: number };
 
+/** What a table would change. Nothing is saved yet. */
+export type TableLook = {
+  mark: string; // names exactly what was seen
+  currency: string;
+  room: number;
+  products: {
+    rows: number[];
+    number: string;
+    name: string;
+    category: string;
+    price_minor: number;
+    versions: number;
+    pieces: number | null;
+    is_new: boolean;
+    differences: { what: string; before: string; after: string }[];
+  }[];
+  mistakes: { row: number; column: string; text: string }[];
+  wrong: string;
+};
+
 export type InBoth = Record<"en" | "so", string>;
 
 /** Something in a store that is against the rules, or that a person has to look at. */

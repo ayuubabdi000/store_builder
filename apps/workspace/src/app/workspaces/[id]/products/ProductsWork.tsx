@@ -112,6 +112,7 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
             {failure ? "Try again" : "Find my products"}
           </button>
           <Link className="pill light" href={`${path}/products/search`}>Search myself</Link>
+          <Link className="pill light" href={`${path}/products/table`}>Bring in a table</Link>
           <button type="button" className="quiet" disabled={busy} onClick={() => setEditing("new")}>
             Add a product
           </button>
@@ -143,6 +144,7 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
               )}
             </div>
             <Link className="pill light" href={`${path}/products/search`}>Find more products</Link>
+            <Link className="pill light" href={`${path}/products/table`}>Bring in a table</Link>
             <button type="button" className="quiet" disabled={busy} onClick={() => setEditing("new")}>
               Add a product
             </button>

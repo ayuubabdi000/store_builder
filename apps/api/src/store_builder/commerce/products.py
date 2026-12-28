@@ -225,7 +225,7 @@ def new_product(
     now = datetime.now(UTC)
     return {
         "_id": product_id,
-        **_fields(content),
+        **fields_of(content),
         "currency": currency,
         "status": "draft",
         "source": "manual",
@@ -242,7 +242,7 @@ def new_product(
     }
 
 
-def _fields(content: Content, old: Record | None = None) -> Record:
+def fields_of(content: Content, old: Record | None = None) -> Record:
     """A version keeps its ID while its choices stay the same, so that carts keep working."""
     ids = [(v["choices"], v["id"]) for v in (old or {}).get("variants", [])]
     picture = (old or {}).get("image", {})
@@ -294,7 +294,7 @@ async def check_room(store: StoreData) -> int:
 # Views
 
 
-def _version(products: Sequence[Record]) -> str:
+def catalog_version(products: Sequence[Record]) -> str:
     parts = sorted(f"{p['_id']}:{p.get('revision', 1)}:{p['status']}" for p in products)
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()
 
@@ -347,7 +347,7 @@ async def view_catalog(store: StoreData) -> CatalogView:
             questions.setdefault(product["category"], []).append(product["name"])
     currency = plan.get("currency") or brief.get("currency") or "USD"
     return CatalogView(
-        version=_version(products),
+        version=catalog_version(products),
         currency=currency,
         plan_confirmed=bool(brief.get("summary_confirmed_at")),
         approved=bool(products) and not drafts,
@@ -435,7 +435,7 @@ async def edit(product_id: str, body: Edit, workspace: Workspace) -> CatalogView
     old = await find_product_of(store, product_id)
     plan = await confirmed_plan(store)
     needs = [] if body.no_sizes or has_size(o.model_dump() for o in body.options) else old["needs"]
-    fields = _fields(body, old)
+    fields = fields_of(body, old)
     lowered, prices = old.get("lowered"), own_prices(fields)
     if lowered and lowered["kind"] == "sum" and lowered["value"] >= lowest(fields):
         raise AppError(
@@ -544,7 +544,7 @@ async def approve(body: Approval, workspace: Workspace, user: CurrentUser) -> Ca
     await check_not_making(store)
     subject = uuid5(NAMESPACE_URL, f"catalog/{body.version}")
     products = await active_products(store)
-    if _version(products) != body.version:
+    if catalog_version(products) != body.version:
         if await store.find_one("approvals", {"subject_type": "catalog", "subject_id": subject}):
             return await view_catalog(store)  # approved by an earlier click
         raise _changed()
