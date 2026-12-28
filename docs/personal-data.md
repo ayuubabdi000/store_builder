@@ -23,6 +23,8 @@ Data Protection Act asks for the list of services.
 | Name, phone number, address, and email address (if given) of a real order | Shoppers | So that the owner can deliver and call | 30 days after the order has ended, or earlier if the owner deletes them then. 180 days at most if it never ends. |
 | How somebody paid, the payment number, and notes in an order | Shoppers | So that the owner finds the payment | The same. The sums stay, without a name. |
 | Whom shoppers pay: service, number, and name | Owners | **Shown to everybody who has ordered** | Until the store is deleted, also in its orders |
+| Receipts: what was bought, the sums, and the tax. **No private name, number, or address.** A company's name and tax number, if the shopper typed them. | Shoppers from companies | Books of the owner | Until the store is deleted. **Open:** how long they must be kept |
+| Which order used a code. With "once for each phone number", also a fingerprint of the number. | Shoppers | So that nobody uses a code twice | 30 days after the code has ended, or until the order is canceled |
 | Requests for help, and answers to "How was it?" | Shoppers | So that the owner can help | The words 30 days after the end, like the other details. The reason stays. |
 | A list of orders in the browser of the shopper, only there | Shoppers | Finding them again without an account | 180 days, or until the shopper empties it |
 | Carts, without a name | Shoppers | The cart | 7 days |

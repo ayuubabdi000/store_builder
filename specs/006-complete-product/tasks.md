@@ -92,3 +92,57 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 - Phase 1 comes first. Phases 2, 3, and 4 do not need each other, and are built and sent one after the other.
 - **Smallest useful part**: Phases 1 and 2. **Before the first real owner**: Phase 3 and T628.
 - In each phase the tests come before the code.
+
+---
+
+# Release 2: Selling Better
+
+**Input**: [release-2.md](release-2.md). Approved on 2026-12-28.
+
+## Phase 6: One Place for All Sums
+
+**Goal**: the same sums as today, from one place. Nothing looks different yet.
+
+- [x] T629 Write the migrations `apps/api/migrations/0026_discounts.py` and `0027_receipts.py`, with "What Is Saved" of `release-2.md`. Older records stay valid. · FR-509 to FR-515
+- [x] T630 Try a store from before with new fields in the answers for products and cart, in `TESTS/test_storefront_api.py` and in a browser · NFR-502
+- [x] T631 [P] Write 100 examples that were calculated by hand, with odd sums, currencies without decimals, 0 and 50 percent tax, and every kind of discount, in `apps/api/tests/unit/test_sums.py` · NFR-505
+- [x] T632 Build `API/commerce/sums.py`, and let `carts.py`, `orders.py`, and `shopping/forms.py` use only that · FR-511
+
+**Checkpoint**: all present tests of carts and orders pass without a change.
+
+## Phase 7: Discounts and Codes, User Story 4 (P2)
+
+**Goal**: an owner lowers a price for a while, or gives friends a code.
+
+**Independent Test**: one lowered price and one code, ordered together, and every sum compared by hand.
+
+- [x] T633 [P] [US4] Write tests for beginning and end, the old price, a price raised the day before, each rule of a code, the last use at the same time, "once for each phone number", a canceled order, guessing, an order that stays, and two owners, in `TESTS/test_discounts.py` · FR-509 to FR-511, NFR-501
+- [x] T634 [US4] Remember price changes, and calculate lowered prices, in `API/commerce/products.py` and `API/commerce/storefront_routes.py` · FR-509
+- [x] T635 [US4] Build codes and their uses in `API/commerce/codes.py`, counted together with the order in `orders.py`, and given back in `order_steps.py` · FR-510
+- [x] T636 [US4] Take a code in the cart in `API/commerce/shop_api.py`, and on the page for ordering in `API/shopping/`, in English and Somali · FR-510, FR-511
+- [x] T637 [US4] Show both prices, the code field, and the discount in `storefront/src/components/` and `cart/` · FR-509, FR-511
+- [x] T638 [US4] Build the page "Discounts" in `PAGES/workspaces/[id]/discounts/`, and show discounts in orders and the dashboard · FR-509, FR-510
+
+**Checkpoint**: cart, page for ordering, order, and message name the same sum.
+
+## Phase 8: Receipts with Tax, User Story 5 (P2)
+
+**Goal**: a paper for the shopper, and books for the owner.
+
+**Independent Test**: one order of a private person and one of a company, compared with a calculation by hand.
+
+- [x] T639 [P] [US5] Write tests for 100 confirmations at once, tests without a receipt, cash, a mistake in confirming, money that went back in parts, products without tax, no rate, a changed rate, a deleted store, a shopper whose details are gone, and two owners, in `TESTS/test_receipts.py` · FR-512 to FR-515, NFR-501
+- [x] T640 [US5] Build receipts in `API/commerce/receipts.py`, made together with the step in `order_steps.py` · FR-512, FR-515
+- [x] T641 [US5] Build the page that prints well in `API/shopping/receipt.py`, linked from the order's private page, in English and Somali · FR-513
+- [x] T642 [US5] Let owners write the rate, and mark products without tax, in `PAGES/workspaces/[id]/selling/` and `products/`. No rate is suggested. · FR-514
+- [x] T643 [US5] Ask a company for its name and tax number, as a free choice, on the page for ordering · FR-513
+- [x] T644 [US5] Show a month of receipts, and send it as one file, in `PAGES/workspaces/[id]/receipts/` · FR-512
+
+**Checkpoint**: every paid real order has a receipt, and no number is missing.
+
+## Phase 9: Final Checks of Release 2
+
+- [x] T645 Compare cart, order, message, receipt, and table of one order in a browser, in `tests/e2e/discounts.spec.ts` · FR-511, NFR-503
+- [x] T646 Add the new data to the download, to deleting, and to the privacy draft. Warn before a store with receipts is deleted. · FR-539
+- [x] T647 Update the documents and the list of Somali texts · FR-538
+- [ ] T648 Ask an accountant how long receipts must be kept, and what must be on them. **Needs the owner.** · FR-513

@@ -8,10 +8,20 @@
 
 | Part | State | On GitHub | What it means |
 |------|-------|-----------|---------------|
-| Fast photos | ✅ | No | The big photo after 3.6 seconds instead of 13.4, and after 5.6 in stores from before |
-| Forbidden businesses | ✅ | No | Clear words are refused, unclear ones wait for you |
-| Second step when signing in | ✅ | No | A code from the phone, spare codes, list of devices |
+| Fast photos | ✅ | Yes | The big photo after 3.6 seconds instead of 13.4, and after 5.6 in stores from before |
+| Forbidden businesses | ✅ | Yes | Clear words are refused, unclear ones wait for you |
+| Second step when signing in | ✅ | Yes | A code from the phone, spare codes, list of devices |
 | List of forbidden goods | 🙋 | - | A lawyer checks it before the first real owner |
+
+## Release 2: Selling better
+
+| Part | State | On GitHub | What it means |
+|------|-------|-----------|---------------|
+| One place for all sums | ✅ | No | Cart, order, and receipt always say the same |
+| Lowered prices | ✅ | No | For a time, with the honest price beside them |
+| Codes, such as "EID10" | ✅ | No | With an end, a smallest sum, a number of uses, and once for each phone number |
+| Receipts with tax | ✅ | No | One for each paid real order, numbered without gaps, and a month as one file |
+| How long receipts must be kept | 🙋 | - | Ask an accountant before the first real order |
 
 ## The later releases
 
@@ -19,7 +29,6 @@ Each gets its own plan when it is its turn, and you approve it before I build.
 
 | Release | What it brings | State | Needs you |
 |---------|----------------|-------|-----------|
-| 2. Selling better | Discounts, codes, receipts, tax | ⬜ | How long receipts must be kept |
 | 3. Easier work | Products from a table, visitor numbers, own web address, helpers | ⬜ | An email service |
 | 4. Trust | Photos of damage, remembered address, reviews | ⬜ | Nothing |
 | 5. Growing | Test copy, 30 stores, owners pay you | ⬜ | A bigger server, your prices |

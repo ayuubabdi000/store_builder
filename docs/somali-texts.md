@@ -732,3 +732,51 @@ Four new messages are in `apps/api/src/store_builder/mail/texts.py`, from `secon
 | 606 | Offers that promise a certain profit, and games that live from new members. | Dalabyada ballanqaada faa'iido hubaal ah, iyo ciyaaraha ku nool xubno cusub. | |
 | 607 | Alcohol and tobacco | Khamri iyo tubaako | |
 | 608 | Drinks with alcohol, cigarettes, and everything with tobacco or nicotine. | Cabitaannada khamriga leh, sigaarka, iyo wax kasta oo tubaako ama nikotiin leh. | |
+
+## Discounts and receipts
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 609 | Before: | Hore: | |
+| 610 | Discount code | Koodka qiimo dhimista | |
+| 611 | Use it | Isticmaal | |
+| 612 | Discount with {code} | Qiimo dhimis {code} | |
+| 613 | For this code, products for {price} more are missing. | Koodkan waxaa u dhiman alaab qiimaheedu yahay {price}. | |
+| 614 | This code does not count any more. You can order without it. | Koodkani mar dambe ma shaqeeyo. Waad dalban kartaa la'aantiis. | |
+| 615 | Only if you have one | Kaliya haddii aad mid haysato | |
+| 616 | Discount with {code} | Qiimo dhimis {code} | |
+| 617 | This store has no such code. Look at it again, or leave it empty. | Dukaankani ma laha koodkaas. Hubi xaraf kasta, ama faaruq uga tag. | |
+| 618 | This code does not work yet. | Koodkani weli ma shaqeeyo. | |
+| 619 | This code is over. | Koodkani wuu dhacay. | |
+| 620 | This code was used as often as it could be. | Koodkani wuxuu gaaray inta jeer ee la isticmaali karo. | |
+| 621 | For this code, products for {price} more are missing. | Koodkan waxaa u dhiman alaab qiimaheedu yahay {price}. | |
+| 622 | This code was used with your number already. This is the full price. | Koodkan hore ayaa loogu isticmaalay lambarkaaga. Kani waa qiimaha oo dhan. | |
+| 623 | There were too many tries. Leave it empty, or wait 15 minutes. | Isku dayo badan ayaa dhacay. Faaruq uga tag, ama sug 15 daqiiqo. | |
+| 624 | For a company? | Ma shirkad baa? | |
+| 625 | Name of the company | Magaca shirkadda | |
+| 626 | Only for the receipt, which keeps it | Rasiidhka oo keliya, kaas oo haynaya | |
+| 627 | Its tax number | Lambarkeeda canshuurta | |
+| 628 | Write the name of the company too, or leave both empty. | Qor sidoo kale magaca shirkadda, ama labadaba faaruq uga tag. | |
+| 629 | Receipt {number} | Rasiidh {number} | |
+| 630 | Money back {number} | Lacag celin {number} | |
+| 631 | Belongs to receipt {number}. That one stays as it is. | Waxay ka tirsan tahay rasiidhka {number}. Kaasi sidiisii ayuu ahaanayaa. | |
+| 632 | Date | Taariikhda | |
+| 633 | Order | Dalabka | |
+| 634 | Seller | Iibiyaha | |
+| 635 | Tax number | Lambarka canshuurta | |
+| 636 | For | Loogu talagalay | |
+| 637 | Product | Alaabta | |
+| 638 | Price | Qiimaha | |
+| 639 | Discount | Qiimo dhimis | |
+| 640 | Delivery | Gaarsiinta | |
+| 641 | Total | Wadarta | |
+| 642 | Money that went back | Lacagta la celiyay | |
+| 643 | Of this, {rate}% tax | Waxaa ku jira {rate}% canshuur | |
+| 644 | Without tax | Canshuur la'aan | |
+| 645 | Of this, without tax | Waxaa ku jira canshuur la'aan | |
+| 646 | Still missing | Weli waa dhiman | |
+| 647 | Paid with | Lagu bixiyay | |
+| 648 | Cash | Lacag caddaan ah | |
+| 649 | To print it, or to save it as a file, choose “Print” or “Share” in the menu of your browser. | Si aad u daabacdo ama fayl ahaan u kaydsato, ka dooro “Print” ama “Share” liiska barowsarkaaga. | |
+| 650 | Back to the order | Ku noqo dalabka | |
+| 651 | Written with Store Builder for the seller, who received the money directly. | Waxaa lagu qoray Store Builder iyadoo loogu talagalay iibiyaha, kaas oo si toos ah u helay lacagta. | |
