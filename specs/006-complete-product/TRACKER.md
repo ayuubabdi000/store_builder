@@ -41,7 +41,7 @@ Each gets its own plan when it is its turn, and you approve it before I build.
 
 | Release | What it brings | State | Needs you |
 |---------|----------------|-------|-----------|
-| 4. Trust | Photos of damage, remembered address, reviews | ⬜ | Nothing |
+| 4. Trust | Photos of damage, remembered address, reviews | ⬜ [Plan](release-4.md) approved, begins when Releases 2 and 3 are green | A lawyer reads one sentence, before the first public review |
 | 5. Growing | Test copy, 30 stores, owners pay you | ⬜ | A bigger server, your prices |
 | Later | Automatic payment | ⬜ | A payment company that accepts owners in Somalia |
 
