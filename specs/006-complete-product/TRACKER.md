@@ -52,7 +52,7 @@ Each gets its own plan when it is its turn, and you approve it before I build.
 
 | Release | What it brings | State | Needs you |
 |---------|----------------|-------|-----------|
-| 5. Growing | Test copy, 30 stores, owners pay you | ⬜ | A bigger server, your prices |
+| 5. Growing | Owners pay you, more stores, test copy | 📋 [plan](release-5.md) written, waits for your yes | Your prices. A bigger server only if the measurements say so. |
 | Later | Automatic payment | ⬜ | A payment company that accepts owners in Somalia |
 
 ## Waiting for you, from everything before

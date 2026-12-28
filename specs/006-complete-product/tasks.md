@@ -263,3 +263,61 @@ Before anything of it goes to a server, all tests run once, and T650, T664, and 
 - [x] T688 Add the new data to the download, to deleting, and to the privacy pages and texts · FR-539
 - [x] T689 Update the documents and the list of Somali texts · FR-538
 - [ ] T690 Let the lawyer read the sentence about reviews in the terms. **Needs the owner.** · FR-527
+
+---
+
+# Release 5: Growing
+
+**Input**: [release-5.md](release-5.md). Waits for approval.
+
+## Phase 20: Owners Pay for Store Builder, User Story 15 (P3)
+
+**Goal**: you decide what it costs, and see who has paid.
+
+**Independent Test**: one invented owner tries, pays, forgets to pay, and pays again.
+
+- [ ] T691 [US15] Write the migration `apps/api/migrations/0034_plans.py` with "What Is Saved" of `release-5.md` · FR-533
+- [ ] T692 [P] [US15] Write tests for no plan at all, trying, choosing, confirming, refusing, paying early, a changed price, all notes, the 14 days, going offline, coming back, own limits, a waiting payment at the end, helpers, and two owners, in `TESTS/test_plans.py` · FR-533 to FR-535, NFR-501
+- [ ] T693 [P] [US15] Write tests that an unpaid owner can finish an order, download, and leave, and that shoppers still open their orders, in `TESTS/test_unpaid.py` · FR-535
+- [ ] T694 [US15] Build plans and payments in `API/accounts/plans.py`, and use their limits in `API/usage/limits.py` · FR-533, FR-534
+- [ ] T695 [US15] Send the notes, take unpaid stores offline, and bring them back, in the timer of the API · FR-535
+- [ ] T696 [US15] Build the owner's page "Plan" in `PAGES/account/plan/` · FR-534
+- [ ] T697 [US15] Build plans, waiting payments, and whom to pay for the operator in `API/operator/routes.py` and `PAGES/operator/` · FR-533, FR-534
+- [ ] T698 [US15] Add both to the download, to deleting, and to `docs/personal-data.md` · FR-539
+- [ ] T699 Write your prices and whom to pay on the operator pages. **Needs the owner.** · FR-533
+- [ ] T700 Ask a lawyer or accountant about terms, receipts, and tax for what you sell. **Needs the owner.** · FR-534
+
+## Phase 21: More Stores Online, User Story 14 (P2)
+
+**Goal**: the seventh owner can publish.
+
+**Independent Test**: 30 stores online, each visited and ordered from.
+
+- [ ] T701 [US14] Keep the finished files of a published store, with a check number, in `API/deployments/` · FR-532
+- [ ] T702 [P] [US14] Write tests for sleeping, waking, two visitors at once, a full server, a changed file, the files of another store, deleting, and orders while a store sleeps, in `TESTS/test_sleeping.py` · FR-532, NFR-501
+- [ ] T703 [US14] Start a store from its finished files in `sandbox/` and `API/sandbox/` · FR-532
+- [ ] T704 [US14] Let stores sleep and wake in `API/previews/running.py`, with the page "The store opens" in English and Somali · FR-532, FR-538
+- [ ] T705 [US14] Measure waking and memory with gVisor, and write both into `docs/measurements.md`. **Stop and tell the owner if it is above 5 seconds.** · SC-508
+- [ ] T706 [US14] Make both numbers settings instead of `MOST_SHOPS`, and warn at 80 percent on the operator page · FR-532
+- [ ] T707 [US14] Measure 30 stores, and one busy store beside quiet ones · FR-532, SC-508
+
+## Phase 22: A Test Copy, and Going Back, User Story 13 (P2)
+
+**Goal**: a mistake reaches the copy, not real people.
+
+**Independent Test**: a broken version on the copy, and the real website goes on.
+
+- [ ] T708 [US13] Make the finished programs on GitHub after green checks, with a search for passwords, in `.github/workflows/ci.yml` · FR-530
+- [ ] T709 [US13] Refuse a migration that removes or renames something, with a check in `apps/api/tests/` · FR-531
+- [ ] T710 [US13] Use finished programs by number in `infra/server/compose.yaml`, and keep the last five · FR-531
+- [ ] T711 [US13] Write the copy in `infra/copy/`, with its own names, network, passwords, and one store · FR-530
+- [ ] T712 [US13] Fill it with invented stores and people, with a program that refuses to run on a real website · FR-530
+- [ ] T713 [US13] Try going back on this computer, with an order between both versions, and measure the time · FR-531, SC-509
+- [ ] T714 Write the steps for the copy, the change in Dokploy, and going back in `infra/server/README.md` · FR-530, FR-531
+- [ ] T715 Set up the copy and change Dokploy. **Needs the owner.** · FR-530
+
+## Phase 23: Final Checks of Release 5
+
+- [ ] T716 [P] Write one short browser test for each part in `tests/e2e/plans.spec.ts` and `tests/e2e/sleeping.spec.ts` · NFR-503
+- [ ] T717 Run all open tests of Releases 2 to 5, and fix what they find. Nothing goes to the real server before. · NFR-502
+- [ ] T718 Update the documents, the tracker, and the list of Somali texts · FR-538
