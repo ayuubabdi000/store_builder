@@ -2859,7 +2859,8 @@ details.card > summary {
 .test-copy {
   margin: 0;
   padding: 0.5rem 1rem;
-  background: #ffd54a;
-  color: #1d1a10;
+  border-bottom: 1px solid var(--warn-line);
+  background: var(--warn-surface);
+  color: var(--warn);
   text-align: center;
 }
