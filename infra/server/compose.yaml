@@ -42,6 +42,13 @@ x-settings: &settings
   REAL_ORDERS: ${REAL_ORDERS:-off}
   MOST_SHOPS: "6" # stores online at once
 
+# Only for the API and the worker. No other program, and no store, gets the key.
+x-payments: &payments
+  PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-off}
+  CHAINPAYMENTS_ENVIRONMENT: ${CHAINPAYMENTS_ENVIRONMENT:-live}
+  CHAINPAYMENTS_API_KEY: ${CHAINPAYMENTS_API_KEY:-}
+  CHAINPAYMENTS_COINS: ${CHAINPAYMENTS_COINS:-tron/usdt,polygon/usdc}
+
 services:
   store-builder-mongo:
     <<: *every
@@ -89,11 +96,12 @@ services:
       - --forwarded-allow-ips=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
       - --no-server-header
     environment:
-      <<: *settings
       ALLOWED_EMAILS: ${ALLOWED_EMAILS:?}
       WATCH_KEY: ${WATCH_KEY:-}
       OPERATOR_ACCOUNT: ${OPERATOR_ACCOUNT:-}
       OPERATOR_SECRET: ${OPERATOR_SECRET:-}
+      <<: [*settings, *payments]
+      CHAINPAYMENTS_WEBHOOK_SECRET: ${CHAINPAYMENTS_WEBHOOK_SECRET:-}
       ACCOUNT_SECRET: ${ACCOUNT_SECRET:-}
       BACKUP_SIGN: /signs/backup
     volumes: [signs:/signs:ro]
@@ -116,9 +124,9 @@ services:
       traefik.http.routers.sb-api.entrypoints: websecure
       traefik.http.routers.sb-api.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
       traefik.http.routers.sb-api.service: sb-api
-      # Only what the photo search and the watcher need is on the public address.
+      # Only what the photo search, the watcher, and the payment service need is on the public address.
       traefik.http.routers.sb-public.rule: >-
-        Host(`api.${DOMAIN}`) && (PathPrefix(`/api/v1/search-photos`) || Path(`/health`) || Path(`/status`))
+        Host(`api.${DOMAIN}`) && (PathPrefix(`/api/v1/search-photos`) || Path(`/health`) || Path(`/status`) || Path(`/hooks/chainpayments`))
       traefik.http.routers.sb-public.entrypoints: websecure
       traefik.http.routers.sb-public.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
       traefik.http.routers.sb-public.service: sb-api
@@ -127,7 +135,7 @@ services:
     <<: *program
     command: [python, -m, store_builder.jobs.worker]
     environment:
-      <<: *settings
+      <<: [*settings, *payments]
       WORKER_CONCURRENCY: "2"
       CODING_MODEL_URL: ${CODING_MODEL_URL:?}
       CODING_MODEL_TOKEN: ${CODING_MODEL_TOKEN:?}

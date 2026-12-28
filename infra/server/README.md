@@ -241,6 +241,35 @@ If your server was installed before stores could be published on it, do this fir
   until you remove it on the page of their account. For your own account, there is a command:
   `python -m store_builder.operator.command second-step-off you@example.com "New secret"`.
 
+### Payments with ChainPayments
+
+Owners can pay for their plan with USDC or USDT, and it begins by itself. It is **off**, and **not tried with a real key yet**. Leave it off until
+your lawyer and your accountant have answered, and every step below is done. Paying by hand always stays.
+
+1. Make an account at ChainPayments, and add **your own** wallet for each coin that you offer. Whoever loses its secret words loses the money.
+   Never type these words into any website, and never send them to anybody.
+2. In their **API Keys**, make a key only for this website. It begins with `crypt_`.
+3. In their **Settings**, **Webhooks**, add `https://api.store.garaadcommerce.tech/hooks/chainpayments`, and set a signing secret of at least 32 characters.
+   **Without a signing secret, their messages have no signature, and all of them are refused.**
+4. In Dokploy, in **Environment**, add these lines yourself, save, and press **Deploy**:
+
+   ```text
+   PAYMENT_PROVIDER=chainpayments
+   CHAINPAYMENTS_ENVIRONMENT=live
+   CHAINPAYMENTS_API_KEY=<your key>
+   CHAINPAYMENTS_WEBHOOK_SECRET=<your signing secret>
+   CHAINPAYMENTS_COINS=tron/usdt,polygon/usdc
+   ```
+
+5. In their settings, press **Send test**. It must say that it worked. If it says 401, the two secrets are not the same.
+6. Make one small real payment, as step 3 of `specs/007-chainpayments/quickstart.md` says, before any owner uses it.
+
+- **Unclear payments** (too late, too little, or not as agreed) wait for you in your overview, under "Plans". Look into your wallet first.
+- **"The payment service refuses us"** in your overview: look at your account there. Is a bill late, a wallet missing, or the key ended?
+- **Switching it off**: set `PAYMENT_PROVIDER=off`, and press **Deploy**. Payments that are open then are not watched any more, so look at them first.
+- **A new key or signing secret**: change it there and here, one right after the other. Payments are found also without messages, a few minutes later.
+- **Money back**: send it from your own wallet. Neither ChainPayments nor Store Builder does that.
+
 ### New versions, the test copy, and going back
 
 **Not tried on a real server yet.** Until you do these steps, everything goes on as before.

@@ -56,6 +56,16 @@ CHANGES = (
     ("${DEPLOYMENT_PROVIDER:-off}", "server", 1),
     ("${MAIL_PROVIDER:-off}", "pretend", 1),
     ("${OWN_ADDRESSES:-off}", "off", 1),
+    (
+        "  PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-off}\n"
+        "  CHAINPAYMENTS_ENVIRONMENT: ${CHAINPAYMENTS_ENVIRONMENT:-live}\n"
+        "  CHAINPAYMENTS_API_KEY: ${CHAINPAYMENTS_API_KEY:-}\n"
+        "  CHAINPAYMENTS_COINS: ${CHAINPAYMENTS_COINS:-tron/usdt,polygon/usdc}\n",
+        "  PAYMENT_PROVIDER: pretend\n",
+        1,
+    ),
+    ("      CHAINPAYMENTS_WEBHOOK_SECRET: ${CHAINPAYMENTS_WEBHOOK_SECRET:-}\n", "", 1),
+    (" || Path(`/hooks/chainpayments`)", "", 1),
     ("${OWN_ADDRESSES_RULE:-^switched-off$$}", "^switched-off$$", 2),
     # Small, because it runs beside the real website.
     ('MOST_SHOPS: "6"', 'MOST_SHOPS: "1"', 2),
