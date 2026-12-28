@@ -7,7 +7,8 @@ const MOST_SIMILAR = 4;
 export type Variant = {
   id: string;
   choices: Record<string, string>;
-  price_minor: number;
+  price_minor: number; // what it costs now
+  usual_minor?: number | null; // the higher price from before, while it is lowered
   availability: "available" | "unavailable";
 };
 export type Product = {
@@ -16,6 +17,7 @@ export type Product = {
   name: string;
   description: string;
   price_minor: number;
+  usual_minor?: number | null;
   currency: string;
   category: string;
   image: { kind: "placeholder" | "image"; ref: string; alt: string };
@@ -61,6 +63,13 @@ export function priceLabel(product: Product, from = (low: string) => `From ${low
   const all = prices(product);
   const low = price(Math.min(...all), product.currency);
   return Math.max(...all) > Math.min(...all) ? from(low) : low;
+}
+
+/** The price from before, beside the lowest one of now. */
+export function usualOf(product: Product): number | null {
+  const low = lowestPrice(product);
+  const [cheapest] = (product.variants.length > 0 ? offered(product) : [product]).filter((one) => one.price_minor === low);
+  return cheapest?.usual_minor ?? null;
 }
 
 export function inCollection(collection: Collection, products: Product[]): Product[] {

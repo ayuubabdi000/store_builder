@@ -13,7 +13,9 @@ import { t } from "@/lib/text";
 
 type Line = { key: string; name: string; label: string; quantity: number; total: number };
 
-function Summary({ lines, total, currency }: { lines: Line[]; total: number; currency: string }) {
+type Sum = { lines: Line[]; total: number; currency: string; code?: string | null; discount?: number };
+
+function Summary({ lines, total, currency, code, discount }: Sum) {
   return (
     <>
       <ul className="summary">
@@ -26,6 +28,12 @@ function Summary({ lines, total, currency }: { lines: Line[]; total: number; cur
             <span>{price(line.total, currency)}</span>
           </li>
         ))}
+        {code && (
+          <li>
+            <span>{t.discount(code)}</span>
+            <span>−{price(discount ?? 0, currency)}</span>
+          </li>
+        )}
       </ul>
       <p className="summary-total">
         {t.total} <strong>{price(total, currency)}</strong>
@@ -54,6 +62,8 @@ function Confirmation({ order }: { order: Order }) {
           total: item.line_total_minor,
         }))}
         total={order.total_minor}
+        code={order.code}
+        discount={order.discount_minor}
         currency={order.currency}
       />
       <Link className="button" href="/">
@@ -155,6 +165,8 @@ export function CheckoutForm() {
           total: line.line_total_minor,
         }))}
         total={cart.total_minor}
+        code={cart.code_trouble ? null : cart.code}
+        discount={cart.discount_minor}
         currency={cart.currency}
       />
       <Link href="/cart">{t.changeCart}</Link>

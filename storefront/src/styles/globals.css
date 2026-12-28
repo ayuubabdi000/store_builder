@@ -817,3 +817,33 @@ dd {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* A lowered price, and the one from before */
+.lowered {
+  font-weight: 700;
+}
+
+.usual {
+  font-weight: 400;
+  text-decoration-thickness: 1px;
+}
+
+.code {
+  max-width: 24rem;
+  margin-bottom: 1rem;
+}
+
+.code label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.code > div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.code input {
+  flex: 1;
+  min-width: 0;
+}

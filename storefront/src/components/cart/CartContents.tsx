@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { ProductPicture } from "@/components/Picture";
+import { Price } from "@/components/Price";
 import { MOST_OF_ONE, useCart } from "@/lib/cart";
 import { price } from "@/lib/catalog";
 import { t } from "@/lib/text";
+import { DiscountCode } from "./DiscountCode";
 import { Quantity } from "./Quantity";
 
 /** Everything on the cart page below its heading. */
@@ -29,7 +31,7 @@ export function CartContents() {
 
   return (
     <>
-      {problem && (
+      {problem && !problem.fields.code && (
         <p className="problem" role="alert">
           {problem.text}
         </p>
@@ -45,7 +47,9 @@ export function CartContents() {
                   {line.name}
                 </Link>
                 {line.label && <span>{line.label}</span>}
-                <span>{t.each(price(line.unit_price_minor, cart.currency))}</span>
+                <span>
+                  <Price now={t.each(price(line.unit_price_minor, cart.currency))} usual={line.usual_unit_minor} currency={cart.currency} />
+                </span>
                 {!line.available && !line.left && <p className="problem">{t.gone}</p>}
                 {line.left && (
                   <p className="problem left">
@@ -77,6 +81,12 @@ export function CartContents() {
         })}
       </ul>
       <div className="cart-total">
+        {cart.can_order && <DiscountCode />}
+        {cart.code && !cart.code_trouble && (
+          <p>
+            {t.discount(cart.code)} <strong>−{price(cart.discount_minor ?? 0, cart.currency)}</strong>
+          </p>
+        )}
         <p role="status">
           {t.total} <strong>{price(cart.total_minor, cart.currency)}</strong>
         </p>

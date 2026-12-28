@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { AddToCart } from "@/components/cart/AddToCart";
-import { canChoose, findVariant, isAvailable, price, priceLabel, type Product } from "@/lib/catalog";
+import { Price, ProductPrice } from "@/components/Price";
+import { canChoose, findVariant, isAvailable, price, type Product } from "@/lib/catalog";
 import { t } from "@/lib/text";
 
 /** The price, the choice of size, color, and so on, and the button that puts it in the cart. */
@@ -22,7 +23,11 @@ export function Choices({ product }: { product: Product }) {
   return (
     <div className="choices">
       <p className="price">
-        {variant ? price(variant.price_minor, product.currency) : priceLabel(product, t.fromPrice)}
+        {variant ? (
+          <Price now={price(variant.price_minor, product.currency)} usual={variant.usual_minor} currency={product.currency} />
+        ) : (
+          <ProductPrice product={product} />
+        )}
       </p>
       {product.options.map((option) => (
         <fieldset key={option.name}>
