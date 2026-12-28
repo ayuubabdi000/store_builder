@@ -2682,7 +2682,8 @@ aside.side,
   margin-top: 1rem;
 }
 
-.card .confirm input {
+.card .confirm input,
+.card .confirm textarea {
   margin-bottom: 0.625rem;
 }
 
@@ -2807,4 +2808,8 @@ details.card > summary {
 
 .plain-list .tag {
   white-space: nowrap;
+}
+
+.legal section + p {
+  margin-top: 1.5rem;
 }
