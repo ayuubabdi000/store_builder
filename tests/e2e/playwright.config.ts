@@ -19,6 +19,7 @@ export const settings = {
   MARKETPLACE_PROVIDER: "fake",
   DEPLOYMENT_PROVIDER: "fake",
   PUBLIC_API_URL: "http://127.0.0.1:8100",
+  PAYMENT_PROVIDER: "pretend",
   LANGUAGES: "en,so",
   OPERATOR_ACCOUNT: OPERATOR.email,
   OPERATOR_SECRET: OPERATOR.secret,
