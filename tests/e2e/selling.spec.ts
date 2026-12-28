@@ -295,6 +295,67 @@ test("a shopper orders and pays the owner, who confirms it and delivers", async 
   await page.getByRole("button", { name: "Yes, it arrived" }).click();
   await expect(page.getByText("Nothing. It is delivered and paid.")).toBeVisible();
 
+  // The first one was damaged. The shopper says so, and the owner answers and pays it back.
+  await shopper.goto(mine);
+  await shopper.setViewportSize({ width: 360, height: 740 });
+  await press(shopper, shopper.locator("summary", { hasText: "Something is wrong…" }));
+  await reach(shopper, shopper.getByRole("radio", { name: "It is damaged" }));
+  await shopper.keyboard.press("Space");
+  await expect(shopper.getByLabel("Morning candle", { exact: true })).toHaveValue("1");
+  await write(shopper, shopper.getByLabel(/^What happened\?/), "It is broken in two.");
+  await check(shopper, "Order: help");
+  await shopper.setViewportSize({ width: 360, height: 740 });
+  await press(shopper, button("Send to the owner"));
+  await expect(shopper.getByText("The owner has to answer now.")).toBeVisible();
+  await page.goto(`${store}/overview`);
+  await page.getByRole("link", { name: /^1 request for help/ }).click();
+  await check(page, "Requests for help");
+  await page.getByRole("link", { name: "Open order 1" }).click();
+  await expect(page.getByText("“It is broken in two.”")).toBeVisible();
+  await expect(page.getByText("Answer the shopper’s request above.")).toBeVisible();
+  await page.getByRole("button", { name: "No…" }).click();
+  await page.getByRole("button", { name: "Say no" }).click();
+  await expect(page.getByText("Write why. The shopper reads it.")).toBeVisible();
+  await page.getByRole("button", { name: "Go back" }).click();
+  await page.getByRole("button", { name: "Yes, money back…" }).click();
+  await page.getByLabel(/^How much goes back/).fill("100");
+  await page.getByRole("button", { name: "Say yes" }).click();
+  await expect(page.getByText(/^Write a sum up to/)).toBeVisible();
+  await check(page, "Real order: answer");
+  await page.getByLabel(/^How much goes back/).fill("10");
+  await page.getByLabel(/^What should the shopper do now/).fill("You can keep it.");
+  await page.getByRole("button", { name: "Say yes" }).click();
+  await expect(page.getByText("You said yes: $10 goes back.")).toBeVisible();
+  await page.getByLabel("How did you send it?").fill("By EVC Plus, on Monday");
+  await page.getByRole("button", { name: "I sent it back" }).click();
+  await page.getByRole("button", { name: "Finish it", exact: true }).click();
+  await expect(page.getByText("Finished. $10 went back.")).toBeVisible();
+  await shopper.reload();
+  await expect(shopper.getByText("noted that $10 was sent back to you")).toBeVisible();
+  await expect(shopper.getByText("“You can keep it.”")).toBeVisible();
+  // Tab reaches the first of the two, and the arrow keys the other one.
+  await reach(shopper, shopper.getByRole("radio", { name: "Good", exact: true }));
+  await shopper.keyboard.press("ArrowDown");
+  await expect(shopper.getByRole("radio", { name: "Not good" })).toBeChecked();
+  await write(shopper, shopper.getByLabel("Do you want to say more?"), "The answer was quick.");
+  await press(shopper, shopper.locator("button[value=answer]"));
+  await expect(shopper.getByText("Thank you for your answer.")).toBeVisible();
+  await check(shopper, "Order: after help");
+  await page.reload();
+  await expect(page.getByText("“The answer was quick.”")).toBeVisible();
+  await check(page, "Real order: after help");
+
+  // Both orders are found again on this phone, and the same is in the cart with one press.
+  await shopper.goto(`${address}/`);
+  await shopper.getByRole("link", { name: "My orders" }).click();
+  await expect(shopper.getByRole("heading", { level: 2 })).toHaveText(["Order 2", "Order 1"]);
+  await check(shopper, "My orders");
+  await button("Order again Order 1").click();
+  await expect(shopper.locator(".cart-lines li")).toHaveCount(1);
+  await shopper.goto(`${address}/-/orders`);
+  await button("Forget my orders on this device").click();
+  await expect(shopper.getByText("No order was placed on this device yet.")).toBeVisible();
+
   // The third one is canceled by the shopper, after a question.
   const details = async () => {
     await buy();
