@@ -364,7 +364,7 @@ operator can change without a new version.
 | **FR-327** | There MUST be a record of leaks and a written plan for the first 72 hours. | In an exercise, the operator can name the affected people within one hour. | 4 |
 | **FR-328** | Each owner MUST have limits for stores, stores online, AI work, searches, and pictures. | Two requests at the same moment cannot go past a limit. | 5 |
 | **FR-329** | An owner MUST see their use, a note from 80 of 100 on, and a clear page when a limit is reached. | Scenarios 1 and 2 of Story 5 | 5 |
-| **FR-330** | A reached limit MUST NOT stop running work, close a store, or prevent an owner from leaving. Failures that are not the owner's MUST NOT count. | Scenarios 3 to 5 of Story 5 | 5 |
+| **FR-330** | A reached limit MUST NOT stop running work, close a store, or prevent an owner from leaving. Failures that are not the owner's MUST NOT count. Of failures that come from the request itself, the first 10 in a month MUST NOT count, and later ones MUST. | Scenarios 3 to 5 of Story 5 | 5 |
 | **FR-331** | The operator MUST have an overview of accounts, stores, work, problems, reports, and use. | It opens only after a second proof. Everybody else gets the answer for a page that does not exist. | 6 |
 | **FR-332** | The operator MUST be able to block and unblock an account or a store, with a reason that the owner sees. | It works within a minute. A blocked person can still download and delete. | 6 |
 | **FR-333** | Private texts, pictures that are not published, and shoppers' data MUST stay closed to the operator, except after writing a reason, for ***one hour***, and for one store. | Without a reason, the server refuses. The owner can see each access. | 6 |

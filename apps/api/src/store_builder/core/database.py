@@ -929,6 +929,7 @@ class UsageData:
     """What owners used in each month, and their own limits."""
 
     COUNTED = ("ai", "searches", "pictures")
+    FREE_FAILURES = 10  # a month. Later ones count, so that nobody can repeat them without end.
 
     def __init__(self, database: Database) -> None:
         self._database = database
@@ -1008,16 +1009,20 @@ class UsageData:
         return {**counted, "stores": len(spaces), "online": online}
 
     async def settle(self, job: Record) -> None:
-        """A failure costs nothing. Otherwise only what was really used counts."""
+        """Only what was really used counts.
+
+        A failure of an outside service or of Store Builder costs nothing. One that comes from what
+        was asked for is free as well, until there were too many in this month (GAP-018).
+        """
         taken, used = job["reserved"], job.get("usage", {})
         counts = {
             "ai": min(taken["ai"], 1 if used.get("calls") else 0),
             "searches": min(taken["searches"], used.get("searches", 0)),
             "pictures": min(taken["pictures"], used.get("images", 0)),
         }
-        if job["status"] == "failed":
-            counts = dict.fromkeys(counts, 0)
-        back = {name: counts[name] - taken[name] for name in counts}
+        failed = job["status"] == "failed"
+        # Only work that was really done, and then failed because of the request.
+        own = failed and any(counts.values()) and job.get("error_code") in OWN_FAILURES
 
         async def work(session: AsyncClientSession) -> None:
             changed = await self._database["jobs"].update_one(
@@ -1027,13 +1032,34 @@ class UsageData:
             )
             if changed.modified_count:
                 whose = {"account_id": taken["account_id"], "month": taken["month"]}
-                await self._database["usage"].update_one(whose, {"$inc": back}, session=session)
+                usage = self._database["usage"]
+                before = await usage.find_one(whose, session=session) or {}
+                free = failed and not (own and before.get("failures", 0) >= self.FREE_FAILURES)
+                change = {
+                    name: (0 if free else counts[name]) - taken[name] for name in self.COUNTED
+                }
+                if own:
+                    change["failures"] = 1
+                await usage.update_one(whose, {"$inc": change}, session=session)
 
         if job["status"] in _OVER:
             await _together(self._database, work)
 
 
 _OVER = ["succeeded", "failed", "cancelled"]
+# Failures that somebody can cause again and again with the same request. All other codes, such as a
+# service that is off, never count (FR-330 of specs/004). See FAILURES in jobs/queue.py.
+OWN_FAILURES = frozenset(
+    {
+        "change_failed",
+        "checks_failed",
+        "image_refused",
+        "image_unusable",
+        "model_output_invalid",
+        "model_refused",
+        "usage_limit",
+    }
+)
 
 
 class TrustData:

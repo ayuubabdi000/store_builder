@@ -144,7 +144,7 @@ export const so: Texts = {
   use: {
     title: "Waxa aad isticmaashay",
     of: "{used} ka mid ah {limit}",
-    again: "Shaqada AI, raadinta, iyo sawirradu waxay dib uga bilaabmayaan {date}. Wixii fashilmay lama tiriyo.",
+    again: "Shaqada AI, raadinta, iyo sawirradu waxay dib uga bilaabmayaan {date}. 10-ka fashil ee ugu horreeya bishii lama tiriyo, fashilka adeegyadayadana weligiis lama tiriyo.",
     names: {
       stores: "Dukaamo",
       online: "Dukaamo online ah",

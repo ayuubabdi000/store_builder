@@ -9,8 +9,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from store_builder.core.database import RetentionData, StoreData
-from store_builder.jobs.queue import ClaimedJob, JobQueueData, cancel, claim_next, enqueue
+from store_builder.core.database import OWN_FAILURES, RetentionData, StoreData, UsageData
+from store_builder.jobs.queue import FAILURES, ClaimedJob, JobQueueData, cancel, claim_next, enqueue
 from store_builder.usage.limits import NORMAL, Allowance, Needs, month_of
 from tests.fakes.coding_model import FakeModel
 from tests.filled import Owner, new_owner
@@ -88,7 +88,9 @@ def test_twenty_at_once_stay_within(owner: Owner) -> None:
     assert used(owner)["ai"] == 7 and used(owner)["pictures"] == 21
 
 
-def finish(owner: Owner, how: str, usage: dict, needs: Needs) -> dict[str, int]:
+def finish(
+    owner: Owner, how: str, usage: dict, needs: Needs, code: str = "unexpected"
+) -> dict[str, int]:
     """Runs one job to its end, and returns what then counts."""
 
     async def go() -> None:
@@ -102,7 +104,7 @@ def finish(owner: Owner, how: str, usage: dict, needs: Needs) -> dict[str, int]:
         job = await claim_next(JobQueueData(owner.db), timedelta(seconds=30))
         assert isinstance(job, ClaimedJob)
         await owner.db["jobs"].update_one({}, {"$set": {"usage": usage}})
-        await (job.succeed() if how == "succeeded" else job.fail("unexpected"))
+        await (job.succeed() if how == "succeeded" else job.fail(code))
 
     owner.call(go)
     return used(owner)
@@ -121,6 +123,33 @@ def finish(owner: Owner, how: str, usage: dict, needs: Needs) -> dict[str, int]:
 def test_what_counts(owner: Owner, how: str, usage: dict, counts: dict) -> None:
     seen = finish(owner, how, usage, Needs(ai=1, searches=30, pictures=5))
     assert {name: seen[name] for name in counts} == counts
+
+
+def test_failures_have_an_end(owner: Owner, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ten of them are free in a month. A failure of a service never counts (FR-330)."""
+    monkeypatch.setattr(UsageData, "FREE_FAILURES", 2)
+    worked = {"calls": 9, "searches": 4}
+
+    def fail(code: str, usage: dict = worked) -> tuple[int, int]:
+        async def clear() -> None:
+            await owner.db["jobs"].delete_many({})
+
+        seen = finish(owner, "failed", usage, Needs(ai=1, searches=30), code)
+        owner.call(clear)
+        return seen["ai"], seen["searches"]
+
+    assert [fail("change_failed") for _ in range(2)] == [(0, 0), (0, 0)]
+    # Neither these, nor a request that never reached the AI, use up the free ones.
+    for code in ("model_unavailable", "unexpected", "sandbox_unavailable", "content_changed"):
+        assert fail(code) == (0, 0), code
+    assert fail("model_refused", {}) == (0, 0)
+    assert fail("change_failed") == (1, 4)
+    assert fail("model_unavailable") == (1, 4)
+    assert fail("usage_limit") == (2, 8)
+
+
+def test_every_code_is_known() -> None:
+    assert set(FAILURES) >= OWN_FAILURES
 
 
 def test_it_is_given_back_once(owner: Owner) -> None:

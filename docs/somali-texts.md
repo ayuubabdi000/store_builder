@@ -319,7 +319,7 @@ Words in braces, such as `{email}`, are filled in by the website and must stay. 
 | 240 | Nobody so far. | Ilaa hadda cidna. | |
 | 241 | What you have used | Waxa aad isticmaashay | |
 | 242 | {used} of {limit} | {used} ka mid ah {limit} | |
-| 243 | AI work, searches, and pictures begin again on {date}. What failed does not count. | Shaqada AI, raadinta, iyo sawirradu waxay dib uga bilaabmayaan {date}. Wixii fashilmay lama tiriyo. | |
+| 243 | AI work, searches, and pictures begin again on {date}. The first 10 failures in a month do not count, and a failure of our services never does. | Shaqada AI, raadinta, iyo sawirradu waxay dib uga bilaabmayaan {date}. 10-ka fashil ee ugu horreeya bishii lama tiriyo, fashilka adeegyadayadana weligiis lama tiriyo. | |
 | 244 | Stores | Dukaamo | |
 | 245 | Stores online | Dukaamo online ah | |
 | 246 | AI work this month | Shaqada AI ee bishan | |

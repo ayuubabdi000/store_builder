@@ -119,7 +119,7 @@ export const en = {
   use: {
     title: "What you have used",
     of: "{used} of {limit}",
-    again: "AI work, searches, and pictures begin again on {date}. What failed does not count.",
+    again: "AI work, searches, and pictures begin again on {date}. The first 10 failures in a month do not count, and a failure of our services never does.",
     names: {
       stores: "Stores",
       online: "Stores online",
