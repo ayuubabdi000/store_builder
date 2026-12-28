@@ -6,6 +6,7 @@ import { Progress } from "@/components/Progress";
 import { failureOf, isUnfinished, type Job, type StoreState } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
 import { Language } from "./Language";
+import { Listed } from "./Listed";
 import { StorePreview } from "./StorePreview";
 
 type Props = { path: string; firstJob: Job | undefined; firstStore: StoreState };
@@ -78,6 +79,7 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
           </p>
         )}
         <Language store={store} busy={busy} act={act} />
+        <Listed store={store} busy={busy} act={act} />
         <StorePreview key={store.version} path={path} />
       </>
     );
