@@ -40,6 +40,7 @@ x-settings: &settings
   LANGUAGES: ${LANGUAGES:-en}
   TERMS_VERSION: ${TERMS_VERSION:-}
   REAL_ORDERS: ${REAL_ORDERS:-off}
+  MOST_SHOPS: "6" # stores online at once
 
 services:
   store-builder-mongo:
@@ -205,6 +206,8 @@ services:
     build: { <<: *build, target: runner }
     environment:
       SANDBOX_IMAGE: store-builder-sandbox:server
+      MOST_SHOPS: "6" # the same as above
+      MOST_SANDBOXES: "4" # for checks and previews, each with up to 2 GB
       SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-runsc}
     volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
     networks: [sandboxes]
@@ -229,6 +232,7 @@ services:
       args: { API_URL: "http://store-builder-api:8000", PREVIEW_ORIGIN: "https://preview.${DOMAIN}" }
     environment:
       API_URL: http://store-builder-api:8000
+      PREVIEW_ORIGIN: https://preview.${DOMAIN}
       LANGUAGES: ${LANGUAGES:-en} # "en,so" once a Somali speaker has approved the texts
       TERMS_VERSION: ${TERMS_VERSION:-} # once a lawyer has approved the legal texts
       OPERATOR_NAME: ${OPERATOR_NAME:-}

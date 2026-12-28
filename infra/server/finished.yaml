@@ -1,0 +1,6 @@
+# Store Builder with the finished programs from GitHub, instead of building them on the server.
+# VERSION in Dokploy's "Environment" says which one. Going back means writing the number of the
+# version before, and pressing Deploy. The steps are in README.md, under "New versions".
+name: store-builder-server
+include:
+  - path: [./compose.yaml, ./finished.override.yaml]

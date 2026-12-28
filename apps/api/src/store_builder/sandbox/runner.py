@@ -27,7 +27,8 @@ from store_builder.sandbox.provider import (
 )
 
 logger = logging.getLogger(__name__)
-MOST = 4  # checks and previews at once, because each may use 2 GB of memory
+# Checks and previews at once, because each may use 2 GB of memory.
+MOST = int(os.environ.get("MOST_SANDBOXES") or 4)
 MOST_OPEN_SHOPS = MOST_SHOPS + 2  # two more, for new versions that are being tested
 PORT = 8002
 PROGRAMS: tuple[Program, ...] = get_args(Program)

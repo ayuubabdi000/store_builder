@@ -79,3 +79,39 @@ jobs:
         with:
           fetch-depth: 0
       - run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.18.4 detect --source /repo --redact
+  # The finished programs, for the test copy and the real website. Everybody can download them, as
+  # they can this project. Off until the owner sets the variable FINISHED_PROGRAMS to "on".
+  finished:
+    needs: [api, web, browser, secrets]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.FINISHED_PROGRAMS == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      NAME: ghcr.io/${{ github.repository_owner }}/store-builder
+      VERSION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          label="org.opencontainers.image.source=https://github.com/${{ github.repository }}"
+          docker build -f infra/server/api.Dockerfile --label "$label" -t "$NAME-api:$VERSION" .
+          docker build -f infra/server/api.Dockerfile --target runner --label "$label" -t "$NAME-runner:$VERSION" .
+          docker build -f sandbox/Dockerfile --label "$label" -t "$NAME-sandbox:$VERSION" .
+          docker build -f infra/server/workspace.Dockerfile --label "$label" -t "$NAME-workspace:$VERSION" .
+      # Packages of others and the built website are left out. The website is built without any key.
+      - name: Look for passwords in them
+        run: |
+          mkdir found
+          for one in api runner sandbox workspace; do
+            box=$(docker create "$NAME-$one:$VERSION")
+            docker cp -q "$box:/app" "found/$one"
+            docker rm "$box" > /dev/null
+          done
+          sudo find found -type d \( -name node_modules -o -name .venv -o -name .next -o -name .git \) -prune -exec rm -rf {} +
+          docker run --rm -v "$PWD/found:/found:ro" zricethezav/gitleaks:v8.18.4 detect --no-git --source /found --redact
+      - run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: |
+          for one in api runner sandbox workspace; do docker push -q "$NAME-$one:$VERSION"; done
+          echo "Finished. The number of this version is \`$VERSION\`." >> "$GITHUB_STEP_SUMMARY"
