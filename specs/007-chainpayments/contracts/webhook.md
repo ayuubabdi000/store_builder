@@ -11,9 +11,9 @@ Reached at `https://api.<your domain>/hooks/chainpayments`. It is outside of `/a
 | 3 | `X-Signature` is the hex HMAC-SHA256 of the **raw** body, compared in constant time | `401`, nothing is saved |
 | 4 | It is JSON with the documented form | `400` |
 | 5 | `event` begins with `payment.` | `200`, nothing to do (such as `webhook.test`) |
-| 6 | `payment.id` or `payment.externalId` belongs to a checkout of ours | `200`, nothing to do |
-| 7 | `eventId` was not handled yet | `200`, nothing to do |
-| 8 | Set `look_at` to now, and answer | `200` |
+| 6 | `eventId` was not handled yet | `200`, nothing to do |
+| 7 | `payment.id` belongs to a checkout of ours | `200`, nothing to do |
+| 8 | Set `look_at` to now, keep the `eventId`, and answer | `200` |
 | 9 | The worker reads the payment, compares, and begins the plan | It is asked again |
 
 **Why the answer comes before the work**: they wait 10 seconds, and reading the payment can take longer. The worker looks every 5 seconds. If it stops, the checkout is still due.

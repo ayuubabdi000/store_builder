@@ -21,7 +21,7 @@ All below `/api/v1`, with the present sign-in, origin check, and form of errors.
 
 `{"plan_id": "…", "price_minor": 999, "chain": "tron", "token": "usdt"}` → `201` with the whole plan view.
 
-If the same plan and coin are open already, the answer has the same page. With another choice, the old one ends here first, and is still watched, in case somebody pays it.
+If the same plan and coin are open already, the answer has the same page. With another choice, the old one ends here first. It is still watched, in case somebody pays it.
 
 | Status | Code | When |
 |--------|------|------|
@@ -29,12 +29,12 @@ If the same plan and coin are open already, the answer has the same page. With a
 | 409 | `plan_ended`, `price_changed` | As today |
 | 409 | `payment_seen` | An earlier payment was seen, and is not finished |
 | 422 | `invalid_input` | A coin that is not offered, or a plan in another currency |
-| 429 | `too_many_attempts` | More than 10 in an hour |
+| 429 | `too_many_attempts` | More than 10 in 15 minutes |
 | 503 | `payments_away` | ChainPayments does not answer, or refuses the key. The text names the way by hand. |
 
 ## `POST /account/plan/checkouts/look`
 
-Asks ChainPayments now, for the owner who comes back. Answers with the plan view. At most 20 times in 15 minutes.
+Asks ChainPayments now, for the owner who comes back. Answers with the plan view. At most 30 times in 15 minutes. It changes nothing by itself: the worker asks.
 
 ## Operator
 

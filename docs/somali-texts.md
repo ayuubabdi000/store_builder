@@ -874,3 +874,26 @@ in `apps/workspace/src/texts/so.ts`, from `plan_ended` to `payment_waiting`.
 | 719 | Your plan ends on {date}. | Qorshahaagu wuxuu dhammaanayaa {date}. | |
 | 720 | Your plan has ended. After 14 days your stores go offline. | Qorshahaagu wuu dhammaaday. 14 maalmood kaddib dukaamadaadu way xirmayaan. | |
 | 721 | Your plan has ended, so your stores are offline. | Qorshahaagu wuu dhammaaday, markaa dukaamadaadu way xiran yihiin. | |
+
+## Paying for a plan with ChainPayments
+
+Also new: the problems `payment_seen` and `payments_away` in `apps/workspace/src/texts/so.ts`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 722 | How do you want to pay? | Sidee ayaad rabtaa inaad u bixiso? | |
+| 723 | Now, with {coin} on the network {network} | Hadda, {coin} shabakadda {network} | |
+| 724 | By hand, and we confirm it | Gacanta, annaguna waan xaqiijinaynaa | |
+| 725 | You pay {price} in {coin}, a digital coin worth about one US dollar. The page of ChainPayments opens. The money goes straight to us, and your plan begins by itself. | Waxaad ku bixinaysaa {price} {coin}, lacag dijitaal ah oo qiimaheedu ku dhow yahay hal doolar oo Maraykan ah. Waxaa furmaya bogga ChainPayments. Lacagtu si toos ah ayay noogu imanaysaa, qorshahaaguna iskiis ayuu u bilaabmayaa. | |
+| 726 | Send it only on the network {network}. Money sent on another network is lost, and nobody can bring it back. | Ku dir shabakadda {network} oo keliya. Lacagta shabakad kale lagu diro way luntaa, cidna ma soo celin karto. | |
+| 727 | A small amount, at most 1 {coin}, may be added there, so that your payment can be recognized. Send exactly what that page shows. | Halkaas waxaa lagu dari karaa xaddi yar, ugu badnaan 1 {coin}, si lacag bixintaada loo aqoonsado. Dir sida saxda ah ee boggaasi muujiyo. | |
+| 728 | You have one hour. | Waxaad haysataa hal saac. | |
+| 729 | Go to the payment page | Tag bogga lacag bixinta | |
+| 730 | Your payment page for “{name}” is open until {time}. Nothing has arrived yet. | Boggaaga lacag bixinta “{name}” wuu furan yahay ilaa {time}. Weli waxba ma iman. | |
+| 731 | Your payment for “{name}” was seen. The network is confirming it. This can take some minutes. | Lacag bixintaada “{name}” waa la arkay. Shabakaddu way xaqiijinaysaa. Waxay qaadan kartaa daqiiqado. | |
+| 732 | {received} of {due} {coin} have arrived for “{name}”. Send the rest within 24 hours, on the same page. | {received} ka mid ah {due} {coin} ayaa u yimid “{name}”. Inta hartay ku dir 24 saac gudahood, isla bogga. | |
+| 733 | The time for paying “{name}” is over, and nothing arrived. You can begin again. | Waqtigii lacag bixinta “{name}” wuu dhammaaday, waxna ma iman. Waad dib u bilaabi kartaa. | |
+| 734 | Something arrived for “{name}”, but it needs a look from us. You do not have to do anything. Your stores stay as they are until then. | Wax ayaa u yimid “{name}”, laakiin waa inaan eegno. Waxba uma baahnid inaad samayso. Dukaamadaadu sidooda ayay ahaanayaan ilaa markaas. | |
+| 735 | Your payment for “{name}” was not accepted. The reason: {why} | Lacag bixintaada “{name}” lama aqbalin. Sababta: {why} | |
+| 736 | Open the payment page again | Mar kale fur bogga lacag bixinta | |
+| 737 | I have paid. Look now | Waan bixiyay. Hadda eeg | |

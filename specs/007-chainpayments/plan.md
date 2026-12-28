@@ -48,8 +48,8 @@ Checked again after the design: no other exception.
 | You asked for | Here | Why there |
 |---------------|------|-----------|
 | `ChainPaymentsProvider` | `payments/chainpayments.py` | Like `marketplace/apish.py` |
-| `PaymentService` | `payments/service.py`, with the interface in `payments/base.py` | Makes a checkout, reads it, and compares. Knows no plans and no stores. |
-| `Payment` model | `checkouts` in `core/database.py` (`CheckoutData`) and `payments/models.py` | Only `core/database.py` may use the database |
+| `PaymentService` | The interface is in `payments/base.py`, and the work in `payments/service.py` and `payments/watching.py` | Makes a checkout, reads it, and compares. Knows no plans and no stores. |
+| `Payment` model | `checkouts`, with `CheckoutData` in `core/database.py` | Only `core/database.py` may use the database |
 | `WebhookHandler` | `payments/webhook.py` | Signature, and "look at this one" |
 | `SubscriptionActivationService` | `accounts/activation.py` | Begins a plan once, for both ways to pay |
 | Infrastructure provisioning | `PlanData.put_back`, which exists | Store Builder makes no servers for single owners. What has to be "provided" is that stores go online again with the new limits. |
@@ -93,7 +93,7 @@ specs/007-chainpayments/
 apps/api/
 ├── migrations/0035_checkouts.py
 ├── src/store_builder/
-│   ├── payments/            # new: base, models, chainpayments, pretend, providers, service, webhook, watching, routes
+│   ├── payments/            # new: base, chainpayments, pretend, providers, service, webhook, watching, routes
 │   ├── accounts/activation.py   # new
 │   ├── accounts/plans.py, operator/plans.py   # use activation
 │   ├── core/config.py, core/database.py, app.py, jobs/worker.py, health/status.py

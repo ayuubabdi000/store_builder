@@ -26,9 +26,9 @@ The number is put into the address only if it has nothing but letters, digits, `
 
 | What happens | What the adapter says | What follows |
 |--------------|-----------------------|--------------|
-| No connection, or more than 10 seconds | `PaymentsAway` | Making: once more after a second, then `payments_away`. Asking: later again. |
+| No connection, or more than 10 seconds | `PaymentsAway` | Making: `payments_away`, and the owner can try again. We do not repeat it ourselves (U1). Asking: again after a minute. |
 | `429`, `500`, `503`, or another 5xx | `PaymentsAway`, with their `Retry-After` up to 5 minutes | The same |
 | `401`, `403` | `PaymentsRefused` | `payments_away` for the owner, and trouble in the operator's overview. Never repeated. |
 | `400`, `409` | `PaymentsRefused` | The same, with the name of the field in the log, and never the text |
-| `404` when asking | `PaymentMissing` | `unclear` after an hour |
+| `404` when asking | `PaymentMissing` | Again for an hour. Then `unclear` if money was seen, and otherwise `ended`. |
 | Not JSON, or another form | `PaymentsAway` | Never treated as paid |

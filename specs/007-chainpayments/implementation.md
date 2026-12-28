@@ -1,6 +1,6 @@
 # Implementation Guide: ChainPayments
 
-For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Nothing of this is built yet.**
+For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Built on 2026-12-28**, with a pretended ChainPayments. What is proven is in [TRACKER.md](TRACKER.md).
 
 ## Rules While Building
 
@@ -65,7 +65,7 @@ One pure function without database or network: `compare(checkout, answer) -> "pa
 
 - The worker takes what is due by moving `look_at` forward in the same step, so two workers never ask for the same one.
 - Look for due ones every 5 seconds. Without an open checkout, that is one small question to our own database.
-- After an error, wait longer each time, up to 5 minutes, and use their `Retry-After`.
+- After an error, ask again after a minute, or after their `Retry-After` up to 5 minutes. After a refusal, every 5 minutes.
 
 ## Step 8: Server (T745)
 

@@ -13,12 +13,13 @@ Migration `apps/api/migrations/0035_checkouts.py`. It only adds, so the version 
 | `state` | See below |
 | `is_test` | bool, from the kind of the key |
 | `payment_id` | Text up to 100 letters, unique. Missing until ChainPayments has answered. |
-| `checkout_url` | Text up to 500 letters. Must begin with `https://chainpayments.io/`. |
+| `url` | Text up to 500 letters. Must begin with `https://chainpayments.io/`. |
 | `due`, `offset` | Text with a decimal number: the amount that was asked for, and what was added |
 | `received`, `tx` | Text: what arrived, and the number on the network |
 | `why` | The reason why it is unclear, or the operator's reason, up to 500 letters |
 | `expires_at`, `created_at`, `updated_at`, `look_at` | Dates. `look_at` is when to ask next, and is missing when there is nothing more to ask. |
 | `paid_at` | Date. Set once, together with the plan. |
+| `pretend` | Which button was pressed on the invented page. Only without a real service. |
 
 **Indexes**: `payment_id` unique where it exists. `account_id` unique where `state` is `new` or `open`, so nobody has two pages. `look_at`. `account_id` with `created_at`.
 
