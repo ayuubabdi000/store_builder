@@ -42,12 +42,14 @@ def help_form(
     reasons: Sequence[str],
     language: Language,
     given: Mapping[str, str] | None = None,
+    trouble: str = "",
 ) -> str:
     """Closed until somebody needs it, or open again with what was wrong."""
     if not reasons:
         return ""
     words, typed = WORDS[language], given or {}
-    alert = f'<p class="problem" role="alert">{words["help_wrong"]}</p>' if given else ""
+    said = words[trouble or "help_wrong"]
+    alert = f'<p class="problem" role="alert">{said}</p>' if given else ""
     picks = "".join(
         f'<label class="pick"><input type="radio" name="reason" value="{one}" required'
         f"{' checked' if typed.get('reason') == one else ''}>"
@@ -69,12 +71,15 @@ def help_form(
         )
     return (
         f"<details{' open' if given else ''}><summary>{words['help']}</summary>{alert}"
-        f'<form method="post" action="?lang={language}">'
+        f'<form method="post" enctype="multipart/form-data" action="?lang={language}">'
         f"<fieldset><legend>{words['help_what']}</legend>{picks}</fieldset>"
         f"<fieldset><legend>{words['help_which']}</legend>{lines}</fieldset>"
         f'<label for="help-text">{words["help_text"]}</label>'
         f'<textarea id="help-text" name="text" maxlength="{MOST_TEXT}">'
         f"{e(typed.get('text', ''))}</textarea>"
+        f'<label for="photos">{words["photos"]} <small>{words["photos_help"]}</small></label>'
+        '<input id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" '
+        "multiple>"
         f'<button name="do" value="help">{words["help_send"]}</button></form></details>'
     )
 
@@ -102,6 +107,8 @@ def requests_box(order: Record, language: Language, said: Mapping[datetime, str]
             now = words["help_money" if waits else "help_money_sent"].format(price=price)
         reply = f'<p class="text">“{e(one["reply"])}”</p>' if one.get("reply") else ""
         text = f'<p class="text soft">“{e(one["text"])}”</p>' if one["text"] else ""
+        if one.get("photos"):
+            text += f'<p class="soft">{words["photos_sent"].format(n=one["photos"])}</p>'
         again = f"<p>{words['help_report']}</p>" if state == "refused" else ""
         shown += (
             f"<p><strong>{words[f'reason_{one["reason"]}']}</strong>: {e(what)}"
@@ -168,7 +175,9 @@ def orders_list(
     return (
         f'<p class="soft">{words["mine_text"]}</p>{shown}'
         f'<form method="post" action="/-/orders?lang={language}">'
-        f'<button class="plain" name="do" value="forget">{words["mine_forget"]}</button></form>'
+        f'<button class="plain" name="do" value="forget">{words["mine_forget"]}</button>'
+        f'<button class="plain" name="do" value="forget-details">{words["forget_details"]}</button>'
+        "</form>"
     )
 
 

@@ -107,6 +107,8 @@ def details_form(
     language: Language,
     about: Record,
     known: list[Language],
+    *,
+    remembered: bool = False,
 ) -> str:
     words = WORDS[language]
 
@@ -129,7 +131,7 @@ def details_form(
             pays.append((str(one["id"]), one.get("service") or words["cash"], limit, ""))
     company = details.given.get("company") or "company" in details.problems
     opened = " open" if company else ""
-    alert = ""
+    alert = f'<p class="box" role="status">{words["kept"]}</p>' if remembered else ""
     if details.problems:
         alert = f'<p class="problem" role="alert">{words["fix"]}</p>'
     address_wrong, address_text = _problem(details, "address")
@@ -179,7 +181,16 @@ def details_form(
         )
         + _field(details, "tax_number", words["tax_number"], "", 'autocomplete="off"', 40)
         + "</details>"
+        + '<label class="pick"><input type="checkbox" name="keep" value="yes"'
+        + (" checked" if details.given.get("keep") else "")
+        + f"><span>{words['keep_details']} <small>{words['keep_help']}</small></span></label>"
         + f'<button name="do" value="check">{words["to_check_page"]}</button>'
+        + (
+            '<button class="plain" name="do" value="forget-details" formnovalidate>'
+            f"{words['forget_details']}</button>"
+            if remembered
+            else ""
+        )
         + _in_other(language, known, "change")
         + f"</form>{_about(about, words)}"
     )
@@ -216,6 +227,8 @@ def check_page(
     hidden = "".join(
         f'<input type="hidden" name="{name}" value="{e(details.given[name])}">' for name in FIELDS
     )
+    if details.given.get("keep"):
+        hidden += '<input type="hidden" name="keep" value="yes">'
     alert = f'<p class="problem" role="alert">{words["changed"]}</p>' if changed else ""
     if cart.code_trouble:
         said = trouble_words(cart, words)
@@ -442,6 +455,7 @@ class Around:
     link: str = ""  # the last part of the address
     reasons: Sequence[str] = ()  # what the shopper can say is wrong now
     help_given: Mapping[str, str] | None = None  # what could not be sent
+    help_trouble: str = ""  # the word for what is wrong with the photos
     answer_given: Mapping[str, str] | None = None
     papers: Sequence[Record] = ()  # receipts, the oldest first
     sells: bool = False  # so that the same can be ordered again
@@ -511,7 +525,7 @@ def order_page(
         f'<section class="box"><h2>{words["products"]}</h2>{rows(lines, "sum")}{who}'
         f"{receipts}</section>"
         f'<section class="box"><h2>{words["happened"]}</h2>{_steps(order, now, words)}</section>'
-        f"{help_form(order, around.reasons, language, around.help_given)}"
+        f"{help_form(order, around.reasons, language, around.help_given, around.help_trouble)}"
         f"{how_was_it(order, language, around.answer_given)}{again}"
         f"{_contact(order, around.about, words, around.closed)}"
         f"{_cancel(words, language) if order['step'] == 'to_pay' else ''}"

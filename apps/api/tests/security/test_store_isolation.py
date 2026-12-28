@@ -178,6 +178,12 @@ EXAMPLES = {
         "revision": 1,
         "created_at": NOW,
     },
+    "request_photos": {
+        "order_id": uuid4(),
+        "request_id": uuid4(),
+        "data": b"photo",
+        "at": NOW,
+    },
     "helpers": {
         "email": "helper@example.com",
         "orders": True,

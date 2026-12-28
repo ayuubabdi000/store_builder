@@ -38,6 +38,11 @@ WORDS: dict[Language, dict[str, Any]] = {
         "address_help": "Not needed if you collect it",
         "email": "Email",
         "email_help": "Only if you want, for messages about your order",
+        "keep_details": "Remember my details on this device",
+        "keep_help": "For your next order in this store, for up to 180 days. Do not choose it on a "
+        "device that others use too.",
+        "kept": "We filled in what this device remembers.",
+        "forget_details": "Forget my details on this device",
         "to_check_page": "See the full price",
         "fix": "Please look at this again:",
         "bad_name": "Write your name.",
@@ -169,6 +174,14 @@ WORDS: dict[Language, dict[str, Any]] = {
         "help_what": "What is wrong?",
         "help_which": "Which products, and how many?",
         "help_text": "What happened? (only if you want)",
+        "photos": "Photos (only if you want)",
+        "photos_help": "Up to 3, each up to 10 megabytes. Only the owner sees them. The place "
+        "where you took them is removed.",
+        "photos_many": "Choose at most 3 photos. Your text is still there.",
+        "photos_bad": "One of the files is not a photo that we can open, or is larger than 10 "
+        "megabytes. Your text is still there. Please choose the photos again.",
+        "photos_long": "These photos are too large together. Go back, and choose smaller ones.",
+        "photos_sent": "Photos sent: {n}",
         "help_send": "Send to the owner",
         "help_wrong": "Choose what is wrong and at least one product, and write up to 500 letters.",
         "reason_not_arrived": "It did not arrive",
@@ -240,6 +253,11 @@ WORDS: dict[Language, dict[str, Any]] = {
         "address_help": "Looma baahna haddii aad adigu soo qaadato",
         "email": "Iimayl",
         "email_help": "Haddii aad rabto oo keliya, fariimo ku saabsan dalabkaaga",
+        "keep_details": "Ku xasuuso faahfaahintayda qalabkan",
+        "keep_help": "Dalabkaaga xiga ee dukaankan, ilaa 180 maalmood. Ha dooran haddii dad kale "
+        "ay isticmaalaan qalabkan.",
+        "kept": "Waxaan ku buuxinnay waxa qalabkani xasuusto.",
+        "forget_details": "Ka tirtir faahfaahintayda qalabkan",
         "to_check_page": "Arag qiimaha oo dhan",
         "fix": "Fadlan mar kale eeg:",
         "bad_name": "Qor magacaaga.",
@@ -369,6 +387,14 @@ WORDS: dict[Language, dict[str, Any]] = {
         "help_what": "Maxaa khaldan?",
         "help_which": "Alaabtee, immisana?",
         "help_text": "Maxaa dhacay? (haddii aad rabto oo keliya)",
+        "photos": "Sawirro (haddii aad rabto oo keliya)",
+        "photos_help": "Ilaa 3, midkiiba ilaa 10 megabyte. Milkiilaha oo keliya ayaa arka. Goobta "
+        "aad ka qaadday waa laga saaraa.",
+        "photos_many": "Dooro ugu badnaan 3 sawir. Qoraalkaagii weli wuu jiraa.",
+        "photos_bad": "Mid ka mid ah faylasha ma aha sawir aan furi karno, ama wuu ka weyn yahay "
+        "10 megabyte. Qoraalkaagii weli wuu jiraa. Fadlan mar kale dooro sawirrada.",
+        "photos_long": "Sawirradani wadar ahaan aad bay u weyn yihiin. Dib u noqo oo dooro kuwo yar.",
+        "photos_sent": "Sawirro la diray: {n}",
         "help_send": "U dir milkiilaha",
         "help_wrong": "Dooro waxa khaldan iyo ugu yaraan hal alaab, qorna ilaa 500 xaraf.",
         "reason_not_arrived": "Ima soo gaarin",

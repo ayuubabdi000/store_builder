@@ -2836,3 +2836,21 @@ details.card > summary {
 .card.visitors {
   margin-top: 1rem;
 }
+
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photos img {
+  display: block;
+  width: 8rem;
+  height: 8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--round-s);
+  object-fit: cover;
+}

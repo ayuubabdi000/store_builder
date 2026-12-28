@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import Field, StringConstraints
 
 from store_builder.agents.schemas import Strict
@@ -113,6 +113,7 @@ class HelpRequest(Strict):
     back_to_stock: bool | None = None
     answered_at: datetime | None = None
     finished_at: datetime | None = None
+    photos: list[UUID] = Field(default_factory=list)  # deleted with the shopper's other details
 
 
 class HowItWas(Strict):
@@ -257,7 +258,8 @@ def _request(order: Record, one: Record) -> HelpRequest:
         for line, quantity in lines
     ]
     most = requests.most_money(order, one)
-    return HelpRequest(**{**one, "items": items}, most_minor=most)
+    about = {name: value for name, value in one.items() if name not in ("items", "photos")}
+    return HelpRequest(**about, items=items, most_minor=most)
 
 
 def order_view(order: Record, names: Names | None = None) -> OwnerOrder:
@@ -387,11 +389,28 @@ async def one(number: int, workspace: Workspace) -> OneOrder:
     if order is None:
         raise not_found()
     seen = order_view(order, await names_of(store))
+    if seen.real and any("photos" in each for each in order.get("requests", [])):
+        kept = await store.find("request_photos", {"order_id": order["_id"]}, sort=[("_id", 1)])
+        for each in seen.real.requests:
+            each.photos = [photo["_id"] for photo in kept if photo["request_id"] == each.id]
     same: list[Record] = []
     if seen.real and (reference := seen.real.payment.reference):
         query = {"payment.reference": reference, "number": {"$ne": number}}
         same = await store.find("orders", query, sort=[("number", 1)], limit=10)
     return OneOrder(**dict(seen), same_reference=[each["number"] for each in same])
+
+
+@router.get("/{number}/photos/{photo_id}")
+async def photo(number: int, photo_id: UUID, workspace: Workspace) -> Response:
+    """Only for the owner, and for helpers who lead orders."""
+    store = workspace.store
+    order = await store.find_one("orders", {"number": number})
+    query = {"_id": photo_id, "order_id": order["_id"]} if order and _known(order) else None
+    found = await store.find_one("request_photos", query) if query else None
+    if found is None:
+        raise not_found()
+    headers = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+    return Response(bytes(found["data"]), headers=headers, media_type="image/webp")
 
 
 @router.post("/{number}/state")

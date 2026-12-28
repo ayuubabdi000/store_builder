@@ -61,6 +61,17 @@ export function RealOrder({ path, order, real }: { path: string; order: OneOrder
                 <span className="hint">The shopper wrote this on <When at={one.at} />.</span>
               </p>
               {one.text && <p className="address lines">“{one.text}”</p>}
+              {one.photos.length > 0 && (
+                <ul className="photos">
+                  {one.photos.map((id, index) => (
+                    <li key={id}>
+                      <a href={`/api/v1${path}/orders/${order.number}/photos/${id}`} target="_blank" rel="noreferrer">
+                        <img src={`/api/v1${path}/orders/${order.number}/photos/${id}`} alt={`Photo ${index + 1} from the shopper`} loading="lazy" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <HelpAnswer path={path} order={order} request={one} currency={order.currency} owed={real.to_return_minor > 0} />
             </section>
           ))}

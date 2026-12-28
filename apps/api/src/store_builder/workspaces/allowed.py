@@ -23,6 +23,7 @@ ALLOWED: Mapping[str, frozenset[Part]] = {
     "GET /orders": ORDERS,
     "POST /orders/search": ORDERS,
     "GET /orders/{number}": ORDERS,
+    "GET /orders/{number}/photos/{photo_id}": ORDERS,
     "POST /orders/{number}/state": ORDERS,
     "POST /orders/{number}/step": ORDERS,
     "POST /orders/{number}/returned": ORDERS,

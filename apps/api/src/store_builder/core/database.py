@@ -55,6 +55,7 @@ STORE_COLLECTIONS = frozenset(
         "receipts",
         "visit_days",
         "helpers",
+        "request_photos",
     }
 )
 
@@ -2282,6 +2283,8 @@ class LeavingData:
         await self._database["deletions"].insert_many(entries, session=session)
 
     async def _forget(self, order_id: UUID, session: AsyncClientSession | None = None) -> None:
+        photos = self._database["request_photos"]
+        await photos.delete_many({"order_id": order_id}, session=session)
         await self._database["orders"].update_one({"_id": order_id}, _NO_SHOPPER, session=session)
 
     async def delete_due(self, now: datetime) -> int:
@@ -2465,9 +2468,13 @@ class RetentionData:
 
     async def forget_shoppers(self, now: datetime) -> int:
         """Removes the shopper's details from old orders. Returns how many it changed."""
-        changed = await self._database["orders"].update_many(
-            {"details_until": {"$lte": now}}, _NO_SHOPPER
-        )
+        old = {"details_until": {"$lte": now}}
+        # First the photos, so that none is left if this stops in the middle.
+        shown = {**old, "requests.photos": {"$gte": 1}}
+        ids = await self._database["orders"].distinct("_id", shown)
+        if ids:
+            await self._database["request_photos"].delete_many({"order_id": {"$in": ids}})
+        changed = await self._database["orders"].update_many(old, _NO_SHOPPER)
         # Who wrote a report is needed only for an answer.
         await self._database["reports"].update_many(
             {"created_at": {"$lte": now - timedelta(days=30)}}, {"$unset": {"email": 1}}

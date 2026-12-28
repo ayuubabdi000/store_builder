@@ -309,6 +309,7 @@ def test_another_owner_is_refused_everywhere(two: tuple[Shop, Shop], app: FastAP
         "request_id": uuid4(),  # a request for help with it
         "review_id": uuid4(),  # test_rules.py tries it with a real one
         "code_id": uuid4(),  # test_discounts.py tries it with a real one
+        "photo_id": uuid4(),  # test_photos.py tries it with a real one
         "helper_id": uuid4(),  # test_helpers.py tries it with a real one
     }
     [store] = [s for s in mine.records("stores") if s.get("current_version_id")]

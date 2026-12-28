@@ -428,6 +428,7 @@ export type Step = "to_pay" | "to_check" | "to_deliver" | "on_the_way" | "ready"
 export type Waiting = Record<"to_check" | "to_deliver" | "under_way" | "to_return" | "to_pay" | "delivered" | "canceled" | "late" | "requests" | "slow_requests", number>;
 
 export type HelpRequest = {
+  photos: string[]; // deleted with the shopper's other details
   id: string;
   at: string;
   reason: "not_arrived" | "damaged" | "wrong" | "not_wanted";

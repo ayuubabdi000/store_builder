@@ -42,8 +42,16 @@ from store_builder.core.database import HostedData, Language, Record, StoreData,
 from store_builder.core.errors import AppError
 from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
 from store_builder.previews.pages import protected
+from store_builder.shopping import uploads
 from store_builder.shopping.details import Details, read_details
-from store_builder.shopping.device import forget, orders_here, remember
+from store_builder.shopping.device import (
+    forget,
+    forget_details,
+    keep_details,
+    kept_details,
+    orders_here,
+    remember,
+)
 from store_builder.shopping.forms import (
     Around,
     check_page,
@@ -56,6 +64,7 @@ from store_builder.shopping.help import chosen, line_name, missing_page, orders_
 from store_builder.shopping.links import link_of, order_of
 from store_builder.shopping.looks import money, page, rows
 from store_builder.shopping.receipt import receipt_page
+from store_builder.shopping.uploads import has_files
 from store_builder.shopping.words import WORDS
 from store_builder.trust.pages import (
     MOST_BYTES,
@@ -71,6 +80,7 @@ from store_builder.trust.pages import WORDS as REPORT_WORDS
 MOST_CHANGES_OF_ONE = 60  # a minute, for one visitor, and without the orders
 MOST_NUMBERS_OF_ONE = 10  # payment numbers
 MOST_REQUESTS_OF_ONE = 5  # for help
+MOST_FORMS_WITH_PHOTOS = 3  # a minute, of one visitor
 MOST_FIELDS = 110  # an order has up to 100 lines, and each can be a field
 
 
@@ -239,13 +249,15 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         found = await begin(request, store, language, name)
         if isinstance(found, Response):
             return found
+        mine = kept_details(settings, store, request)
         body = details_form(
-            Details({"code": found[1].code or ""}),
+            Details({**mine, "code": found[1].code or ""}),
             await ways(store),
             found[1],
             language,
             about,
             languages(settings),
+            remembered=bool(mine),
         )
         return shown_page(page(language, name, WORDS[language]["where"], body))
 
@@ -265,6 +277,8 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
             kinds.append(("order", MOST_ORDERS_OF_ONE, MOST_ORDERS))
         if refused(request, kinds):
             return too_often(language, name)
+        if given.get("do") == "forget-details":
+            return forget_details(lead(f"/-/order?lang={language}"))
         found = await begin(request, store, language, name)
         if isinstance(found, Response):
             return found
@@ -284,6 +298,7 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
                 trouble = trouble_words(tried, words)
         details = read_details(given, selling, seen, words)
         details.given["code"] = code[:40]
+        details.given["keep"] = "yes" if given.get("keep") == "yes" else ""
         if trouble:
             details.problems["code"] = trouble
         elif details.phone and code:
@@ -316,7 +331,10 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
                 return too_often(language, name)
             return lead("/cart")  # something was sold in this moment. The cart says what.
         count_person(request, store, "orders")
-        return leading_to(request, store, made)
+        answered = leading_to(request, store, made)
+        if details.given["keep"]:
+            keep_details(settings, store, answered, details.given)
+        return answered
 
     async def placed(request: Request, link: str) -> tuple[StoreData, Record, bool] | None:
         """The order behind a private link, and whether its store is closed.
@@ -393,9 +411,24 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         store, one, closed = found
         language = spoken(request, one["language"])
         name, _ = await names(store)
-        given = await form_of(request, language, name, MOST_FIELDS)
-        if isinstance(given, Response):
-            return given
+        photos: list[bytes] = []
+        trouble = ""
+        if has_files(request):
+            # Counted before anything is read, because photos are large.
+            if refused(request, [("photos", MOST_FORMS_WITH_PHOTOS, MOST_CHANGES)]):
+                return too_often(language, name)
+            if request.headers.get("origin") != f"{scheme}://{request.headers.get('host', '')}":
+                return shown_page(page(language, name, WORDS[language]["origin"], ""), 403)
+            try:
+                given, photos, trouble = await uploads.read(request, MOST_FIELDS)
+            except uploads.TooLarge:
+                body = f"<p>{WORDS[language]['photos_long']}</p>"
+                return shown_page(page(language, name, WORDS[language]["long"], body), 413)
+        else:
+            typed_form = await form_of(request, language, name, MOST_FIELDS)
+            if isinstance(typed_form, Response):
+                return typed_form
+            given = typed_form
         do = given.pop("do", "")
         kinds = {"paid": ("number", MOST_NUMBERS_OF_ONE), "help": ("help", MOST_REQUESTS_OF_ONE)}
         kind, most = kinds.get(do, ("form", MOST_CHANGES_OF_ONE))
@@ -411,10 +444,10 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         elif do == "paid" and reference:
             await report_payment(store, one["_id"], reference)
         elif do == "help":
-            done = await ask(
-                store, one["_id"], given.get("reason", ""), chosen(given), written(given)
+            done = not trouble and await ask(
+                store, one["_id"], given.get("reason", ""), chosen(given), written(given), photos
             )
-            about.help_given = given
+            about.help_given, about.help_trouble = given, trouble
         elif do == "answer":
             good = {"yes": True, "no": False}.get(given.get("good", ""))
             done = good is not None and await say_how_it_was(
@@ -484,6 +517,8 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
             return given
         if refused(request, [("form", MOST_CHANGES_OF_ONE, MOST_CHANGES)]):
             return too_often(language, name)
+        if given.get("do") == "forget-details":
+            return forget_details(lead("/-/orders" + ("?lang=so" if language == "so" else "")))
         if given.get("do") == "forget":
             return forget(lead("/-/orders" + ("?lang=so" if language == "so" else "")))
         order_id = order_of(settings, store.store_id, given.get("order", ""))
