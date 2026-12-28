@@ -178,6 +178,15 @@ EXAMPLES = {
         "revision": 1,
         "created_at": NOW,
     },
+    "product_reviews": {
+        "product_id": uuid4(),
+        "order_id": uuid4(),
+        "stars": 4,
+        "text": "Fine",
+        "language": "en",
+        "state": "shown",
+        "at": NOW,
+    },
     "request_photos": {
         "order_id": uuid4(),
         "request_id": uuid4(),

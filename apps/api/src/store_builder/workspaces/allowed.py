@@ -32,6 +32,9 @@ ALLOWED: Mapping[str, frozenset[Part]] = {
     "GET /customers": ORDERS,
     "GET /customers/{number}": ORDERS,
     "GET /receipts": ORDERS,
+    "GET /product-reviews": ORDERS,
+    "PUT /product-reviews/{review_id}/reply": ORDERS,
+    "POST /product-reviews/{review_id}/report": ORDERS,
     "POST /receipts/download": ORDERS,
     # Products and stock
     "GET /products": PRODUCTS,

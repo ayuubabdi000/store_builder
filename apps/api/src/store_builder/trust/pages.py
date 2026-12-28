@@ -95,7 +95,9 @@ WORDS: dict[Language, dict[str, Any]] = {
         "real_privacy_parts": (
             ("What is collected", "If you order: your name, phone number, address (not if you "
              "collect it), your email address if you give one, the products, how you pay, and the "
-             "payment number that you write. If you use the cart: what is in it, for up to 7 days. "
+             "payment number that you write. If you send photos of something damaged: those, "
+             "without "
+             "the place where you took them. If you use the cart: what is in it, for up to 7 days. "
              "If you report the store: what you write. Never a card number, a PIN, or a code."),
             ("Why", "So that the owner of the store can find your payment, deliver your order, and "
              "reach you about it. A report is read by the people who run Store Builder."),
@@ -109,9 +111,15 @@ WORDS: dict[Language, dict[str, Any]] = {
              "they are gone from safety copies. The order stays without them."),
             ("Your rights", "You can ask the owner for a copy, for a correction, or to delete "
              "your details as soon as your order has ended. Use the address on the contact page."),
-            ("Cookies", "Two cookies. One remembers your cart for 7 days. The other one remembers "
+            ("Reviews", "If you write one, everybody reads your stars, your words, and the month, "
+             "but "
+             "not your name. You can remove it at any time on the page of your order."),
+            ("Cookies", "One remembers your cart for 7 days. One remembers "
              "which orders were placed on this device, for up to 180 days, and you can empty it "
-             "under \"My orders\". No program of the store can read them. Nobody follows you."),
+             "under \"My orders\". A third one remembers your name, number, and address, but only "
+             "if "
+             "you tick the box for it, and only on your device. No program of the store can read "
+             "them. Nobody follows you."),
             ("Counting visits", "The owner sees how many people came each day, and which products "
              "were opened. For one day we recognize a device, and at midnight we forget how. "
              "Internet addresses are not saved for this, and nobody is followed."),
@@ -172,7 +180,8 @@ WORDS: dict[Language, dict[str, Any]] = {
         "real_privacy_parts": (
             ("Waxa la ururiyo", "Haddii aad dalbato: magacaaga, telefoonkaaga, cinwaankaaga (maya "
              "haddii aad adigu soo qaadato), iimaylkaaga haddii aad bixiso, alaabta, sida aad u "
-             "bixiso, iyo lambarka lacag bixinta ee aad qorto. Haddii aad isticmaasho dambiisha: "
+             "bixiso, iyo lambarka lacag bixinta ee aad qorto. Haddii aad dirto sawirro wax jaban: "
+             "kuwaas, iyada oo laga saaray goobta lagu qaaday. Haddii aad isticmaasho dambiisha: "
              "waxa ku jira, ilaa 7 maalmood. Haddii aad dukaanka ka warbixiso: waxa aad qorto. "
              "Weligeed ma aha lambarka kaarka, PIN, ama koodh."),
             ("Sababta", "Si milkiilaha dukaanku u helo lacagtaada, u soo gaarsiiyo dalabkaaga, "
@@ -188,9 +197,15 @@ WORDS: dict[Language, dict[str, Any]] = {
              "sii jiraa iyada oo aanay ku jirin."),
             ("Xuquuqdaada", "Waxaad milkiilaha weydiisan kartaa nuqul, sixid, ama inuu tirtiro "
              "xogtaada isla marka dalabkaagu dhammaado. Isticmaal ciwaanka bogga xiriirka."),
-            ("Cookies", "Laba cookie. Mid wuxuu xasuustaa dambiishaada 7 maalmood. Kan kale wuxuu "
+            ("Qiimaynta", "Haddii aad mid qorto, qof walba wuxuu arkaa xiddigahaaga, erayadaada, "
+             "iyo "
+             "bisha, laakiin ma arko magacaaga. Waqti kasta waad ka saari kartaa bogga "
+             "dalabkaaga."),
+            ("Cookies", "Mid wuxuu xasuustaa dambiishaada 7 maalmood. Mid kale wuxuu "
              "xasuustaa dalabyada qalabkan laga sameeyay, ilaa 180 maalmood, waadna ka tirtiri "
-             "kartaa \"Dalabyadayda\". Barnaamij dukaanku leeyahay ma akhrin karo. Cidna kuma "
+             "kartaa \"Dalabyadayda\". Mid saddexaad wuxuu xasuustaa magacaaga, lambarkaaga, iyo "
+             "cinwaankaaga, laakiin keliya haddii aad calaamadiso, qalabkaaga oo keliyana. "
+             "Barnaamij dukaanku leeyahay ma akhrin karo. Cidna kuma "
              "raacdo."),
             ("Tirinta booqashada", "Milkiiluhu wuxuu arkaa inta qof ee maalin kasta timid, iyo "
              "alaabta la furay. Hal maalin ayaan qalab garanaynaa, saqda dhexena waan ilownaa. "

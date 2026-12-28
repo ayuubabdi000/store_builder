@@ -13,6 +13,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Request, Response
 
+from store_builder.commerce import product_reviews
 from store_builder.commerce.carts import (
     CartView,
     Wish,
@@ -37,6 +38,7 @@ from store_builder.commerce.shop_api import (
     too_many_codes,
 )
 from store_builder.commerce.stock import pieces_of
+from store_builder.commerce.storefront_routes import reviews_at
 from store_builder.core.config import Settings
 from store_builder.core.database import HostedData, Language, Record, StoreData, TrustData
 from store_builder.core.errors import AppError
@@ -64,6 +66,7 @@ from store_builder.shopping.help import chosen, line_name, missing_page, orders_
 from store_builder.shopping.links import link_of, order_of
 from store_builder.shopping.looks import money, page, rows
 from store_builder.shopping.receipt import receipt_page
+from store_builder.shopping.reviews import reviews_page
 from store_builder.shopping.uploads import has_files
 from store_builder.shopping.words import WORDS
 from store_builder.trust.pages import (
@@ -368,6 +371,7 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
             papers=await store.find(
                 "receipts", {"order_id": one["_id"]}, sort=[("number", 1)], limit=100
             ),
+            reviews=await product_reviews.of_order(store, one),
             sells=not closed and await takes(store) == "real",
         )
 
@@ -448,6 +452,12 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
                 store, one["_id"], given.get("reason", ""), chosen(given), written(given), photos
             )
             about.help_given, about.help_trouble = given, trouble
+        elif do == "review":
+            review_trouble = await product_reviews.write(store, one, given, language)
+            done = review_trouble is None
+            about.review_given, about.review_trouble = given, review_trouble or ""
+        elif do == "take-back":
+            done = await product_reviews.take_back(store, one, given.get("product", ""))
         elif do == "answer":
             good = {"yes": True, "no": False}.get(given.get("good", ""))
             done = good is not None and await say_how_it_was(
@@ -477,6 +487,24 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         elif do == "paid":
             about.typed = typed[:100]
         return shown_page(order_page(one, about, language, languages(settings)), status)
+
+    @router.get("/-/reviews")
+    async def reviews(request: Request, product: str = "") -> Response:
+        """Also for stores from before, whose own pages do not show them."""
+        store = await open_store(request)
+        if store is None or not is_real(about := await store.about()):
+            return nothing()
+        language = spoken(request, about.get("language"))
+        name, _ = await names(store)
+        if refused(request, [("cart", MOST_PER_CLIENT, MOST_PER_STORE)]):
+            return too_often(language, name)
+        try:
+            found, shown = await reviews_at(store, product[:140])
+        except AppError:
+            return nothing(language)
+        title = f"{WORDS[language]['all_reviews']}: {found['name']}"
+        body = reviews_page(found["name"], found["slug"], shown, language)
+        return answer(page(language, name, title, body))
 
     @router.get("/-/orders")
     async def my_orders(request: Request) -> Response:

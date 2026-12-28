@@ -226,6 +226,29 @@ async def decide(store_id: UUID, body: Decision, request: Request) -> None:
     await note("report_decided", owner, on_store=store_id, reason=f"{body.decision}: {body.note}")
 
 
+class ReviewDecision(Strict):
+    decision: Literal["kept", "removed"]
+    why: Reason  # the owner reads it, and the shopper too if it is removed
+
+
+@router.get("/product-reviews")
+async def reported_reviews(request: Request) -> list[Record]:
+    return await data_of(request).reported_reviews()
+
+
+@router.post("/product-reviews/{review_id}", status_code=204)
+async def decide_reported(review_id: UUID, body: ReviewDecision, request: Request) -> None:
+    store_id = await data_of(request).decide_review(review_id, body.decision, body.why)
+    if store_id is None:
+        raise AppError(
+            409, "decided_already", "This was decided in the meantime.", "Look at the list again."
+        )
+    owner = await data_of(request).owner_of(store_id)
+    note = request.app.state.access.note
+    reason = f"{body.decision}: {body.why}"
+    await note("product_review_decided", owner, on_store=store_id, reason=reason)
+
+
 @router.get("/requests")
 async def requests(request: Request) -> dict[str, list[Record]]:
     """Stores that asked for real orders, and those that may take them (FR-406)."""

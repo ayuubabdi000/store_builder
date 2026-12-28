@@ -56,6 +56,7 @@ STORE_COLLECTIONS = frozenset(
         "visit_days",
         "helpers",
         "request_photos",
+        "product_reviews",
     }
 )
 
@@ -1514,6 +1515,7 @@ class OperatorData:
             "new_reports": ("reports", {"state": "new"}),
             "requests": ("stores", {"real.state": "asked"}),
             "reviews": ("reviews", {"state": "waiting"}),
+            "product_reviews": ("product_reviews", {"report.state": "waiting"}),
         }
         return {
             name: await self._database[place].count_documents(query)
@@ -1619,6 +1621,39 @@ class OperatorData:
         await self._database["settings"].update_one(
             {"_id": "owners"}, {"$set": change}, upsert=True
         )
+
+    async def reported_reviews(self) -> list[Record]:
+        """What owners have reported, the oldest first (006, FR-529)."""
+        found = self._database["product_reviews"].find({"report.state": "waiting"})
+        entries = []
+        for one in await found.sort("report.at", 1).limit(200).to_list():
+            store = await self._database["stores"].find_one({"_id": one["store_id"]}) or {}
+            product = await self._database["products"].find_one({"_id": one["product_id"]}) or {}
+            entries.append(
+                {
+                    "id": one["_id"],
+                    "address": store.get("public_name"),
+                    "account_id": await self.owner_of(one["store_id"]),
+                    "product": product.get("name", ""),
+                    "stars": one["stars"],
+                    "text": one["text"],
+                    "reason": one["report"]["reason"],
+                    "at": one["report"]["at"],
+                }
+            )
+        return entries
+
+    async def decide_review(self, review_id: UUID, state: str, why: str) -> UUID | None:
+        """The store, or None if this was decided already. The words of a removed one go too."""
+        fields: Record = {
+            "report.state": state, "report.why": why, "report.decided_at": datetime.now(UTC)
+        }  # fmt: skip
+        if state == "removed":
+            fields |= {"state": "removed", "text": ""}
+        found = await self._database["product_reviews"].find_one_and_update(
+            {"_id": review_id, "report.state": "waiting"}, {"$set": fields}
+        )
+        return found["store_id"] if found else None
 
     async def reports(self) -> list[Record]:
         """New reports, together for each store. Their texts are written for the operator."""

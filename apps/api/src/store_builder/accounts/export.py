@@ -124,6 +124,10 @@ async def _store(
             {name: _plain(value) for name, value in one.items() if name not in _INSIDE}
             for one in await store.find("receipts", {}, sort=[("number", 1)], limit=100_000)
         ],
+        "product_reviews": [
+            {name: _plain(value) for name, value in one.items() if name not in _INSIDE}
+            for one in await store.find("product_reviews", {}, sort=[("at", 1)], limit=100_000)
+        ],
         "helpers": [
             {name: _plain(value) for name, value in one.items() if name in _HELPER}
             for one in await store.find("helpers", {}, limit=1000)

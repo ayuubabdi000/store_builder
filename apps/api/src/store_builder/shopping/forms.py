@@ -5,10 +5,11 @@ Every text from an owner or a shopper is made safe with `e` or in `rows`.
 
 import html
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
+from uuid import UUID
 
 from store_builder.commerce.carts import CartView
 from store_builder.commerce.order_steps import (
@@ -22,6 +23,7 @@ from store_builder.core.database import Language, Record
 from store_builder.shopping.details import COLLECT, FIELDS, Details
 from store_builder.shopping.help import again_form, help_form, how_was_it, requests_box
 from store_builder.shopping.looks import TIMES, money, page, rows
+from store_builder.shopping.reviews import review_box
 from store_builder.shopping.words import WORDS
 
 e = html.escape
@@ -456,6 +458,9 @@ class Around:
     reasons: Sequence[str] = ()  # what the shopper can say is wrong now
     help_given: Mapping[str, str] | None = None  # what could not be sent
     help_trouble: str = ""  # the word for what is wrong with the photos
+    reviews: Mapping[UUID, Record] = field(default_factory=dict)  # by product
+    review_given: Mapping[str, str] | None = None
+    review_trouble: str = ""
     answer_given: Mapping[str, str] | None = None
     papers: Sequence[Record] = ()  # receipts, the oldest first
     sells: bool = False  # so that the same can be ordered again
@@ -526,7 +531,9 @@ def order_page(
         f"{receipts}</section>"
         f'<section class="box"><h2>{words["happened"]}</h2>{_steps(order, now, words)}</section>'
         f"{help_form(order, around.reasons, language, around.help_given, around.help_trouble)}"
-        f"{how_was_it(order, language, around.answer_given)}{again}"
+        f"{how_was_it(order, language, around.answer_given)}"
+        f"{review_box(order, around.reviews, language, around.review_given, around.review_trouble)}"
+        f"{again}"
         f"{_contact(order, around.about, words, around.closed)}"
         f"{_cancel(words, language) if order['step'] == 'to_pay' else ''}"
         f"<details{' open' if around.report_open else ''}><summary>{words['report']}</summary>"
