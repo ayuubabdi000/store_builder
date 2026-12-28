@@ -15,6 +15,7 @@ from store_builder.commerce.versions import rebuild
 from store_builder.core.database import JobQueueData, StoreData
 from store_builder.jobs.worker import Worker
 from store_builder.models_gateway.coding import ModelRefused, ModelUnavailable
+from store_builder.previews.links import Signer
 from tests.conftest import ORIGIN
 from tests.fakes.coding_model import FakeModel
 from tests.fakes.sandbox import NOTICE, FakeSandboxes, page
@@ -318,5 +319,9 @@ def test_changes_belong_to_one_store(app: FastAPI, store: Shop, checkpoints: Any
             )
     assert change(store)["status"] == "ready"
     assert store.client.get(f"{store.path}/changes/{UUID(int=1)}").status_code == 404
-    link = store.post("previews", {"change_id": mine}).json()["address"]
-    assert UUID(mine).hex in link
+    # The address names the store, and the sealed link the version that it opens.
+    address = store.post("previews", {"change_id": mine}).json()["address"]
+    assert store.path.rpartition("/")[2].replace("-", "") in address
+    signer = Signer(app.state.settings.preview_signing_secret.get_secret_value())
+    opened = signer.read("link", address.rpartition("/")[2])
+    assert opened is not None and opened.version_id == UUID(mine)
