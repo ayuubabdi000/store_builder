@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore", hide_input_in_errors=True)
 
     app_env: Literal["development", "test", "production"] = "development"
+    # The copy on which new versions are tried (infra/copy). Everything on it is invented.
+    test_copy: Literal["on", "off"] = "off"
     # A secret because the address contains a password.
     mongodb_uri: SecretStr
     mongodb_database: str = "store_builder"
@@ -129,19 +131,24 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def no_examples_for_customers(self) -> Self:
-        if self.app_env == "production" and self.coding_model_provider == "stand_in":
+        host = urlsplit(self.workspace_origin).hostname or ""
+        if self.test_copy == "on" and not host.startswith("copy."):
+            raise ValueError("TEST_COPY is only for an address that begins with copy.")
+        # The test copy has invented people only, and no key of any service.
+        serves = self.app_env == "production" and self.test_copy == "off"
+        if serves and self.coding_model_provider == "stand_in":
             raise ValueError("Choose a real CODING_MODEL_PROVIDER in production.")
-        if self.app_env == "production" and self.coding_model_provider == "kaggle":
+        if serves and self.coding_model_provider == "kaggle":
             raise ValueError(
                 "CODING_MODEL_PROVIDER=kaggle is only for tests: its license forbids business."
             )
-        if self.app_env == "production" and self.marketplace_provider == "fake":
+        if serves and self.marketplace_provider == "fake":
             raise ValueError("Choose a real MARKETPLACE_PROVIDER in production.")
-        if self.app_env == "production" and self.image_model_provider == "stand_in":
+        if serves and self.image_model_provider == "stand_in":
             raise ValueError("Choose a real IMAGE_MODEL_PROVIDER in production, or off.")
-        if self.app_env == "production" and self.deployment_provider == "fake":
+        if serves and self.deployment_provider == "fake":
             raise ValueError("Choose a real DEPLOYMENT_PROVIDER in production, or off.")
-        if self.app_env == "production" and self.mail_provider == "pretend":
+        if serves and self.mail_provider == "pretend":
             raise ValueError("Choose a real MAIL_PROVIDER in production, or off.")
         if self.app_env == "production" and not self.sandbox_runtime:
             raise ValueError("Choose a stronger SANDBOX_RUNTIME in production, such as runsc.")

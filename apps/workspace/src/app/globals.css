@@ -2854,3 +2854,12 @@ details.card > summary {
   border-radius: var(--round-s);
   object-fit: cover;
 }
+
+/* Only on the test copy, above every page */
+.test-copy {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  background: #ffd54a;
+  color: #1d1a10;
+  text-align: center;
+}

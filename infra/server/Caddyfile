@@ -14,7 +14,7 @@
 	}
 	on_demand_tls {
 		# Only a real preview or a published store gets one.
-		ask http://store-builder-previews:8001/_certificate
+		ask http://{$PREVIEWS:store-builder-previews}:8001/_certificate
 	}
 }
 
@@ -29,6 +29,6 @@ https:// {
 	}
 	# Everything else is a store: at its address below ours, or at one of its own.
 	@preview host *.{$PREVIEW_DOMAIN}
-	reverse_proxy @preview store-builder-previews:8001
-	reverse_proxy store-builder-shops:8003
+	reverse_proxy @preview {$PREVIEWS:store-builder-previews}:8001
+	reverse_proxy {$SHOPS:store-builder-shops}:8003
 }
