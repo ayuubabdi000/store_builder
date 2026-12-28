@@ -185,6 +185,7 @@ EXAMPLES = {
         "revision": 1,
         "updated_at": NOW,
     },
+    "image_sizes": {"image_id": uuid4(), "width": 400, "data": b"x", "created_at": NOW},
     "jobs": {"kind": "generate", "status": "queued", "attempts": 0, "created_at": NOW},
     "events": {"type": "job.queued", "created_at": NOW},
 }

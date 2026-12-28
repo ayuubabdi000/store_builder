@@ -49,6 +49,7 @@ STORE_COLLECTIONS = frozenset(
         "orders",
         "stock",
         "selling",
+        "image_sizes",
     }
 )
 

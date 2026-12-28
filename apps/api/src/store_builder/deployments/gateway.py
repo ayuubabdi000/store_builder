@@ -36,6 +36,7 @@ from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, 
 from store_builder.core.logging import configure_logging
 from store_builder.deployments.server import NOT_STARTED, PROOF, proof
 from store_builder.deployments.smoke import STAMP, stamp
+from store_builder.images.sizes import public_photo
 from store_builder.previews.pages import STORE_POLICY, note, one_moment, protected, store_page
 from store_builder.previews.running import Preview
 from store_builder.sandbox.provider import SandboxProvider, open_sandboxes
@@ -51,6 +52,7 @@ LONGEST_CLOSED = 5 * 60.0  # seconds until a store that does not open is trouble
 STARTING = 2  # at once, because building takes the most work
 FRAMES = "'none'"
 KEEP = "public, max-age=31536000, immutable"
+PHOTO = re.compile(r"/images/([0-9a-f-]{36})")
 
 
 class Shops:
@@ -213,6 +215,14 @@ def create_shops(
             if not visits.allows(name, MOST_PER_STORE):
                 return note(429, "This store is very busy", "Try again in a minute.", FRAMES)
             deployment_id = found
+            # Smaller than what the store itself would send, also in stores from before (006).
+            if photo := PHOTO.fullmatch(request.url.path):
+                shop = await app.state.hosted.open_shop(name)
+                if shop:
+                    data = await public_photo(shop, photo[1], request.query_params.get("w"))
+                    headers = {"Cache-Control": "public, max-age=86400"}
+                    kept = Response(data, headers=headers, media_type="image/webp")
+                    return protected(kept, STORE_POLICY + FRAMES)
             # Where a real order begins. A store's own page for it is only made for tests.
             if request.url.path == "/checkout":
                 shop = await app.state.hosted.open_shop(name)

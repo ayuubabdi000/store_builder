@@ -31,6 +31,7 @@ from store_builder.images.jobs import (
     USE_SUPPLIER_PHOTO,
     missing_places,
 )
+from store_builder.images.sizes import KEPT
 from store_builder.images.storage import (
     DROP,
     HELD,
@@ -362,6 +363,8 @@ async def discard(image_id: str, workspace: Workspace, request: Request) -> Imag
             update = {"$set": left, "$inc": {"revision": 1}}
             parts.append(Change("products", same, update, required=True))
     await _save(store, parts)
+    if change is DROP:
+        await store.delete(KEPT, {"image_id": image["_id"]})
     return await _view(store, _settings(request))
 
 
