@@ -32,7 +32,7 @@ function story(real: RealPart) {
     else if (one.step === "to_deliver") {
       what = before === "to_pay" || before === "to_check" || before === "canceled" ? "You received the money" : "Put back: to deliver";
     } else if (one.step === "canceled" && one.by === "time") what = "Ended by itself, because nobody paid";
-    const who = { shopper: "By the shopper", owner: "By you", time: "By itself" }[one.by];
+    const who = { shopper: "By the shopper", owner: one.who && one.who !== "you" ? `By ${one.who}` : "By you", time: "By itself" }[one.by];
     return { ...one, what, who };
   });
 }

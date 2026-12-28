@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { RuleNotes } from "@/components/RuleNotes";
-import type { Catalog, Job, RuleQuestion } from "@/lib/api";
+import type { Catalog, Job, RuleQuestion, Workspace } from "@/lib/api";
 import { load, loadIfPossible, requireUser } from "@/lib/session";
 import { ProductsWork } from "./ProductsWork";
 
@@ -9,7 +9,8 @@ export const metadata: Metadata = { title: "Products" };
 export default async function ProductsPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
   const path = `/workspaces/${encodeURIComponent((await params).id)}`;
-  const [jobs, catalog, questions] = await Promise.all([
+  const [workspace, jobs, catalog, questions] = await Promise.all([
+    load<Workspace>(path),
     load<Job[]>(`${path}/jobs`),
     load<Catalog>(`${path}/products`),
     loadIfPossible<RuleQuestion[]>(`${path}/reviews`),
@@ -22,7 +23,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ id: s
         that.
       </p>
       <RuleNotes path={path} first={questions} />
-      <ProductsWork path={path} firstJob={jobs[0]} firstCatalog={catalog} />
+      <ProductsWork path={path} helps={workspace.helps !== null} firstJob={jobs[0]} firstCatalog={catalog} />
     </main>
   );
 }

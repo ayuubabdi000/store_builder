@@ -80,7 +80,8 @@ WORDS: dict[Language, dict[str, Any]] = {
              "the store: what you write."),
             ("Why", "So that the owner of the store can see the order. A report is read by the "
              "people who run Store Builder."),
-            ("Who sees it", "The owner of this store: {owner}. Store Builder keeps it for them. "
+            ("Who sees it", "The owner of this store: {owner}, and people who help the "
+             "owner with orders. Store Builder keeps it for them. "
              "It is not sold, and not used for advertising."),
             ("How long", "Your name and email address are deleted after 30 days, and up to 14 "
              "days later from safety copies. The order stays without them."),
@@ -98,7 +99,8 @@ WORDS: dict[Language, dict[str, Any]] = {
              "If you report the store: what you write. Never a card number, a PIN, or a code."),
             ("Why", "So that the owner of the store can find your payment, deliver your order, and "
              "reach you about it. A report is read by the people who run Store Builder."),
-            ("Who sees it", "The owner of this store: {owner}. Store Builder keeps it for them. "
+            ("Who sees it", "The owner of this store: {owner}, and people who help the "
+             "owner with orders. Store Builder keeps it for them. "
              "It is not sold, not used for advertising, and never given to an AI. Everybody who "
              "has the private address of your order sees its products and steps, but not your full "
              "name, phone number, or address."),
@@ -154,7 +156,8 @@ WORDS: dict[Language, dict[str, Any]] = {
              "maalmood. Haddii aad dukaanka ka warbixiso: waxa aad qorto."),
             ("Sababta", "Si milkiilaha dukaanku u arko dalabka. Warbixinta waxaa akhriya dadka "
              "maamula Store Builder."),
-            ("Cidda aragta", "Milkiilaha dukaankan: {owner}. Store Builder ayaa u hayta. Lama "
+            ("Cidda aragta", "Milkiilaha dukaankan: {owner}, iyo dadka ka caawiya "
+             "dalabyada. Store Builder ayaa u hayta. Lama "
              "iibiyo, xayeysiisna looma isticmaalo."),
             ("Muddada", "Magacaaga iyo iimaylkaaga waxaa la tirtiraa 30 maalmood kaddib, "
              "nuqullada badbaadadana ilaa 14 maalmood oo dheeraad ah. Dalabku wuu sii jiraa "
@@ -174,7 +177,8 @@ WORDS: dict[Language, dict[str, Any]] = {
              "Weligeed ma aha lambarka kaarka, PIN, ama koodh."),
             ("Sababta", "Si milkiilaha dukaanku u helo lacagtaada, u soo gaarsiiyo dalabkaaga, "
              "oo uu kaala soo xiriiro. Warbixinta waxaa akhriya dadka maamula Store Builder."),
-            ("Cidda aragta", "Milkiilaha dukaankan: {owner}. Store Builder ayaa u hayta. Lama "
+            ("Cidda aragta", "Milkiilaha dukaankan: {owner}, iyo dadka ka caawiya "
+             "dalabyada. Store Builder ayaa u hayta. Lama "
              "iibiyo, xayeysiis looma isticmaalo, AI-na lama siiyo. Qof kasta oo haysta ciwaanka "
              "gaarka ah ee dalabkaaga wuxuu arkaa alaabta iyo tallaabooyinka, laakiin ma arko "
              "magacaaga oo dhan, telefoonkaaga, ama cinwaankaaga."),

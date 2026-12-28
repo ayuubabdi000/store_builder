@@ -216,6 +216,7 @@ async def create(body: NewImage, workspace: Workspace, user: CurrentUser, reques
             "It is not clear what this picture is for.",
             "Choose a product, or one of the store's own pictures.",
         )
+    workspace.need_products_only(body.kind)
     if body.product_id:
         await _product(store, body.product_id)
     elif await latest_brand(store) is None:
@@ -267,6 +268,7 @@ async def change(
 ) -> None:
     """Makes a changed copy as a new draft. The picture in use stays as it is."""
     image = await find_image(workspace.store, image_id)
+    workspace.need_products_only(image["kind"])
     details = {**place(image["kind"], image["product_id"]), "source_id": image["_id"]}
     await _start(workspace.store, _settings(request), user, "change_image", body.request, details)
 
@@ -278,6 +280,7 @@ async def keep(
     """Uses a draft, or an earlier picture, in its place. This is the owner's approval."""
     store = workspace.store
     image = await find_image(store, image_id)
+    workspace.need_products_only(image["kind"])
     if image["current"]:
         return await _view(store, _settings(request))  # an earlier click
     here = place(image["kind"], image["product_id"])
@@ -339,6 +342,7 @@ async def discard(image_id: str, workspace: Workspace, request: Request) -> Imag
     """
     store = workspace.store
     image = await find_image(store, image_id)
+    workspace.need_products_only(image["kind"])
     seen = {"_id": image["_id"], "current": image["current"], **HELD}
     change = DROP
     if await in_a_version(store, image):

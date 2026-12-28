@@ -8,6 +8,7 @@ from fastapi import APIRouter
 from pydantic import AwareDatetime, BeforeValidator, Field, model_validator
 
 from store_builder.agents.schemas import Strict
+from store_builder.auth.routes import CurrentUser
 from store_builder.commerce.codes import plain_word
 from store_builder.commerce.lowering import lowest, pushed
 from store_builder.commerce.products import ACTIVE, CatalogView, find_product_of, view_catalog
@@ -38,7 +39,9 @@ class Time(Strict):
 
 
 @router.put("/products/{product_id}/lowered")
-async def lower_price(product_id: str, body: Time, workspace: Workspace) -> CatalogView:
+async def lower_price(
+    product_id: str, body: Time, workspace: Workspace, user: CurrentUser
+) -> CatalogView:
     """Begins and ends by itself. The next one replaces it."""
     store, now = workspace.store, datetime.now(UTC)
     product = await find_product_of(store, product_id)
@@ -53,7 +56,13 @@ async def lower_price(product_id: str, body: Time, workspace: Workspace) -> Cata
     await store.update_one(
         "products",
         {"_id": product["_id"], **ACTIVE},
-        {"$set": {"lowered": body.model_dump()}, "$push": pushed(product, now)},
+        {
+            "$set": {
+                "lowered": body.model_dump(),
+                "changed": {"user_id": user.id, "at": now},
+            },
+            "$push": pushed(product, now),
+        },
     )
     return await view_catalog(store)
 

@@ -40,6 +40,7 @@ from store_builder.marketplace.catalog import (
 )
 from store_builder.trust.checking import check_products
 from store_builder.workspaces.access import Workspace
+from store_builder.workspaces.names import ChangedBy, Names, changed_by, names_of
 
 router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["products"])
 MAKES_PRODUCTS = ("create_store", "create_products", "create_samples", "add_product")
@@ -163,6 +164,7 @@ class ProductView(Strict):
     lowered: Lowered | None  # also one that has not begun, or is over
     now_minor: int  # what it costs at this moment
     usual_minor: int | None  # the honest price beside a lowered one
+    changed: ChangedBy | None  # who did it last, in a store with helpers
     held: bool  # kept from shoppers, because it is against the rules
     needs_size: bool
     notes: list[str]
@@ -307,7 +309,7 @@ def _source_view(source: Record) -> SourceView:
     )
 
 
-def _product_view(product: Record, source: Record | None) -> ProductView:
+def _product_view(product: Record, source: Record | None, names: Names) -> ProductView:
     costs = asked(product)[None]
     same = ("name", "description", "category", "price_minor", "currency", "availability", "source")
     return ProductView(
@@ -318,6 +320,7 @@ def _product_view(product: Record, source: Record | None) -> ProductView:
         approved=product["status"] == "approved",
         is_example=product.get("is_example", False),
         held="held" in product,
+        changed=changed_by(product, names),
         tax_free=product.get("tax_free", False),
         lowered=Lowered(**product["lowered"]) if "lowered" in product else None,
         now_minor=costs.now,
@@ -338,6 +341,7 @@ async def view_catalog(store: StoreData) -> CatalogView:
             "product_sources", {"product_id": {"$in": [p["_id"] for p in products]}}, limit=MOST * 3
         )
     }
+    names = await names_of(store)
     drafts = [p for p in products if p["status"] == "draft"]
     retiring = _retired(products)
     staying = [p for p in products if p not in retiring]
@@ -363,7 +367,7 @@ async def view_catalog(store: StoreData) -> CatalogView:
         ],
         questions=[SizeQuestion(category=c, products=names) for c, names in questions.items()],
         blocked_by=_blockers(staying, bool(questions), currency),
-        products=[_product_view(p, sources.get(p["_id"])) for p in products],
+        products=[_product_view(p, sources.get(p["_id"]), names) for p in products],
     )
 
 
@@ -429,7 +433,7 @@ async def add(body: Content, workspace: Workspace) -> CatalogView:
 
 
 @router.patch("/products/{product_id}")
-async def edit(product_id: str, body: Edit, workspace: Workspace) -> CatalogView:
+async def edit(product_id: str, body: Edit, workspace: Workspace, user: CurrentUser) -> CatalogView:
     store = workspace.store
     await check_not_making(store)
     old = await find_product_of(store, product_id)
@@ -452,7 +456,8 @@ async def edit(product_id: str, body: Edit, workspace: Workspace) -> CatalogView
         "needs": needs,
         "notes": [],
         "revision": body.revision + 1,
-        "updated_at": datetime.now(UTC),
+        "updated_at": now,
+        "changed": {"user_id": user.id, "at": now},
     }
     update: Record = {"$set": changes}
     if prices != own_prices(old):

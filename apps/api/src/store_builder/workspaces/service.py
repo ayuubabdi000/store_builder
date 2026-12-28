@@ -11,6 +11,11 @@ from store_builder.usage.limits import Allowance, limit_reached, month_of
 from store_builder.workspaces.access import closed_for
 
 
+class Helps(BaseModel):
+    orders: bool
+    products: bool
+
+
 class WorkspaceView(BaseModel):
     id: UUID
     name: str
@@ -18,6 +23,7 @@ class WorkspaceView(BaseModel):
     store_status: str
     closed_for: list[str]  # why shoppers cannot open it. Empty for an open store.
     delete_at: datetime | None = None
+    helps: Helps | None = None  # nothing for the owner
 
 
 class WorkspaceListItem(WorkspaceView):
@@ -25,6 +31,7 @@ class WorkspaceListItem(WorkspaceView):
 
 
 def view(record: Record) -> WorkspaceView:
+    helper = record.get("helper")
     return WorkspaceView(
         id=record["_id"],
         name=record["name"],
@@ -32,6 +39,7 @@ def view(record: Record) -> WorkspaceView:
         store_status=record["store"]["status"],
         closed_for=closed_for(record["store"]),
         delete_at=record.get("delete_at"),
+        helps=Helps(orders=helper["orders"], products=helper["products"]) if helper else None,
     )
 
 
@@ -58,10 +66,14 @@ async def create_workspace(
 
 
 async def list_workspaces(accounts: AccountData, owner_id: UUID) -> list[WorkspaceListItem]:
+    """The own ones first, then those of others in which this person helps."""
     return [
         WorkspaceListItem(
             **view(record).model_dump(),
             brief_submitted=bool(record.get("brief", {}).get("submitted_at")),
         )
-        for record in await accounts.list_workspaces(owner_id)
+        for record in [
+            *await accounts.list_workspaces(owner_id),
+            *await accounts.list_helped(owner_id),
+        ]
     ]

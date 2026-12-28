@@ -137,6 +137,7 @@ def test_every_other_workspace_operation_needs_sign_in(app: FastAPI, client: Tes
     names = ("register", "sign-in", "second", "sign-out", "forgot", "links", "options")
     public = {f"{API}/{name}" for name in names}
     public |= {f"{API}/links/look", "/api/v1/rules"}
+    public |= {f"{API}/helper/look", f"{API}/helper/join"}
     public.add("/api/v1/search-photos/{token}")  # the secret in the link is the key
     checked = 0
     for path, operations in app.openapi()["paths"].items():

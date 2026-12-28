@@ -72,6 +72,20 @@ export type Visitors = {
   opened: { name: string; visitors: number }[];
 };
 
+/** Somebody who works in a store that is not theirs. */
+export type Helper = {
+  id: string;
+  email: string;
+  orders: boolean;
+  products: boolean;
+  state: "invited" | "works";
+  expires_at: string | null; // of an invitation
+};
+export type Helpers = { most: number; helpers: Helper[]; link: string | null };
+
+/** Who changed something last. Only in a store with helpers. */
+export type ChangedBy = { who: string; at: string };
+
 export type InBoth = Record<"en" | "so", string>;
 
 /** Something in a store that is against the rules, or that a person has to look at. */
@@ -124,6 +138,8 @@ export type Workspace = {
   store_status: "draft" | "provisioned" | "live";
   closed_for: ("owner" | "operator" | "deletion" | "contact")[]; // empty while shoppers can open it
   delete_at: string | null;
+  /** What a helper may do here. Nothing for the owner. */
+  helps: { orders: boolean; products: boolean } | null;
 };
 
 export type Account = {
@@ -266,6 +282,7 @@ export type Product = ProductContent & {
   lowered: DiscountTime | null; // also one that has not begun, or is over
   now_minor: number; // what it costs at this moment
   usual_minor: number | null; // the honest price beside a lowered one
+  changed: ChangedBy | null;
   held: boolean; // kept from shoppers, because of our rules
   notes: string[];
   image_id: string | null;
@@ -415,7 +432,7 @@ export type HelpRequest = {
 export type RealPart = {
   step: Step;
   choices: Step[]; // where the owner can lead it now
-  steps: { step: Step; at: string; by: "shopper" | "owner" | "time"; note: string }[];
+  steps: { step: Step; at: string; by: "shopper" | "owner" | "time"; note: string; who: string | null }[]; // who: in a store with helpers
   customer_phone: string | null;
   customer_address: string | null;
   delivery: { kind: "area" | "collect"; name: string; price_minor: number; time: string };
@@ -496,6 +513,7 @@ export type StockLine = {
   label: string; // empty for a product without versions
   quantity: number | null; // nothing: not counted
   level: "not_counted" | "sold_out" | "low" | "enough";
+  changed: ChangedBy | null;
 };
 
 export type Stock = { products: { product_id: string; name: string; lines: StockLine[] }[] };

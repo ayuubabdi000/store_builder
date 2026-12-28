@@ -254,7 +254,9 @@ async def _save(
 ) -> Record:
     """The step, the stock, and the history, or nothing at all."""
     number, step, seen = order["number"], order["step"], revision_of(order)
-    entry = {"step": to, "at": now, "by": by, "note": note}
+    entry: Record = {"step": to, "at": now, "by": by, "note": note}
+    if user_id:
+        entry["user_id"] = user_id
     fields = {
         **fields,
         "step": to,

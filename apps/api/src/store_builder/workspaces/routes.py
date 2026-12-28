@@ -8,6 +8,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 from store_builder.auth.routes import Accounts, CurrentUser
 from store_builder.core.database import LeavingData
+from store_builder.core.errors import AppError
 from store_builder.workspaces import service
 from store_builder.workspaces.access import Workspace, allowance, being_deleted
 from store_builder.workspaces.service import WorkspaceListItem, WorkspaceView
@@ -36,6 +37,13 @@ async def list_mine(user: CurrentUser, accounts: Accounts) -> list[WorkspaceList
 async def create(
     body: NewWorkspace, user: CurrentUser, accounts: Accounts, request: Request
 ) -> WorkspaceView:
+    if (await accounts.about_user(user.id) or {}).get("helper_only"):
+        raise AppError(
+            403,
+            "helper_only",
+            "Your account is only for helping.",
+            "For a store of your own, ask the person who runs Store Builder.",
+        )
     leaving: LeavingData = request.app.state.leaving
     if await leaving.waiting(user.id):
         raise being_deleted()

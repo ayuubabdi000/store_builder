@@ -11,14 +11,14 @@ import { ProductCard } from "./ProductCard";
 import { ProductForm } from "./ProductForm";
 import { SizeQuestion } from "./SizeQuestion";
 
-type Props = { path: string; firstJob: Job | undefined; firstCatalog: Catalog };
+type Props = { path: string; /** For somebody else. Then nothing is made by the AI. */ helps: boolean; firstJob: Job | undefined; firstCatalog: Catalog };
 
 const KINDS = ["create_store", "create_products", "create_samples", "add_product"];
 const ATTENTION = "attention";
 const needsAttention = (product: Product) => product.needs_size || product.notes.length > 0;
 const count = (n: number) => (n === 1 ? "1 product" : `${n} products`);
 
-export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
+export function ProductsWork({ path, helps, firstJob, firstCatalog }: Props) {
   const { job, content: catalog, error, busy, working, act } = useStoreWork(
     path,
     "/products",
@@ -108,10 +108,14 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
 
       {catalog.plan_confirmed && !making && products.length === 0 && (
         <div className="finish">
-          <button type="button" disabled={busy || unfinished} onClick={() => suggest()}>
-            {failure ? "Try again" : "Find my products"}
-          </button>
-          <Link className="pill light" href={`${path}/products/search`}>Search myself</Link>
+          {!helps && (
+            <>
+              <button type="button" disabled={busy || unfinished} onClick={() => suggest()}>
+                {failure ? "Try again" : "Find my products"}
+              </button>
+              <Link className="pill light" href={`${path}/products/search`}>Search myself</Link>
+            </>
+          )}
           <Link className="pill light" href={`${path}/products/table`}>Bring in a table</Link>
           <button type="button" className="quiet" disabled={busy} onClick={() => setEditing("new")}>
             Add a product
@@ -122,9 +126,9 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
       <div role="status">
         {catalog.approved && !making && (
           <p className="success">
-            <strong>Your products are approved.</strong> Next, you can{" "}
-            <Link href={`${path}/images`}>add pictures</Link> or{" "}
-            <Link href={`${path}/preview`}>create your store</Link>.
+            <strong>{helps ? "The products" : "Your products"} are approved.</strong> Next, you can{" "}
+            <Link href={`${path}/images`}>add pictures</Link>
+            {!helps && <> or <Link href={`${path}/preview`}>create your store</Link></>}.
           </p>
         )}
       </div>
@@ -143,7 +147,7 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
                 </p>
               )}
             </div>
-            <Link className="pill light" href={`${path}/products/search`}>Find more products</Link>
+            {!helps && <Link className="pill light" href={`${path}/products/search`}>Find more products</Link>}
             <Link className="pill light" href={`${path}/products/table`}>Bring in a table</Link>
             <button type="button" className="quiet" disabled={busy} onClick={() => setEditing("new")}>
               Add a product
@@ -195,13 +199,14 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
                 edit={() => setEditing(product.id)}
                 remove={() => act("DELETE", `/products/${product.id}`)}
                 act={act}
+                helps={helps}
               />
             ))}
           </ul>
         </>
       )}
 
-      {catalog.plan_confirmed && !making && missing.length > 0 && (
+      {!helps && catalog.plan_confirmed && !making && missing.length > 0 && (
         <section className="card" aria-labelledby="missing">
           <h2 id="missing">Still missing</h2>
           <ul className="plain">
@@ -223,7 +228,7 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
         </section>
       )}
 
-      {catalog.plan_confirmed && products.length > 0 && !unfinished && (
+      {!helps && catalog.plan_confirmed && products.length > 0 && !unfinished && (
         <form className="card suggest" onSubmit={suggest}>
           <div className="field">
             <label htmlFor="request">Suggest other products</label>

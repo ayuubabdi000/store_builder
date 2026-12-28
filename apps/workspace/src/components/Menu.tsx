@@ -4,7 +4,7 @@ import { Logo } from "@/components/Logo";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import type { StoreSteps, User, WorkspaceListItem } from "@/lib/api";
-import { ADMIN, COUNTED, nextPage, STEPS } from "@/lib/steps";
+import { ADMIN, COUNTED, nextPage, pagesFor } from "@/lib/steps";
 
 type Props = {
   user: User;
@@ -17,6 +17,7 @@ type Props = {
     /** The pages for running the store are open, not those for making it. */
     admin: boolean;
     steps: StoreSteps["steps"] | null;
+    helps: WorkspaceListItem["helps"];
   } | null;
   /** On a page that is neither a store nor the list of stores. */
   elsewhere?: boolean;
@@ -31,7 +32,7 @@ export function Menu({ user, stores, open, elsewhere, chosen }: Props) {
   const others = stores.filter((store) => store.id !== open?.id);
   // Possible once the store was published.
   const orders = open?.steps?.find((one) => one.id === "orders");
-  const runs = open && !open.admin && orders !== undefined && orders.state !== "locked";
+  const runs = open && !open.helps && !open.admin && orders !== undefined && orders.state !== "locked";
   return (
     <>
       {runs && (
@@ -46,10 +47,10 @@ export function Menu({ user, stores, open, elsewhere, chosen }: Props) {
         </Link>
       )}
       {open && (
-        <nav aria-label={open.admin ? "Admin" : "Steps"}>
+        <nav aria-label={open.admin || open.helps ? "Admin" : "Steps"}>
           <span className="over">{open.name}</span>
           <ol>
-            {(open.admin ? ADMIN : STEPS).map(({ id, name, page, icon }) => {
+            {pagesFor(open.helps, open.admin).map(({ id, name, page, icon }) => {
               const step = open.steps?.find((one) => one.id === id);
               const count = step?.count != null ? COUNTED[step.id]?.(step.count) : undefined;
               const state = step?.state ?? "open";
@@ -78,7 +79,7 @@ export function Menu({ user, stores, open, elsewhere, chosen }: Props) {
           </ol>
         </nav>
       )}
-      {open?.admin && (
+      {open?.admin && !open.helps && (
         <Link href={`/workspaces/${open.id}/preview`} className="pill light" prefetch={false} onClick={chosen}>
           <Icon name="change" /> Edit your store
         </Link>

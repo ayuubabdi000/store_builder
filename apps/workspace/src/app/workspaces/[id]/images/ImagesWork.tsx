@@ -9,7 +9,7 @@ import { useStoreWork } from "@/lib/useStoreWork";
 import { PlaceEditor } from "./PlaceEditor";
 import { Picture } from "./Picture";
 
-type Props = { path: string; firstJob: Job | undefined; firstImages: StoreImages; hasStore: boolean };
+type Props = { path: string; helps: boolean; firstJob: Job | undefined; firstImages: StoreImages; hasStore: boolean };
 
 const KINDS = ["create_image", "create_missing_images", "change_image", "use_supplier_photo"];
 const GROUPS = [
@@ -20,7 +20,7 @@ const GROUPS = [
 ] as const;
 const keyOf = (place: ImagePlace) => place.product_id ?? place.kind;
 
-export function ImagesWork({ path, firstJob, firstImages, hasStore }: Props) {
+export function ImagesWork({ path, helps, firstJob, firstImages, hasStore }: Props) {
   const { job, content, error, busy, working, act } = useStoreWork(
     path,
     "/images",
@@ -28,7 +28,9 @@ export function ImagesWork({ path, firstJob, firstImages, hasStore }: Props) {
     firstImages,
   );
   const [opened, setOpened] = useState<string | null>(null);
-  const { available, places } = content;
+  const { available } = content;
+  // Helpers change pictures of products, and not the big ones of the store.
+  const places = helps ? content.places.filter((one) => one.kind === "product") : content.places;
   const making = working && KINDS.includes(working.kind) ? working : null;
   const failure = failureOf(job, KINDS);
   const place = places.find((one) => keyOf(one) === opened);
@@ -101,18 +103,20 @@ export function ImagesWork({ path, firstJob, firstImages, hasStore }: Props) {
                       : `${missing.length} places still show`}{" "}
                     a placeholder.
                   </p>
-                  <button
-                    type="button"
-                    disabled={busy || !available || Boolean(isUnfinished(job))}
-                    onClick={() => act("POST", "/images/missing")}
-                  >
-                    Create all missing pictures
-                  </button>
+                  {!helps && (
+                    <button
+                      type="button"
+                      disabled={busy || !available || Boolean(isUnfinished(job))}
+                      onClick={() => act("POST", "/images/missing")}
+                    >
+                      Create all missing pictures
+                    </button>
+                  )}
                 </>
               )}
             </section>
           )}
-          {hasStore && (
+          {hasStore && !helps && (
             <p className="hint">
               A new main picture or banner reaches your store when you{" "}
               <Link href={`${path}/preview`}>update your store</Link>. Product pictures appear there

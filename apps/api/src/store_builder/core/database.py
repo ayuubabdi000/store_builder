@@ -54,6 +54,7 @@ STORE_COLLECTIONS = frozenset(
         "code_uses",
         "receipts",
         "visit_days",
+        "helpers",
     }
 )
 
@@ -247,6 +248,8 @@ class StoreData:
         self._store_id = store_id
         # What its owner may use. Set where a request begins. None means that nothing is limited.
         self.allowance: Any = None
+        # The owner, and whoever looks now. For saying who did what.
+        self.people: tuple[UUID, UUID] | None = None
 
     @property
     def store_id(self) -> UUID:
@@ -740,8 +743,38 @@ class AccountData:
         found = await cursor.to_list()
         return found[0] if found else None
 
+    async def find_helped(self, workspace_id: UUID, user_id: UUID) -> Record | None:
+        """The workspace with its store, if this user helps there. `helper` says with what."""
+        cursor = await self._database["workspaces"].aggregate(
+            [{"$match": {"_id": workspace_id}}, *_WITH_STORE]
+        )
+        found = await cursor.to_list()
+        if not found:
+            return None
+        mine = {"store_id": found[0]["store"]["_id"], "user_id": user_id, "state": "works"}
+        helper = await self._database["helpers"].find_one(mine)
+        return {**found[0], "helper": helper} if helper else None
+
+    async def list_helped(self, user_id: UUID) -> list[Record]:
+        """The workspaces in which this user helps, the newest first."""
+        helpers = self._database["helpers"].find({"user_id": user_id, "state": "works"})
+        by_store = {one["store_id"]: one for one in await helpers.to_list()}
+        if not by_store:
+            return []
+        ids = {"_id": {"$in": list(by_store)}}
+        stores = await self._database["stores"].find(ids, {"workspace_id": 1}).to_list()
+        cursor = await self._database["workspaces"].aggregate(
+            [
+                {"$match": {"_id": {"$in": [one["workspace_id"] for one in stores]}}},
+                {"$sort": {"created_at": -1, "_id": 1}},
+                *_WITH_STORE,
+            ]
+        )
+        found = await cursor.to_list()
+        return [{**one, "helper": by_store[one["store"]["_id"]]} for one in found]
+
     def open_store(self, workspace: Record) -> StoreData:
-        """Takes a record from find_workspace, which has already checked the owner."""
+        """Takes a record from find_workspace or find_helped, which have checked the person."""
         return StoreData(self._database, workspace["store"]["_id"])
 
     async def count_attempt(self, key: bytes, expires_at: datetime) -> int:
@@ -1373,6 +1406,36 @@ class RuleData:
         await self._database["server"].update_one(
             {"_id": "rules"}, {"$set": {"count": change}}, upsert=True
         )
+
+
+class HelperData:
+    """Invitations to help in a store, before anybody knows which one (006, FR-522)."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def invitation(self, token_hash: bytes, now: datetime) -> Record | None:
+        """One that can still be used, with the name of its store."""
+        query = {"token_hash": token_hash, "state": "invited", "expires_at": {"$gt": now}}
+        found = await self._database["helpers"].find_one(query)
+        store = found and await self._database["stores"].find_one({"_id": found["store_id"]})
+        if not found or not store:
+            return None
+        space = await self._database["workspaces"].find_one({"_id": store["workspace_id"]})
+        if not space:
+            return None
+        return {**found, "workspace_id": space["_id"], "store": space["name"]}
+
+    async def join(self, helper_id: UUID, token_hash: bytes, user_id: UUID) -> bool:
+        """Works once."""
+        changed = await self._database["helpers"].update_one(
+            {"_id": helper_id, "token_hash": token_hash, "state": "invited"},
+            {
+                "$set": {"state": "works", "user_id": user_id, "joined_at": datetime.now(UTC)},
+                "$unset": {"token_hash": "", "expires_at": ""},
+            },
+        )
+        return changed.modified_count == 1
 
 
 class OperatorData:
@@ -2236,6 +2299,14 @@ class LeavingData:
             await self._remove(name, {"$or": whose})
         await self._remove("usage", {"account_id": user_id})
         await self._remove("sessions", {"user_id": user_id})
+        # In stores of others, what they did stays, without their address.
+        await self._database["helpers"].update_many(
+            {"$or": whose},
+            {
+                "$set": {"state": "removed"},
+                "$unset": {"email": "", "token_hash": "", "expires_at": ""},
+            },
+        )
         await self._remove("users", {"_id": user_id})
 
     async def _delete_store(self, store_id: UUID) -> None:

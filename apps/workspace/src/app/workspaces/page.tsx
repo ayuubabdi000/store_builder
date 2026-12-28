@@ -44,6 +44,7 @@ export default async function WorkspacesPage() {
                 </span>
                 <Link href={`/workspaces/${store.id}/${nextPage(store)}`}>{store.name}</Link>
                 <span className="store-state">
+                  {store.helps && <span className="tag">You help here</span>}
                   <span className={progress(store) === "Online" ? "tag good" : "tag"}>{progress(store)}</span>
                   <time className="hint" dateTime={store.created_at}>{date(store.created_at)}</time>
                 </span>

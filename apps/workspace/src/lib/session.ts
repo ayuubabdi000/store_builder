@@ -41,7 +41,8 @@ export async function read<T>(path: string): Promise<T> {
 export async function load<T>(path: string): Promise<T> {
   const response = await request(path);
   if (response.status === 401) redirect("/sign-in");
-  if (response.status === 404) notFound();
+  // For a helper, a page that is only for the owner does not exist.
+  if (response.status === 404 || response.status === 403) notFound();
   if (!response.ok) throw new Error(`The API answered ${response.status}`);
   return (await response.json()) as T;
 }

@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Query, Request, Response
 
 from store_builder.agents.schemas import Strict
+from store_builder.auth.routes import CurrentUser
 from store_builder.commerce.lowering import lowest, own_prices, pushed
 from store_builder.commerce.products import (
     ACTIVE,
@@ -320,6 +321,7 @@ async def save(
     workspace: Workspace,
     mark: Annotated[str, Query(pattern=r"^[0-9a-f]{64}$")],
     known: Literal["change", "leave"],
+    user: CurrentUser,
 ) -> Saved:
     """Saves the right rows. New products are suggestions, which the owner still approves."""
     store, now = workspace.store, datetime.now(UTC)
@@ -347,7 +349,7 @@ async def save(
         stock += [{"product_id": record["_id"], **one} for one in _stock(found, record)]
     updates = [(f, o) for f, o in pairs if o and known == "change" and _differs(f, o, pieces)]
     for found, old in updates:
-        change, counted = _update(found, old, plan["currency"], pieces, now)
+        change, counted = _update(found, old, plan["currency"], pieces, now, user.id)
         changes += change
         stock += counted
     if records:
@@ -370,7 +372,7 @@ def _differs(found: Found, old: Record, pieces: Pieces) -> bool:
 
 
 def _update(
-    found: Found, old: Record, currency: str, pieces: Pieces, now: datetime
+    found: Found, old: Record, currency: str, pieces: Pieces, now: datetime, user_id: UUID
 ) -> tuple[list[Change], list[Record]]:
     """The changes of one product, and pieces that were not counted before."""
     fields = fields_of(found.content, old)
@@ -384,6 +386,7 @@ def _update(
             "notes": [],
             "revision": old["revision"] + 1,
             "updated_at": now,
+            "changed": {"user_id": user_id, "at": now},
         }
     }
     if own_prices(fields) != own_prices(old):

@@ -43,6 +43,7 @@ from store_builder.core.errors import AppError, not_found
 from store_builder.core.events import new_event
 from store_builder.shopping.links import address_of
 from store_builder.workspaces.access import Workspace
+from store_builder.workspaces.names import Names, names_of
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/orders", tags=["orders"])
 PAGE = 25
@@ -87,6 +88,7 @@ class StepDone(Strict):
     at: datetime
     by: Literal["shopper", "owner", "time"]
     note: str
+    who: str | None = None  # only in a store with helpers
 
 
 class RequestItem(Strict):
@@ -206,7 +208,7 @@ def _known(order: Record) -> bool:
     return until is not None and until > datetime.now(UTC)
 
 
-def _real_part(order: Record, known: bool) -> RealPart | None:
+def _real_part(order: Record, known: bool, names: Names | None) -> RealPart | None:
     if order["is_test"]:
         return None
     payment, back = order["payment"], money_to_return(order)
@@ -216,7 +218,13 @@ def _real_part(order: Record, known: bool) -> RealPart | None:
     return RealPart(
         step=order["step"],
         choices=choices(order),
-        steps=[StepDone(**one) for one in order["steps"]],
+        steps=[
+            StepDone(
+                **{name: value for name, value in one.items() if name != "user_id"},
+                who=names.of(one.get("user_id")) if names else None,
+            )
+            for one in order["steps"]
+        ],
         customer_phone=order["customer_phone"] if known else None,
         customer_address=order["customer_address"] if known else None,
         delivery=Delivery(**order["delivery"]),
@@ -252,7 +260,7 @@ def _request(order: Record, one: Record) -> HelpRequest:
     return HelpRequest(**{**one, "items": items}, most_minor=most)
 
 
-def order_view(order: Record) -> OwnerOrder:
+def order_view(order: Record, names: Names | None = None) -> OwnerOrder:
     known = _known(order)
     return OwnerOrder(
         number=order["number"],
@@ -267,7 +275,7 @@ def order_view(order: Record) -> OwnerOrder:
         discount_minor=discount_of(order),
         total_minor=order["total_minor"],
         created_at=order["created_at"],
-        real=_real_part(order, known),
+        real=_real_part(order, known, names),
     )
 
 
@@ -378,7 +386,7 @@ async def one(number: int, workspace: Workspace) -> OneOrder:
     order = await store.find_one("orders", {"number": number})
     if order is None:
         raise not_found()
-    seen = order_view(order)
+    seen = order_view(order, await names_of(store))
     same: list[Record] = []
     if seen.real and (reference := seen.real.payment.reference):
         query = {"payment.reference": reference, "number": {"$ne": number}}
@@ -398,7 +406,8 @@ async def change(
 @router.post("/{number}/step")
 async def step(number: int, body: NextStep, workspace: Workspace, user: CurrentUser) -> OwnerOrder:
     """Leads a real order on. Only here does money count as received."""
-    return order_view(await change_step(workspace.store, number, body, user.id))
+    order = await change_step(workspace.store, number, body, user.id)
+    return order_view(order, await names_of(workspace.store))
 
 
 @router.post("/{number}/returned")
@@ -406,7 +415,8 @@ async def returned(
     number: int, body: Returned, workspace: Workspace, user: CurrentUser
 ) -> OwnerOrder:
     """The money went back to the shopper."""
-    return order_view(await note_returned(workspace.store, number, body, user.id))
+    order = await note_returned(workspace.store, number, body, user.id)
+    return order_view(order, await names_of(workspace.store))
 
 
 @router.post("/{number}/requests/{request_id}")
@@ -414,7 +424,8 @@ async def answer_request(
     number: int, request_id: UUID, body: requests.Reply, workspace: Workspace, user: CurrentUser
 ) -> OwnerOrder:
     """Yes or no to a shopper's request, and later its end."""
-    return order_view(await requests.answer(workspace.store, number, request_id, body, user.id))
+    order = await requests.answer(workspace.store, number, request_id, body, user.id)
+    return order_view(order, await names_of(workspace.store))
 
 
 class PrivateLink(Strict):

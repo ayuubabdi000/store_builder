@@ -86,7 +86,8 @@ export function Frame({ user, stores, store, language, title, children }: Props)
   const step = STEPS[at];
   const admin = id ? ADMIN.find((one) => page === one.page) : undefined; // the address decides which menu is shown
   const name = state?.name ?? stores.find((one) => one.id === id)?.name ?? "Your store";
-  const open = id ? { id, name, here: (admin ?? step)?.id, admin: Boolean(admin), steps: state?.steps ?? null } : null;
+  const helps = stores.find((one) => one.id === id)?.helps ?? null;
+  const open = id ? { id, name, helps, here: (admin ?? step)?.id, admin: Boolean(admin), steps: state?.steps ?? null } : null;
   const close = () => phone.current?.close();
 
   return (
@@ -103,7 +104,7 @@ export function Frame({ user, stores, store, language, title, children }: Props)
           </button>
           {open && <span className="tag open-store">{name}</span>}
           <strong>{(admin ?? step)?.name ?? title ?? "Your stores"}</strong>
-          {step && <span className="hint">Step {at + 1} of {STEPS.length}</span>}
+          {step && !helps && <span className="hint">Step {at + 1} of {STEPS.length}</span>}
         </header>
         <div id="content" tabIndex={-1}>
           <div role="status">

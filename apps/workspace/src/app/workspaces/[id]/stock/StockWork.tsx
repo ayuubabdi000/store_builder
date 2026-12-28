@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type Stock, type StockLine } from "@/lib/api";
 import { tellMenu } from "@/lib/steps";
+import { date } from "@/lib/texts";
 import { Pieces } from "./Pieces";
 
 const MARKS: Partial<Record<StockLine["level"], string>> = { sold_out: "Sold out", low: "Almost sold out" };
@@ -50,6 +51,11 @@ export function StockWork({ path, first }: { path: string; first: Stock }) {
                       {field(line, `${product.name}, ${line.label}`)}
                     </div>
                   ))}
+              {product.lines.map((line) => line.changed && (
+                <p key={`by-${line.variant_id}`} className="hint" suppressHydrationWarning>
+                  {line.label && `${line.label}: `}changed by {line.changed.who} on {date(line.changed.at)}
+                </p>
+              ))}
               <div className="news-here" role="status">{here?.said}</div>
               {here?.error && <Notice error={here.error} />}
             </li>

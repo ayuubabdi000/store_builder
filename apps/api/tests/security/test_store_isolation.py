@@ -178,6 +178,13 @@ EXAMPLES = {
         "revision": 1,
         "created_at": NOW,
     },
+    "helpers": {
+        "email": "helper@example.com",
+        "orders": True,
+        "products": False,
+        "state": "works",
+        "invited_at": NOW,
+    },
     "visit_days": {"day": "2027-01-05", "visitors": 3, "delete_at": LATER},
     "receipts": {
         "number": 1,

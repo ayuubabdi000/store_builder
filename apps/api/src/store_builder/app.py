@@ -28,6 +28,7 @@ from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
     AccessData,
     AccountData,
+    HelperData,
     HostedData,
     LeavingData,
     OperatorData,
@@ -59,6 +60,8 @@ from store_builder.trust.reviews import public_router as rules_router
 from store_builder.trust.reviews import router as review_router
 from store_builder.workspaces.briefs import router as brief_router
 from store_builder.workspaces.changes import router as change_router
+from store_builder.workspaces.helpers import invitation_router
+from store_builder.workspaces.helpers import router as helper_router
 from store_builder.workspaces.routes import router as workspace_router
 from store_builder.workspaces.steps import router as step_router
 from store_builder.workspaces.summary import router as summary_router
@@ -82,6 +85,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.hosted = HostedData(client[settings.mongodb_database])
             app.state.access = AccessData(client[settings.mongodb_database])
             app.state.trust = TrustData(client[settings.mongodb_database])
+            app.state.helpers = HelperData(client[settings.mongodb_database])
             app.state.rules = RuleData(client[settings.mongodb_database])
             app.state.usage = UsageData(client[settings.mongodb_database])
             app.state.operator = OperatorData(client[settings.mongodb_database])
@@ -171,10 +175,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         table_router,
         receipt_router,
         visitor_router,
+        helper_router,
     ):
         workspace_api.include_router(router)
     app.include_router(workspace_api)
     app.include_router(safety_router, prefix="/api/v1")
+    app.include_router(invitation_router, prefix="/api/v1")
     app.include_router(status_router)
     app.include_router(rules_router, prefix="/api/v1")
     for public in (storefront_router, public_image_router):
