@@ -133,7 +133,8 @@ async def test_permission_and_pictures(app_db: Database) -> None:
 
 
 async def test_it_can_be_repeated(admin_db: Database, app_db: Database) -> None:
-    """A stop before the last line of a migration runs it again."""
-    await admin_db["migrations"].delete_one({"_id": "0019_customer_journey"})
-    assert await migrate(admin_db) == ["0019_customer_journey"]
+    """A stop before the last line of a migration runs it again, and then all later ones."""
+    await admin_db["migrations"].delete_many({"_id": {"$gte": "0019"}})
+    assert (await migrate(admin_db))[:2] == ["0019_customer_journey", "0020_following_orders"]
+    await app_db["orders"].insert_one(record(return_days=14))
     await app_db["orders"].insert_one(record())

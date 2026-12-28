@@ -4,14 +4,15 @@
 
 import html
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from store_builder.commerce.ending import end_due
 from store_builder.commerce.shop_api import COOKIE
-from store_builder.core.database import DatabaseUnavailable, HostedData
+from store_builder.core.database import DatabaseUnavailable, HostedData, RetentionData
 from tests.integration.test_orders import Shopper, edit, gateway, products, shopper, store
 from tests.real import (
     ME,
@@ -401,3 +402,59 @@ def test_a_short_outage(
     assert send(shopper, "/-/order", ordering).status_code == 303
     assert send(shopper, "/-/order", ordering).status_code == 303
     assert len(real_orders(shop)) == 1
+
+
+def test_twenty_shoppers_and_five_pieces(
+    shop: Shop, gateway: TestClient, products: list[dict], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """And once nobody has paid in time, twenty more want the same five (FR-419)."""
+    # A store takes 30 orders a minute, and these are 40.
+    monkeypatch.setattr("store_builder.shopping.pages.MOST_ORDERS", 100)
+    go_real(shop)
+    pieces(shop, products[0], 5)
+    given = details(shop)
+
+    def everybody_orders() -> list[str]:
+        shoppers = [Shopper(gateway, "bee") for _ in range(20)]
+        for one in shoppers:
+            assert one.put(products[0]).status_code == 200
+        seals = [agreed(send(one, "/-/order", {**given, "do": "check"}).text) for one in shoppers]
+
+        def order(number: int) -> str:
+            body = {**given, "agreed": seals[number], "do": "order"}
+            answer = send(shoppers[number], "/-/order", body)
+            assert answer.status_code == 303, answer.text
+            return str(answer.headers["location"])
+
+        with ThreadPoolExecutor(20) as people:
+            return list(people.map(order, range(20)))
+
+    for round_of in (1, 2):
+        places = everybody_orders()
+        assert places.count("/cart") == 15 and left(shop) == 0
+        assert len({one for one in places if one != "/cart"}) == 5
+        mine = real_orders(shop)
+        assert [one["number"] for one in mine] == list(range(1, round_of * 5 + 1))
+        later = datetime.now(UTC) + timedelta(hours=49)
+        assert shop.call(end_due, RetentionData(shop.db), later) == 5
+        assert left(shop) == 5
+
+
+def test_a_store_from_before_all_this(shop: Shop, shopper: Shopper, products: list[dict]) -> None:
+    """Its version knows nothing of real orders, and its owner has prepared nothing (NFR-405)."""
+    show_version(shop, real=False)
+
+    async def older() -> None:
+        change = {"$unset": {"settings.real": "", "settings.language": "", "settings.listed": ""}}
+        await shop.db["store_configs"].update_many({}, change)
+        await shop.db["selling"].delete_many({})
+
+    shop.call(older)
+    shopper.put(products[0])
+    assert shopper.order().status_code == 201
+    [order] = shop.records("orders")
+    assert order["is_test"] is True and "step" not in order and "payment" not in order
+    listed = shop.client.get(f"{shop.path}/orders").json()
+    assert listed["waiting"] is None and listed["orders"][0]["real"] is None
+    body = {"state": "done", "revision": 1}
+    assert shop.post("orders/1/state", body).status_code == 200
