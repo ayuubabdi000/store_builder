@@ -46,6 +46,11 @@ email address and phone number. A payment number can still be written. Every oth
 
 **`do=report`** with `reason`, `text`, and `email` saves a report that names the order. The operator sees its steps, without written words and without the shopper.
 
+**`do=help`** has `item-0`, `item-1`, and so on, with how many pieces of each line of the order.
+
+**`/-/orders`** reads the cookie `__Host-orders`: at most 20 private links, for 180 days. No script can read it, and a request that is not for a whole page gets 404.
+`do=again` sets the number of each product in the cart to that of the order, so pressing twice changes nothing more.
+
 **`do=cancel`** works only in `to_pay`. If it is too late, the page simply shows the present step.
 
 **Times** are written as "3 hours ago", because the page does not know the shopper's time zone.

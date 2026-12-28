@@ -602,7 +602,7 @@ The drafts of the terms and the privacy text also changed: `apps/workspace/src/t
 | 496 | Who sees it: The owner of this store: {owner}. Store Builder keeps it for them. It is not sold, not used for advertising, and never given to an AI. Everybody who has the private address of your order sees its products and steps, but not your full name, phone number, or address. | Cidda aragta: Milkiilaha dukaankan: {owner}. Store Builder ayaa u hayta. Lama iibiyo, xayeysiis looma isticmaalo, AI-na lama siiyo. Qof kasta oo haysta ciwaanka gaarka ah ee dalabkaaga wuxuu arkaa alaabta iyo tallaabooyinka, laakiin ma arko magacaaga oo dhan, telefoonkaaga, ama cinwaankaaga. | |
 | 497 | How long: All details about you are deleted 30 days after your order has ended, and at the latest 180 days after you ordered if it never ends. Up to 14 days later they are gone from safety copies. The order stays without them. | Muddada: Dhammaan xogtaada waxaa la tirtiraa 30 maalmood kaddib marka dalabkaagu dhammaado, ugu dambayn 180 maalmood kaddib markaad dalbatay haddii uusan dhammaan. Nuqullada badbaadada waxay ka baxdaa ilaa 14 maalmood oo dheeraad ah. Dalabku wuu sii jiraa iyada oo aanay ku jirin. | |
 | 498 | Your rights: You can ask the owner for a copy, for a correction, or to delete your details as soon as your order has ended. Use the address on the contact page. | Xuquuqdaada: Waxaad milkiilaha weydiisan kartaa nuqul, sixid, ama inuu tirtiro xogtaada isla marka dalabkaagu dhammaado. Isticmaal ciwaanka bogga xiriirka. | |
-| 499 | Cookies: One cookie, which remembers your cart. Nobody follows you. | Cookies: Hal cookie oo xasuusta dambiishaada. Cidna kuma raacdo. | |
+| 499 | Cookies: Two cookies. One remembers your cart for 7 days. The other one remembers which orders were placed on this device, for up to 180 days, and you can empty it under "My orders". No program of the store can read them. Nobody follows you. | Cookies: Laba cookie. Mid wuxuu xasuustaa dambiishaada 7 maalmood. Kan kale wuxuu xasuustaa dalabyada qalabkan laga sameeyay, ilaa 180 maalmood, waadna ka tirtiri kartaa "Dalabyadayda". Barnaamij dukaanku leeyahay ma akhrin karo. Cidna kuma raacdo. | |
 
 ## Following an order
 
@@ -624,3 +624,51 @@ The page of an order, and the messages about it.
 | 511 | Yes, cancel it | Haa, jooji | |
 | 512 | Report this order… | Ka warbixi dalabkan… | |
 | 513 | Thank you. Your report has arrived, and a person will read it. | Mahadsanid. Warbixintaadu way soo gaartay, qof ayaana akhriyi doona. | |
+
+## Help, returns, and coming back
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 514 | Something is wrong… | Wax baa khaldan… | |
+| 515 | Your request | Codsigaaga | |
+| 516 | What is wrong? | Maxaa khaldan? | |
+| 517 | Which products, and how many? | Alaabtee, immisana? | |
+| 518 | What happened? (only if you want) | Maxaa dhacay? (haddii aad rabto oo keliya) | |
+| 519 | Send to the owner | U dir milkiilaha | |
+| 520 | Choose what is wrong and at least one product, and write up to 500 letters. | Dooro waxa khaldan iyo ugu yaraan hal alaab, qorna ilaa 500 xaraf. | |
+| 521 | It did not arrive | Ima soo gaarin | |
+| 522 | It is damaged | Way jaban tahay | |
+| 523 | It is the wrong product | Waa alaab khaldan | |
+| 524 | I do not want it any more | Mar dambe ma rabo | |
+| 525 | The owner has to answer now. You find the answer here. | Hadda milkiilaha ayaa ka jawaabaya. Jawaabta halkan ayaad ka heli doontaa. | |
+| 526 | The owner said no. | Milkiiluhu maya ayuu yiri. | |
+| 527 | If you do not agree, write to the owner, or report this order below. | Haddii aanad ku raacsanayn, u qor milkiilaha, ama hoos ka warbixi dalabkan. | |
+| 528 | The owner said yes, and gives you a new product. | Milkiiluhu haa ayuu yiri, wuxuuna ku siinayaa alaab cusub. | |
+| 529 | The owner said yes, and sends {price} back to you. | Milkiiluhu haa ayuu yiri, wuxuuna kuu soo celinayaa {price}. | |
+| 530 | The owner said yes, and noted that {price} was sent back to you. | Milkiiluhu haa ayuu yiri, wuxuuna qoray in {price} laguu soo celiyay. | |
+| 531 | The owner said yes, and noted that this is finished. | Milkiiluhu haa ayuu yiri, wuxuuna qoray in arrintu dhammaatay. | |
+| 532 | How was it? | Sidee ayay ahayd? | |
+| 533 | Only the owner sees your answer. | Milkiilaha keliya ayaa arka jawaabtaada. | |
+| 534 | Good | Way fiicnayd | |
+| 535 | Not good | Ma fiicnayn | |
+| 536 | Do you want to say more? | Ma rabtaa inaad wax ku darto? | |
+| 537 | Send | Dir | |
+| 538 | Choose one of the two, and write up to 500 letters. | Labada mid dooro, qorna ilaa 500 xaraf. | |
+| 539 | Thank you for your answer. Only the owner sees it. | Waad ku mahadsan tahay jawaabtaada. Milkiilaha keliya ayaa arka. | |
+| 540 | My orders | Dalabyadayda | |
+| 541 | The orders that were placed on this device. Nobody else sees this list. | Dalabyada laga sameeyay qalabkan. Qof kale ma arko liiskan. | |
+| 542 | No order was placed on this device yet. | Weli dalab lagama samayn qalabkan. | |
+| 543 | Forget my orders on this device | Ka tirtir dalabyadayda qalabkan | |
+| 544 | Open | Fur | |
+| 545 | Order again | Mar kale dalbo | |
+| 546 | Not everything is there | Wax walba ma wada joogaan | |
+| 547 | This is not sold any more, or not as often as you had it: | Kuwan lama iibiyo mar dambe, ama tiradii aad lahayd lama hayo: | |
+| 548 | Everything else is in your cart, at today's price. Nothing is ordered yet. | Inta kale waxay ku jirtaa dambiishaada, qiimaha maanta. Weli waxba lama dalban. | |
+| 549 | Go to the cart | Tag dambiisha | |
+| 550 | Not paid yet | Weli lama bixin | |
+| 551 | Payment is being checked | Lacagta waa la hubinayaa | |
+| 552 | Being prepared | Waa la diyaarinayaa | |
+| 553 | On the way | Wuu soo socdaa | |
+| 554 | Ready to collect | Diyaar baa in la qaato | |
+| 555 | Delivered | Waa la gaarsiiyay | |
+| 556 | Canceled | Waa la joojiyay | |

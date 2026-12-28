@@ -117,6 +117,13 @@ An order that ended by itself cannot come back once its details are deleted.
 `orders`: `store_id, step, number`, and `pay_until` (only where it exists), and `store_id, payment.reference` (only where it exists). `stores`: `real.state` (only where it
 exists). `selling`: `store_id`, unique.
 
+## Added while building
+
+- `orders.return_days`: a copy of the owner's days for returns. A later change does not shorten what a shopper read before ordering.
+- `payment.returned_minor`: everything that was ever sent back for this order, so that nothing goes back twice.
+- While a request is open, the order cannot be canceled, a delivered one cannot go a step back, and the details stay. After its end they are deleted 30 days later.
+- "It did not arrive" is offered for a delivery on the way after the time that the owner wrote for the area. The biggest number and its unit count, such as 2 days in "1 to 2 days". Without a number it is 1 day.
+
 ## Messages and reports
 
 `messages` can have `order_id`, `on_store`, and `step` instead of an address. The address and the private link are read from the order when it is sent, so neither is kept a second time.

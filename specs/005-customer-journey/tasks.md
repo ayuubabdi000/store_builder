@@ -163,10 +163,10 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 
 **Independent Test**: a damaged product is reported, accepted, and paid back, and both pages agree at each step.
 
-- [ ] T553 [P] [US9] Write tests for each reason and its time, one open request, answers, money, stock, two windows, and deletion of details while one is open, in `TESTS/test_requests.py` · FR-444 to FR-448, FR-427
-- [ ] T554 [US9] Build the rules of `Order.requests` in `API/commerce/requests.py`, and the owner's route in `API/commerce/order_routes.py` · FR-444 to FR-447
-- [ ] T555 [US9] Add "Something is wrong" and the answers to the private page in `API/shopping/pages.py`, with words in both languages in `API/shopping/words.py` · FR-444 to FR-446, FR-430
-- [ ] T556 [US9] Show and answer requests in `PAGES/workspaces/[id]/orders/`, and name them on the Dashboard in `API/commerce/overview.py` and `PAGES/workspaces/[id]/overview/` · FR-446 to FR-448
+- [x] T553 [P] [US9] Write tests for each reason and its time, one open request, answers, money, stock, two windows, and deletion of details while one is open, in `TESTS/test_requests.py` · FR-444 to FR-448, FR-427
+- [x] T554 [US9] Build the rules of `Order.requests` in `API/commerce/requests.py`, and the owner's route in `API/commerce/order_routes.py` · FR-444 to FR-447
+- [x] T555 [US9] Add "Something is wrong" and the answers to the private page in `API/shopping/pages.py`, with words in both languages in `API/shopping/words.py` · FR-444 to FR-446, FR-430
+- [x] T556 [US9] Show and answer requests in `PAGES/workspaces/[id]/orders/`, and name them on the Dashboard in `API/commerce/overview.py` and `PAGES/workspaces/[id]/overview/` · FR-446 to FR-448
 
 ---
 
@@ -176,10 +176,10 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 
 **Independent Test**: two orders on one device, the first one again, and then an empty list.
 
-- [ ] T557 [P] [US10] Write tests for the list of a device, another store, a list that is too long, ordering again with missing products and new prices, and the answer, in `TESTS/test_real_orders.py` · FR-449 to FR-452
-- [ ] T558 [US10] Build the list in `API/shopping/device.py`, and "My orders" and "Order again" in `API/shopping/pages.py`, and link it from `API/trust/line.py` · FR-449, FR-450, NFR-408
-- [ ] T559 [US10] Add "How was it?" (`Order.answer`) to the private page, and show it to the owner in `PAGES/workspaces/[id]/orders/[number]/page.tsx` · FR-451
-- [ ] T560 [US10] Name the new cookie on the privacy page in `API/trust/pages.py` · FR-428, FR-452
+- [x] T557 [P] [US10] Write tests for the list of a device, another store, a list that is too long, ordering again with missing products and new prices, and the answer, in `TESTS/test_real_orders.py` · FR-449 to FR-452
+- [x] T558 [US10] Build the list in `API/shopping/device.py`, and "My orders" and "Order again" in `API/shopping/pages.py`, and link it from `API/trust/line.py` · FR-449, FR-450, NFR-408
+- [x] T559 [US10] Add "How was it?" (`Order.answer`) to the private page, and show it to the owner in `PAGES/workspaces/[id]/orders/[number]/page.tsx` · FR-451
+- [x] T560 [US10] Name the new cookie on the privacy page in `API/trust/pages.py` · FR-428, FR-452
 
 ---
 

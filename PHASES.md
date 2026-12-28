@@ -22,7 +22,7 @@ The full task lists are in [tasks.md](specs/001-store-builder-mvp/tasks.md), and
 | 10. New design | The workspace in a new look, with one menu for all steps | 43 of 46 | All parts are built. Left: the speed on the real server, a real phone, and the five testers. |
 | 11. Store admin | Owners run their store: orders, overview, stock, customers | 31 of 37 | All four pages are built, as in [admin-preview.html](admin-preview.html): Dashboard, Orders, Customers, and Stock. Next: the final checks. Plan: [specs/003-store-admin](specs/003-store-admin/spec.md). See [admin-preview.html](admin-preview.html). |
 | 12. Real store owners | Real people can use Store Builder, in six small releases | 78 of 86 | All six releases are built and checked, and open sign-up stays switched off. What is left needs you. Before the first real owner, see [docs/acceptance.md](docs/acceptance.md). Needed: a lawyer for the legal drafts, the owner's country and address, a yes to the alarm's timer, and a Somali speaker for [the Somali texts](docs/somali-texts.md). Plan: [specs/004-real-users](specs/004-real-users/spec.md). |
-| 13. Customer journey | Shoppers find, decide, buy, and get help, and pay the owner directly | 51 of 67 | Releases 1 to 4 of 5 are built. 1: search, several pictures, link previews, English or Somali, and a cart that helps. 2: owners say how shoppers pay and where they deliver, and you say yes or no to real orders.  3: shoppers order and pay the owner directly, and the owner confirms the money and delivers.  4: shoppers follow, cancel, or report an order, and get a message for each step. Unpaid orders end by themselves. Tried with invented orders only, and switched off on the server. Next: Release 5, help, returns, and "My orders". Plan: [specs/005-customer-journey](specs/005-customer-journey/spec.md). |
+| 13. Customer journey | Shoppers find, decide, buy, and get help, and pay the owner directly | 59 of 67 | All five releases are built. 1: search, several pictures, link previews, English or Somali, and a cart that helps. 2: owners say how shoppers pay and where they deliver, and you say yes or no to real orders.  3: shoppers order and pay the owner directly, and the owner confirms the money and delivers.  4: shoppers follow, cancel, or report an order, and get a message for each step. Unpaid orders end by themselves. 5: help with a problem, returns, and "My orders" without an account. Tried with invented orders only, and switched off on the server. Next: the final checks. Plan: [specs/005-customer-journey](specs/005-customer-journey/spec.md). |
 
 ### What works today
 
@@ -48,6 +48,7 @@ The full task lists are in [tasks.md](specs/001-store-builder-mvp/tasks.md), and
 - Send a link of a store or product, with a preview for messengers
 - Say how shoppers pay, where a store delivers, and what happens with returns, and ask for real orders
 - Take real orders, once you allow it: the shopper pays the owner directly, and the owner confirms the money and delivers
+- Help with a damaged, wrong, or missing product: the shopper asks on the page of the order, and the owner answers there
 - Choose English or Somali for a store's buttons and messages, once a Somali speaker has approved the words
 - Background jobs that survive a crash
 
