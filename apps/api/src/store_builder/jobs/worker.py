@@ -8,6 +8,7 @@ from contextlib import suppress
 from datetime import timedelta
 
 from store_builder.accounts.deleting import delete_what_is_due
+from store_builder.accounts.plans import look_after_plans
 from store_builder.commerce.ending import end_unpaid_orders
 from store_builder.commerce.retention import forget_old_shoppers
 from store_builder.core.config import get_settings
@@ -18,6 +19,7 @@ from store_builder.core.database import (
     HostedData,
     JobQueueData,
     LeavingData,
+    PlanData,
     RetentionData,
     SignData,
     connect,
@@ -217,6 +219,7 @@ async def main() -> None:
                     asyncio.create_task(unpaid),
                     asyncio.create_task(forget_old_shoppers(RetentionData(database))),
                     asyncio.create_task(delete_what_is_due(LeavingData(database))),
+                    asyncio.create_task(look_after_plans(PlanData(database), settings)),
                     asyncio.create_task(keep_signs(SignData(database), "worker", outside.trouble)),
                 ]
                 if settings.own_addresses == "on":

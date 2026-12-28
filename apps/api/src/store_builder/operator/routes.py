@@ -29,6 +29,7 @@ from store_builder.core.errors import AppError, error_response, not_found
 from store_builder.core.events import new_event
 from store_builder.health.status import look
 from store_builder.operator.command import Refused, invite, link
+from store_builder.operator.plans import router as plan_router
 from store_builder.operator.proof import step_of
 from store_builder.sandbox.provider import MOST_SHOPS
 from store_builder.trust import checking
@@ -593,3 +594,6 @@ async def add_leak(body: Leak, request: Request) -> None:
 async def add_note(leak_id: UUID, body: Note, request: Request) -> None:
     if not await data_of(request).note_on_leak(leak_id, body.text):
         raise not_found()
+
+
+router.include_router(plan_router)

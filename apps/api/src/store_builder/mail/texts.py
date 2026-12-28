@@ -24,6 +24,11 @@ KINDS = (
     "second_off",
     "second_spare",
     "second_removed",
+    "plan_ends",
+    "plan_late",
+    "plan_stopped",
+    "plan_confirmed",
+    "plan_refused",
 )
 # kind: (subject, text). {link} is a one-time link, and {home} the address of Store Builder.
 TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
@@ -111,6 +116,33 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "because somebody asked for it. Signing in needs only your password again.\n\nPlease "
             "switch it on again: {home}/account\n\nIf you did not ask for it, set a new password "
             "now: {home}/forgot\n",
+        ),
+        "plan_ends": (
+            "Your plan ends soon",
+            "Hello,\n\nyour plan for Store Builder ends soon. The day, and how to go on, is on "
+            "this page: {home}/account/plan\n\nNothing is taken from you automatically.\n",
+        ),
+        "plan_late": (
+            "Your plan has ended",
+            "Hello,\n\nyour plan for Store Builder has ended. Everything still works for 14 days. "
+            "After that your stores go offline until you choose a plan: {home}/account/plan\n\n"
+            "Nothing is deleted.\n",
+        ),
+        "plan_stopped": (
+            "Your stores are offline",
+            "Hello,\n\nyour plan ended 14 days ago, so your stores are offline now. Nothing is "
+            "deleted. You can still finish open orders, download your data, and leave.\n\nWith a "
+            "plan, your stores come back by themselves: {home}/account/plan\n",
+        ),
+        "plan_confirmed": (
+            "Your payment has arrived",
+            "Hello,\n\nthank you. Your plan is paid. Until when it runs is on this page: "
+            "{home}/account/plan\n",
+        ),
+        "plan_refused": (
+            "We could not find your payment",
+            "Hello,\n\nyour payment for Store Builder was not confirmed. The reason, and how to "
+            "try again, is on this page: {home}/account/plan\n",
         ),
         "domain_lost": (
             "Your web address no longer leads to your store",
@@ -216,6 +248,35 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "qof ayaa codsaday. Gelitaanku wuxuu u baahan yahay oo keliya furahaaga sirta ah.\n\n"
             "Fadlan mar kale shid: {home}/account\n\nHaddii aanad codsan, hadda samee furaha sirta "
             "ah oo cusub: {home}/forgot\n",
+        ),
+        "plan_ends": (
+            "Qorshahaagu dhowaan ayuu dhammaanayaa",
+            "Salaan,\n\nqorshahaaga Store Builder dhowaan ayuu dhammaanayaa. Maalinta, iyo sida "
+            "aad u sii wadi karto, waxay ku yaalliin boggan: {home}/account/plan\n\nWax si toos ah "
+            "lagaama qaado.\n",
+        ),
+        "plan_late": (
+            "Qorshahaagu wuu dhammaaday",
+            "Salaan,\n\nqorshahaaga Store Builder wuu dhammaaday. Wax walba way sii shaqeynayaan "
+            "14 maalmood. Kaddib dukaamadaadu way xirmayaan ilaa aad qorshe doorato: "
+            "{home}/account/plan\n\nWaxba lama tirtiro.\n",
+        ),
+        "plan_stopped": (
+            "Dukaamadaadu way xiran yihiin",
+            "Salaan,\n\nqorshahaagu 14 maalmood ka hor ayuu dhammaaday, markaa dukaamadaadu hadda "
+            "way xiran yihiin. Waxba lama tirtirin. Weli waad dhammaystiri kartaa dalabyada furan, "
+            "soo dejisan kartaa xogtaada, oo bixi kartaa.\n\nMarkaad qorshe haysato, "
+            "dukaamadaadu iskood ayay u soo noqdaan: {home}/account/plan\n",
+        ),
+        "plan_confirmed": (
+            "Lacag bixintaadu way timid",
+            "Salaan,\n\nmahadsanid. Qorshahaaga waa la bixiyay. Ilaa goorma uu socdo waxay ku "
+            "taallaa boggan: {home}/account/plan\n",
+        ),
+        "plan_refused": (
+            "Ma helin lacag bixintaada",
+            "Salaan,\n\nlacag bixintaadii Store Builder lama xaqiijin. Sababta, iyo sida aad mar "
+            "kale isugu dayi karto, waxay ku yaalliin boggan: {home}/account/plan\n",
         ),
         "domain_lost": (
             "Ciwaankaaga webka mar dambe kuma hagayo dukaankaaga",

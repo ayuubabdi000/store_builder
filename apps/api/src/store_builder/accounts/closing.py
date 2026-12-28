@@ -62,6 +62,14 @@ async def put_back(workspace: Workspace, user: CurrentUser, request: Request) ->
             "Write to the people who run Store Builder if you do not agree.",
             work_saved=True,
         )
+    if "unpaid" in closed_for(workspace.record["store"]):
+        raise AppError(
+            409,
+            "unpaid",
+            "Your plan has ended.",
+            "Choose a plan under “Your account”. Your store comes back by itself then.",
+            work_saved=True,
+        )
     if "contact" in closed_for(workspace.record["store"]):
         need_contact(workspace.record["store"])
     leaving: LeavingData = request.app.state.leaving

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, FastAPI, Request, Response
 
 from store_builder.accounts.closing import router as closing_router
 from store_builder.accounts.deleting import router as store_deletion_router
+from store_builder.accounts.plans import router as plan_router
 from store_builder.accounts.routes import router as account_router
 from store_builder.accounts.safety import router as safety_router
 from store_builder.auth.routes import router as auth_router
@@ -34,6 +35,7 @@ from store_builder.core.database import (
     HostedData,
     LeavingData,
     OperatorData,
+    PlanData,
     RuleData,
     SignUpData,
     TrustData,
@@ -95,6 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.rules = RuleData(client[settings.mongodb_database])
             app.state.usage = UsageData(client[settings.mongodb_database])
             app.state.operator = OperatorData(client[settings.mongodb_database])
+            app.state.plans = PlanData(client[settings.mongodb_database])
             app.state.sign_up = SignUpData(client[settings.mongodb_database])
             app.state.leaving = LeavingData(client[settings.mongodb_database])
             logger.info("api started", extra={"environment": settings.app_env})
@@ -184,6 +187,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         helper_router,
         domain_router,
         product_review_router,
+        plan_router,
     ):
         workspace_api.include_router(router)
     app.include_router(workspace_api)

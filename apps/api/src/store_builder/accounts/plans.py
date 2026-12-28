@@ -1,0 +1,220 @@
+"""What Store Builder costs an owner, and until when it is paid (006, FR-533 to FR-535).
+
+Store Builder never receives, holds, or sends the money, and takes nothing automatically. Owners
+pay the operator in their own way, and only the operator's yes makes a plan paid. An unpaid plan
+deletes nothing, and stops nobody from finishing orders, downloading, or leaving.
+"""
+
+import asyncio
+import calendar
+import logging
+from datetime import UTC, datetime, timedelta
+from typing import Literal
+from uuid import UUID, uuid4
+
+from fastapi import APIRouter, Request
+from pydantic import Field
+
+from store_builder.agents.schemas import Strict
+from store_builder.auth.routes import CurrentUser
+from store_builder.commerce.order_steps import clean_reference
+from store_builder.core.config import Settings
+from store_builder.core.database import DuplicateRecord, PlanData, Record
+from store_builder.core.errors import AppError
+from store_builder.usage.limits import is_operator
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/account/plan", tags=["plan"])
+NOTES = (14, 7, 1, 0)  # days before the end
+GRACE = timedelta(days=14)
+PAUSE = 3600.0
+State = Literal["none", "runs", "late", "stopped"]
+
+
+def data_of(request: Request) -> PlanData:
+    found: PlanData = request.app.state.plans
+    return found
+
+
+def add_months(start: datetime, months: int) -> datetime:
+    """The same day of a later month, or its last day."""
+    year, month = divmod(start.year * 12 + start.month - 1 + months, 12)
+    last = calendar.monthrange(year, month + 1)[1]
+    return start.replace(year=year, month=month + 1, day=min(start.day, last))
+
+
+def paid_until(plan: Record | None, months: int, now: datetime) -> datetime:
+    """Paying early adds to the end. Whoever was offline begins today."""
+    runs = plan is not None and not plan["stopped"]
+    return add_months(plan["paid_until"] if plan and runs else now, months)
+
+
+def note_due(plan: Record, now: datetime) -> int | None:
+    """The note that is due now. A short plan does not begin with a note about its end."""
+    left = plan["paid_until"] - now
+    length = plan["paid_until"] - plan["since"]
+    due = [n for n in NOTES if left <= timedelta(days=n) and (n == 0 or timedelta(days=n) < length)]
+    return min(due) if due and min(due) not in plan["warned"] else None
+
+
+def state_of(plan: Record | None, now: datetime) -> State:
+    if plan is None:
+        return "none"
+    if plan["stopped"]:
+        return "stopped"
+    return "late" if plan["paid_until"] <= now else "runs"
+
+
+def reason_of(account_id: UUID) -> str:
+    """What an owner writes when paying, so that the operator knows whose it is."""
+    return f"SB-{account_id.hex[:8].upper()}"
+
+
+# The owner
+
+
+class Offer(Strict):
+    id: UUID
+    name: str
+    price_minor: int
+    currency: str
+    months: int
+    limits: dict[str, int]
+
+
+class Payment(Strict):
+    name: str
+    price_minor: int
+    currency: str
+    reference: str
+    state: Literal["waiting", "confirmed", "refused"]
+    at: datetime
+    why: str | None = None
+
+
+class PlanView(Strict):
+    state: State
+    name: str | None
+    paid_until: datetime | None
+    offline_at: datetime | None  # when the stores go offline if nobody pays
+    offers: list[Offer]
+    how_to_pay: str | None
+    reason: str
+    payments: list[Payment]  # the newest first
+
+
+class NewPayment(Strict):
+    plan_id: UUID
+    price_minor: int = Field(ge=0)  # that the owner has seen
+    currency: str = Field(min_length=3, max_length=3)
+    reference: str = Field(min_length=1, max_length=200)
+
+
+def _only(model: type[Strict], record: Record) -> Record:
+    return {name: record[name] for name in model.model_fields if name in record}
+
+
+async def _view(data: PlanData, account_id: UUID) -> PlanView:
+    plan = await data.of(account_id)
+    how = await data.how_to_pay()
+    offers = [one for one in await data.plans() if one["state"] == "offered" and not one["free"]]
+    end = plan["paid_until"] if plan else None
+    return PlanView(
+        state=state_of(plan, datetime.now(UTC)),
+        name=plan["name"] if plan else None,
+        paid_until=end,
+        offline_at=end + GRACE if end else None,
+        offers=[Offer(id=one["_id"], **_only(Offer, one)) for one in offers] if how else [],
+        how_to_pay=how,
+        reason=reason_of(account_id),
+        payments=[Payment(**_only(Payment, one)) for one in await data.payments(account_id)],
+    )
+
+
+@router.get("")
+async def read(user: CurrentUser, request: Request) -> PlanView:
+    return await _view(data_of(request), user.id)
+
+
+@router.post("/payments", status_code=201)
+async def pay(body: NewPayment, user: CurrentUser, request: Request) -> PlanView:
+    """The owner says that they have paid. It counts once the operator has confirmed it."""
+    data = data_of(request)
+    if is_operator(request.app.state.settings, user.email):
+        raise AppError(409, "yourself", "You run Store Builder.", "Nothing is limited for you.")
+    plan = next((one for one in await data.plans() if one["_id"] == body.plan_id), None)
+    if plan is None or plan["free"] or plan["state"] != "offered" or not await data.how_to_pay():
+        raise AppError(
+            409, "plan_ended", "This plan is not offered any more.", "Load the page again."
+        )
+    if (plan["price_minor"], plan["currency"]) != (body.price_minor, body.currency):
+        raise AppError(
+            409,
+            "price_changed",
+            "The price has changed in the meantime.",
+            "Load the page again, and look at it before you pay.",
+        )
+    reference = clean_reference(body.reference)
+    if reference is None:
+        raise AppError(
+            422,
+            "invalid_input",
+            "Some details need fixing.",
+            "The number of a payment has 4 to 40 letters and digits.",
+            fields={"reference": "That does not look like the number of a payment."},
+        )
+    agreed = {one: plan[one] for one in ("name", "price_minor", "currency", "months", "limits")}
+    payment = {
+        "_id": uuid4(),
+        "account_id": user.id,
+        "plan_id": plan["_id"],
+        **agreed,
+        "reference": reference,
+        "state": "waiting",
+        "at": datetime.now(UTC),
+    }
+    try:
+        await data.add_payment(payment)
+    except DuplicateRecord:
+        raise AppError(
+            409,
+            "payment_waiting",
+            "Your last payment is still being checked.",
+            "Wait for the answer. Your stores stay online until then.",
+            work_saved=True,
+        ) from None
+    logger.info("plan payment sent", extra={"user_id": user.id})
+    return await _view(data, user.id)
+
+
+# The timer
+
+
+async def look(data: PlanData, settings: Settings, now: datetime) -> dict[str, int]:
+    """Gives the free plan, sends notes, and takes stores offline 14 days after the end."""
+    mail = settings.mail_provider != "off"
+    boss = settings.operator_account.strip().lower()
+    begun = await data.begin_free(boss, now)
+    told = stopped = 0
+    for user in await data.ending(now + timedelta(days=max(NOTES))):
+        plan = user["plan"]
+        if plan["stopped"] or user["email"].lower() == boss:
+            continue
+        if plan["paid_until"] + GRACE <= now:
+            # Never while the operator still has to look at a payment.
+            stopped += await data.stop(user["_id"], plan["paid_until"], mail)
+        elif (days := note_due(plan, now)) is not None:
+            told += await data.warn(user["_id"], plan["paid_until"], days, mail)
+    return {"begun": begun, "told": told, "stopped": stopped}
+
+
+async def look_after_plans(data: PlanData, settings: Settings, pause: float = PAUSE) -> None:
+    """Runs in the worker until it is cancelled."""
+    while True:
+        try:
+            done = await look(data, settings, datetime.now(UTC))
+            if any(done.values()):
+                logger.info("plans looked at", extra=done)
+        except Exception:  # tried again an hour later
+            logger.exception("could not look at the plans")
+        await asyncio.sleep(pause)

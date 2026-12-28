@@ -15,9 +15,10 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from store_builder.accounts.plans import NOTES, state_of
 from store_builder.auth.routes import CurrentUser
 from store_builder.core.config import Settings, get_settings
-from store_builder.core.database import Client, SignData, SignUpData, connect, is_ready
+from store_builder.core.database import Client, PlanData, SignData, SignUpData, connect, is_ready
 from store_builder.usage.limits import COUNTED, NEAR, use_of
 from store_builder.workspaces.access import allowance
 
@@ -149,9 +150,15 @@ async def notes(user: CurrentUser, request: Request) -> dict[str, object]:
     near = [
         {"what": name, "used": one["used"], "limit": one["limit"]}
         for name, one in use.items()
-        if name in COUNTED and one["used"] >= one["limit"] * NEAR
+        if name in COUNTED and one["limit"] and one["used"] >= one["limit"] * NEAR
     ]
-    return {"trouble": trouble, "near": near}
+    plan = await PlanData(request.app.state.mongo[settings.mongodb_database]).of(user.id)
+    now = datetime.now(UTC)
+    ends = plan and plan["paid_until"] <= now + timedelta(days=max(NOTES))
+    # A free plan of a few days does not begin with a note.
+    shown = plan and ends and (state_of(plan, now) != "runs" or plan["warned"])
+    note = {"state": state_of(plan, now), "until": plan["paid_until"]} if plan and shown else None
+    return {"trouble": trouble, "near": near, "plan": note}
 
 
 def in_words(parts: list[str]) -> str:
