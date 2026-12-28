@@ -299,7 +299,23 @@ export type StoreChange = {
 export type OrderState = "new" | "done" | "canceled";
 
 export type Step = "to_pay" | "to_check" | "to_deliver" | "on_the_way" | "ready" | "delivered" | "canceled";
-export type Waiting = Record<"to_check" | "to_deliver" | "under_way" | "to_return" | "to_pay" | "delivered" | "canceled" | "late", number>;
+export type Waiting = Record<"to_check" | "to_deliver" | "under_way" | "to_return" | "to_pay" | "delivered" | "canceled" | "late" | "requests" | "slow_requests", number>;
+
+export type HelpRequest = {
+  id: string;
+  at: string;
+  reason: "not_arrived" | "damaged" | "wrong" | "not_wanted";
+  items: { product_name: string; variant_label: string; quantity: number }[];
+  text: string;
+  state: "asked" | "accepted" | "refused" | "finished";
+  most_minor: number; // that can go back for it
+  way: "money" | "replace" | null;
+  reply: string;
+  money_minor: number | null;
+  back_to_stock: boolean | null;
+  answered_at: string | null;
+  finished_at: string | null;
+};
 
 export type RealPart = {
   step: Step;
@@ -328,6 +344,8 @@ export type RealPart = {
   to_return_minor: number;
   pay_until: string | null;
   details_until: string | null;
+  requests: HelpRequest[];
+  answer: { good: boolean; text: string; at: string } | null;
 };
 
 export type Orders = {

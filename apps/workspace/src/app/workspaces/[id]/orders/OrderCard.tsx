@@ -42,6 +42,7 @@ export function OrderCard({ path, order, changed }: { path: string; order: Order
           </h2>
           <PlaceTag state={order.state} step={order.real?.step ?? null} />
           {order.real && order.real.to_return_minor > 0 && <span className="tag warn">Money to return</span>}
+          {order.real?.requests.some((one) => one.state === "asked") && <span className="tag warn">Asks for help</span>}
         </div>
         <p className="hint">
           <When at={order.created_at} />

@@ -1,15 +1,22 @@
 import Link from "next/link";
 import { When } from "@/components/When";
-import type { OneOrder, RealPart } from "@/lib/api";
+import type { HelpRequest, OneOrder, RealPart } from "@/lib/api";
 import { priced } from "@/lib/money";
 import { date } from "@/lib/texts";
 import { ForgetButton } from "../ForgetButton";
 import { STEPS, StepTag } from "../OrderCard";
 import { MoneyBack } from "./MoneyBack";
+import { HelpAnswer } from "./HelpAnswer";
 import { ShopperLink } from "./ShopperLink";
 import { StepActions } from "./StepActions";
 
 const ENDED = ["delivered", "canceled"];
+const REASONS: Record<HelpRequest["reason"], string> = {
+  not_arrived: "It did not arrive",
+  damaged: "Something is damaged",
+  wrong: "It is the wrong product",
+  not_wanted: "The shopper wants to give it back",
+};
 
 /** Nobody paid in time. The money can still come later. */
 const endedByItself = (real: RealPart) => real.step === "canceled" && real.steps.at(-1)!.by === "time";
@@ -34,6 +41,7 @@ function story(real: RealPart) {
 export function RealOrder({ path, order, real }: { path: string; order: OneOrder; real: RealPart }) {
   const money = (minor: number) => priced(minor, order.currency);
   const { payment, delivery } = real;
+  const helping = real.requests.some((one) => one.state === "asked" || one.state === "accepted");
   return (
     <main className="page products-page">
       <Link className="back" href={`${path}/orders`}>All orders</Link>
@@ -44,6 +52,18 @@ export function RealOrder({ path, order, real }: { path: string; order: OneOrder
       <p><When at={order.created_at} /></p>
       <div className="two">
         <div>
+          {[...real.requests].reverse().map((one) => (
+            <section key={one.id} className="card" aria-labelledby={`help-${one.id}`}>
+              <h2 id={`help-${one.id}`}>{REASONS[one.reason]}</h2>
+              <p>
+                <strong>{one.items.map((item) => `${item.quantity} × ${item.product_name}${item.variant_label && ` (${item.variant_label})`}`).join(", ")}</strong>
+                <br />
+                <span className="hint">The shopper wrote this on <When at={one.at} />.</span>
+              </p>
+              {one.text && <p className="address lines">“{one.text}”</p>}
+              <HelpAnswer path={path} order={order} request={one} currency={order.currency} owed={real.to_return_minor > 0} />
+            </section>
+          ))}
           <section className="card" aria-labelledby="next">
             <h2 id="next">What to do now</h2>
             <Now order={order} real={real} money={money} />
@@ -113,13 +133,13 @@ export function RealOrder({ path, order, real }: { path: string; order: OneOrder
                   {delivery.time && `\n${delivery.time}`}
                 </p>
                 <p className="hint">
-                  {ENDED.includes(real.step)
+                  {ENDED.includes(real.step) && !helping
                     ? `Deleted by itself on ${date(real.details_until!)}.`
                     : "Deleted by itself 30 days after the order has ended."}
                 </p>
                 <div className="does">
                   <Link className="pill light" href={`${path}/customers/${order.number}`} prefetch={false}>See this customer</Link>
-                  {ENDED.includes(real.step) && <ForgetButton path={path} number={order.number} />}
+                  {ENDED.includes(real.step) && !helping && <ForgetButton path={path} number={order.number} />}
                 </div>
                 <ShopperLink path={path} number={order.number} />
               </>
@@ -139,6 +159,14 @@ export function RealOrder({ path, order, real }: { path: string; order: OneOrder
               )}
             </dl>
           </section>
+          {real.answer && (
+            <section className="card" aria-labelledby="was">
+              <h2 id="was">How was it?</h2>
+              <p><strong>{real.answer.good ? "Good" : "Not good"}</strong>, <When at={real.answer.at} /></p>
+              {real.answer.text && <p className="address lines">“{real.answer.text}”</p>}
+              <p className="hint">Only you see this.</p>
+            </section>
+          )}
           <section className="card" aria-labelledby="happened">
             <h2 id="happened">What happened</h2>
             <ol className="story">
@@ -187,6 +215,9 @@ function Now({ order, real, money }: { order: OneOrder; real: RealPart; money: (
   }
   if (step === "on_the_way") return <p>It is on the way to {delivery.name}.{cash}</p>;
   if (step === "ready") return <p>The shopper can collect it.{cash}</p>;
+  const asked = real.requests.some((one) => one.state === "asked");
+  if (step === "delivered" && (asked || real.requests.some((one) => one.state === "accepted")))
+    return <p>{asked ? "Answer the shopper’s request above." : "Bring the shopper’s request above to its end."}</p>;
   if (step === "delivered") {
     return <p>{real.paid ? "Nothing. It is delivered and paid." : `It is delivered, but not paid. If ${total} arrives later, put it one step back, and then choose “Delivered” again.`}</p>;
   }

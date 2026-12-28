@@ -98,10 +98,17 @@ function Numbers({ path, seen }: { path: string; seen: Overview }) {
         : `That is ${money(Math.abs(more))} ${more > 0 ? "more" : "less"} than in the ${days} days before.`;
   const some = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`);
   const { waiting } = attention;
+  const slow = waiting?.slow_requests ?? 0;
+  const help = {
+    count: waiting?.requests ?? 0, to: "orders?step=requests", act: "Answer",
+    what: some(waiting?.requests ?? 0, "request for help", "requests for help") + (slow ? `, ${slow} for more than 3 days` : ""),
+  };
   const needs = [
+    ...(slow ? [help] : []), // somebody has waited too long, so it comes first
     { count: waiting?.to_check ?? 0, to: "orders?step=to_check", what: some(waiting?.to_check ?? 0, "payment to check", "payments to check") + (waiting?.late ? `, ${waiting.late} for a long time` : ""), act: "Compare it" },
     { count: waiting?.to_deliver ?? 0, to: "orders?step=to_deliver", what: some(waiting?.to_deliver ?? 0, "order to deliver", "orders to deliver"), act: "Look at it" },
     { count: waiting?.to_return ?? 0, to: "orders?step=to_return", what: `Money to return for ${some(waiting?.to_return ?? 0, "order", "orders")}`, act: "Send it back" },
+    ...(slow ? [] : [help]),
     { count: attention.new_orders, to: "orders?state=new", what: some(attention.new_orders, "new order", "new orders"), act: attention.new_orders === 1 ? "Work on it" : "Work on them" },
     { count: attention.sold_out, to: "stock", what: some(attention.sold_out, "product is sold out", "products are sold out"), act: "Look at the stock" },
     { count: attention.almost_sold_out, to: "stock", what: some(attention.almost_sold_out, "product is almost sold out", "products are almost sold out"), act: "Look at the stock" },
