@@ -12,6 +12,7 @@ import zipfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from fastapi import FastAPI
@@ -305,6 +306,7 @@ def test_another_owner_is_refused_everywhere(two: tuple[Shop, Shop], app: FastAP
         "version_id": mine.records("store_versions")[0]["_id"],
         "change_id": mine.records("change_requests", {"status": "ready"})[0]["_id"],
         "number": 1,  # an order
+        "request_id": uuid4(),  # a request for help with it
     }
     [store] = [s for s in mine.records("stores") if s.get("current_version_id")]
 

@@ -2,7 +2,7 @@
 
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { OPERATOR } from "./operator";
+import { enterAsOperator } from "./operator";
 import { confirmPlan } from "./steps";
 
 const NAMES = ["Brief", "Plan", "Brand", "Products", "Pictures", "Your store", "Change the look", "Publish"];
@@ -198,12 +198,8 @@ test("light or dark follows the device until somebody chooses, and the choice st
 
 test("long names, many stores, enlarged pages, and no motion", async ({ page }) => {
   test.setTimeout(90_000);
-  await page.goto("/register");
   // The operator's own account, because others may have only a few stores.
-  await page.getByLabel("Email").fill(OPERATOR.email);
-  await page.getByLabel("Password").fill("a long test password");
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByLabel("Store name")).toBeVisible();
+  await enterAsOperator(page);
   const long = "Handgemachtebienenwachskerzenmanufaktur".repeat(2).slice(0, 78);
   for (let i = 0; i < 14; i++) {
     const made = await page.request.post("/api/v1/workspaces", { data: { name: i ? `Store ${i}` : long }, headers: { Origin: "http://localhost:3100" } });

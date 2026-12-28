@@ -18,8 +18,8 @@ export function codeNow(): string {
   return String((digest.readUInt32BE(start) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 
-/** Another test may have made the operator's account already. */
-export async function asOperator(page: Page) {
+/** Signs in as the operator. Another test may have made this account already. */
+export async function enterAsOperator(page: Page) {
   await page.goto("/register");
   await page.getByLabel("Email").fill(OPERATOR.email);
   await page.getByLabel("Password").fill("a long test password");
@@ -33,6 +33,11 @@ export async function asOperator(page: Page) {
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByLabel("Store name")).toBeVisible();
   }
+}
+
+/** The same, and opens the overview with a code. */
+export async function asOperator(page: Page) {
+  await enterAsOperator(page);
   await page.goto("/operator/requests");
   const code = page.getByLabel("Code from your authenticator app");
   // A code works once, and another test may have used this one.
