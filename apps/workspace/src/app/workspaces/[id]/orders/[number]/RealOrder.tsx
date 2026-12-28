@@ -104,6 +104,9 @@ export function RealOrder({ path, order, real }: { path: string; order: OneOrder
                     <td>{money(item.line_total_minor)}</td>
                   </tr>
                 ))}
+                {order.code && (
+                  <tr><th scope="row" colSpan={2}>Discount with {order.code}</th><td>−{money(order.discount_minor)}</td></tr>
+                )}
                 <tr>
                   <th scope="row" colSpan={2}>{delivery.kind === "area" ? `Delivery to ${delivery.name}` : "Collecting"}</th>
                   <td>{delivery.price_minor ? money(delivery.price_minor) : "Free"}</td>

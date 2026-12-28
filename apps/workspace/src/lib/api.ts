@@ -4,6 +4,22 @@ import { tellMenu } from "@/lib/steps";
 
 export type User = { id: string; email: string; terms_needed: boolean; blocked: string | null };
 
+/** How much something is lowered, and when. */
+export type DiscountTime = { kind: "percent" | "sum"; value: number; begins: string; ends: string };
+
+/** A code for shoppers, such as "EID10". */
+export type DiscountCode = DiscountTime & {
+  id: string;
+  word: string;
+  smallest_minor: number;
+  most_uses: number | null;
+  once_each: boolean;
+  on: boolean;
+  used: number;
+  revision: number;
+};
+export type Codes = { currency: string; codes: DiscountCode[]; lowered: number };
+
 export type InBoth = Record<"en" | "so", string>;
 
 /** Something in a store that is against the rules, or that a person has to look at. */
@@ -193,6 +209,9 @@ export type Product = ProductContent & {
   source: "generated" | "found" | "manual";
   is_example: boolean;
   needs_size: boolean;
+  lowered: DiscountTime | null; // also one that has not begun, or is over
+  now_minor: number; // what it costs at this moment
+  usual_minor: number | null; // the honest price beside a lowered one
   held: boolean; // kept from shoppers, because of our rules
   notes: string[];
   image_id: string | null;
@@ -393,6 +412,8 @@ export type Order = {
     quantity: number;
     line_total_minor: number;
   }[];
+  code: string | null; // that the shopper used
+  discount_minor: number;
   total_minor: number;
   created_at: string;
   real: RealPart | null; // nothing for a test

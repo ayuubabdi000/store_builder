@@ -192,6 +192,7 @@ export function ProductsWork({ path, firstJob, firstCatalog }: Props) {
                 busy={busy}
                 edit={() => setEditing(product.id)}
                 remove={() => act("DELETE", `/products/${product.id}`)}
+                act={act}
               />
             ))}
           </ul>

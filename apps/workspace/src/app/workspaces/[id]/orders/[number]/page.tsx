@@ -52,6 +52,9 @@ export default async function OrderPage({ params }: Props) {
                   <td>{money(item.line_total_minor)}</td>
                 </tr>
               ))}
+              {order.code && (
+                <tr><th scope="row" colSpan={2}>Discount with {order.code}</th><td>−{money(order.discount_minor)}</td></tr>
+              )}
             </tbody>
             <tfoot>
               <tr><th scope="row" colSpan={2}>Total</th><td>{money(order.total_minor)}</td></tr>
