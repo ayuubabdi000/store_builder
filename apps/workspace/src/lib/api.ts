@@ -86,6 +86,20 @@ export type Helpers = { most: number; helpers: Helper[]; link: string | null };
 /** Who changed something last. Only in a store with helpers. */
 export type ChangedBy = { who: string; at: string };
 
+/** A web address that belongs to the owner. */
+export type Domain = {
+  offered: boolean;
+  old: string | null; // the address that the store has had from the beginning
+  address: string | null;
+  state: "waiting" | "works" | "lost" | null;
+  problem: "no_proof" | "leads_elsewhere" | "leads_nowhere" | "taken" | null;
+  proven: boolean;
+  looked_at: string | null;
+  record_name: string | null;
+  record_value: string | null;
+  places: string[];
+};
+
 export type InBoth = Record<"en" | "so", string>;
 
 /** Something in a store that is against the rules, or that a person has to look at. */

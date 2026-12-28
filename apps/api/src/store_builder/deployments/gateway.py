@@ -34,6 +34,7 @@ from store_builder.core.database import (
 from store_builder.core.errors import AppError, error_response, install_error_handlers
 from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
 from store_builder.core.logging import configure_logging
+from store_builder.deployments.doors import OwnAddresses
 from store_builder.deployments.server import NOT_STARTED, PROOF, proof
 from store_builder.deployments.smoke import STAMP, stamp
 from store_builder.deployments.visitors import Visitors, is_page, person_of, product_in
@@ -196,6 +197,8 @@ def create_shops(
     app = FastAPI(lifespan=lifespan, openapi_url=None)
     install_error_handlers(app)
     protect_shop_api(app, settings)
+    # The last one that is added is the first one that a visit meets.
+    app.add_middleware(OwnAddresses, settings=settings, hosted=lambda: app.state.hosted)
 
     @app.exception_handler(DatabaseUnavailable)
     async def away(request: Request, _: Exception) -> Response:

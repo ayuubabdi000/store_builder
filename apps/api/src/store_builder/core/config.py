@@ -90,6 +90,8 @@ class Settings(BaseSettings):
     deployment_provider: Literal["fake", "server", "off"] = "fake"
     # Each store gets its own address below the first one. The second is the same program, reached
     # from inside the server.
+    # Whether stores can have web addresses of their own. The web server has to pass them on first.
+    own_addresses: Literal["on", "off"] = "off"
     shops_origin: str = "http://shops.localhost:8003"
     shops_address: str = "http://127.0.0.1:8003"
 

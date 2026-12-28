@@ -214,6 +214,15 @@ If your server was installed before stores could be published on it, do this fir
 - **Backups**: made every night at 02:30 UTC, tested by restoring them into a separate database, and deleted after 14 days. They
   are on the same server, so they do not help if the whole server is lost. Turn on Hostinger's own VPS backups too, or
   use Dokploy's **Volume Backups** to send the `backups` volume somewhere else.
+- **Web addresses of owners** (such as `honeywick.com`) are built and **switched off**. They need two settings: `OWN_ADDRESSES=on` and
+  `OWN_ADDRESSES_RULE=^.+$`. The second one lets the web server pass on every address that nobody else wants. **Not tried on a real server yet.**
+  The risk: the web server could also take the address of Dokploy itself, and then nothing opens. So try it only like this:
+  1. Make a backup, and keep a second window open that is signed in to the server with SSH.
+  2. In Dokploy, in **Environment**, add both settings, save, and press **Deploy**.
+  3. Within a minute, open the Dokploy page, your workspace, and one published store in a **private window**. All three must open.
+  4. If one of them does not: remove both settings and press **Deploy** again. If Dokploy itself does not open, use the second window:
+     `docker stop $(docker ps -q --filter name=store-builder-tls)` gives Dokploy its address back at once. Then remove the settings.
+  5. If all three open: connect a real address in a store, under "Publish".
 - **Certificates**: the preview of each store and each published store gets its own free certificate, at most 50 a week
   together. New versions need no new one. If that is ever not enough, one certificate for all can replace them.
 - **Visitors' addresses**: the web server names each visitor of a store to the program with the certificates (PROXY protocol), so that

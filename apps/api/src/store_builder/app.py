@@ -28,6 +28,7 @@ from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
     AccessData,
     AccountData,
+    DomainData,
     HelperData,
     HostedData,
     LeavingData,
@@ -43,6 +44,8 @@ from store_builder.core.database import (
 from store_builder.core.errors import AppError, error_response, install_error_handlers
 from store_builder.core.limits import Counter, limit_visits
 from store_builder.core.logging import configure_logging
+from store_builder.deployments.domain_routes import router as domain_router
+from store_builder.deployments.domains import RealNames
 from store_builder.deployments.routes import router as deployment_router
 from store_builder.health.status import owner_router as note_router
 from store_builder.health.status import router as status_router
@@ -85,6 +88,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.hosted = HostedData(client[settings.mongodb_database])
             app.state.access = AccessData(client[settings.mongodb_database])
             app.state.trust = TrustData(client[settings.mongodb_database])
+            app.state.domains = DomainData(client[settings.mongodb_database])
+            app.state.names = RealNames()
             app.state.helpers = HelperData(client[settings.mongodb_database])
             app.state.rules = RuleData(client[settings.mongodb_database])
             app.state.usage = UsageData(client[settings.mongodb_database])
@@ -176,6 +181,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         receipt_router,
         visitor_router,
         helper_router,
+        domain_router,
     ):
         workspace_api.include_router(router)
     app.include_router(workspace_api)

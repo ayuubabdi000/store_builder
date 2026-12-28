@@ -1438,6 +1438,33 @@ class HelperData:
         return changed.modified_count == 1
 
 
+class DomainData:
+    """Web addresses that owners have connected (006, FR-520)."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def to_look_at(self) -> list[tuple[UUID, Record]]:
+        found = self._database["stores"].find({"domain.state": {"$exists": True}}, {"domain": 1})
+        return [(one["_id"], one["domain"]) for one in await found.to_list()]
+
+    async def save(self, store_id: UUID, old: Record | None, new: Record | None) -> None:
+        """Only if nobody changed it since. Another store may have proven the same address first."""
+        same: Record = {"_id": store_id, "domain": old}
+        stores = self._database["stores"]
+        try:
+            await stores.update_one(same, {"$set": {"domain": new}})
+        except DuplicateKeyError:
+            taken = {**(new or {}), "state": "waiting", "problem": "taken"}
+            await stores.update_one(same, {"$set": {"domain": taken}})
+
+    async def tell_owner(self, store_id: UUID, kind: str) -> None:
+        owner_id = await OperatorData(self._database).owner_of(store_id)
+        owner = await self._database["users"].find_one({"_id": owner_id}, {"email": 1})
+        if owner:
+            await AccessData(self._database).tell(kind, owner["email"], owner["_id"])
+
+
 class OperatorData:
     """What the operator may see of all accounts and stores: counts, dates, and states.
 
@@ -1906,6 +1933,21 @@ class HostedData:
         query = {"_id": store["shown_deployment_id"], "status": {"$in": _HOSTED}}
         found = await self._database["deployments"].find_one(query, {"_id": 1})
         return found["_id"] if found else None
+
+    async def store_at(self, host: str) -> tuple[str, str] | None:
+        """An own web address, with or without "www.", and the old one of its store."""
+        wanted = {"$in": [host, host.removeprefix("www.")]}
+        query = {"domain.address": wanted, "domain.state": "works"}
+        store = await self._database["stores"].find_one(query, {"domain": 1, "public_name": 1})
+        if store is None or "public_name" not in store:
+            return None
+        return store["domain"]["address"], store["public_name"]
+
+    async def own_address(self, name: str) -> str | None:
+        """Where the pages of an old address lead. Nowhere, while the own one has a problem."""
+        query = {"public_name": name, "domain.state": "works", "domain.problem": None}
+        store = await self._database["stores"].find_one(query, {"domain.address": 1})
+        return store["domain"]["address"] if store else None
 
     async def is_closed(self, name: str) -> bool:
         """Whether shoppers must not see the store at this address. While its owner publishes a

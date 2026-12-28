@@ -19,6 +19,7 @@ KINDS = (
     "known",
     "payment_changed",
     "real_decided",
+    "domain_lost",
     "second_on",
     "second_off",
     "second_spare",
@@ -110,6 +111,12 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "because somebody asked for it. Signing in needs only your password again.\n\nPlease "
             "switch it on again: {home}/account\n\nIf you did not ask for it, set a new password "
             "now: {home}/forgot\n",
+        ),
+        "domain_lost": (
+            "Your web address no longer leads to your store",
+            "Hello,\n\nthe web address of one of your stores has led elsewhere for a day. Shoppers "
+            "find your store at its old address again. Did you forget to pay for the address, or "
+            "change where it leads?\n\nLook at it under “Publish”: {home}/workspaces\n",
         ),
         "real_decided": (
             "An answer about real orders",
@@ -209,6 +216,13 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "qof ayaa codsaday. Gelitaanku wuxuu u baahan yahay oo keliya furahaaga sirta ah.\n\n"
             "Fadlan mar kale shid: {home}/account\n\nHaddii aanad codsan, hadda samee furaha sirta "
             "ah oo cusub: {home}/forgot\n",
+        ),
+        "domain_lost": (
+            "Ciwaankaaga webka mar dambe kuma hagayo dukaankaaga",
+            "Salaan,\n\nciwaanka webka ee mid ka mid ah dukaamadaadu maalin ayuu meel kale u "
+            "hagayay. Macaamiishu waxay mar kale dukaankaaga ka helayaan ciwaankiisii hore. Ma "
+            "ilowday inaad bixiso, mise waad beddeshay halka uu u hagayo?\n\nKa eeg “Publish”: "
+            "{home}/workspaces\n",
         ),
         "real_decided": (
             "Jawaab ku saabsan dalabyada dhabta ah",

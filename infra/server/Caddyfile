@@ -27,7 +27,8 @@ https:// {
 			disable_http_challenge
 		}
 	}
-	@shop host *.{$SHOPS_DOMAIN}
-	reverse_proxy @shop store-builder-shops:8003
-	reverse_proxy store-builder-previews:8001
+	# Everything else is a store: at its address below ours, or at one of its own.
+	@preview host *.{$PREVIEW_DOMAIN}
+	reverse_proxy @preview store-builder-previews:8001
+	reverse_proxy store-builder-shops:8003
 }

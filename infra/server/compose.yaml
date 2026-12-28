@@ -30,6 +30,7 @@ x-settings: &settings
   IMAGE_MODEL_PROVIDER: ${IMAGE_MODEL_PROVIDER:-off}
   DEPLOYMENT_PROVIDER: ${DEPLOYMENT_PROVIDER:-off}
   SHOPS_ORIGIN: https://${SHOPS_DOMAIN:-shops.${DOMAIN}}
+  OWN_ADDRESSES: ${OWN_ADDRESSES:-off}
   SHOPS_ADDRESS: http://store-builder-shops:8003
   SANDBOX_PROVIDER: runner
   SANDBOX_RUNNER: store-builder-runner:8002
@@ -263,6 +264,11 @@ services:
       traefik.http.routers.sb-plain-shops.entrypoints: web
       traefik.http.routers.sb-plain-shops.middlewares: sb-secure
       traefik.http.routers.sb-plain-shops.service: sb-workspace
+      traefik.http.routers.sb-plain-own.rule: HostRegexp(`${OWN_ADDRESSES_RULE:-^switched-off$$}`)
+      traefik.http.routers.sb-plain-own.priority: "1"
+      traefik.http.routers.sb-plain-own.entrypoints: web
+      traefik.http.routers.sb-plain-own.middlewares: sb-secure
+      traefik.http.routers.sb-plain-own.service: sb-workspace
 
   store-builder-tls:
     <<: *every
@@ -270,6 +276,7 @@ services:
     build: { context: ., dockerfile: tls.Dockerfile }
     environment:
       SHOPS_DOMAIN: ${SHOPS_DOMAIN:-shops.${DOMAIN}}
+      PREVIEW_DOMAIN: preview.${DOMAIN}
       ACME_DIRECTORY: ${ACME_DIRECTORY:-https://acme-v02.api.letsencrypt.org/directory}
     volumes: [certificates:/data]
     networks: [inside, dokploy-network]
@@ -286,6 +293,13 @@ services:
       traefik.tcp.routers.sb-shops.entrypoints: websecure
       traefik.tcp.routers.sb-shops.tls.passthrough: "true"
       traefik.tcp.routers.sb-shops.service: sb-previews
+      # Web addresses that belong to owners. "switched-off" is no address, so this does nothing until
+      # OWN_ADDRESSES_RULE=^.+$ is set. README.md says what to try first.
+      traefik.tcp.routers.sb-own.rule: HostSNIRegexp(`${OWN_ADDRESSES_RULE:-^switched-off$$}`)
+      traefik.tcp.routers.sb-own.priority: "1"
+      traefik.tcp.routers.sb-own.entrypoints: websecure
+      traefik.tcp.routers.sb-own.tls.passthrough: "true"
+      traefik.tcp.routers.sb-own.service: sb-previews
       traefik.tcp.services.sb-previews.loadbalancer.server.port: "443"
       # Says who the visitor is. Without it everybody would share the web server's own address.
       # Newer versions of Traefik have another name for this, but older ones know only this one.

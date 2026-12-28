@@ -14,6 +14,7 @@ from store_builder.core.config import get_settings
 from store_builder.core.database import (
     AccessData,
     DatabaseUnavailable,
+    DomainData,
     HostedData,
     JobQueueData,
     LeavingData,
@@ -24,6 +25,7 @@ from store_builder.core.database import (
     require_replica_set,
 )
 from store_builder.core.logging import configure_logging
+from store_builder.deployments.domains import RealNames, keep_looking
 from store_builder.deployments.providers import open_publisher
 from store_builder.health.outside import Outside
 from store_builder.health.signs import keep_signs
@@ -217,6 +219,9 @@ async def main() -> None:
                     asyncio.create_task(delete_what_is_due(LeavingData(database))),
                     asyncio.create_task(keep_signs(SignData(database), "worker", outside.trouble)),
                 ]
+                if settings.own_addresses == "on":
+                    looking = keep_looking(DomainData(database), settings, RealNames())
+                    beside.append(asyncio.create_task(looking))
                 if mail:
                     access = AccessData(database)
                     sender = outside.watch("mail", mail)
