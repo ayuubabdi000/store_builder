@@ -36,7 +36,7 @@ from store_builder.commerce.order_steps import (
     open_request,
     sent_back,
 )
-from store_builder.commerce.orders import OrderLine, order_lines
+from store_builder.commerce.orders import OrderLine, code_of, discount_of, order_lines
 from store_builder.commerce.selling import ways
 from store_builder.core.database import LeavingData, Record, StoreData
 from store_builder.core.errors import AppError, not_found
@@ -148,6 +148,8 @@ class OwnerOrder(Strict):
     customer_email: str | None
     currency: str
     items: list[OrderLine]
+    code: str | None  # that the shopper used
+    discount_minor: int
     total_minor: int
     created_at: datetime
     real: RealPart | None  # nothing for a test
@@ -261,6 +263,8 @@ def order_view(order: Record) -> OwnerOrder:
         customer_email=order["customer_email"] if known else None,
         currency=order["currency"],
         items=order_lines(order),
+        code=code_of(order),
+        discount_minor=discount_of(order),
         total_minor=order["total_minor"],
         created_at=order["created_at"],
         real=_real_part(order, known),

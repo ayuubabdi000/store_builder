@@ -13,7 +13,8 @@ from pydantic import BaseModel, Field
 
 from store_builder.agents.schemas import Line, Strict
 from store_builder.auth.routes import Email
-from store_builder.commerce.carts import CartView, describe, find_cart
+from store_builder.commerce.carts import CartView, Seen, find_cart, look_at
+from store_builder.commerce.codes import using
 from store_builder.commerce.selling import takes
 from store_builder.commerce.stock import pieces_of, taking
 from store_builder.core.database import (
@@ -55,6 +56,7 @@ class Buyer:
     language: Language
     pay_hours: int
     return_days: int
+    phone_print: bytes = b""  # for codes that work once for each number
 
 
 class OrderLine(Strict):
@@ -63,6 +65,8 @@ class OrderLine(Strict):
     unit_price_minor: int
     quantity: int
     line_total_minor: int
+    usual_minor: int | None = None  # what one cost before it was lowered
+    discount_minor: int = 0  # the part of the code's discount
 
 
 class OrderView(Strict):
@@ -72,24 +76,41 @@ class OrderView(Strict):
     is_test: bool
     currency: str
     items: list[OrderLine]
+    code: str | None = None
+    discount_minor: int = 0
     total_minor: int
     created_at: datetime
 
 
 def order_lines(order: Record) -> list[OrderLine]:
     return [
-        OrderLine(**{name: item[name] for name in OrderLine.model_fields})
+        OrderLine(**{name: item[name] for name in OrderLine.model_fields if name in item})
         for item in order["items"]
     ]
 
 
 def _view(order: Record) -> OrderView:
     same = ("number", "is_test", "currency", "total_minor", "created_at")
-    return OrderView(items=order_lines(order), **{name: order[name] for name in same})
+    return OrderView(
+        items=order_lines(order),
+        code=code_of(order),
+        discount_minor=discount_of(order),
+        **{name: order[name] for name in same},
+    )
 
 
-def _record(cart: Record, seen: CartView, number: int) -> Record:
+def code_of(order: Record) -> str | None:
+    return order["discount"]["word"] if "discount" in order else None
+
+
+def discount_of(order: Record) -> int:
+    return int(order.get("discount", {}).get("minor", 0))
+
+
+def _record(cart: Record, looked: Seen, number: int) -> Record:
     """What every order has."""
+    seen, code = looked.view, looked.code
+    shares = looked.sums.shares if looked.sums and code else [0] * len(seen.items)
     now = datetime.now(UTC)
     now = now.replace(microsecond=now.microsecond // 1000 * 1000)  # as exact as the database
     return {
@@ -107,9 +128,22 @@ def _record(cart: Record, seen: CartView, number: int) -> Record:
                 "unit_price_minor": line.unit_price_minor,
                 "quantity": line.quantity,
                 "line_total_minor": line.line_total_minor,
+                **({"usual_minor": line.usual_unit_minor} if line.usual_unit_minor else {}),
+                **({"discount_minor": less} if less else {}),
             }
-            for line in seen.items
+            for line, less in zip(seen.items, shares, strict=True)
         ],
+        **(
+            {
+                "discount": {
+                    "word": code["word"],
+                    "code_id": code["_id"],
+                    "minor": seen.discount_minor,
+                }
+            }
+            if code
+            else {}
+        ),
         "total_minor": seen.total_minor,
         "created_at": now,
         "state": "new",
@@ -142,7 +176,7 @@ def _real(order: Record, buyer: Buyer) -> Record:
         "delivery": buyer.delivery,
         "payment": buyer.payment,
         "return_days": buyer.return_days,
-        "goods_minor": order["total_minor"],
+        "goods_minor": order["total_minor"] + discount_of(order),
         "total_minor": order["total_minor"] + buyer.delivery["price_minor"],
         "step": step,
         "steps": [{"step": step, "at": now, "by": "shopper", "note": ""}],
@@ -192,20 +226,27 @@ async def place_order(store: StoreData, token: str | None, customer: Customer) -
             "Load the page again, then order from your cart.",
             work_saved=True,
         )
-    return _view(await _place(store, token, customer.price_check, lambda o: _test(o, customer)))
+    order = await _place(store, token, customer.price_check, lambda o: _test(o, customer), None)
+    return _view(order)
 
 
 async def place_real_order(
     store: StoreData, token: str | None, price_check: str, buyer: Buyer
 ) -> Record:
     """The caller has made sure that this store takes real orders."""
-    return await _place(store, token, price_check, lambda order: _real(order, buyer))
+    return await _place(
+        store, token, price_check, lambda order: _real(order, buyer), buyer.phone_print
+    )
 
 
 async def _place(
-    store: StoreData, token: str | None, price_check: str, complete: Callable[[Record], Record]
+    store: StoreData,
+    token: str | None,
+    price_check: str,
+    complete: Callable[[Record], Record],
+    phone: bytes | None,
 ) -> Record:
-    """Makes one order from a cart, however often this is asked."""
+    """Makes one order from a cart, however often this is asked. Without `phone`, it is a test."""
     for _ in range(TRIES):
         cart = await find_cart(store, token)
         if cart and cart["status"] == "ordered":
@@ -214,7 +255,8 @@ async def _place(
                 return order
         if cart is None or not cart["items"]:
             raise AppError(409, "cart_empty", "Your cart is empty.", "Add a product first.")
-        seen = await describe(store, cart["items"])
+        looked = await look_at(store, cart["items"], cart.get("code"), phone)
+        seen = looked.view
         if not seen.can_order:
             raise await _not_available(store, seen)
         if seen.price_check != price_check:
@@ -226,7 +268,7 @@ async def _place(
                 work_saved=True,
             )
         last = await store.find("orders", {}, sort=[("number", -1)], limit=1)
-        order = complete(_record(cart, seen, last[0]["number"] + 1 if last else 1))
+        order = complete(_record(cart, looked, last[0]["number"] + 1 if last else 1))
         # Remembered, so that canceling returns exactly these.
         pieces = await pieces_of(store, [line.product_id for line in seen.items])
         taken = [
@@ -242,6 +284,7 @@ async def _place(
             await store.save_together(
                 Change("carts", same, {"$set": {"status": "ordered"}}, required=True),
                 *taking(taken),
+                *(using(looked.code, order["_id"], phone) if looked.code and phone else []),
                 Insert("orders", [order]),
                 Insert("events", _events(order)),
                 *_messages(order),

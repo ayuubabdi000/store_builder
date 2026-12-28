@@ -164,6 +164,26 @@ EXAMPLES = {
         "total_minor": 200,
         "created_at": NOW,
     },
+    "codes": {
+        "word": "EID10",
+        "kind": "percent",
+        "value": 10,
+        "begins": NOW,
+        "ends": LATER,
+        "smallest_minor": 0,
+        "most_uses": None,
+        "once_each": True,
+        "on": True,
+        "used": 0,
+        "revision": 1,
+        "created_at": NOW,
+    },
+    "code_uses": {
+        "code_id": uuid4(),
+        "order_id": uuid4(),
+        "phone": b"p" * 32,
+        "until": LATER,
+    },
     "stock": {"product_id": uuid4(), "variant_id": None, "quantity": 5, "updated_at": NOW},
     "selling": {
         "methods": [

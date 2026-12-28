@@ -156,6 +156,14 @@ def details_form(
             'type="email" autocomplete="email"',
             254,
         )
+        + _field(
+            details,
+            "code",
+            words["code"],
+            words["code_help"],
+            'autocomplete="off" autocapitalize="characters" spellcheck="false"',
+            40,
+        )
         + f'<button name="do" value="check">{words["to_check_page"]}</button>'
         + _in_other(language, known, "change")
         + f"</form>{_about(about, words)}"
@@ -182,6 +190,8 @@ def check_page(
         for one in cart.items
     ]
     cost = delivery["price_minor"]
+    if cart.code and not cart.code_trouble:
+        lines.append(_discount(cart.code, cart.discount_minor, currency, words))
     lines += [
         (_delivery_line(delivery, words), money(cost, currency) if cost else words["free"]),
         (words["total"], total),
@@ -192,6 +202,9 @@ def check_page(
         f'<input type="hidden" name="{name}" value="{e(details.given[name])}">' for name in FIELDS
     )
     alert = f'<p class="problem" role="alert">{words["changed"]}</p>' if changed else ""
+    if cart.code_trouble:
+        said = trouble_words(cart, words)
+        alert += f'<p class="box warn" role="status">{e(said)}</p>'
     pay = details.payment.get("service") or words["cash"]
     return (
         f'{alert}<section class="box">{rows(lines, "sum")}</section>'
@@ -203,6 +216,16 @@ def check_page(
         f'<button class="plain" name="do" value="change">{words["change"]}</button>'
         f"{_in_other(language, known, 'check')}</form>"
     )
+
+
+def _discount(code: str, minor: int, currency: str, words: dict[str, Any]) -> tuple[str, str]:
+    return words["discount"].format(code=code), f"\N{MINUS SIGN}{money(minor, currency)}"
+
+
+def trouble_words(cart: CartView, words: dict[str, Any]) -> str:
+    """Why a code does not count."""
+    missing = money(cart.code_missing_minor or 0, cart.currency)
+    return str(words[cart.code_trouble or "code_unknown"]).format(price=missing)
 
 
 def _delivery_line(delivery: Record, words: dict[str, Any]) -> str:
@@ -427,6 +450,8 @@ def order_page(
         for one in order["items"]
     ]
     cost = order["delivery"]["price_minor"]
+    if used := order.get("discount"):
+        lines.append(_discount(used["word"], used["minor"], currency, words))
     lines += [
         (
             _delivery_line(order["delivery"], words),

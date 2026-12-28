@@ -143,11 +143,15 @@ def can_answer(order: Record) -> bool:
 
 def most_money(order: Record, request: Record) -> int:
     """The chosen products and the delivery, and never more than what is left of the payment."""
-    prices = {
-        (line["product_id"], line["variant_id"]): line["unit_price_minor"]
-        for line in order["items"]
-    }
-    goods = sum(prices[i["product_id"], i["variant_id"]] * i["quantity"] for i in request["items"])
+    lines = {(line["product_id"], line["variant_id"]): line for line in order["items"]}
+
+    def cost(product_id: UUID, variant_id: UUID | None, pieces: int) -> int:
+        """Without the part of the discount that belongs to these pieces."""
+        line = lines[product_id, variant_id]
+        less = line.get("discount_minor", 0) * pieces // line["quantity"]
+        return int(line["unit_price_minor"] * pieces - less)
+
+    goods = sum(cost(i["product_id"], i["variant_id"], i["quantity"]) for i in request["items"])
     left = order["payment"].get("arrived_minor", 0) - sent_back(order) - money_to_return(order)
     return max(0, min(goods + int(order["delivery"]["price_minor"]), left))
 

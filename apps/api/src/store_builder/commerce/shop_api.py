@@ -4,31 +4,48 @@ The program that shows stores answers these itself. They never reach the store's
 sees no cart key, name, or email address. Only a published store has them, so a preview does not.
 """
 
+import hashlib
 import re
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, FastAPI, Request, Response
+from pydantic import BaseModel, Field
 
 from store_builder.commerce import carts
 from store_builder.commerce.carts import CartView, Wish
 from store_builder.commerce.orders import Customer, OrderView, place_order
 from store_builder.core.config import Settings
-from store_builder.core.database import HostedData, StoreData
+from store_builder.core.database import AccountData, HostedData, StoreData
 from store_builder.core.errors import AppError, error_response, not_found
 from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
 
 PREFIX = "/shop-api"
 COOKIE = "__Host-cart"  # browsers accept this name only from this exact address
 MOST_BYTES = 5_000
+MOST_CODES = 20  # tries of one visitor in 15 minutes
 # A minute, for one store.
 MOST_CHANGES = 600
 MOST_ORDERS = 30
 # A minute, for one visitor. Many people can share one address on mobile networks.
 MOST_CHANGES_OF_ONE = 200
 MOST_ORDERS_OF_ONE = 10
+
+
+class TypedCode(BaseModel):
+    word: str = Field(min_length=1, max_length=40)
+
+
+async def too_many_codes(request: Request, store_id: UUID) -> bool:
+    """So that nobody can guess one. Only a fingerprint of the visitor is kept, for 15 minutes."""
+    now, window = datetime.now(UTC), 15 * 60
+    about = f"code\n{store_id}\n{visitor_of(request)}\n{int(now.timestamp()) // window}"
+    accounts: AccountData = request.app.state.accounts
+    key = hashlib.sha256(about.encode()).digest()
+    return await accounts.count_attempt(key, now + timedelta(seconds=window)) > MOST_CODES
 
 
 def remember_cart(response: Response, token: str) -> None:
@@ -112,7 +129,19 @@ def shop_routes(settings: Settings, visits: Counter) -> APIRouter:
     async def put(wish: Wish, store: Shop, request: Request, response: Response) -> CartView:
         cart = await carts.put_item(store, request.cookies.get(COOKIE), wish)
         remember_cart(response, cart.token)
-        return await carts.describe(store, cart.record["items"])
+        return await carts.describe(store, cart.record["items"], cart.record.get("code"))
+
+    @router.put("/cart/code")
+    async def take_code(typed: TypedCode, store: Shop, request: Request) -> CartView:
+        if await too_many_codes(request, store.store_id):
+            raise AppError(
+                429, "too_many_attempts", "There were too many tries.", "Wait 15 minutes."
+            )
+        return await carts.set_code(store, request.cookies.get(COOKIE), typed.word)
+
+    @router.delete("/cart/code")
+    async def no_code(store: Shop, request: Request) -> CartView:
+        return await carts.set_code(store, request.cookies.get(COOKIE), "")
 
     @router.delete("/cart/items")
     async def remove(

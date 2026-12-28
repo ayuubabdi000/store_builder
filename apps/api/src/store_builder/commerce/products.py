@@ -17,6 +17,7 @@ from pydantic import Field, model_validator
 
 from store_builder.agents.schemas import Line, Minor, Name, NameValue, Strict, Text
 from store_builder.auth.routes import CurrentUser
+from store_builder.commerce.lowering import asked, lowest, own_prices, pushed
 from store_builder.core.database import (
     Change,
     ConditionFailed,
@@ -135,6 +136,13 @@ class SourceView(Strict):
     photo_rights_confirmed: bool
 
 
+class Lowered(Strict):
+    kind: Literal["percent", "sum"]
+    value: int
+    begins: datetime
+    ends: datetime
+
+
 class ProductView(Strict):
     id: UUID
     revision: int
@@ -150,6 +158,9 @@ class ProductView(Strict):
     approved: bool
     source: Literal["generated", "found", "manual"]
     is_example: bool
+    lowered: Lowered | None  # also one that has not begun, or is over
+    now_minor: int  # what it costs at this moment
+    usual_minor: int | None  # the honest price beside a lowered one
     held: bool  # kept from shoppers, because it is against the rules
     needs_size: bool
     notes: list[str]
@@ -295,6 +306,7 @@ def _source_view(source: Record) -> SourceView:
 
 
 def _product_view(product: Record, source: Record | None) -> ProductView:
+    costs = asked(product)[None]
     same = ("name", "description", "category", "price_minor", "currency", "availability", "source")
     return ProductView(
         **{key: product[key] for key in same},
@@ -304,6 +316,9 @@ def _product_view(product: Record, source: Record | None) -> ProductView:
         approved=product["status"] == "approved",
         is_example=product.get("is_example", False),
         held="held" in product,
+        lowered=Lowered(**product["lowered"]) if "lowered" in product else None,
+        now_minor=costs.now,
+        usual_minor=costs.usual,
         needs_size="size" in product.get("needs", []),
         image_id=product["image"]["ref"] if product["image"].get("kind") == "image" else None,
         private=_source_view(source) if source else None,
@@ -380,7 +395,7 @@ def _changed() -> AppError:
     )
 
 
-async def _find(store: StoreData, product_id: str) -> Record:
+async def find_product_of(store: StoreData, product_id: str) -> Record:
     try:
         product = await store.find_one("products", {"_id": UUID(product_id), **ACTIVE})
     except ValueError:
@@ -414,20 +429,33 @@ async def add(body: Content, workspace: Workspace) -> CatalogView:
 async def edit(product_id: str, body: Edit, workspace: Workspace) -> CatalogView:
     store = workspace.store
     await check_not_making(store)
-    old = await _find(store, product_id)
+    old = await find_product_of(store, product_id)
     plan = await confirmed_plan(store)
     needs = [] if body.no_sizes or has_size(o.model_dump() for o in body.options) else old["needs"]
+    fields = _fields(body, old)
+    lowered, prices = old.get("lowered"), own_prices(fields)
+    if lowered and lowered["kind"] == "sum" and lowered["value"] >= lowest(fields):
+        raise AppError(
+            409,
+            "lowered_too_much",
+            "This price is not higher than its discount.",
+            "End the discount first, or choose a higher price.",
+            work_saved=True,
+        )
+    now = datetime.now(UTC)
     changes = {
-        **_fields(body, old),
+        **fields,
         "currency": plan["currency"],
         "needs": needs,
         "notes": [],
         "revision": body.revision + 1,
         "updated_at": datetime.now(UTC),
     }
-    saved = await store.update_one(
-        "products", {"_id": old["_id"], "revision": body.revision, **ACTIVE}, {"$set": changes}
-    )
+    update: Record = {"$set": changes}
+    if prices != own_prices(old):
+        update["$push"] = pushed(old, now)
+    same = {"_id": old["_id"], "revision": body.revision, **ACTIVE}
+    saved = await store.update_one("products", same, update)
     if saved is None:
         raise _changed()
     await check_products(store)
@@ -438,7 +466,7 @@ async def edit(product_id: str, body: Edit, workspace: Workspace) -> CatalogView
 async def remove(product_id: str, workspace: Workspace) -> CatalogView:
     store = workspace.store
     await check_not_making(store)
-    product = await _find(store, product_id)
+    product = await find_product_of(store, product_id)
     await store.update_one("products", {"_id": product["_id"]}, ARCHIVE)
     return await view_catalog(store)
 
@@ -491,7 +519,7 @@ def with_sizes(product: Record, sizes: list[str]) -> Record:
 async def confirm_photo(product_id: str, body: PhotoRights, workspace: Workspace) -> CatalogView:
     """A supplier's photo may be used only after the owner says that they may use it."""
     store = workspace.store
-    product = await _find(store, product_id)
+    product = await find_product_of(store, product_id)
     source = {"product_id": product["_id"], "photo_url": {"$type": "string"}}
     if await store.find_one("product_sources", source) is None:
         raise not_found()

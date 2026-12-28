@@ -5,6 +5,7 @@ They work without JavaScript and load nothing. A store's own design can neither 
 
 import html
 import re
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote, urlsplit
@@ -12,7 +13,16 @@ from uuid import UUID
 
 from fastapi import APIRouter, Request, Response
 
-from store_builder.commerce.carts import CartView, Wish, describe, find_cart, put_item
+from store_builder.commerce.carts import (
+    CartView,
+    Wish,
+    describe,
+    find_cart,
+    look_at,
+    put_item,
+    set_code,
+)
+from store_builder.commerce.codes import phone_print, plain_word
 from store_builder.commerce.order_steps import cancel_unpaid, clean_reference, report_payment
 from store_builder.commerce.orders import place_real_order
 from store_builder.commerce.requests import ask, reasons_now, say_how_it_was
@@ -23,6 +33,7 @@ from store_builder.commerce.shop_api import (
     MOST_ORDERS,
     MOST_ORDERS_OF_ONE,
     remember_cart,
+    too_many_codes,
 )
 from store_builder.commerce.stock import pieces_of
 from store_builder.core.config import Settings
@@ -32,7 +43,14 @@ from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, 
 from store_builder.previews.pages import protected
 from store_builder.shopping.details import Details, read_details
 from store_builder.shopping.device import forget, orders_here, remember
-from store_builder.shopping.forms import Around, check_page, details_form, order_page, times
+from store_builder.shopping.forms import (
+    Around,
+    check_page,
+    details_form,
+    order_page,
+    times,
+    trouble_words,
+)
 from store_builder.shopping.help import chosen, line_name, missing_page, orders_list, written
 from store_builder.shopping.links import link_of, order_of
 from store_builder.shopping.looks import money, page, rows
@@ -202,7 +220,7 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
                 return shown_page(page(language, name, words["no_orders"], body), 409)
         if cart is None or cart["status"] != "open":
             return lead("/cart")
-        seen = await describe(store, cart["items"])
+        seen = await describe(store, cart["items"], cart.get("code"))
         # The cart says itself what is missing.
         return (cart, seen) if seen.items and seen.can_order else lead("/cart")
 
@@ -220,7 +238,12 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         if isinstance(found, Response):
             return found
         body = details_form(
-            Details(), await ways(store), found[1], language, about, languages(settings)
+            Details({"code": found[1].code or ""}),
+            await ways(store),
+            found[1],
+            language,
+            about,
+            languages(settings),
         )
         return shown_page(page(language, name, WORDS[language]["where"], body))
 
@@ -243,8 +266,28 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         found = await begin(request, store, language, name)
         if isinstance(found, Response):
             return found
-        seen, selling, spoken_here = found[1], await ways(store), languages(settings)
+        (cart, seen), selling, spoken_here = found, await ways(store), languages(settings)
+        code, trouble = seen.code or "", ""
+        if "code" in given and (typed_code := plain_word(given["code"])) != code:
+            code = typed_code
+            try:
+                if code and await too_many_codes(request, store.store_id):
+                    trouble = words["code_often"]
+                else:
+                    seen = await set_code(store, request.cookies.get(COOKIE), code)
+            except AppError as problem:
+                if problem.body.code not in words:
+                    return lead("/cart")  # it is empty, or was ordered in this moment
+                tried = await describe(store, cart["items"], code)
+                trouble = trouble_words(tried, words)
         details = read_details(given, selling, seen, words)
+        details.given["code"] = code[:40]
+        if trouble:
+            details.problems["code"] = trouble
+        elif details.phone and code:
+            # Some codes work once for each number, which is only known now.
+            phone = phone_print(settings, store.store_id, details.phone)
+            seen = (await look_at(store, cart["items"], code, phone)).view
         if given.get("do") == "change" or details.problems:
             if given.get("do") == "change":
                 details.problems.clear()
@@ -261,7 +304,8 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
             return check(False)
         if given.get("agreed") != details.agreed(seen):
             return check(True)
-        buyer = details.buyer(language, selling)
+        phone = phone_print(settings, store.store_id, details.phone)
+        buyer = replace(details.buyer(language, selling), phone_print=phone)
         token = request.cookies.get(COOKIE)
         try:
             made = await place_real_order(store, token, seen.price_check, buyer)

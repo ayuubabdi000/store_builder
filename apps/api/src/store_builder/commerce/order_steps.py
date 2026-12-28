@@ -4,6 +4,7 @@ Nobody but the owner can say that money arrived. Every step is kept, and none is
 """
 
 import re
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -11,6 +12,7 @@ from uuid import UUID
 from pydantic import BeforeValidator, Field
 
 from store_builder.agents.schemas import Strict
+from store_builder.commerce.codes import giving_back, using_again
 from store_builder.commerce.order_states import changed, revision_of
 from store_builder.commerce.orders import DETAILS_LAST, OPEN_LASTS, TRIES
 from store_builder.commerce.selling import ways
@@ -20,6 +22,7 @@ from store_builder.core.database import (
     ConditionFailed,
     Insert,
     Record,
+    Remove,
     StoreData,
     Tell,
 )
@@ -166,7 +169,7 @@ async def change_step(store: StoreData, number: int, wish: NextStep, user_id: UU
     payment = dict(order["payment"])
     fields: Record = {}
     gone: list[str] = []
-    stock: list[Change] = []
+    stock: list[Change | Remove] = []
     confirms = step in (*UNPAID, "canceled") and to == "to_deliver"
     if to == "delivered" and payment["kind"] == "cash" and not is_paid(order):
         if wish.paid is None:
@@ -181,10 +184,10 @@ async def change_step(store: StoreData, number: int, wish: NextStep, user_id: UU
     elif "pay_until" in order:
         gone.append("pay_until")
     if to == "canceled":
-        stock = returning(order.get("stock_taken", []))
+        stock = [*returning(order.get("stock_taken", [])), *giving_back(order)]
         _give_back(payment)
     elif step == "canceled":
-        stock = taking(order.get("stock_taken", []))
+        stock = [*taking(order.get("stock_taken", [])), *using_again(order)]
     if to in ENDED:
         fields["ended_at"] = now
     elif step in ENDED:
@@ -237,7 +240,7 @@ async def _save(
     now: datetime,
     fields: Record,
     gone: list[str],
-    stock: list[Change],
+    stock: Sequence[Change | Remove],
     user_id: UUID | None = None,
 ) -> Record:
     """The step, the stock, and the history, or nothing at all."""
@@ -376,7 +379,7 @@ async def _end(
         fields: Record = {"ended_at": now}
         if order["details_until"] is not None:
             fields["details_until"] = now + DETAILS_LAST
-        pieces = returning(order.get("stock_taken", []))
+        pieces = [*returning(order.get("stock_taken", [])), *giving_back(order)]
         try:
             await _save(store, order, "canceled", by, "", now, fields, ["pay_until"], pieces)
         except AppError:

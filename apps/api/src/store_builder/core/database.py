@@ -50,6 +50,8 @@ STORE_COLLECTIONS = frozenset(
         "stock",
         "selling",
         "image_sizes",
+        "codes",
+        "code_uses",
     }
 )
 
@@ -186,7 +188,15 @@ class Take:
     publishes: bool = False  # the store will be online, which is limited too
 
 
-Part = Insert | Change | StoreChange | Take | Tell
+@dataclass(frozen=True)
+class Remove:
+    """Deletes every matching record of the store, as one part of StoreData.save_together."""
+
+    collection: str
+    query: Mapping[str, Any]
+
+
+Part = Insert | Change | Remove | StoreChange | Take | Tell
 # Everything else about a store is decided when it is created.
 _STORE_FIELDS = frozenset(
     {
@@ -374,7 +384,9 @@ class StoreData:
                         raise ConditionFailed("stores")
                     continue
                 target = self._collection(part.collection)
-                if isinstance(part, Change):
+                if isinstance(part, Remove):
+                    await target.delete_many(self._only_mine(part.query), session=session)
+                elif isinstance(part, Change):
                     result = await target.update_many(
                         self._only_mine(part.query), part.update, session=session
                     )

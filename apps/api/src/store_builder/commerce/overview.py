@@ -101,7 +101,14 @@ async def overview_of(store: StoreData, days: Literal[7, 30], zone: str, now: da
                     "_id": "$items.product_id",
                     "name": {"$first": "$items.product_name"},
                     "pieces": {"$sum": "$items.quantity"},
-                    "sales": {"$sum": "$items.line_total_minor"},
+                    "sales": {
+                        "$sum": {
+                            "$subtract": [
+                                "$items.line_total_minor",
+                                {"$ifNull": ["$items.discount_minor", 0]},
+                            ]
+                        }
+                    },
                 }
             },
             {"$sort": {"pieces": -1, "sales": -1, "_id": 1}},

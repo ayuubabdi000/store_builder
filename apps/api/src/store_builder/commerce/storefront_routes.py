@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Request, Response
 
 from store_builder.agents.schemas import NameValue, ProductOption, Strict
+from store_builder.commerce.lowering import asked
 from store_builder.commerce.selling import is_real, ways
 from store_builder.commerce.stock import NOTHING_COUNTED, Pieces, enough, pieces_of
 from store_builder.core.config import Settings
@@ -35,6 +36,7 @@ class PublicVariant(Strict):
     id: UUID
     choices: dict[str, str]
     price_minor: int
+    usual_minor: int | None = None
     availability: Availability
 
 
@@ -45,7 +47,8 @@ class PublicProduct(Strict):
     slug: str
     name: str
     description: str
-    price_minor: int
+    price_minor: int  # what it costs now
+    usual_minor: int | None = None  # the higher price before it was lowered
     currency: str
     category: str
     image: PublicImage
@@ -95,15 +98,31 @@ async def open_public_store(public_id: str, request: Request) -> StoreData:
 
 def public_product(product: Record, pieces: Pieces = NOTHING_COUNTED) -> PublicProduct:
     """What is sold out is not available. How many pieces there are is never in the answer."""
-    apart = {"id", "image", "pictures", "attributes", "options", "variants", "availability"}
+    apart = {
+        "price_minor",
+        "usual_minor",
+        "id",
+        "image",
+        "pictures",
+        "attributes",
+        "options",
+        "variants",
+        "availability",
+    }
     same = set(PublicProduct.model_fields) - apart
+    prices = asked(product)
 
     def offered(own: str, variant_id: UUID | None) -> Availability:
         there = own == "available" and enough(pieces, product["_id"], variant_id)
         return "available" if there else "unavailable"
 
     variants = [
-        {**one, "availability": offered(one["availability"], one["id"])}
+        {
+            **one,
+            "price_minor": prices[one["id"]].now,
+            "usual_minor": prices[one["id"]].usual,
+            "availability": offered(one["availability"], one["id"]),
+        }
         for one in product.get("variants", [])
     ]
     # With versions, the store looks at each of them.
@@ -115,6 +134,8 @@ def public_product(product: Record, pieces: Pieces = NOTHING_COUNTED) -> PublicP
         variants=[PublicVariant(**one) for one in variants],
         availability=own if variants else offered(own, None),
         id=product["_id"],
+        price_minor=prices[None].now,
+        usual_minor=prices[None].usual,
         image=PublicImage(
             kind="image" if image.get("kind") == "image" else "placeholder",
             ref=str(image.get("ref", "general")),
