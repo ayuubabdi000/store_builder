@@ -37,6 +37,7 @@ from store_builder.marketplace.catalog import (
     has_size,
     read_sizes,
 )
+from store_builder.trust.checking import check_products
 from store_builder.workspaces.access import Workspace
 
 router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["products"])
@@ -149,6 +150,7 @@ class ProductView(Strict):
     approved: bool
     source: Literal["generated", "found", "manual"]
     is_example: bool
+    held: bool  # kept from shoppers, because it is against the rules
     needs_size: bool
     notes: list[str]
     image_id: UUID | None  # a picture that the owner kept
@@ -301,6 +303,7 @@ def _product_view(product: Record, source: Record | None) -> ProductView:
         revision=product.get("revision", 1),
         approved=product["status"] == "approved",
         is_example=product.get("is_example", False),
+        held="held" in product,
         needs_size="size" in product.get("needs", []),
         image_id=product["image"]["ref"] if product["image"].get("kind") == "image" else None,
         private=_source_view(source) if source else None,
@@ -403,6 +406,7 @@ async def add(body: Content, workspace: Workspace) -> CatalogView:
         await store.insert("products", product)
     except DuplicateRecord:
         raise _changed() from None  # another product took the same address just now
+    await check_products(store)
     return await view_catalog(store)
 
 
@@ -426,6 +430,7 @@ async def edit(product_id: str, body: Edit, workspace: Workspace) -> CatalogView
     )
     if saved is None:
         raise _changed()
+    await check_products(store)
     return await view_catalog(store)
 
 
@@ -558,4 +563,5 @@ async def approve(body: Approval, workspace: Workspace, user: CurrentUser) -> Ca
         pass  # another click did the same thing first
     except ConditionFailed:
         raise _changed() from None
+    await check_products(store)
     return await view_catalog(store)

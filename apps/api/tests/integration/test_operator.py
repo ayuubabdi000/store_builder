@@ -53,7 +53,15 @@ def addresses(app: FastAPI) -> list[tuple[str, str]]:
         if path.startswith(OP):
             parts = {
                 name: str(uuid4())
-                for name in ("account_id", "store_id", "report_id", "image_id", "leak_id")
+                for name in (
+                    "account_id",
+                    "store_id",
+                    "report_id",
+                    "image_id",
+                    "leak_id",
+                    "rule_id",
+                    "review_id",
+                )
             }
             found += [(method.upper(), path.format(**parts)) for method in methods]
     return found

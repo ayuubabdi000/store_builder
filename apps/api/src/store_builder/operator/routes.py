@@ -7,7 +7,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal, Self
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Request, Response
 from pydantic import Field, StringConstraints, model_validator
@@ -17,13 +17,21 @@ from store_builder.auth.routes import Accounts, session_key
 from store_builder.auth.service import find_user, limit_attempts
 from store_builder.commerce.selling import incomplete, missing_parts, ways
 from store_builder.core.config import Settings
-from store_builder.core.database import AccessData, OperatorData, Record, SignUpData
+from store_builder.core.database import (
+    AccessData,
+    AccountData,
+    OperatorData,
+    Record,
+    RuleData,
+    SignUpData,
+)
 from store_builder.core.errors import AppError, error_response, not_found
 from store_builder.core.events import new_event
 from store_builder.health.status import look
 from store_builder.operator.command import Refused, invite, link
 from store_builder.operator.proof import step_of
 from store_builder.sandbox.provider import MOST_SHOPS
+from store_builder.trust import checking
 from store_builder.usage.limits import NORMAL, is_operator, month_of
 
 logger = logging.getLogger(__name__)
@@ -135,6 +143,21 @@ async def unblock_account(account_id: UUID, request: Request) -> None:
     await _account(request, account_id)
     await data_of(request).unblock_account(account_id, _places(request))
     await request.app.state.access.note("unblocked", account_id)
+
+
+@router.post("/accounts/{account_id}/second-step/remove", status_code=204)
+async def remove_second_step(account_id: UUID, body: Block, request: Request) -> None:
+    """For somebody who has lost the phone and the spare codes. Make sure first who it is."""
+    await _account(request, account_id)
+    accounts: AccountData = request.app.state.accounts
+    if not await accounts.end_second_step(account_id):
+        raise AppError(409, "not_on", "The second step is not on.", "Load the page again.")
+    access: AccessData = request.app.state.access
+    await access.note("second_step_removed", account_id, reason=body.reason)
+    found = await access.user({"_id": account_id})
+    settings: Settings = request.app.state.settings
+    if found and settings.mail_provider != "off":
+        await access.tell("second_removed", found["email"], account_id)
 
 
 def _places(request: Request) -> int | None:
@@ -286,6 +309,108 @@ def _nothing_asked() -> AppError:
     return AppError(
         409, "nothing_asked", "This changed in the meantime.", "Look at the store again."
     )
+
+
+class Words(Strict):
+    en: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    so: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+Phrase = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=60)]
+Phrases = Annotated[list[Phrase], Field(max_length=100)]
+
+
+class RuleBody(Strict):
+    name: Words
+    text: Words
+    clear: Phrases
+    unclear: Phrases
+    harmless: Phrases  # "except" in the database, which is no name in Python
+    on: bool
+
+
+class ChangedRule(RuleBody):
+    revision: int = Field(ge=1)
+
+
+def rules_of(request: Request) -> RuleData:
+    found: RuleData = request.app.state.rules
+    return found
+
+
+def _saved(rule_id: UUID, body: RuleBody) -> Record:
+    fields = body.model_dump(exclude={"revision", "harmless"})
+    return {"_id": rule_id, **fields, "except": body.harmless}
+
+
+@router.get("/rules")
+async def rules(request: Request) -> list[Record]:
+    """All of them with their words, which nobody else sees."""
+    return [
+        {**{k: v for k, v in one.items() if k not in ("_id", "except")},
+         "id": one["_id"], "harmless": one["except"]}
+        for one in await rules_of(request).all()
+    ]  # fmt: skip
+
+
+@router.post("/rules", status_code=201)
+async def add_rule(body: RuleBody, request: Request) -> None:
+    await rules_of(request).save(_saved(uuid4(), body), None)
+    await request.app.state.access.note("rule_changed", reason=f"new: {body.name.en}")
+
+
+@router.put("/rules/{rule_id}", status_code=204)
+async def change_rule(rule_id: UUID, body: ChangedRule, request: Request) -> None:
+    """Stores that are online are looked at again within a minute."""
+    if not await rules_of(request).save(_saved(rule_id, body), body.revision):
+        raise AppError(
+            409, "rule_changed", "This rule changed in the meantime.", "Look at it again."
+        )
+    await request.app.state.access.note("rule_changed", reason=body.name.en)
+
+
+class Trial(Strict):
+    text: Annotated[str, StringConstraints(max_length=2000)]
+
+
+@router.post("/rules/try")
+async def try_rules(body: Trial, request: Request) -> list[Record]:
+    """What the rules would say about a text. Nothing is saved."""
+    finds = checking.look(body.text, await rules_of(request).all())
+    return [{"rule": f.rule["name"]["en"], "clear": f.clear, "found": f.words} for f in finds]
+
+
+@router.get("/reviews")
+async def reviews(request: Request) -> list[Record]:
+    return await rules_of(request).waiting()
+
+
+class Verdict(Strict):
+    decision: Literal["allowed", "refused"]
+    answer: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+
+    @model_validator(mode="after")
+    def no_without_a_reason(self) -> Self:
+        if self.decision == "refused" and len(self.answer) < 3:
+            raise ValueError("Write a reason. The owner reads it.")
+        return self
+
+
+@router.post("/reviews/{review_id}", status_code=204)
+async def decide_review(review_id: UUID, body: Verdict, request: Request) -> None:
+    data = rules_of(request)
+    review = await data.decide(review_id, body.decision, body.answer)
+    if review is None:
+        raise AppError(
+            409, "decided_already", "This was decided in the meantime.", "Look at the list again."
+        )
+    # A product appears or disappears at once.
+    await checking.check_products(data.store(review["on_store"]))
+    owner = await data_of(request).owner_of(review["on_store"])
+    await request.app.state.access.note(
+        "review_decided", owner, on_store=review["on_store"],
+        reason=f"{body.decision}: {body.answer}".rstrip(": "),
+    )  # fmt: skip
 
 
 class Grant(Strict):

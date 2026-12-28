@@ -13,7 +13,7 @@ from PIL import Image
 
 from store_builder.core.database import DuplicateRecord, Record, StoreData
 from store_builder.core.errors import not_found
-from store_builder.images.storage import IMAGES, find_public_image
+from store_builder.images.storage import IMAGES, SHOWN, find_public_image
 
 WIDTHS = (160, 400, 800, 1200)
 QUALITY = 70  # tried with five photos, see research.md of 006
@@ -43,7 +43,7 @@ async def _about(store: StoreData, image_id: str) -> Record:
     if not found:
         raise not_found()
     product = found[0]["product_id"]
-    if product and not await store.find_one("products", {"_id": product, "status": "approved"}):
+    if product and not await store.find_one("products", {"_id": product, **SHOWN}):
         raise not_found()
     return found[0]
 

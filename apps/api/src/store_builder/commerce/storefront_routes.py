@@ -16,6 +16,8 @@ router = APIRouter(prefix="/stores/{public_id}", tags=["storefront"])
 MOST = 100
 Availability = Literal["available", "unavailable"]
 APPROVED = {"status": "approved"}
+# What shoppers may see. A product that is against the rules is kept back (006, FR-504).
+SOLD: Record = {**APPROVED, "held": {"$exists": False}}
 
 
 class PublicStore(Strict):
@@ -124,7 +126,7 @@ def public_product(product: Record, pieces: Pieces = NOTHING_COUNTED) -> PublicP
 
 async def approved_products(store: StoreData) -> list[Record]:
     order = [("position", 1), ("created_at", 1), ("_id", 1)]
-    return await store.find("products", APPROVED, sort=order, limit=MOST)
+    return await store.find("products", SOLD, sort=order, limit=MOST)
 
 
 async def public_products(store: StoreData) -> list[PublicProduct]:
@@ -133,7 +135,7 @@ async def public_products(store: StoreData) -> list[PublicProduct]:
 
 
 async def find_product(store: StoreData, slug: str) -> PublicProduct:
-    product = await store.find_one("products", {**APPROVED, "slug": slug})
+    product = await store.find_one("products", {**SOLD, "slug": slug})
     if product is None:
         raise not_found()
     return public_product(product, await pieces_of(store, [product["_id"]]))

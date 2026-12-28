@@ -25,6 +25,8 @@ SIZES = {
 MOST = 200  # pictures that one store can hold
 MOST_MORE = 4  # pictures of one product, after the first one
 DROP: Mapping[str, Any] = {"$set": {"status": "discarded", "current": False}, "$unset": {"data": 1}}
+# The same as SOLD in commerce/storefront_routes.py, which needs this file.
+SHOWN: Record = {"status": "approved", "held": {"$exists": False}}
 HELD: Record = {"status": {"$in": ["draft", "kept"]}}
 
 
@@ -50,7 +52,7 @@ async def find_public_image(store: StoreData, image_id: str) -> Record:
     if image["status"] != "kept":
         raise not_found()
     if image["product_id"] and not await store.find_one(
-        "products", {"_id": image["product_id"], "status": "approved"}
+        "products", {"_id": image["product_id"], **SHOWN}
     ):
         raise not_found()
     return image

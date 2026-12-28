@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
 
 from store_builder.accounts.links import link_over
-from store_builder.auth import service
+from store_builder.auth import second, service
 from store_builder.auth.service import User
 from store_builder.core.config import Settings
 from store_builder.core.database import (
@@ -64,6 +64,17 @@ class SignIn(BaseModel):
 
     email: Email
     password: str = Field(min_length=1, max_length=128)
+
+
+class Ticket(BaseModel):
+    ticket: str  # the password was right, and a code is missing
+
+
+class SecondCode(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ticket: str = Field(max_length=200)
+    code: second.Code
 
 
 def get_accounts(request: Request) -> AccountData:
@@ -127,7 +138,7 @@ async def _begin(request: Request, response: Response, accounts: AccountData, us
     settings: Settings = request.app.state.settings
     response.set_cookie(
         cookie_name(settings),
-        await service.start_session(accounts, user),
+        await service.start_session(accounts, user, request.headers.get("user-agent", "")),
         max_age=int(service.SESSION_LENGTH.total_seconds()),
         httponly=True,
         secure=settings.app_env == "production",
@@ -170,7 +181,10 @@ async def register(
 
 
 @router.post("/sign-in")
-async def sign_in(body: SignIn, request: Request, response: Response, accounts: Accounts) -> User:
+async def sign_in(
+    body: SignIn, request: Request, response: Response, accounts: Accounts
+) -> User | Ticket:
+    """With a second step, the right password alone gives no session (FR-507)."""
     address = visitor(request)
     await service.limit_attempts(
         accounts,
@@ -179,8 +193,29 @@ async def sign_in(body: SignIn, request: Request, response: Response, accounts: 
         ("sign-in-email", body.email, 100),
     )
     user = await service.check_password(accounts, body.email, body.password)
+    if second.is_on(await accounts.about_user(user.id)):
+        response.status_code = 202
+        return Ticket(ticket=second.make_ticket(request.app.state.settings, user.id))
     await _begin(request, response, accounts, user)
     logger.info("signed in", extra={"user_id": user.id})
+    return user
+
+
+@router.post("/second")
+async def second_step(
+    body: SecondCode, request: Request, response: Response, accounts: Accounts
+) -> User:
+    await service.limit_attempts(accounts, ("second-address", visitor(request), 50))
+    settings: Settings = request.app.state.settings
+    user_id = second.read_ticket(settings, body.ticket)
+    record = await accounts.about_user(user_id) if user_id else None
+    if record is None or not second.is_on(record):
+        raise AppError(401, "sign_in_again", "That took too long.", "Sign in again.")
+    if not await second.code_fits(accounts, settings, record, body.code):
+        raise second.wrong_code(401)
+    user = User(id=record["_id"], email=record["email"])
+    await _begin(request, response, accounts, user)
+    logger.info("signed in with a second step", extra={"user_id": user.id})
     return user
 
 

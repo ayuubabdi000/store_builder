@@ -241,6 +241,11 @@ class StoreData:
         # $and, so that nothing inside the query can replace the store condition.
         return {"$and": [{"store_id": self._store_id}, dict(query)]}
 
+    @property
+    def rules(self) -> "RuleData":
+        """What may be sold. It holds for all stores."""
+        return RuleData(self._database)
+
     async def about(self) -> Record:
         """The store's own record: its public ID, status, and current version."""
         store = await self._database["stores"].find_one({"_id": self._store_id})
@@ -566,9 +571,83 @@ class AccountData:
         )
         if session is None:
             return None
+        today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        if session.get("seen_on") != today:  # at most one change a day
+            await self._database["sessions"].update_one(
+                {"_id": session["_id"]}, {"$set": {"seen_on": today}}
+            )
         return await self._database["users"].find_one(
             {"_id": session["user_id"]}, {"password_hash": 0}
         )
+
+    async def sessions_of(self, user_id: UUID, now: datetime) -> list[Record]:
+        query = {"user_id": user_id, "expires_at": {"$gt": now}}
+        found = self._database["sessions"].find(query).sort("created_at", -1).limit(100)
+        return await found.to_list()
+
+    async def end_one_session(self, user_id: UUID, session_id: UUID) -> bool:
+        ended = await self._database["sessions"].delete_one({"_id": session_id, "user_id": user_id})
+        return ended.deleted_count == 1
+
+    async def begin_second_step(self, user_id: UUID, number: bytes) -> bool:
+        """Not on yet. False if it is on already."""
+        fresh = {"number": number, "spare": [], "last_step": 0}
+        changed = await self._database["users"].update_one(
+            {"_id": user_id, "second_step.on_since": {"$exists": False}},
+            {"$set": {"second_step": fresh}},
+        )
+        return changed.matched_count == 1
+
+    async def finish_second_step(
+        self, user_id: UUID, number: bytes, step: int, spare: list[bytes], keep: bytes
+    ) -> bool:
+        """Switches it on, and ends all sessions except the one to `keep`."""
+        done = {"number": number, "spare": spare, "last_step": step, "on_since": datetime.now(UTC)}
+        changed = await self._database["users"].update_one(
+            {
+                "_id": user_id,
+                "second_step.number": number,
+                "second_step.on_since": {"$exists": False},
+            },
+            {"$set": {"second_step": done}},
+        )
+        if changed.matched_count != 1:
+            return False
+        others = {"user_id": user_id, "token_hash": {"$ne": keep}}
+        await self._database["sessions"].delete_many(others)
+        return True
+
+    async def use_step(self, user_id: UUID, step: int) -> bool:
+        """False if this code, or a later one, was used already."""
+        changed = await self._database["users"].update_one(
+            {
+                "_id": user_id,
+                "second_step.on_since": {"$exists": True},
+                "second_step.last_step": {"$lt": step},
+            },
+            {"$set": {"second_step.last_step": step}},
+        )
+        return changed.modified_count == 1
+
+    async def use_spare(self, user_id: UUID, spare: bytes) -> bool:
+        changed = await self._database["users"].update_one(
+            {"_id": user_id, "second_step.spare": spare}, {"$pull": {"second_step.spare": spare}}
+        )
+        return changed.modified_count == 1
+
+    async def set_spare(self, user_id: UUID, spare: list[bytes]) -> None:
+        await self._database["users"].update_one(
+            {"_id": user_id, "second_step.on_since": {"$exists": True}},
+            {"$set": {"second_step.spare": spare}},
+        )
+
+    async def end_second_step(self, user_id: UUID) -> bool:
+        """False if it was not on."""
+        changed = await self._database["users"].update_one(
+            {"_id": user_id, "second_step.on_since": {"$exists": True}},
+            {"$unset": {"second_step": ""}},
+        )
+        return changed.modified_count == 1
 
     async def delete_session(self, token_hash: bytes) -> None:
         await self._database["sessions"].delete_one({"token_hash": token_hash})
@@ -1136,6 +1215,127 @@ class TrustData:
         )
 
 
+class RuleData:
+    """What may be sold, and the questions about it (006, FR-501 to FR-503)."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def all(self) -> list[Record]:
+        return await self._database["rules"].find().sort("name.en", 1).to_list()
+
+    async def save(self, rule: Record, seen: int | None) -> bool:
+        """`seen` is the revision that was looked at, or None for a new one."""
+        rules, revision = self._database["rules"], (seen or 0) + 1
+        saved = {**rule, "revision": revision, "changed_at": datetime.now(UTC)}
+        if seen is None:
+            await rules.insert_one(saved)
+            return True
+        changed = await rules.replace_one({"_id": rule["_id"], "revision": seen}, saved)
+        return changed.matched_count == 1
+
+    async def of_store(self, store_id: UUID) -> list[Record]:
+        query = {"on_store": store_id}
+        return await self._database["reviews"].find(query).sort("at", 1).to_list()
+
+    async def ask(
+        self,
+        store_id: UUID,
+        rule_id: UUID,
+        about: str,
+        product_id: UUID | None,
+        state: str,
+        fields: Record,
+    ) -> Record:
+        """Begins a question, or begins it again after its rule has changed. Safe to repeat."""
+        which = {
+            "on_store": store_id, "rule_id": rule_id, "about": about, "product_id": product_id
+        }  # fmt: skip
+        gone = {"objection": "", "answer": ""}
+        if "decided_at" not in fields:
+            gone["decided_at"] = ""
+        for _ in range(2):
+            try:
+                found = await self._database["reviews"].find_one_and_update(
+                    which,
+                    {
+                        "$set": {**fields, "state": state},
+                        "$unset": gone,
+                        "$setOnInsert": {"_id": uuid4()},
+                    },
+                    upsert=True,
+                    return_document=ReturnDocument.AFTER,
+                )
+                return cast(Record, found)
+            except DuplicateKeyError:
+                continue  # the same find by another request
+        raise DuplicateRecord("reviews")
+
+    async def object(self, review_id: UUID, text: str) -> bool:
+        """The owner says why it is a mistake. The operator decides then."""
+        changed = await self._database["reviews"].update_one(
+            {"_id": review_id, "state": "refused", "objection": {"$exists": False}},
+            {"$set": {"objection": text, "state": "waiting"}, "$unset": {"decided_at": ""}},
+        )
+        return changed.modified_count == 1
+
+    async def waiting(self) -> list[Record]:
+        """The oldest first, with what the operator needs for deciding."""
+        found = self._database["reviews"].find({"state": "waiting"}).sort("at", 1).limit(200)
+        entries = []
+        for one in await found.to_list():
+            store = await self._database["stores"].find_one({"_id": one["on_store"]}) or {}
+            product = await self._database["products"].find_one({"_id": one["product_id"]})
+            rule = await self._database["rules"].find_one({"_id": one["rule_id"]})
+            if not store or not rule or not rule["on"] or (one["product_id"] and not product):
+                continue
+            entries.append(
+                {
+                    "id": one["_id"],
+                    "store_id": one["on_store"],
+                    "address": store.get("public_name"),
+                    "account_id": await OperatorData(self._database).owner_of(one["on_store"]),
+                    "rule": rule["name"]["en"],
+                    "about": one["about"],
+                    "product": product["name"] if product else None,
+                    "found": one["found"],
+                    "by": one["by"],
+                    "objection": one.get("objection"),
+                    "at": one["at"],
+                }
+            )
+        return entries
+
+    async def decide(self, review_id: UUID, state: str, answer: str) -> Record | None:
+        """The operator's answer. None if there is no such question any more."""
+        fields: Record = {"state": state, "decided_at": datetime.now(UTC)}
+        if answer:
+            fields["answer"] = answer
+        return await self._database["reviews"].find_one_and_update(
+            {"_id": review_id, "state": "waiting"},
+            {"$set": fields},
+            return_document=ReturnDocument.AFTER,
+        )
+
+    def store(self, store_id: UUID) -> StoreData:
+        return StoreData(self._database, store_id)
+
+    async def to_look_at(self) -> tuple[float, list[StoreData]]:
+        """Every store online, if a rule has changed since the last look, and that change."""
+        newest = await self._database["rules"].find_one({}, sort=[("changed_at", -1)])
+        looked = await self._database["server"].find_one({"_id": "rules"}) or {"count": 0}
+        change = newest["changed_at"].timestamp() if newest else 0
+        if change <= looked["count"]:
+            return change, []
+        online = self._database["stores"].find({"public_access": True}, {"_id": 1})
+        return change, [StoreData(self._database, one["_id"]) for one in await online.to_list()]
+
+    async def looked(self, change: float) -> None:
+        await self._database["server"].update_one(
+            {"_id": "rules"}, {"$set": {"count": change}}, upsert=True
+        )
+
+
 class OperatorData:
     """What the operator may see of all accounts and stores: counts, dates, and states.
 
@@ -1183,6 +1383,7 @@ class OperatorData:
             "failures": ("jobs", {**day, "status": "failed"}),
             "new_reports": ("reports", {"state": "new"}),
             "requests": ("stores", {"real.state": "asked"}),
+            "reviews": ("reviews", {"state": "waiting"}),
         }
         return {
             name: await self._database[place].count_documents(query)
@@ -1223,6 +1424,7 @@ class OperatorData:
         return {
             **await self._account(user, month),
             "limits": user.get("limits", {}),
+            "second_step": (user.get("second_step") or {}).get("on_since"),
             "store_list": [
                 {
                     "id": one["_id"],
@@ -1993,6 +2195,7 @@ class LeavingData:
         for name in sorted(STORE_COLLECTIONS):
             await self._remove(name, {"store_id": store_id})
         await self._remove("reports", {"on_store": store_id})
+        await self._remove("reviews", {"on_store": store_id})
         if store:
             await self._remove("workspaces", {"_id": store["workspace_id"]})
             await self._remove("stores", {"_id": store_id})
@@ -2080,6 +2283,10 @@ class RetentionData:
         for job in found:
             await UsageData(self._database).settle(job)
         return len(found)
+
+    @property
+    def rules(self) -> RuleData:
+        return RuleData(self._database)
 
     async def unpaid(self, now: datetime) -> list[tuple[StoreData, UUID]]:
         """Orders whose time to pay is over, the oldest first."""

@@ -19,6 +19,10 @@ KINDS = (
     "known",
     "payment_changed",
     "real_decided",
+    "second_on",
+    "second_off",
+    "second_spare",
+    "second_removed",
 )
 # kind: (subject, text). {link} is a one-time link, and {home} the address of Store Builder.
 TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
@@ -83,6 +87,29 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Your payment details were changed",
             "Hello,\n\nthe way shoppers pay you was changed in one of your stores. Look at it: "
             "{home}/workspaces\n\nIf it was not you, set a new password now: {home}/forgot\n",
+        ),
+        "second_on": (
+            "Your second step is on",
+            "Hello,\n\nfrom now on, signing in also needs a code from your app. All other devices "
+            "were signed out.\n\nIf it was not you, set a new password now: {home}/forgot\nThen "
+            "tell the person who runs Store Builder.\n",
+        ),
+        "second_off": (
+            "Your second step is off",
+            "Hello,\n\nsigning in needs only your password again.\n\nIf it was not you, set a new "
+            "password now: {home}/forgot\n",
+        ),
+        "second_spare": (
+            "You have new spare codes",
+            "Hello,\n\nyour account has new spare codes, and the old ones no longer work.\n\nIf it "
+            "was not you, set a new password now: {home}/forgot\n",
+        ),
+        "second_removed": (
+            "Your second step was removed",
+            "Hello,\n\nthe person who runs Store Builder has switched off your second step, "
+            "because somebody asked for it. Signing in needs only your password again.\n\nPlease "
+            "switch it on again: {home}/account\n\nIf you did not ask for it, set a new password "
+            "now: {home}/forgot\n",
         ),
         "real_decided": (
             "An answer about real orders",
@@ -157,6 +184,31 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Salaan,\n\nsida iibsadayaashu kuu bixiyaan lacagta ayaa laga beddelay mid ka mid ah "
             "dukaamadaada. Eeg: {home}/workspaces\n\nHaddii aanad adigu beddelin, hadda samee "
             "furaha sirta ah oo cusub: {home}/forgot\n",
+        ),
+        "second_on": (
+            "Tallaabadaada labaad way shaqaynaysaa",
+            "Salaan,\n\nhadda ka dib gelitaanku wuxuu sidoo kale u baahan yahay kood ka yimid "
+            "app-kaaga. Qalabka kale oo dhan waa laga saaray.\n\nHaddii aanad adigu ahayn, hadda "
+            "samee furaha sirta ah oo cusub: {home}/forgot\nKaddib u sheeg qofka maamula Store "
+            "Builder.\n",
+        ),
+        "second_off": (
+            "Tallaabadaada labaad waa la damiyay",
+            "Salaan,\n\ngelitaanku mar kale wuxuu u baahan yahay oo keliya furahaaga sirta ah.\n\n"
+            "Haddii aanad adigu ahayn, hadda samee furaha sirta ah oo cusub: {home}/forgot\n",
+        ),
+        "second_spare": (
+            "Waxaad haysataa koodhadh dheeraad ah oo cusub",
+            "Salaan,\n\nakoonkaagu wuxuu leeyahay koodhadh dheeraad ah oo cusub, kuwii horena ma "
+            "shaqeeyaan.\n\nHaddii aanad adigu ahayn, hadda samee furaha sirta ah oo cusub: "
+            "{home}/forgot\n",
+        ),
+        "second_removed": (
+            "Tallaabadaada labaad waa la saaray",
+            "Salaan,\n\nqofka maamula Store Builder ayaa damiyay tallaabadaada labaad, sababtoo ah "
+            "qof ayaa codsaday. Gelitaanku wuxuu u baahan yahay oo keliya furahaaga sirta ah.\n\n"
+            "Fadlan mar kale shid: {home}/account\n\nHaddii aanad codsan, hadda samee furaha sirta "
+            "ah oo cusub: {home}/forgot\n",
         ),
         "real_decided": (
             "Jawaab ku saabsan dalabyada dhabta ah",

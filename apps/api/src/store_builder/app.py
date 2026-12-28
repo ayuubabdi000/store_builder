@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from store_builder.accounts.closing import router as closing_router
 from store_builder.accounts.deleting import router as store_deletion_router
 from store_builder.accounts.routes import router as account_router
+from store_builder.accounts.safety import router as safety_router
 from store_builder.auth.routes import router as auth_router
 from store_builder.commerce.brand import router as brand_router
 from store_builder.commerce.customers import router as customer_router
@@ -26,6 +27,7 @@ from store_builder.core.database import (
     HostedData,
     LeavingData,
     OperatorData,
+    RuleData,
     SignUpData,
     TrustData,
     UsageData,
@@ -49,6 +51,8 @@ from store_builder.operator.routes import gate
 from store_builder.operator.routes import router as operator_router
 from store_builder.previews.routes import router as preview_router
 from store_builder.trust.contact import router as contact_router
+from store_builder.trust.reviews import public_router as rules_router
+from store_builder.trust.reviews import router as review_router
 from store_builder.workspaces.briefs import router as brief_router
 from store_builder.workspaces.changes import router as change_router
 from store_builder.workspaces.routes import router as workspace_router
@@ -74,6 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.hosted = HostedData(client[settings.mongodb_database])
             app.state.access = AccessData(client[settings.mongodb_database])
             app.state.trust = TrustData(client[settings.mongodb_database])
+            app.state.rules = RuleData(client[settings.mongodb_database])
             app.state.usage = UsageData(client[settings.mongodb_database])
             app.state.operator = OperatorData(client[settings.mongodb_database])
             app.state.sign_up = SignUpData(client[settings.mongodb_database])
@@ -157,10 +162,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         job_router,
         note_router,
         operator_router,
+        review_router,
     ):
         workspace_api.include_router(router)
     app.include_router(workspace_api)
+    app.include_router(safety_router, prefix="/api/v1")
     app.include_router(status_router)
+    app.include_router(rules_router, prefix="/api/v1")
     for public in (storefront_router, public_image_router):
         app.include_router(public, prefix=STOREFRONT_API, dependencies=[Depends(limit_visits)])
     return app

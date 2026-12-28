@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     operator_account: str = ""
     # Shared with the operator's authenticator app. Without it there is no overview.
     operator_secret: SecretStr = SecretStr("")
+    # Half of what the codes of the second step are made of. A new value ends all of them. Without
+    # it, nobody can switch one on.
+    account_secret: SecretStr = SecretStr("")
     owner_limits: Literal["on", "off"] = "on"
     worker_concurrency: int = Field(2, ge=1, le=20)
     # The stand-in writes example answers without any AI, for development and tests.
@@ -150,6 +153,8 @@ class Settings(BaseSettings):
             raise ValueError("PREVIEW_ORIGIN needs another host name than WORKSPACE_ORIGIN.")
         if not shops.hostname or shops.hostname in (preview.hostname, workspace.hostname):
             raise ValueError("SHOPS_ORIGIN needs a host name of its own.")
+        if 0 < len(self.account_secret.get_secret_value()) < 32:
+            raise ValueError("ACCOUNT_SECRET needs at least 32 characters.")
         if self.app_env == "production":
             if self.deployment_provider == "server" and shops.scheme != "https":
                 raise ValueError("SHOPS_ORIGIN must use https in production.")

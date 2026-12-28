@@ -18,7 +18,7 @@ from store_builder.agents.schemas import Strict
 from store_builder.auth.service import hash_token
 from store_builder.commerce.selling import is_real, ways
 from store_builder.commerce.stock import Pieces, enough, pieces_of
-from store_builder.commerce.storefront_routes import PublicImage, public_product
+from store_builder.commerce.storefront_routes import SOLD, PublicImage, public_product
 from store_builder.core.database import DuplicateRecord, Record, StoreData
 from store_builder.core.errors import AppError
 
@@ -98,7 +98,10 @@ def _line(product: Record, item: Record, pieces: Pieces) -> CartLine:
     price = (chosen or product)["price_minor"]
     shown = public_product(product)
     offered_now = (
-        fits and product["status"] == "approved" and all(one == "available" for one in offered)
+        fits
+        and product["status"] == "approved"
+        and "held" not in product
+        and all(one == "available" for one in offered)
     )
     there = enough(pieces, product["_id"], item["variant_id"], item["quantity"])
     left = pieces.get((product["_id"], item["variant_id"]), 0)
@@ -183,7 +186,7 @@ async def _change(store: StoreData, token: str | None, edit: Callable[[Items], I
 
 
 async def put_item(store: StoreData, token: str | None, wish: Wish) -> Cart:
-    product = await store.find_one("products", {"_id": wish.product_id, "status": "approved"})
+    product = await store.find_one("products", {**SOLD, "_id": wish.product_id})
     item = {"product_id": wish.product_id, "variant_id": wish.variant_id, "quantity": 1}
     pieces = await pieces_of(store, [wish.product_id])
     if product is None or not _line(product, item, pieces).available:

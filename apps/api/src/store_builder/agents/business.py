@@ -1,5 +1,6 @@
 """The Business Agent: turns a brief into a specification the other agents can work from."""
 
+from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated, Any, Self
 
@@ -49,7 +50,7 @@ Turn it into a plan for the store. Reply with one JSON object only, in this shap
 "categories": [{{"name": "Tops", "count": 4, "price_low": 8, "price_high": 40,
 "features": ["cotton"], "search_terms": ["cotton t-shirt"]}}],
 "assumptions": ["what you guessed"], "unsupported": ["needs this store cannot meet"],
-"questions": []}}
+"questions": [], "concerns": []}}
 
 Rules:
 - Use only what the brief says. List every guess in "assumptions".
@@ -59,6 +60,8 @@ Rules:
 - "quantity_limit" is the most the owner wants to buy of one product, or null if they did not say.
 - The store cannot take real payments, deliver, or use other sales platforms.
 - Do not invent a store name, colors, or specific products.
+- "forbidden" lists what may not be sold here. If this business could be about one of these, put its
+  name in "concerns", exactly as it is written there. Make the plan as usual. A person looks at it.
 """
 MAY_ASK = f"""\
 - If an answer would really change the plan, put at most {MAX_QUESTIONS} short questions in
@@ -116,6 +119,7 @@ class Reply(BaseModel):
     """Either questions or a plan."""
 
     questions: list[Phrase] = Field(default_factory=list, max_length=MAX_QUESTIONS)
+    concerns: Annotated[list[Name], _first(5)] = Field(default_factory=list)
     draft: Draft | None = None
 
     @model_validator(mode="before")
@@ -124,8 +128,11 @@ class Reply(BaseModel):
         if not isinstance(value, dict):
             return value
         questions = value.get("questions") or []
-        plan = {k: v for k, v in value.items() if k != "questions"}
-        return {"questions": questions, "draft": plan if plan.get("categories") else None}
+        apart = ("questions", "concerns")
+        plan = {k: v for k, v in value.items() if k not in apart}
+        concerns = value.get("concerns") or []
+        draft = plan if plan.get("categories") else None
+        return {"questions": questions, "concerns": concerns, "draft": draft}
 
 
 def fit_counts(counts: list[int]) -> list[int]:
@@ -208,6 +215,7 @@ async def run_business(
         return [f"{key}: {text}" for key, text in plan_problems(_categories(reply.draft)).items()]
 
     rules = MAY_ASK if may_ask else MAY_NOT_ASK
+    rules_on = [one for one in await job.store.rules.all() if one["on"]]
     reply = await ask_model(
         job,
         "business",
@@ -217,15 +225,32 @@ async def run_business(
             "answers": [answer.model_dump() for answer in answers or []],
             "previous": _for_model(previous) if previous else None,
             "change_request": change_request,
+            "forbidden": [one["name"]["en"] for one in rules_on],
         },
         Reply,
         find_problems,
     )
+    await _ask_a_person(job.store, reply.concerns, rules_on)
     if may_ask and reply.questions:
         return reply.questions, None, brief
     if reply.draft is None:  # find_problems has already refused this
         raise JobFailed("model_output_invalid")
     return [], _specification(reply.draft, given, answers or []), brief
+
+
+async def _ask_a_person(store: StoreData, concerns: list[str], rules: list[Record]) -> None:
+    """The model can only point at a rule that exists. It never refuses anything (FR-502)."""
+    named = {one.casefold() for one in concerns}
+    since = (await read_brief(store))["submitted_at"]
+    known = {
+        one["rule_id"]
+        for one in await store.rules.of_store(store.store_id)
+        if one["about"] == "brief" and (one["state"] == "allowed" or one["at"] >= since)
+    }
+    for rule in rules:
+        if rule["name"]["en"].casefold() in named and rule["_id"] not in known:
+            fields = {"found": "", "by": "agent", "at": datetime.now(UTC)}
+            await store.rules.ask(store.store_id, rule["_id"], "brief", None, "waiting", fields)
 
 
 def _specification(draft: Draft, brief: dict[str, str], answers: list[Answer]) -> BusinessSpec:

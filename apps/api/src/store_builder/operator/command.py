@@ -4,6 +4,7 @@ python -m store_builder.operator.command invite somebody@example.com
 python -m store_builder.operator.command link somebody@example.com password
 python -m store_builder.operator.command link somebody@example.com confirm
 python -m store_builder.operator.command address old@example.com new@example.com
+python -m store_builder.operator.command second-step-off somebody@example.com "Why"
 python -m store_builder.operator.command reports
 python -m store_builder.operator.command keep the-stores-address
 python -m store_builder.operator.command block the-stores-address
@@ -25,7 +26,14 @@ from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from store_builder.accounts.links import make_link
 from store_builder.core.config import Settings, get_settings
-from store_builder.core.database import AccessData, LinkKind, Record, TrustData, connect
+from store_builder.core.database import (
+    AccessData,
+    AccountData,
+    LinkKind,
+    Record,
+    TrustData,
+    connect,
+)
 from store_builder.operator.proof import new_secret
 from store_builder.sandbox.provider import MOST_SHOPS
 
@@ -82,6 +90,15 @@ async def address(access: AccessData, settings: Settings, old: str, new: str) ->
     return made
 
 
+async def second_step_off(access: AccessData, accounts: AccountData, email: str, why: str) -> str:
+    """Also the way back in for the operator, for example after a new ACCOUNT_SECRET."""
+    user = await _account(access, email)
+    if not await accounts.end_second_step(user["_id"]):
+        raise Refused("The second step is not on.")
+    await access.note("second_step_removed", user["_id"], reason=why)
+    return "It is off. Tell the person to switch it on again."
+
+
 async def _store(trust: TrustData, name: str) -> UUID:
     """Takes the first part of the address, or the whole of it."""
     plain = name.strip().lower().removeprefix("https://").partition(".")[0]
@@ -129,7 +146,8 @@ async def main(words: list[str]) -> str:
         return f"OPERATOR_SECRET={new_secret()}"
     settings = get_settings()
     client = connect(settings.mongodb_uri.get_secret_value())
-    access = AccessData(client[settings.mongodb_database])
+    database = client[settings.mongodb_database]
+    access = AccessData(database)
     trust = TrustData(client[settings.mongodb_database])
     try:
         match words:
@@ -139,6 +157,8 @@ async def main(words: list[str]) -> str:
                 return await link(access, settings, email, cast("Literal['password']", kind))
             case ["address", old, new]:
                 return await address(access, settings, old, new)
+            case ["second-step-off", email, why]:
+                return await second_step_off(access, AccountData(database), email, why)
             case ["reports"]:
                 return await reports(trust)
             case ["keep", name]:

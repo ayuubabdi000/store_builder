@@ -26,7 +26,7 @@ from store_builder.commerce.store_config import (
     config_problems,
     with_choices,
 )
-from store_builder.commerce.storefront_routes import APPROVED, approved_products
+from store_builder.commerce.storefront_routes import APPROVED, SOLD, approved_products
 from store_builder.commerce.versions import (
     Files,
     VersionError,
@@ -80,7 +80,7 @@ async def approvals_needed(store: StoreData) -> list[Needed]:
     needs: list[Needed] = []
     if await store.find_one("brand_profiles", APPROVED) is None:
         needs.append("brand")
-    if await store.find_one("products", APPROVED) is None:
+    if await store.find_one("products", SOLD) is None:
         needs.append("products")
     return needs
 

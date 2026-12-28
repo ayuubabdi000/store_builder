@@ -22,6 +22,7 @@ OF_PEOPLE = {
     "links",
     "messages",
     "reports",
+    "reviews",
     "usage",
     "workspaces",
     "stores",
@@ -29,6 +30,7 @@ OF_PEOPLE = {
     "checkpoint_writes",
 }
 OF_NOBODY = {
+    "rules",
     "migrations",
     "rate_limits",
     "deletions",
@@ -137,6 +139,19 @@ async def fill(db: Database, owner_id: UUID, store: Store, online: bool) -> None
         if one.get("job_id"):
             one["job_id"] = ids["jobs"]
         await db[name].insert_one(one)
+    await db["reviews"].insert_one(
+        {
+            "_id": uuid4(),
+            "on_store": store.id,
+            "about": "product",
+            "product_id": ids["products"],
+            "rule_id": uuid4(),
+            "found": store.name,
+            "by": "word",
+            "state": "waiting",
+            "at": NOW,
+        }
+    )
     progress = {"thread_id": str(ids["jobs"]), "checkpoint_ns": "x", "checkpoint_id": uuid4().hex}
     await db["checkpoints"].insert_one({**progress})
     await db["checkpoint_writes"].insert_one({**progress, "task_id": "x", "idx": 0})

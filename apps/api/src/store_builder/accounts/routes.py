@@ -14,6 +14,7 @@ from store_builder.accounts.deleting import DeletionView, change_mind, delete_ac
 from store_builder.accounts.export import make_file
 from store_builder.accounts.password import Password, confirm_password
 from store_builder.agents.schemas import Strict
+from store_builder.auth import second
 from store_builder.auth.routes import (
     Access,
     Accounts,
@@ -69,6 +70,7 @@ class ChangePassword(Password):
 
 class ChangeEmail(Password):
     email: Email
+    code: second.Code | None = None  # needed with a second step
 
 
 def _leaving(request: Request) -> LeavingData:
@@ -146,6 +148,7 @@ async def change_email(
     """The new address counts once its link was opened. Never says that somebody else has it."""
     need_mail(request)
     await confirm_password(accounts, user, body.password)
+    await second.confirm_code(accounts, request.app.state.settings, user.id, body.code)
     await limit_attempts(accounts, ("new-email", str(user.id), 5))
     await tell(request, "new_email", body.email, user.id)
 

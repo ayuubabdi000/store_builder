@@ -38,7 +38,9 @@ async def make_file(
                 for workspace in sorted(workspaces, key=lambda one: one["created_at"]):
                     folder = _folder(workspace["name"], used)
                     stores.append(await _store(archive, folder, workspace, open_store(workspace)))
-                account = _plain(user)
+                # Since when the second step is on, and never what its codes are made of.
+                since = (user.get("second_step") or {}).get("on_since")
+                account = _plain({**user, "second_step": since} if since else _without(user))
                 everything = {"account": account, "stores": stores}
                 archive.writestr("data.json", json.dumps(everything, indent=2, ensure_ascii=False))
                 archive.writestr("index.html", _page(account, stores))
@@ -47,6 +49,10 @@ async def make_file(
             raise
         file.seek(0)
         return file
+
+
+def _without(user: Record) -> Record:
+    return {name: value for name, value in user.items() if name != "second_step"}
 
 
 def _folder(name: str, used: set[str]) -> str:
@@ -114,6 +120,10 @@ async def _store(
         "products": products,
         "orders": orders,
         "change_requests": requests,
+        "questions_about_rules": [
+            {k: _plain(one.get(k)) for k in ("state", "objection", "answer", "at", "decided_at")}
+            for one in await store.rules.of_store(store.store_id)
+        ],
         "pictures": pictures,
     }
 

@@ -16,6 +16,7 @@ from store_builder.deployments.providers import api_address
 from store_builder.deployments.service import DEPLOYMENTS, approve_and_queue, passed_checks
 from store_builder.jobs.queue import FAILURES
 from store_builder.sandbox.provider import MOST_SHOPS
+from store_builder.trust.checking import need_allowed_store
 from store_builder.trust.contact import need_contact
 from store_builder.workspaces.access import Workspace, closed_for
 
@@ -113,6 +114,7 @@ async def deploy(
             work_saved=True,
         )
     need_contact(workspace.record["store"])
+    await need_allowed_store(workspace.store)
     hosted: HostedData = request.app.state.hosted
     if (
         settings.deployment_provider == "server"

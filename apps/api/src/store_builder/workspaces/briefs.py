@@ -9,6 +9,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 from store_builder.core.database import Record, StoreData
 from store_builder.core.errors import AppError, not_found
 from store_builder.jobs.queue import job_running, unfinished_job
+from store_builder.trust.checking import need_allowed_brief
 from store_builder.workspaces.access import Workspace
 from store_builder.workspaces.text import clean_line, clean_text
 
@@ -123,6 +124,7 @@ async def submit(workspace: Workspace) -> BriefView:
         )
     if current.submitted_at:
         return current
+    await need_allowed_brief(workspace.store, current.model_dump())
     # Matching updated_at makes sure that what is submitted is exactly what was checked.
     record = await workspace.store.update_one(
         "briefs",

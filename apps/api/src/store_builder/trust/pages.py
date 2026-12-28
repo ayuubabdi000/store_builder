@@ -15,6 +15,7 @@ from fastapi import APIRouter, Request, Response
 from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from store_builder.commerce.selling import takes
+from store_builder.commerce.storefront_routes import SOLD
 from store_builder.core.config import Settings
 from store_builder.core.database import AccountData, HostedData, Language, Record, TrustData
 from store_builder.core.limits import visitor_of
@@ -330,7 +331,7 @@ def trust_routes(settings: Settings) -> APIRouter:
         if contact.get("phone") and contact.get("whatsapp"):
             hosted: HostedData = request.app.state.hosted
             shop = await hosted.open_shop(store["public_name"])
-            wanted = {"slug": product[:140], "status": "approved"}
+            wanted = {**SOLD, "slug": product[:140]}
             found = await shop.find_one("products", wanted) if shop else None
             if found:
                 own = f"{scheme}://{request.headers['host']}/products/{found['slug']}"

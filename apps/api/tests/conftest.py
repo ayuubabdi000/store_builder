@@ -3,6 +3,7 @@
 import asyncio
 import os
 from collections.abc import AsyncIterator, Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,7 @@ from migrations.run import migrate
 from store_builder.app import create_app
 from store_builder.core.config import Settings
 from store_builder.core.database import Database, connect, open_checkpoints
+from store_builder.trust.rules import first_records
 from tests.shop import NAME, Shop
 
 HOST = "127.0.0.1:27018/?directConnection=true"
@@ -52,6 +54,7 @@ async def empty(admin_db: Database) -> None:
     for name in await admin_db.list_collection_names():
         if name != "migrations":
             await admin_db[name].delete_many({})
+    await admin_db["rules"].insert_many(first_records(datetime.now(UTC)))
 
 
 @pytest.fixture

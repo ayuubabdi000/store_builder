@@ -128,7 +128,19 @@ async def check_password(accounts: AccountData, email: str, password: str) -> Us
     return User(id=record["_id"], email=record["email"])
 
 
-async def start_session(accounts: AccountData, user: User) -> str:
+def device(agent: str) -> str:
+    """A few words that somebody recognizes, such as "Chrome on Android". Never the whole text."""
+    browsers = (("Edg", "Edge"), ("OPR", "Opera"), ("SamsungBrowser", "Samsung Internet"),
+                ("Firefox", "Firefox"), ("Chrome", "Chrome"), ("CriOS", "Chrome"),
+                ("Safari", "Safari"))  # fmt: skip
+    systems = (("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"),
+               ("Windows", "Windows"), ("Mac OS", "Mac"), ("Linux", "Linux"))  # fmt: skip
+    browser = next((name for sign, name in browsers if sign in agent), "Another browser")
+    system = next((name for sign, name in systems if sign in agent), "")
+    return f"{browser} on {system}" if system else browser
+
+
+async def start_session(accounts: AccountData, user: User, agent: str = "") -> str:
     """Returns the token for the browser. Only its hash is stored."""
     token = secrets.token_urlsafe(32)
     now = datetime.now(UTC)
@@ -139,6 +151,7 @@ async def start_session(accounts: AccountData, user: User) -> str:
             "token_hash": hash_token(token),
             "created_at": now,
             "expires_at": now + SESSION_LENGTH,
+            "about": device(agent),
         }
     )
     return token
