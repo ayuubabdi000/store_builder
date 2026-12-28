@@ -185,11 +185,11 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 
 ## Phase 12: Final Checks
 
-- [ ] T561 [P] Add all new pages to `tests/e2e/accessibility.spec.ts` · NFR-403
-- [ ] T562 [P] Measure the first page, a product with 5 pictures, and the payment page at 400 kilobits a second with `tests/evaluation/slow_pages.cjs`, and record it in `docs/measurements.md` · NFR-404, NFR-409
-- [ ] T563 [P] Order the last 5 pieces with 20 shoppers, also with the time limit, in `TESTS/test_real_orders.py` · FR-419
-- [ ] T564 Confirm that a store published before this feature still takes a test order, and that no agent got a new tool · NFR-405, NFR-406
-- [ ] T565 Update `PHASES.md`, `SCREENS.md`, `README.md`, `infra/server/README.md` (a new secret ends all links), `docs/production-ready.md`, and `docs/acceptance.md`, and add questions for testers to `docs/five-testers.md` · FR-430
+- [x] T561 [P] Check all new pages like the others: in `tests/e2e/selling.spec.ts`, `buying.spec.ts`, and `help.spec.ts`, which already open them, so that `accessibility.spec.ts` does not get longer · NFR-403
+- [x] T562 [P] Measure the first page, a product with 5 pictures, and the payment page at 400 kilobits a second with `tests/evaluation/slow_pages.cjs`, and record it in `docs/measurements.md` · NFR-404, NFR-409
+- [x] T563 [P] Order the last 5 pieces with 20 shoppers, also with the time limit, in `TESTS/test_real_orders.py` · FR-419
+- [x] T564 Confirm that a store published before this feature still takes a test order, and that no agent got a new tool · NFR-405, NFR-406
+- [x] T565 Update `PHASES.md`, `SCREENS.md`, `README.md`, `infra/server/README.md` (a new secret ends all links), `docs/production-ready.md`, and `docs/acceptance.md`, and add questions for testers to `docs/five-testers.md` · FR-430
 - [ ] T566 Get the texts approved by a lawyer and a Somali speaker. **Needs the owner.** · FR-428, FR-430
 - [ ] T567 Go through `quickstart.md` on the real server and a real phone. **Needs the owner.** · FR-406, NFR-404
 

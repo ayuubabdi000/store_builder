@@ -66,6 +66,14 @@ Then ask them:
 3. Did you know, before ordering, that the order was only a test?
 4. Open your shop's page again and look at the menu. What would you do next, and how do you know?
 
+If the person may also try real orders, in a store that you prepared, with an invented payment number, ask after they have ordered:
+
+5. Whom did you just pay: the shop, or Store Builder? How do you know?
+6. How would you find this order again tomorrow?
+7. One product is broken. What do you do now?
+
+Never let anybody send real money during such a test.
+
 ## Afterwards
 
 Send me the five tables. I put them into [measurements.md](measurements.md) and fix what confused people. The targets are:

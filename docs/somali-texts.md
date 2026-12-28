@@ -534,8 +534,8 @@ The drafts of the terms and the privacy text also changed: `apps/workspace/src/t
 | 428 | Something changed while you were here. Please look at the price again. Nothing is ordered yet. | Wax baa isbeddelay intii aad halkan joogtay. Fadlan mar kale eeg qiimaha. Weli waxba lama dalban. | |
 | 429 | This store takes no orders at the moment | Dukaankani hadda dalab ma qaato | |
 | 430 | You can write to its owner, or come back later. | Milkiilaha waad u qori kartaa, ama mar dambe soo noqo. | |
-| 431 | Too many tries | Isku dayo badan | |
-| 432 | Nothing was changed. Try again in a minute. | Waxba lama beddelin. Isku day mar kale daqiiqad kaddib. | |
+| 431 | Please wait a moment | Fadlan wax yar sug | |
+| 432 | Very much is going on right now. Nothing was changed. Try again in a minute. | Hadda wax badan ayaa socda. Waxba lama beddelin. Isku day mar kale daqiiqad kaddib. | |
 | 433 | That is too long | Aad bay u dheer tahay | |
 | 434 | Please open the store and try again | Fadlan fur dukaanka oo isku day mar kale | |
 | 435 | There is nothing here | Halkan waxba ma yaalliin | |

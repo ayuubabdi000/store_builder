@@ -55,12 +55,28 @@ people: the whole demonstration on the real server, and five testers.
 - Deleted names of shoppers can stay in the nightly copies of the database for two more weeks.
 - All stores depend on one server. If it stops, they all stop.
 
+## The customer journey (005)
+
+Checked on 2026-12-28 on the development computer, with invented people and orders only.
+
+| What must be true | Proof |
+|-------------------|-------|
+| The last 5 pieces are never sold twice, with 20 shoppers at once, and again after unpaid orders have ended (FR-419) | `test_real_orders.py`: twice exactly 5 orders, and 15 are told |
+| A store from before all this still takes a test order (NFR-405) | `test_real_orders.py` |
+| AI is not involved in orders, sums, payments, or messages, and got no new tool (NFR-406) | Compared with the version before: only the fixed sentence about paying, and reading delivery prices in the store's own sandbox |
+| Names, phone numbers, addresses, payment numbers, and private links are in no log, no AI text, and not in the store's own program (NFR-402) | `test_secret_leaks.py` |
+| Every new page works with only a keyboard, is accessible, and fits 360 to 1440 pixels (NFR-403) | `selling.spec.ts`, `buying.spec.ts`, `help.spec.ts` |
+| Pages can be read on a slow phone connection (NFR-404, NFR-409) | [measurements.md](measurements.md) |
+
+**Not proven**: anything on the real server, on a real phone, with a real shopper, or with real money.
+
 ## Still open
 
 1. **Owner**: do the main demonstration on the real server with a second store, about 30 minutes: change its look, publish, and
    place a test order. This closes AX-05, AX-06, and AX-11 there. (T103)
 2. **Owner**: watch five people with [five-testers.md](five-testers.md). (T101)
 3. **Owner**: write one or two sentences on why MongoDB was chosen.
+4. **Owner**: approval of the new texts by a lawyer and a Somali speaker, and one complete order on the real server with a real phone. (T566, T567 of 005)
 
 ## Real store owners: what must be true
 

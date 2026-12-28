@@ -44,7 +44,7 @@ Use invented people and an invented number. Never pay real money while trying.
 
 1. Report one product of a delivered order as damaged. Accept it with money back, and finish it. **Expected**: both pages say the same at each step.
 2. Refuse another request. **Expected**: a reason is required.
-3. Open "My orders", and order the first one again. **Expected**: the cart has today's prices. Then press "Forget my orders here".
+3. Open "My orders", and order the first one again. **Expected**: the cart has today's prices. Then press "Forget my orders on this device".
 
 ## 6. Stop
 
@@ -53,5 +53,5 @@ As the operator, stop real orders. **Expected**: within a minute nobody can orde
 ## Automatic checks
 
 ```powershell
-uv run --directory apps/api pytest tests/integration/test_selling.py tests/integration/test_real_orders.py tests/integration/test_order_steps.py tests/integration/test_ending.py tests/integration/test_requests.py
+uv run --directory apps/api pytest tests/integration/test_selling.py tests/integration/test_real_orders.py tests/integration/test_order_steps.py tests/integration/test_ending.py tests/integration/test_requests.py tests/integration/test_following.py tests/integration/test_my_orders.py
 ```

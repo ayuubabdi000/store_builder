@@ -1,9 +1,9 @@
 # What Is Missing Before Real Customers
 
-**Checked**: 2026-12-26, in the code, the server's setup, and on the real website
+**Checked**: 2026-12-26, in the code, the server's setup, and on the real website. Part C was updated on 2026-12-28, after the customer journey was built.
 
 **In one sentence**: Store Builder is a finished and well-tested demonstration for you and people you invite. It is not ready for
-strangers, and shoppers cannot really buy anything.
+strangers. Real orders are built, with money that goes directly to the owner, but they are switched off.
 
 | Who uses it | Ready? |
 |-------------|--------|
@@ -45,13 +45,16 @@ strangers, and shoppers cannot really buy anything.
 
 | # | Missing | Who |
 |---|---------|-----|
-| C1 | Real payments, refunds, and receipts, with a payment company for each owner | You choose the company, I build it |
-| C2 | Shipping: addresses, costs, and states such as "sent" | I build it |
+| ~~C1~~ | ~~Real payments~~. **Built on 2026-12-27**: shoppers pay the owner directly, by mobile money, bank, or cash, and the owner confirms it. Money back is noted, not sent. Automatic payment with a company is not built. | Switched off until the lawyer has agreed |
+| ~~C2~~ | ~~Shipping: areas, costs, and steps such as "on the way"~~ | **Built on 2026-12-27** |
 | C3 | Taxes for each country | You, with an accountant |
 | ~~C4~~ | ~~Stock, so that nobody buys what does not exist~~ | **Built on 2026-12-27** |
-| C5 | Emails to shoppers about their order | Needs A3 |
+| C5 | Emails to shoppers about their order. **Built on 2026-12-27**, one for each step. | Needs A3 |
+| C5b | **The lawyer's answer to three questions**: Store Builder's part in a sale, the text about returns, and whether showing payment details needs a permission in Somalia | You, with the lawyer |
+| C5c | **One complete order on the real server with a real phone**, before the first real shopper | You, with [quickstart.md](../specs/005-customer-journey/quickstart.md) |
 | C6 | Each owner's own web address, such as `honeywick.com` | I build it |
-| C7 | Stores in Google. Today they ask search engines to stay away, because they are test stores. | I change it, together with C1 |
+| ~~C7~~ | ~~Stores in Google.~~ Test stores ask search engines to stay away. The owner of a store with real orders can let them in. | **Built on 2026-12-28** |
+| C7b | **Smaller pictures for phones.** On a slow connection, the big photo of a product comes after 13 seconds. The text is there after 4. | I build it |
 | C8 | Permission for suppliers' photos and texts. The owner confirms photos, but nobody checks it. | Each owner |
 | C9 | A real supplier behind each product. A found product is only a lead: nobody has ordered or tested it. | Each owner |
 

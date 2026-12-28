@@ -16,6 +16,8 @@ All targets come from [spec.md](../specs/001-store-builder-mvp/spec.md) and were
 | Bringing everything back on an empty server (SC-305) | Within 4 hours, with the written steps only | 2 minutes 13 seconds after the server's programs were built, on 2026-12-26 | **Yes**, on the development computer with one store. A new server also needs its installation and the web addresses, about an hour. |
 | Noticing that something stopped (SC-304) | 10 of 10 within 10 minutes | 6 of 6 parts, after 9 seconds to 5 minutes | **Yes**, with a watcher that looks every few seconds. With GitHub's timer it is not measured. |
 | New pages on a slow phone connection (NFR-303) | Text readable within 5 seconds at 400 kilobits a second | 0.5 to 2.4 seconds, 12 pages three times each, on 2026-12-27 | **Yes**, on the development computer |
+| Paying page and delivery information on a slow phone connection (NFR-404 of 005) | Readable within 5 seconds at 400 kilobits a second | 0.6 seconds, three times each, on 2026-12-28 | **Yes**, on the development computer |
+| First page, all products, and a product with 5 photos on a slow phone connection (NFR-409 of 005) | Readable within 5 seconds at 400 kilobits a second | Text after 3.8 to 3.9 seconds. **The big photo of the product only after 13.4 seconds.** | **Text yes, the big photo no** |
 | Journey of a new user (SC-001) | Under 30 minutes | Not measured | Needs five people |
 | Users who finish alone (SC-002) | 4 of 5 | Not measured | Needs five people |
 
@@ -26,6 +28,8 @@ All targets come from [spec.md](../specs/001-store-builder-mvp/spec.md) and were
 - **Slow connection**: `tests/evaluation/slow_pages.cjs` opened the account, legal, and contact pages in Chrome at 400 kilobits a second, with
   400 milliseconds before each answer, always as a first visit. The number is when the biggest text or picture was there. The speed was
   imitated, and the computer is faster than a phone. The operator's pages were not measured.
+- **Slow connection in a store**: `tests/e2e/speed.spec.ts` with a new store with real orders, where every product had five photos of
+  1024 pixels and 52 to 297 KB, as large as real ones. All pictures are sent in full size, also where they are shown small.
 - **Brand and catalog**: `tests/evaluation/jobs.py generate 20`, with the real text service and recorded marketplace results. A
   real marketplace search adds a few seconds. Two of the 20 catalogs had 5 products instead of 6, because the recorded
   results have few candle gifts. The owner is then told, and can widen the plan, go on, or use samples.
