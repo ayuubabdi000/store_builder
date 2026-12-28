@@ -11,7 +11,7 @@ Errors have the form of all others: `code`, what happened, and what to do next.
 | `POST /workspaces/{id}/reviews/{review}/objection` | `text`, 3 to 500 letters. Once. | 409 `already_objected` |
 | `GET /workspaces/{id}/reviews` | The owner's own: rule, subject, state, answer | |
 | `POST /workspaces/{id}/deployments` | As today | 409 `review_needed` while a question waits, and 409 `forbidden` after a no |
-| `GET /workspaces/{id}/products` | Each product also has `held` with the rule's name, or nothing | |
+| `GET /workspaces/{id}/products` | Each product also has `held`, yes or no. The rule is in the list of reviews. | |
 
 A held product answers 404 to shoppers, cannot be put into a cart, and is named "not available" in a cart that has it already.
 
@@ -29,7 +29,7 @@ A held product answers 404 to shoppers, cannot be put into a cart, and is named 
 
 | Address | What it does |
 |---------|--------------|
-| `GET /images/{id}?w=160`, `400`, `800`, or `full` | At a published store's own address, answered by Store Builder. Without `w`: 800. Anything else: 404. May be kept for a day, and the address never changes its picture. |
+| `GET /images/{id}?w=160`, `400`, `800`, `1200`, or `full` | At a published store's own address, answered by Store Builder. Without `w`: 800 for a product, and 1200 for the big pictures of a store. Never larger than the picture itself. Anything else: 404. May be kept for a day, and the address never changes its picture. |
 
 Only kept pictures of this open store, as today. In a preview, the owner's own store program answers as before.
 

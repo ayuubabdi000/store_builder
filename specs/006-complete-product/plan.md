@@ -83,7 +83,7 @@ specs/006-complete-product/
 
 ```text
 apps/api/
-├── migrations/0023_safe_and_fast.py
+├── migrations/0023_small_photos.py, and one for each later part
 ├── src/store_builder/trust/     rules.py checking.py reviews.py
 ├── src/store_builder/images/    sizes.py
 ├── src/store_builder/auth/      second.py, and changes in routes.py service.py

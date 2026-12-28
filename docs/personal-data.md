@@ -11,7 +11,9 @@ Data Protection Act asks for the list of services.
 | Address and password of a sign-up that nobody confirmed | Whoever typed it, or the owner of that address | Finishing the sign-up | 7 days |
 | Password | Owners | Signing in. Kept in a form that nobody can read. | The same |
 | When the address was confirmed, and which terms were agreed to when | Owners | Proof | The same |
-| Sessions | Owners | Staying signed in | 7 days |
+| Sessions, with a few words about the device, such as "Chrome on Android", and the last day of use | Owners | Staying signed in, and seeing where one is signed in | 7 days |
+| The second step: since when, a random number, and fingerprints of spare codes. The number alone makes no codes. | Owners | Protecting the account | Until it is switched off, or the account is deleted |
+| Questions about our rules: the found words with a little of the text around them, what the owner answered, and the decision | Owners | Refusing forbidden goods, with a person who decides | Until the store is deleted |
 | Fingerprints of one-time links | Owners and invited people | Password, confirming, invitation | 60 minutes to 7 days |
 | Messages that wait to be sent: address and kind, never the link | Owners | Sending them | 3 days |
 | Messages about an order that wait: only which order and step | Shoppers | Sending them | 3 days |

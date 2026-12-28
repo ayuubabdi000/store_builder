@@ -672,3 +672,63 @@ The page of an order, and the messages about it.
 | 554 | Ready to collect | Diyaar baa in la qaato | |
 | 555 | Delivered | Waa la gaarsiiyay | |
 | 556 | Canceled | Waa la joojiyay | |
+
+## Rules, and the second step when signing in
+
+The Somali words that the rules look for are on your page "Rules". They need the same check.
+Four new messages are in `apps/api/src/store_builder/mail/texts.py`, from `second_on` to `second_removed`.
+
+| No. | English | Somali | Better words |
+|---|---|---|---|
+| 557 | A second step when signing in | Tallaabo labaad marka aad soo galayso | |
+| 558 | On | Way shidan tahay | |
+| 559 | Off | Way damsan tahay | |
+| 560 | Signing in then needs your password and a code from an app on your phone. It protects your store, even if somebody learns your password. | Markaas gelitaanku wuxuu u baahan yahay furahaaga sirta ah iyo kood ka yimid app telefoonkaaga ku jira. Dukaankaaga way ilaalisaa, xitaa haddii qof ogaado furahaaga sirta ah. | |
+| 561 | On since {date}. You have {left} spare codes left. | Way shidan tahay laga bilaabo {date}. Waxaa kuu haray {left} kood oo dheeraad ah. | |
+| 562 | Switch it on | Shid | |
+| 563 | Switch it off | Dami | |
+| 564 | It is off. Signing in needs only your password. | Way damsan tahay. Gelitaanku wuxuu u baahan yahay oo keliya furahaaga sirta ah. | |
+| 565 | Continue | Sii wad | |
+| 566 | Get an app that makes codes, such as Google Authenticator. It is free. | Soo dejiso app koodhadh sameeya, sida Google Authenticator. Waa bilaash. | |
+| 567 | In the app, add an account and type this key: | App-ka gudihiisa, ku dar akoon oo qor furahan: | |
+| 568 | Or open the app on this phone | Ama ka fur app-ka telefoonkan | |
+| 569 | The app now shows six digits. Type them here. | App-ku hadda wuxuu muujinayaa lix god. Halkan ku qor. | |
+| 570 | Code from the app | Koodka app-ka | |
+| 571 | Write down these spare codes. | Qor koodhadhkan dheeraadka ah. | |
+| 572 | They are shown only now. Each works once, if you do not have your phone. Keep them on paper, not on the phone. | Hadda oo keliya ayaa la muujinayaa. Mid kastaa hal mar ayuu shaqeeyaa, haddii aanad telefoonkaaga haysan. Warqad ku hay, ha ku hayn telefoonka. | |
+| 573 | I have written them down | Waan qoray | |
+| 574 | New spare codes | Koodhadh dheeraad ah oo cusub | |
+| 575 | Type your code | Qor koodkaaga | |
+| 576 | Code | Kood | |
+| 577 | Six digits from your app, or a spare code. | Lix god oo app-kaaga ka yimid, ama kood dheeraad ah. | |
+| 578 | Back | Dib u noqo | |
+| 579 | No phone and no spare codes? Ask the person who runs Store Builder. | Ma haysid telefoon iyo koodhadh dheeraad ah? Weydii qofka maamula Store Builder. | |
+| 580 | Where you are signed in | Meelaha aad ku jirto | |
+| 581 | This device | Qalabkan | |
+| 582 | A device from before | Qalab hore | |
+| 583 | Signed in on {date}. | Waxaad soo gashay {date}. | |
+| 584 | Last used on {date}. | Markii u dambaysay {date}. | |
+| 585 | Sign out | Ka saar | |
+| 586 | What may not be sold | Waxa aan la iibin karin | |
+| 587 | Store Builder does not help with these goods and businesses. If you are not sure, begin anyway: a person looks at unclear cases before a store is published. | Store Builder kama caawiyo alaabtan iyo ganacsiyadan. Haddii aanad hubin, iska billow: qof ayaa eega kiisaska aan caddayn ka hor inta aan dukaanka la daabicin. | |
+| 588 | If we refuse something by mistake, you can tell us on the same page, and a person decides. | Haddii aan si qalad ah wax u diidno, isla bogga ayaad noogu sheegi kartaa, qof ayaana go'aaminaya. | |
+| 589 | Weapons and ammunition | Hub iyo rasaas | |
+| 590 | Guns, ammunition, explosives, and parts of them. Toys are fine. | Qoryo, rasaas, walxaha qarxa, iyo qaybahooda. Alaabta ciyaarta waa la oggol yahay. | |
+| 591 | Drugs | Daroogo | |
+| 592 | Drugs, and what is made for using them. | Daroogada, iyo waxa loogu talagalay isticmaalkeeda. | |
+| 593 | Medicine on prescription | Daawooyinka dhakhtarka | |
+| 594 | Medicine that a doctor has to write down first. | Daawooyinka uu dhakhtar marka hore qoro. | |
+| 595 | False documents and money | Dukumentiyo iyo lacag been abuur ah | |
+| 596 | Passports, certificates, or money that are not real. | Baasaboorro, shahaadooyin, ama lacag aan run ahayn. | |
+| 597 | Stolen or copied goods | Alaab la xaday ama la koobbiyeeyay | |
+| 598 | Things that were stolen, and copies of a brand that is not yours. | Alaab la xaday, iyo nuqullo astaan aan adigu lahayn. | |
+| 599 | Protected animals | Xayawaanka la ilaaliyo | |
+| 600 | Wild animals that the law protects, and what is made from them. | Xayawaanka duurjoogta ah ee sharcigu ilaaliyo, iyo waxa laga sameeyo. | |
+| 601 | Adult content | Waxyaabaha dadka waaweyn | |
+| 602 | Pornography, and goods or services for sex. | Sawirrada qaawan, iyo alaab ama adeeg galmo. | |
+| 603 | Gambling | Khamaar | |
+| 604 | Betting, casinos, and tickets for winning money. | Sharadka, casino, iyo tigidhada lacagta lagu guulaysto. | |
+| 605 | Promises of quick money | Ballanqaadka lacag degdeg ah | |
+| 606 | Offers that promise a certain profit, and games that live from new members. | Dalabyada ballanqaada faa'iido hubaal ah, iyo ciyaaraha ku nool xubno cusub. | |
+| 607 | Alcohol and tobacco | Khamri iyo tubaako | |
+| 608 | Drinks with alcohol, cigarettes, and everything with tobacco or nicotine. | Cabitaannada khamriga leh, sigaarka, iyo wax kasta oo tubaako ama nikotiin leh. | |

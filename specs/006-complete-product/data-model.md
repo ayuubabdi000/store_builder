@@ -38,7 +38,7 @@ At most one waiting question for each store, rule, and subject. `allowed` holds 
 
 ## Small photo (`image_sizes`, belongs to a store)
 
-`image_id`, `width` (160, 400, 800), `data`, `created_at`. One for each picture and width. Goes with its picture and its store.
+`image_id`, `width` (160, 400, 800, 1200), `data`, `created_at`. One for each picture and width. Goes with its picture and its store.
 
 ## Account (`users`, new field)
 

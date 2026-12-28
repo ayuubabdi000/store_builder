@@ -38,6 +38,19 @@ All targets come from [spec.md](../specs/001-store-builder-mvp/spec.md) and were
 - **Publishing**: `tests/evaluation/jobs.py publish 20` started real stores in real containers, with two versions that replace
   each other. The server uses stronger isolation (gVisor), so it needs longer there.
 
+## Smaller photos (2026-12-28)
+
+The same store, photos, and slow connection as before (400 kilobits a second), with `tests/e2e/speed.spec.ts`. The target is 5 seconds.
+
+| Page | Before | A store from before | A new store |
+|------|--------|---------------------|-------------|
+| Big photo of a product | 13.4 s | 5.6 s | **3.6 s** |
+| Everything on that page | 1,644 KB | 941 KB | 694 KB |
+| Everything on the first page | 971 KB | 712 KB | 615 KB |
+
+A store from before gets smaller photos without being published again, but its pages still load several of them at once. Publishing
+it again gives it the rest.
+
 ## Scores of the Design and Code agents
 
 The latest round, with the cart in every store, had no failed attempt:

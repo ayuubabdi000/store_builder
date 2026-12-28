@@ -238,6 +238,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `MARKETPLACE_PROVIDER` | Worker | No | `fake` (recorded examples) or `apish`. Uses `fake` if not set, which production refuses. |
 | `MARKETPLACE_URL` | Worker | No | Address of the marketplace search service. Uses API.SH's address if not set. |
 | `MARKETPLACE_TOKEN` | Worker | Yes | Your API.SH key |
+| `ACCOUNT_SECRET` | API | Yes | Offers owners a second step when signing in. At least 32 characters, and it must never change. |
 | `PUBLIC_API_URL` | API, worker | No | Public `https` address of the API. Real photo searches need it, because the search service fetches the photo from it. |
 | `MODEL_CONFIG_PATH` | Worker | No | File that sets the model and limits for each agent and image kind |
 | `WORKER_CONCURRENCY` | Worker | No | How many jobs run at once. Uses 2 if not set. |

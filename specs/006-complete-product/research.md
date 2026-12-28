@@ -30,8 +30,8 @@
 
 ## R5. Where small photos are made
 
-**Decision**: the program that shows stores answers `/images/<id>` itself, and no longer asks the store's own program. Sizes: ***160, 400, and 800*** pixels wide, and the full 1024. Each is made at its first
-use and then kept. Without a wish, 800 is sent.
+**Decision**: the program that shows stores answers `/images/<id>` itself, and no longer asks the store's own program. Sizes: ***160, 400, 800, and 1200*** pixels wide, and the full one. Each is made at its first
+use and then kept. Without a wish, a product is sent with 800, and the big pictures of a store with 1200.
 
 **Why**: every store has asked for `/images/<id>` from the beginning. So stores that are online get smaller photos without being published again (FR-506). The big picture on a product page is shown
 with at most 800 pixels.
@@ -40,7 +40,16 @@ with at most 800 pixels.
 
 **Also**: the first photo gets priority, and all others wait until they are about to be seen.
 
-**To try first** (T603): how large 800 pixels really are with these five photos, and whether 5 seconds are possible. If not, the quality goes down before the size does.
+**Tried on 2026-12-28** (T603), the five photos in kilobytes:
+
+| Width | Quality 60 | Quality 70 (chosen) | Quality 85, as today |
+|-------|------------|---------------------|----------------------|
+| 160 | 0 to 4 | 0 to 5 | 1 to 7 |
+| 400 | 3 to 29 | 4 to 33 | 10 to 49 |
+| 800 | 16 to 109 | 19 to 124 | 34 to 192 |
+| 1024 | 25 to 166 | 28 to 189 | 52 to 297 |
+
+Quality 70 saves about a third against today. 60 saves little more, and is seen first in even areas such as sky.
 
 ## R6. The second step without keeping a secret
 
