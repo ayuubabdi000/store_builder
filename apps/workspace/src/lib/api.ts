@@ -191,6 +191,21 @@ export type Plan = {
   how_to_pay: string | null;
   reason: string;
   payments: { name: string; price_minor: number; currency: string; reference: string; state: "waiting" | "confirmed" | "refused"; at: string; why: string | null }[];
+  /** To pay with at once, on the page of the payment service. Empty while that is off. */
+  coins: { chain: string; token: string }[];
+  checkout: {
+    id: string;
+    name: string;
+    price_minor: number;
+    chain: string;
+    token: string;
+    state: "open" | "seen" | "short" | "ended" | "unclear" | "refused";
+    url: string | null;
+    expires_at: string;
+    due: string;
+    received: string | null;
+    why: string | null;
+  } | null;
 };
 
 /** A code when signing in. */

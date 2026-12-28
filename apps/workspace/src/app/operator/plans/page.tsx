@@ -4,6 +4,7 @@ import { askOperator } from "@/lib/operator";
 import { date, day } from "@/lib/texts";
 import { OperatorForm, type Field } from "../OperatorForm";
 import { Overview, ProofPage } from "../Overview";
+import { Checkouts, type Checkout } from "./Checkouts";
 
 type Limits = Record<"stores" | "online" | "ai" | "searches" | "pictures", number>;
 type OnePlan = {
@@ -57,8 +58,12 @@ function whole(one: OnePlan) {
 
 /** What Store Builder costs, whom owners pay, and who has paid. */
 export default async function PlansPage() {
-  const [found, payments] = await Promise.all([askOperator<Plans>("/plans"), askOperator<Waiting[]>("/plan-payments")]);
-  if ("needs" in found || "needs" in payments) return <ProofPage />;
+  const [found, payments, checkouts] = await Promise.all([
+    askOperator<Plans>("/plans"),
+    askOperator<Waiting[]>("/plan-payments"),
+    askOperator<Checkout[]>("/checkouts"),
+  ]);
+  if ("needs" in found || "needs" in payments || "needs" in checkouts) return <ProofPage />;
   const { plans, how_to_pay, normal } = found.data;
   const free = plans.find((one) => one.free && one.state === "offered");
   return (
@@ -81,9 +86,11 @@ export default async function PlansPage() {
         </ul>
       </section>
 
+      <Checkouts found={checkouts.data} />
+
       <section className="card" aria-labelledby="how">
         <h2 id="how">Whom owners pay</h2>
-        <p>Name, service, and number. Owners read exactly this. Without it, nobody can choose a plan. Store Builder never touches the money.</p>
+        <p>Name, service, and number. Owners read exactly this. Without it, nobody can pay by hand. Store Builder never touches the money.</p>
         <OperatorForm method="PUT" path="/how-to-pay" fields={[{ name: "text", label: "How to pay you", type: "long", value: how_to_pay ?? "", optional: true }]} button="Save" />
       </section>
 

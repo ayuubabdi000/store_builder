@@ -5,6 +5,7 @@ import { thisLanguage } from "@/lib/here";
 import { dayIn, fill } from "@/lib/language";
 import { priced } from "@/lib/money";
 import { load, requireUser } from "@/lib/session";
+import { CheckoutCard } from "./CheckoutCard";
 import { PlanWork } from "./PlanWork";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await thisLanguage()).t.plan.title });
@@ -23,6 +24,7 @@ export default async function PlanPage() {
       <main className="page products-page slim" lang={language}>
         <h1>{words.title}</h1>
         <p>{fill(words[plan.state], values)}</p>
+        {plan.checkout && <CheckoutCard key={plan.checkout.id} checkout={plan.checkout} language={language} />}
         <PlanWork plan={plan} language={language} />
         {plan.payments.length > 0 && (
           <section className="card" aria-labelledby="payments">
