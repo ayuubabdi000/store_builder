@@ -334,8 +334,29 @@ select {
   resize: vertical;
 }
 
-input[type="checkbox"] {
+input:is([type="checkbox"], [type="radio"]) {
   accent-color: var(--accent-b);
+}
+
+input[type="radio"] {
+  flex: none;
+  width: 1.25rem;
+  min-height: 0;
+  height: 1.25rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  font-size: 1rem;
+}
+
+/* One choice of several, with its whole line to press on. */
+.pick {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  min-height: 2.75rem;
+  padding: 0.6rem 0;
+  font-weight: 400;
+  cursor: pointer;
 }
 
 /* A field inside its label reads like every other field. */
@@ -2795,7 +2816,8 @@ aside.side,
   padding-left: 1.25rem;
 }
 
-details.card > summary {
+details.card > summary,
+.operator details > summary {
   min-height: 44px;
   align-content: center;
   font-weight: 600;
