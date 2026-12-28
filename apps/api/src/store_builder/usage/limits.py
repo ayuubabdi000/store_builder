@@ -83,15 +83,9 @@ WHAT = {
 
 
 def limit_reached(reached: LimitReached) -> AppError:
-    if reached.limit == 0:
-        return AppError(
-            409,
-            "not_included",
-            "Your plan does not include this now.",
-            "Look at your plan under “Your account”. Everything you made is safe.",
-            work_saved=True,
-        )
     message, action = WHAT[reached.what]
+    if reached.limit == 0:  # waiting for next month, or deleting something, would not help
+        action = "Look at “Your account”. Everything that you made is safe."
     again = f"{next_month(datetime.now(UTC)):%B} 1"
     return AppError(
         409,

@@ -232,7 +232,7 @@ def test_the_end_and_the_way_back(app: FastAPI, inside: Owner, owner: Owner) -> 
     assert owner.record(hidden).get("closed_for", []) == []
     assert set(limits(app, owner).values()) == {0}
     assert code(owner.post(f"{shop.path}/online")) == "unpaid"
-    assert code(owner.post(f"{API}/workspaces", {"name": "Another"})) == "not_included"
+    assert code(owner.post(f"{API}/workspaces", {"name": "Another"})) == "limit_reached"
 
     buy(inside, owner, plan)
     assert owner.record(shop)["closed_for"] == []

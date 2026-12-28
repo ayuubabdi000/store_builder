@@ -274,7 +274,7 @@ def test_a_store_that_stays_closed(
 def test_owners_are_told(server: TestClient, app: FastAPI) -> None:
     assert server.get(f"{API}/notes").status_code == 401
     owner = new_owner(app, server, "amina@example.com")
-    assert owner.client.get(f"{API}/notes").json() == {"trouble": [], "near": []}
+    assert owner.client.get(f"{API}/notes").json() == {"trouble": [], "near": [], "plan": None}
     leave(app, server, "worker", 0, "text", "mail")
     leave(app, server, "shops", 0, "stores")
     # Only what matters for their work.
