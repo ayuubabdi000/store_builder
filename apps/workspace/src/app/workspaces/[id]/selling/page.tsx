@@ -4,6 +4,7 @@ import { load, requireUser } from "@/lib/session";
 import { Delivery } from "./Delivery";
 import { Methods } from "./Methods";
 import { RealOrders } from "./RealOrders";
+import { TaxForm } from "./TaxForm";
 
 export const metadata: Metadata = { title: "Payment and delivery" };
 
@@ -18,6 +19,7 @@ export default async function SellingPage({ params }: { params: Promise<{ id: st
       <RealOrders path={path} selling={selling} />
       <Methods path={path} selling={selling} />
       <Delivery path={path} selling={selling} />
+      <TaxForm path={path} selling={selling} />
     </main>
   );
 }

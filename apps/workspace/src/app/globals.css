@@ -2813,3 +2813,22 @@ details.card > summary {
 .legal section + p {
   margin-top: 1.5rem;
 }
+
+/* A form inside the small card of a product */
+.product .confirm {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.product .confirm label {
+  margin-top: 0.5rem;
+}
+
+.product .actions + .actions {
+  margin-top: 0;
+}
+
+.tags .pill[aria-current="page"] {
+  border-color: var(--link);
+  color: var(--link);
+}

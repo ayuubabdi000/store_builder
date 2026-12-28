@@ -18,6 +18,27 @@ export type DiscountCode = DiscountTime & {
   used: number;
   revision: number;
 };
+/** Papers for paid real orders, and for money that went back. */
+export type Receipts = {
+  month: string;
+  months: string[]; // that have any, the newest first
+  currency: string;
+  total_minor: number;
+  tax_minor: number;
+  receipts: {
+    number: number;
+    kind: "paid" | "back";
+    order_number: number;
+    of: number | null;
+    at: string;
+    currency: string;
+    total_minor: number;
+    taxes: { rate: number; amount_minor: number; tax_minor: number }[];
+    company: string | null;
+    address: string;
+  }[];
+};
+
 export type Codes = { currency: string; codes: DiscountCode[]; lowered: number };
 
 export type InBoth = Record<"en" | "so", string>;
@@ -58,6 +79,7 @@ export type Selling = {
   returns: string;
   return_days: number;
   pay_hours: number;
+  tax: { rate: number; number: string; address: string }; // the rate in hundredths of a percent
   revision: number;
   currency: string;
   real: { state: "asked" | "given" | "refused" | "stopped"; reason: string | null; asked_at: string | null; decided_at: string | null } | null;
@@ -196,6 +218,7 @@ export type ProductContent = {
   category: string;
   price_minor: number;
   availability: Availability;
+  tax_free: boolean;
   attributes: { name: string; value: string }[];
   options: ProductOption[];
   variants: ProductVariant[];

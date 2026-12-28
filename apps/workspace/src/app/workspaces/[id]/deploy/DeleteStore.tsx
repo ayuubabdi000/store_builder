@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Notice } from "@/components/Notice";
@@ -44,7 +45,11 @@ export function DeleteStore({ path, name, deleteAt }: Props) {
     <section className="card" aria-labelledby="delete">
       <h2 id="delete">Delete this store</h2>
       <p>
-        It goes offline at once. After 14 days its texts, products, pictures, and orders are deleted for good.
+        It goes offline at once. After 14 days its texts, products, pictures, orders, and receipts are deleted for good.
+      </p>
+      <p>
+        <strong>Did you have real orders?</strong> Then first download your <Link href={`${path}/receipts`}>receipts</Link>. You may have to keep them for
+        years.
       </p>
       {asking ? (
         <PasswordForm

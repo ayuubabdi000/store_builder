@@ -17,12 +17,13 @@ export const STEPS: { id: Step["id"]; name: string; page: string; also?: string;
 ];
 
 /** The admin of a store (specs/003-store-admin). */
-export const ADMIN: { id: Step["id"] | "overview" | "customers" | "selling" | "discounts"; name: string; page: string; icon: IconName }[] = [
+export const ADMIN: { id: Step["id"] | "overview" | "customers" | "selling" | "discounts" | "receipts"; name: string; page: string; icon: IconName }[] = [
   { id: "overview", name: "Dashboard", page: "overview", icon: "computer" },
   { id: "orders", name: "Orders", page: "orders", icon: "orders" },
   { id: "customers", name: "Customers", page: "customers", icon: "customers" },
   { id: "stock", name: "Stock", page: "stock", icon: "products" },
   { id: "discounts", name: "Discounts", page: "discounts", icon: "discount" },
+  { id: "receipts", name: "Receipts", page: "receipts", icon: "brief" },
   { id: "selling", name: "Payment and delivery", page: "selling", icon: "payment" },
 ];
 
