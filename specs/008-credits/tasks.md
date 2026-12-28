@@ -76,7 +76,7 @@
 
 **Goal**: you control prices, and see trouble early.
 
-- [ ] T774 [P] [US5] Write tests for higher and lower prices, the 7 days, giving and removing, the warning, and others who ask, in `TESTS/integration/test_credit_prices.py` · FR-711 to FR-713
+- [ ] T774 [P] [US5] Write tests for higher and lower prices, the 7 days, giving and removing, the warning, and others who ask: no owner or helper ever gets a cost, and no other owner or helper gets what is left, in `TESTS/integration/test_credit_prices.py` · FR-711 to FR-713, NFR-702
 - [ ] T775 [US5] Build prices, giving, and the warning in `API/operator/credits.py`, `API/health/status.py`, and the pages of the operator · FR-711 to FR-713
 
 ## Phase 8: Owners From Before, User Story 6 (P2)
