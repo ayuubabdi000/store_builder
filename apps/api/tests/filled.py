@@ -38,6 +38,10 @@ OF_NOBODY = {
     "signs",
     "operator_log",
     "leaks",
+    "plans",
+    "plan_payments",
+    "checkouts",
+    "payment_events",
 } | {
     "settings",
     "proofs",

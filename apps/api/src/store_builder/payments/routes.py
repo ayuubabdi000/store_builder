@@ -1,0 +1,100 @@
+"""Paying for a plan through a payment service: the owner's side (007, FR-601 to FR-603)."""
+
+from datetime import UTC, datetime
+from uuid import UUID
+
+from fastapi import APIRouter, Request
+from pydantic import Field
+
+from store_builder.accounts.plans import PlanView, data_of, view
+from store_builder.agents.schemas import Strict
+from store_builder.auth.routes import Accounts, CurrentUser
+from store_builder.auth.service import limit_attempts
+from store_builder.core.config import Settings
+from store_builder.core.database import CheckoutData, DuplicateRecord, SignData
+from store_builder.core.errors import AppError, not_found
+from store_builder.payments.base import PaymentsAway, PaymentService, PaymentsRefused
+from store_builder.payments.service import begin
+from store_builder.payments.watching import SIGN
+from store_builder.usage.limits import is_operator
+
+router = APIRouter(prefix="/account/plan/checkouts", tags=["plan"])
+
+
+class NewCheckout(Strict):
+    plan_id: UUID
+    price_minor: int = Field(ge=1)  # that the owner has seen
+    chain: str = Field(min_length=1, max_length=20)
+    token: str = Field(min_length=1, max_length=20)
+
+
+def _service(request: Request) -> tuple[PaymentService, CheckoutData, Settings]:
+    state = request.app.state
+    if state.payments is None:
+        raise not_found()
+    return state.payments, state.checkouts, state.settings
+
+
+def _away() -> AppError:
+    return AppError(
+        503,
+        "payments_away",
+        "The payment page cannot be opened now.",
+        "Nothing was paid. Try again in some minutes, or pay in the other way.",
+        work_saved=True,
+    )
+
+
+@router.post("", status_code=201)
+async def start(
+    body: NewCheckout, user: CurrentUser, accounts: Accounts, request: Request
+) -> PlanView:
+    """Opens a payment page. It counts only once the service itself has proven the payment."""
+    service, checkouts, settings = _service(request)
+    if is_operator(settings, user.email):
+        raise AppError(409, "yourself", "You run Store Builder.", "Nothing is limited for you.")
+    await limit_attempts(accounts, ("checkout", str(user.id), 10))
+    plan = next((one for one in await data_of(request).plans() if one["_id"] == body.plan_id), None)
+    if plan is None or plan["free"] or plan["state"] != "offered":
+        raise AppError(
+            409, "plan_ended", "This plan is not offered any more.", "Load the page again."
+        )
+    if plan["price_minor"] != body.price_minor:
+        raise AppError(
+            409,
+            "price_changed",
+            "The price has changed in the meantime.",
+            "Load the page again, and look at it before you pay.",
+        )
+    coin = (body.chain, body.token)
+    if plan["currency"] != "USD" or coin not in settings.coins:
+        raise AppError(
+            422, "invalid_input", "Some details need fixing.", "Choose one of the coins shown.",
+            fields={"token": "Choose one of the coins shown."},
+        )  # fmt: skip
+    if any(one["state"] in ("seen", "short") for one in await checkouts.of(user.id)):
+        raise AppError(
+            409,
+            "payment_seen",
+            "Your last payment is not finished yet.",
+            "Wait until it is. You see here how far it is.",
+            work_saved=True,
+        )
+    signs = SignData(request.app.state.mongo[settings.mongodb_database])
+    try:
+        await begin(checkouts, service, settings, user.id, plan, coin)
+    except PaymentsRefused:
+        await signs.leave(SIGN, datetime.now(UTC), [SIGN])  # the operator has to do something
+        raise _away() from None
+    except (PaymentsAway, DuplicateRecord):
+        raise _away() from None
+    return await view(request, user.id)
+
+
+@router.post("/look")
+async def look(user: CurrentUser, accounts: Accounts, request: Request) -> PlanView:
+    """For an owner who comes back. That alone changes nothing: the worker asks the service."""
+    _, checkouts, _ = _service(request)
+    await limit_attempts(accounts, ("checkout-look", str(user.id), 30))
+    await checkouts.knock({"account_id": user.id}, datetime.now(UTC))
+    return await view(request, user.id)

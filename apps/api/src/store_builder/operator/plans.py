@@ -7,12 +7,12 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Request
 from pydantic import Field, StringConstraints, model_validator
 
-from store_builder.accounts.plans import data_of, paid_until, reason_of
+from store_builder.accounts.activation import confirm_by_hand, confirm_checkout
+from store_builder.accounts.plans import data_of, reason_of
 from store_builder.agents.schemas import Strict
 from store_builder.core.config import Settings
-from store_builder.core.database import AccessData, DuplicateRecord, PlanData, Record
+from store_builder.core.database import AccessData, CheckoutData, DuplicateRecord, PlanData, Record
 from store_builder.core.errors import AppError, not_found
-from store_builder.sandbox.provider import MOST_SHOPS
 from store_builder.usage.limits import NORMAL
 
 router = APIRouter(tags=["operator"])  # inside of the operator's own, behind its gate
@@ -132,24 +132,66 @@ async def decide_payment(payment_id: UUID, body: PaymentDecision, request: Reque
     if body.decision == "refused":
         payment = await data.refuse(payment_id, body.why, now)
     else:
-        payment = await data.confirm(
-            payment_id, now, lambda plan, months: paid_until(plan, months, now)
-        )
+        payment = await confirm_by_hand(data, settings, payment_id, now)
     if payment is None:
-        raise AppError(
-            409, "decided_already", "This was decided in the meantime.", "Look at the list again."
-        )
+        raise _decided_already()
+    await _tell(request, payment, body.decision, body.why)
+
+
+def _decided_already() -> AppError:
+    return AppError(
+        409, "decided_already", "This was decided in the meantime.", "Look at the list again."
+    )
+
+
+async def _tell(
+    request: Request, payment: Record, decision: Literal["confirmed", "refused"], why: str
+) -> None:
+    """Into the record that nobody can change, and to the owner."""
     account_id: UUID = payment["account_id"]
-    if body.decision == "confirmed":
-        await data.put_back(account_id, _places(settings), payment["limits"]["online"])
+    settings: Settings = request.app.state.settings
     access: AccessData = request.app.state.access
     money = f"{payment['price_minor'] / 100:.2f} {payment['currency']}"
-    reason = f"{payment['name']}, {money}. {body.why}".strip()
-    await access.note(f"plan_payment_{body.decision}", account_id, reason=reason)
+    reason = f"{payment['name']}, {money}. {why}".strip()
+    await access.note(f"plan_payment_{decision}", account_id, reason=reason)
     found = await access.user({"_id": account_id})
     if found and settings.mail_provider != "off":
-        await access.tell(f"plan_{body.decision}", found["email"], account_id)
+        await access.tell(f"plan_{decision}", found["email"], account_id)
 
 
-def _places(settings: Settings) -> int | None:
-    return MOST_SHOPS if settings.deployment_provider == "server" else None
+# Payments through the payment service (007). Only the unclear ones need a decision.
+
+UNDECIDED = ("unclear", "short", "ended")
+
+
+class CheckoutDecision(Strict):
+    decision: Literal["paid", "refused"]
+    why: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+
+
+@router.get("/checkouts")
+async def checkouts(request: Request) -> list[Record]:
+    found: CheckoutData = request.app.state.checkouts
+    about = ("account_id", "email", "name", "price_minor", "currency", "chain", "token", "is_test")
+    came = ("state", "due", "received", "tx", "why", "created_at", "expires_at", "payment_id")
+    return [
+        {"id": one["_id"], **{name: one.get(name) for name in (*about, *came)}}
+        for one in await found.listed()
+    ]
+
+
+@router.post("/checkouts/{checkout_id}", status_code=204)
+async def decide_checkout(checkout_id: UUID, body: CheckoutDecision, request: Request) -> None:
+    """For money that arrived late, or not as agreed. The operator looks into the wallet first."""
+    data, settings = data_of(request), request.app.state.settings
+    found: CheckoutData = request.app.state.checkouts
+    if body.decision == "refused":
+        done = await found.refuse(checkout_id, UNDECIDED, body.why)
+    else:
+        given = {"why": body.why}
+        done = await confirm_checkout(
+            data, settings, checkout_id, UNDECIDED, given, datetime.now(UTC)
+        )
+    if done is None:
+        raise _decided_already()
+    await _tell(request, done, "confirmed" if body.decision == "paid" else "refused", body.why)

@@ -11,6 +11,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from store_builder.core.logging import hide
 
 LOCAL_SECRET = "local-only-preview-secret"  # noqa: S105 (refused in production)
+# What ChainPayments documents, as far as it is worth about one dollar. So an
+# amount can be compared with the price exactly.
+STABLE_COINS = {
+    *((chain, token) for chain in ("eth", "sol", "bsc", "polygon") for token in ("usdc", "usdt")),
+    ("tron", "usdt"),
+}
 ENV_FILE = Path(__file__).resolve().parents[5] / ".env"
 
 
@@ -52,6 +58,14 @@ class Settings(BaseSettings):
     # it, nobody can switch one on.
     account_secret: SecretStr = SecretStr("")
     owner_limits: Literal["on", "off"] = "on"
+    # How owners can pay for their plan, beside paying the operator by hand (007). "pretend" has an
+    # invented page, for development and the test copy.
+    payment_provider: Literal["off", "pretend", "chainpayments"] = "off"
+    chainpayments_environment: Literal["test", "live"] = "test"
+    chainpayments_api_key: SecretStr = SecretStr("")
+    # Only the API needs it. Without it, no message is ever believed.
+    chainpayments_webhook_secret: SecretStr = SecretStr("")
+    chainpayments_coins: str = "tron/usdt,polygon/usdc"
     worker_concurrency: int = Field(2, ge=1, le=20)
     # The stand-in writes example answers without any AI, for development and tests.
     # "compatible" is any service that uses OpenAI's request format. Only that one needs the
@@ -127,6 +141,39 @@ class Settings(BaseSettings):
             value = getattr(self, name)
             if not (value.get_secret_value() if isinstance(value, SecretStr) else value):
                 return f"Set {name.upper()} for MAIL_PROVIDER={self.mail_provider}."
+        return ""
+
+    @property
+    def coins(self) -> list[tuple[str, str]]:
+        """Networks and coins that owners can pay with."""
+        given = [one.strip().lower() for one in self.chainpayments_coins.split(",")]
+        return [(one.partition("/")[0], one.partition("/")[2]) for one in given if one]
+
+    @model_validator(mode="after")
+    def test_and_real_payments_are_apart(self) -> Self:
+        """The errors name the setting, and never its value."""
+        real_website = self.app_env == "production" and self.test_copy == "off"
+        if self.payment_provider == "pretend" and real_website:
+            raise ValueError("PAYMENT_PROVIDER=pretend would give plans away in production.")
+        if self.payment_provider != "chainpayments":
+            return self
+        live = self.chainpayments_environment == "live"
+        if live != real_website:
+            raise ValueError(
+                "CHAINPAYMENTS_ENVIRONMENT must be live on the real website, and test elsewhere."
+            )
+        begins = "crypt_" if live else "test_"
+        if not self.chainpayments_api_key.get_secret_value().startswith(begins):
+            raise ValueError(f"CHAINPAYMENTS_API_KEY must begin with {begins} here.")
+        if not self.coins or not set(self.coins) <= STABLE_COINS:
+            raise ValueError("CHAINPAYMENTS_COINS has a coin that is not offered.")
+        return self
+
+    def message_problem(self) -> str:
+        """What is missing for believing messages. Only the API gets them, so only it looks."""
+        secret = self.chainpayments_webhook_secret.get_secret_value()
+        if self.payment_provider == "chainpayments" and len(secret) < 32:
+            return "CHAINPAYMENTS_WEBHOOK_SECRET needs at least 32 characters."
         return ""
 
     @model_validator(mode="after")

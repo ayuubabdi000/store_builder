@@ -1,7 +1,8 @@
 """What Store Builder costs an owner, and until when it is paid (006, FR-533 to FR-535).
 
 Store Builder never receives, holds, or sends the money, and takes nothing automatically. Owners
-pay the operator in their own way, and only the operator's yes makes a plan paid. An unpaid plan
+pay the operator in their own way, and only the operator's yes makes a plan paid. The one other way
+is a payment that a payment service has proven (payments/, 007). An unpaid plan
 deletes nothing, and stops nobody from finishing orders, downloading, or leaving.
 """
 
@@ -19,8 +20,9 @@ from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import CurrentUser
 from store_builder.commerce.order_steps import clean_reference
 from store_builder.core.config import Settings
-from store_builder.core.database import DuplicateRecord, PlanData, Record
+from store_builder.core.database import CheckoutData, DuplicateRecord, PlanData, Record
 from store_builder.core.errors import AppError
+from store_builder.sandbox.provider import MOST_SHOPS
 from store_builder.usage.limits import is_operator
 
 logger = logging.getLogger(__name__)
@@ -92,6 +94,27 @@ class Payment(Strict):
     why: str | None = None
 
 
+class Coin(Strict):
+    chain: str
+    token: str
+
+
+class CheckoutView(Strict):
+    """The newest try to pay through the payment service."""
+
+    id: UUID
+    name: str
+    price_minor: int
+    chain: str
+    token: str
+    state: Literal["open", "seen", "short", "ended", "unclear", "refused"]
+    url: str | None = None  # only while it can be paid
+    expires_at: datetime
+    due: str
+    received: str | None = None
+    why: str | None = None  # only the operator's own words
+
+
 class PlanView(Strict):
     state: State
     name: str | None
@@ -101,6 +124,8 @@ class PlanView(Strict):
     how_to_pay: str | None
     reason: str
     payments: list[Payment]  # the newest first
+    coins: list[Coin] = Field(default_factory=list)  # to pay with at once
+    checkout: CheckoutView | None = None
 
 
 class NewPayment(Strict):
@@ -114,26 +139,49 @@ def _only(model: type[Strict], record: Record) -> Record:
     return {name: record[name] for name in model.model_fields if name in record}
 
 
-async def _view(data: PlanData, account_id: UUID) -> PlanView:
+def _checkout(found: list[Record], now: datetime) -> CheckoutView | None:
+    """The newest that somebody should know of. A paid one is a payment, and shown there."""
+    shown = [one for one in found if "due" in one and one["state"] != "failed"]
+    if not shown or shown[0]["state"] == "paid":
+        return None
+    one = shown[0]
+    over = one["state"] in ("ended", "refused")
+    if over and now - one["updated_at"] > timedelta(days=1):
+        return None
+    given = _only(CheckoutView, one) | {"id": one["_id"]}
+    given["url"] = one["url"] if one["state"] == "open" and one["expires_at"] > now else None
+    given["why"] = one.get("why") if one["state"] == "refused" else None
+    return CheckoutView(**given)
+
+
+async def view(request: Request, account_id: UUID) -> PlanView:
+    data, settings = data_of(request), request.app.state.settings
+    now = datetime.now(UTC)
+    coins = settings.coins if settings.payment_provider != "off" else []
+    checkouts: CheckoutData = request.app.state.checkouts
     plan = await data.of(account_id)
     how = await data.how_to_pay()
     offers = [one for one in await data.plans() if one["state"] == "offered" and not one["free"]]
+    if not how:  # then only what can be paid at once
+        offers = [one for one in offers if coins and one["currency"] == "USD"]
     end = plan["paid_until"] if plan else None
     return PlanView(
-        state=state_of(plan, datetime.now(UTC)),
+        state=state_of(plan, now),
         name=plan["name"] if plan else None,
         paid_until=end,
         offline_at=end + GRACE if end else None,
-        offers=[Offer(id=one["_id"], **_only(Offer, one)) for one in offers] if how else [],
+        offers=[Offer(id=one["_id"], **_only(Offer, one)) for one in offers],
         how_to_pay=how,
         reason=reason_of(account_id),
         payments=[Payment(**_only(Payment, one)) for one in await data.payments(account_id)],
+        coins=[Coin(chain=chain, token=token) for chain, token in coins],
+        checkout=_checkout(await checkouts.of(account_id), now),
     )
 
 
 @router.get("")
 async def read(user: CurrentUser, request: Request) -> PlanView:
-    return await _view(data_of(request), user.id)
+    return await view(request, user.id)
 
 
 @router.post("/payments", status_code=201)
@@ -184,16 +232,27 @@ async def pay(body: NewPayment, user: CurrentUser, request: Request) -> PlanView
             work_saved=True,
         ) from None
     logger.info("plan payment sent", extra={"user_id": user.id})
-    return await _view(data, user.id)
+    return await view(request, user.id)
 
 
 # The timer
+
+
+async def bring_back(data: PlanData, settings: Settings) -> int:
+    """The stores of everybody whose plan has begun, and that are not back yet. Safe to repeat."""
+    places = MOST_SHOPS if settings.deployment_provider == "server" else None
+    waiting = await data.to_put_back()
+    for account_id, until in waiting:
+        await data.put_back(account_id, places)
+        await data.is_back(account_id, until)
+    return len(waiting)
 
 
 async def look(data: PlanData, settings: Settings, now: datetime) -> dict[str, int]:
     """Gives the free plan, sends notes, and takes stores offline 14 days after the end."""
     mail = settings.mail_provider != "off"
     boss = settings.operator_account.strip().lower()
+    await bring_back(data, settings)  # if the program stopped before it had done so
     begun = await data.begin_free(boss, now)
     told = stopped = 0
     for user in await data.ending(now + timedelta(days=max(NOTES))):

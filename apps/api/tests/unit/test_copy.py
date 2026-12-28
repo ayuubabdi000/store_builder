@@ -58,7 +58,14 @@ def test_nothing_is_there_twice() -> None:
         assert mine and real and not mine & real
     ours = copy.replace("ghcr.io/ayuubabdi000/store-builder-", "")
     assert "store-builder-" not in ours
-    for word in ("CODING_MODEL_TOKEN", "IMAGE_MODEL_TOKEN", "MARKETPLACE_TOKEN", "MAIL_PASSWORD"):
+    for word in (
+        "CODING_MODEL_TOKEN",
+        "IMAGE_MODEL_TOKEN",
+        "MARKETPLACE_TOKEN",
+        "MAIL_PASSWORD",
+        "CHAINPAYMENTS_API_KEY",
+        "CHAINPAYMENTS_WEBHOOK_SECRET",
+    ):
         assert word in REAL and word not in copy, word
     assert "backup.sh" not in copy
 

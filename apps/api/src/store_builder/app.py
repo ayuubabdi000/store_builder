@@ -30,6 +30,7 @@ from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
     AccessData,
     AccountData,
+    CheckoutData,
     DomainData,
     HelperData,
     HostedData,
@@ -60,6 +61,10 @@ from store_builder.marketplace.routes import router as search_router
 from store_builder.operator.routes import PREFIX as OPERATOR
 from store_builder.operator.routes import gate
 from store_builder.operator.routes import router as operator_router
+from store_builder.payments.pretend import router as pretend_router
+from store_builder.payments.providers import open_payments
+from store_builder.payments.routes import router as checkout_router
+from store_builder.payments.webhook import router as message_router
 from store_builder.previews.routes import router as preview_router
 from store_builder.trust.contact import router as contact_router
 from store_builder.trust.reviews import public_router as rules_router
@@ -79,6 +84,8 @@ STOREFRONT_API = "/storefront/v1"
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
+    if problem := settings.message_problem():
+        raise ValueError(problem)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -98,10 +105,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.usage = UsageData(client[settings.mongodb_database])
             app.state.operator = OperatorData(client[settings.mongodb_database])
             app.state.plans = PlanData(client[settings.mongodb_database])
+            app.state.checkouts = CheckoutData(client[settings.mongodb_database])
+            app.state.payments = open_payments(settings, app.state.checkouts)
             app.state.sign_up = SignUpData(client[settings.mongodb_database])
             app.state.leaving = LeavingData(client[settings.mongodb_database])
             logger.info("api started", extra={"environment": settings.app_env})
             yield
+            if app.state.payments:
+                await app.state.payments.close()
         finally:
             await client.close()
 
@@ -188,9 +199,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         domain_router,
         product_review_router,
         plan_router,
+        checkout_router,
     ):
         workspace_api.include_router(router)
     app.include_router(workspace_api)
+    if settings.payment_provider == "pretend":
+        app.include_router(pretend_router, prefix=WORKSPACE_API)
+    app.include_router(message_router)  # outside, because it comes from no page of ours
     app.include_router(safety_router, prefix="/api/v1")
     app.include_router(invitation_router, prefix="/api/v1")
     app.include_router(status_router)

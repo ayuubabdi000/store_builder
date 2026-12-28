@@ -79,6 +79,10 @@ PARTS = {
         "Emails cannot be sent.",
         "Look at your account at the email service, and at MAIL_ in the settings.",
     ),
+    "payments": (
+        "The payment service refuses us, so owners can only pay you by hand.",
+        "Look at your account there: is a bill late, a wallet missing, or the key ended?",
+    ),
     "sign_up": (
         "More than 200 people signed up within an hour, so sign-up closed itself.",
         "In your overview, look at the new accounts. Then open or close sign-up in Settings.",
@@ -104,6 +108,10 @@ async def look(settings: Settings, client: Client, now: datetime) -> list[str]:
         programs.insert(1, "shops")
     found += [name for name in programs if name not in fresh]
     found += [one for name in programs for one in fresh.get(name, []) if one in PARTS]
+    # Left by whoever asked last, and only taken away when it works again.
+    refused = any(name == "payments" and trouble for name, _, trouble in signs)
+    if refused and settings.payment_provider != "off":
+        found.append("payments")
     if sign_up["closed_itself"]:
         found.append("sign_up")
     if settings.backup_sign and not _backed_up(Path(settings.backup_sign), now):

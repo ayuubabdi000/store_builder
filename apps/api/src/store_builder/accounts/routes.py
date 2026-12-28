@@ -26,7 +26,14 @@ from store_builder.auth.routes import (
 )
 from store_builder.auth.service import User, attempt_key, hash_password, limit_attempts
 from store_builder.core.config import Settings
-from store_builder.core.database import AccountData, Language, LeavingData, PlanData, TrustData
+from store_builder.core.database import (
+    AccountData,
+    CheckoutData,
+    Language,
+    LeavingData,
+    PlanData,
+    TrustData,
+)
 from store_builder.core.errors import AppError, not_found
 from store_builder.mail.messages import mail_works, tell
 from store_builder.trust.terms import check
@@ -196,6 +203,11 @@ async def download(
     record["plan_payments"] = [
         {name: value for name, value in one.items() if name not in ("account_id", "plan_id")}
         for one in await plans.payments(user.id)
+    ]
+    checkouts: CheckoutData = request.app.state.checkouts
+    record["checkouts"] = [
+        {name: value for name, value in one.items() if name not in ("account_id", "plan_id")}
+        for one in await checkouts.of(user.id)
     ]
     file = await make_file(record, workspaces, accounts.open_store)
     logger.info("data downloaded", extra={"user_id": user.id})
