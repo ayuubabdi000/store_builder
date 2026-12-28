@@ -4,6 +4,9 @@ import { expect, test } from "@playwright/test";
 import { check, problems } from "./check";
 import { codeNow, keyOf } from "./operator";
 
+// Other tests in this run note things that they do on purpose.
+test.beforeEach(() => void problems.splice(0));
+
 const PASSWORD = "a long test password";
 
 test("an owner protects an account with a second step, and gets in with a spare code", async ({ page, browser }) => {

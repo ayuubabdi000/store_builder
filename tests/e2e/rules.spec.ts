@@ -5,6 +5,9 @@ import { check, problems } from "./check";
 import { asOperator } from "./operator";
 import { approveAll } from "./steps";
 
+// Other tests in this run note things that they do on purpose.
+test.beforeEach(() => void problems.splice(0));
+
 test("a forbidden business is refused, and a person decides about an objection", async ({ page, browser }) => {
   test.setTimeout(240_000);
   page.setDefaultTimeout(15_000);
