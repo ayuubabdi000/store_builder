@@ -24,6 +24,7 @@ from store_builder.deployments.gateway import create_shops
 from tests.fakes.sandbox import FakeStore
 from tests.integration.test_operator import owner
 from tests.integration.test_orders import BASE, Shopper, products, store
+from tests.real import show_version
 from tests.shop import Shop
 
 SERVER = {"203.0.113.9"}
@@ -153,6 +154,7 @@ def test_both_addresses_work(
 def test_the_old_address_leads_to_the_new_one(
     shop: Shop, products: list[dict], names: FakeNames, gateway: TestClient
 ) -> None:
+    show_version(shop, real=False)
     prove(shop, names)
     old = Shopper(gateway, "bee")
     page = {"Sec-Fetch-Dest": "document"}
