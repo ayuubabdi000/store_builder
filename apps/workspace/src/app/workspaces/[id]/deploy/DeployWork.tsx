@@ -89,6 +89,11 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
                   <strong>This store is blocked.</strong> The reason: {content.blocked ?? "not given"} If you do not agree, write to
                   the people who run Store Builder.
                 </p>
+              ) : content.closed_for.includes("unpaid") ? (
+                <p>
+                  <strong>Your plan has ended.</strong> With a plan, this store comes back by itself. <Link href="/account/plan">See your plan</Link>, or{" "}
+                  <Link href={`${path}/orders`}>finish the open orders</Link>.
+                </p>
               ) : (
                 <div className="actions">
                   <button type="button" disabled={busy} onClick={() => move("/online")}>

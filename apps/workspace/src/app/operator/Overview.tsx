@@ -12,6 +12,7 @@ const PAGES = [
   ["/reviews", "To decide"],
   ["/product-reviews", "Reviews"],
   ["/rules", "Rules"],
+  ["/plans", "Plans"],
   ["/settings", "Settings"],
   ["/record", "Record"],
 ] as const;

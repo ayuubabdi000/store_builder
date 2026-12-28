@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Frame } from "@/components/Frame";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import type { Account, Device, SecondStep, WorkspaceListItem } from "@/lib/api";
@@ -31,6 +32,7 @@ export default async function AccountPage() {
           <span className="address">{account.email}</span>,{" "}
           {fill(t.account.since, { date: dayIn(language, account.created_at) })}
         </p>
+        <p><Link href="/account/plan" prefetch={false}>{t.plan.open}</Link></p>
         <AccountWork
           account={account}
           language={language}

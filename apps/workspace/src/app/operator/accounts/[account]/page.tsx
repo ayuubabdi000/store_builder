@@ -73,9 +73,16 @@ export default async function OneAccountPage({ params }: { params: Promise<{ acc
         </section>
       )}
 
+      {one.plan && (
+        <section className="card" aria-labelledby="plan">
+          <h2 id="plan">Plan</h2>
+          <p>“{one.plan.name}”, until {date(one.plan.paid_until)}.{one.plan.stopped && " It has ended, and the stores are offline."}</p>
+        </section>
+      )}
+
       <section className="card" aria-labelledby="limits">
         <h2 id="limits">Limits for this person</h2>
-        <p>An empty field follows the normal limit.</p>
+        <p>An empty field follows the plan, or the normal limit without a plan. A number here wins over both.</p>
         <OperatorForm
           method="PUT"
           path={`/accounts/${one.id}/limits`}

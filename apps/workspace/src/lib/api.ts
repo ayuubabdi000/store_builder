@@ -164,7 +164,7 @@ export type Workspace = {
   name: string;
   created_at: string;
   store_status: "draft" | "provisioned" | "live";
-  closed_for: ("owner" | "operator" | "deletion" | "contact")[]; // empty while shoppers can open it
+  closed_for: ("owner" | "operator" | "deletion" | "contact" | "unpaid")[]; // empty while shoppers can open it
   delete_at: string | null;
   /** What a helper may do here. Nothing for the owner. */
   helps: { orders: boolean; products: boolean } | null;
@@ -179,6 +179,18 @@ export type Account = {
   mail: boolean; // Store Builder can send messages
   /** Empty for somebody without limits. */
   use: Partial<Record<"stores" | "online" | "ai" | "searches" | "pictures", { used: number; limit: number; resets_at: string | null }>>;
+};
+
+/** What an owner pays the people who run Store Builder. They pay them directly. */
+export type Plan = {
+  state: "none" | "runs" | "late" | "stopped";
+  name: string | null;
+  paid_until: string | null;
+  offline_at: string | null;
+  offers: { id: string; name: string; price_minor: number; currency: string; months: number; limits: Record<"stores" | "online" | "ai" | "searches" | "pictures", number> }[];
+  how_to_pay: string | null;
+  reason: string;
+  payments: { name: string; price_minor: number; currency: string; reference: string; state: "waiting" | "confirmed" | "refused"; at: string; why: string | null }[];
 };
 
 /** A code when signing in. */

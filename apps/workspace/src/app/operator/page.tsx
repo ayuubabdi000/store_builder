@@ -3,7 +3,7 @@ import { askOperator } from "@/lib/operator";
 import { OperatorForm } from "./OperatorForm";
 import { Overview, ProofPage } from "./Overview";
 
-type Numbers = Record<"accounts" | "stores" | "online" | "work" | "failures" | "new_reports" | "requests" | "reviews" | "product_reviews", number> & { parts: string[] };
+type Numbers = Record<"accounts" | "stores" | "online" | "work" | "failures" | "new_reports" | "requests" | "reviews" | "product_reviews" | "plan_payments", number> & { parts: string[] };
 const NAMES: [keyof Omit<Numbers, "parts">, string][] = [
   ["accounts", "Accounts"],
   ["stores", "Stores"],
@@ -14,6 +14,7 @@ const NAMES: [keyof Omit<Numbers, "parts">, string][] = [
   ["requests", "Requests"],
   ["reviews", "To decide"],
   ["product_reviews", "Reported reviews"],
+  ["plan_payments", "Payments to check"],
 ];
 
 export default async function OperatorPage() {
@@ -30,6 +31,7 @@ export default async function OperatorPage() {
       <ul className="numbers">
         {NAMES.map(([key, name]) => <li key={key}><strong>{found.data[key]}</strong> {name}</li>)}
       </ul>
+      {found.data.plan_payments > 0 && <p><Link href="/operator/plans">Check who has paid</Link></p>}
       {found.data.new_reports > 0 && <p><Link href="/operator/reports">Read the new reports</Link></p>}
       {found.data.requests > 0 && <p><Link href="/operator/requests">Look at the stores that want real orders</Link></p>}
       {found.data.reviews > 0 && <p><Link href="/operator/reviews">Decide what may be sold</Link></p>}

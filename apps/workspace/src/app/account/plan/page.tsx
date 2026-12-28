@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import { Frame } from "@/components/Frame";
+import type { Plan, WorkspaceListItem } from "@/lib/api";
+import { thisLanguage } from "@/lib/here";
+import { dayIn, fill } from "@/lib/language";
+import { priced } from "@/lib/money";
+import { load, requireUser } from "@/lib/session";
+import { PlanWork } from "./PlanWork";
+
+export const generateMetadata = async (): Promise<Metadata> => ({ title: (await thisLanguage()).t.plan.title });
+
+export default async function PlanPage() {
+  const user = await requireUser();
+  const [plan, stores, { language, t }] = await Promise.all([load<Plan>("/account/plan"), load<WorkspaceListItem[]>("/workspaces"), thisLanguage()]);
+  const words = t.plan;
+  const values = {
+    name: plan.name ?? "",
+    date: plan.paid_until ? dayIn(language, plan.paid_until) : "",
+    offline: plan.offline_at ? dayIn(language, plan.offline_at) : "",
+  };
+  return (
+    <Frame user={user} stores={stores} language={language} title="Your plan">
+      <main className="page products-page slim" lang={language}>
+        <h1>{words.title}</h1>
+        <p>{fill(words[plan.state], values)}</p>
+        <PlanWork plan={plan} language={language} />
+        {plan.payments.length > 0 && (
+          <section className="card" aria-labelledby="payments">
+            <h2 id="payments">{words.before}</h2>
+            <ul className="plain-list">
+              {plan.payments.map((one) => (
+                <li key={one.at}>
+                  <strong>{one.name}, {priced(one.price_minor, one.currency)}</strong>
+                  <span>{dayIn(language, one.at)}, {one.reference}: {words.states[one.state]}</span>
+                  {one.why && <span className="address">{fill(words.why, { why: one.why })}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </main>
+    </Frame>
+  );
+}

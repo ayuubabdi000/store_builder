@@ -7,13 +7,14 @@ import { AgreeTerms } from "@/components/AgreeTerms";
 import { Icon } from "@/components/Icon";
 import { Menu, MenuTop } from "@/components/Menu";
 import { callApi, type StoreSteps, type User, type WorkspaceListItem } from "@/lib/api";
-import { fill, textsFor, type Language } from "@/lib/language";
+import { dayIn, fill, textsFor, type Language } from "@/lib/language";
 import { ADMIN, onNews, STEPS } from "@/lib/steps";
 import { NEAR, TROUBLE } from "@/lib/texts";
 
 const TOGETHER = 150; // several pieces of news at once need only one look
 const WIDE = "(min-width: 53.75em)"; // the same as in globals.css
 
+type PlanNote = { state: "runs" | "late" | "stopped"; until: string; day: string };
 type Near = { what: string; used: number; limit: number };
 
 type Props = {
@@ -31,24 +32,28 @@ type Props = {
 /** The menu and the top bar around an owner's pages. It stays while the pages inside it change. */
 export function Frame({ user, stores, store, language, title, children }: Props) {
   const path = usePathname();
+  const words = textsFor(language).plan;
   const phone = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState(store?.first ?? null);
   const [trouble, setTrouble] = useState<string[]>([]);
   const [near, setNear] = useState<Near[]>([]);
+  const [plan, setPlan] = useState<PlanNote | null>(null);
   const id = store?.id;
 
   // Whether something that the owner needs has stopped. Without an answer the page says nothing.
   useEffect(() => {
     let left = false;
-    void callApi<{ trouble: string[]; near?: Near[] }>("GET", "/notes").then((notes) => {
+    void callApi<{ trouble: string[]; near?: Near[]; plan?: Omit<PlanNote, "day"> | null }>("GET", "/notes").then((notes) => {
       if (left || !notes.ok) return;
       setTrouble(notes.data.trouble);
       setNear(notes.data.near ?? []);
+      const ends = notes.data.plan;
+      setPlan(ends ? { ...ends, day: dayIn(language, ends.until) } : null);
     });
     return () => {
       left = true;
     };
-  }, [path]);
+  }, [path, language]);
 
   // The menu follows the work without loading the page again.
   useEffect(() => {
@@ -108,6 +113,12 @@ export function Frame({ user, stores, store, language, title, children }: Props)
         </header>
         <div id="content" tabIndex={-1}>
           <div role="status">
+            {plan && (
+              <p className="service-note" lang={language}>
+                {fill(plan.state === "runs" ? words.noteEnds : plan.state === "late" ? words.noteLate : words.noteStopped, { date: plan.day })}{" "}
+                <Link href="/account/plan" prefetch={false}>{words.open}</Link>
+              </p>
+            )}
             {trouble.map((name) => TROUBLE[name] && <p key={name} className="service-note">{TROUBLE[name]}</p>)}
             {near.map(({ what, used, limit }) => (
               <p key={what} className="service-note">
