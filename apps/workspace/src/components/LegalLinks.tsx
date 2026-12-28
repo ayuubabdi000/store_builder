@@ -6,7 +6,6 @@ import { legalState, readOperator } from "@/lib/legal";
 export async function LegalLinks() {
   const { language, t } = await thisLanguage();
   const state = legalState(process.env);
-  if (state === "waiting" && !readOperator(process.env)) return null;
   return (
     <footer className="legal-links" lang={language}>
       <nav aria-label={t.legal.nav}>
@@ -16,7 +15,8 @@ export async function LegalLinks() {
             <Link href="/terms" prefetch={false}>{t.legal.terms}</Link>
           </>
         )}
-        <Link href="/contact" prefetch={false}>{t.legal.contact}</Link>
+        <Link href="/rules" prefetch={false}>{t.rules.title}</Link>
+        {(state !== "waiting" || readOperator(process.env)) && <Link href="/contact" prefetch={false}>{t.legal.contact}</Link>}
       </nav>
     </footer>
   );

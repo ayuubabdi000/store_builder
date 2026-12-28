@@ -39,6 +39,7 @@ export function ProductCard({ path, product, replacing, busy, edit, remove }: Pr
         <span className="tag">{sources[product.source]}</span>
         {product.approved && <span className="tag good">Approved</span>}
         {!product.approved && replacing && <span className="tag">New</span>}
+        {product.held && <span className="tag warn">Hidden from shoppers</span>}
         {product.needs_size && <span className="tag warn">Needs an answer</span>}
       </div>
       <p className="product-text">{product.description}</p>

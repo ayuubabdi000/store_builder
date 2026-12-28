@@ -65,6 +65,14 @@ export default async function OneAccountPage({ params }: { params: Promise<{ acc
         {!one.confirmed && <OperatorForm path={`/accounts/${one.id}/link`} more={{ kind: "confirm" }} button="Confirm the address" quiet />}
       </section>
 
+      {one.second_step && (
+        <section className="card" aria-labelledby="second">
+          <h2 id="second">Second step</h2>
+          <p>On since {date(one.second_step)}. Remove it only for somebody who has lost the phone and the spare codes, and make sure first who it is. The person gets a message.</p>
+          <OperatorForm path={`/accounts/${one.id}/second-step/remove`} fields={[{ ...REASON, label: "Reason (for your record)" }]} button="Remove the second step" sure={`Remove it for ${one.email}?`} />
+        </section>
+      )}
+
       <section className="card" aria-labelledby="limits">
         <h2 id="limits">Limits for this person</h2>
         <p>An empty field follows the normal limit.</p>

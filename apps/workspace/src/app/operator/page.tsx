@@ -3,7 +3,7 @@ import { askOperator } from "@/lib/operator";
 import { OperatorForm } from "./OperatorForm";
 import { Overview, ProofPage } from "./Overview";
 
-type Numbers = Record<"accounts" | "stores" | "online" | "work" | "failures" | "new_reports" | "requests", number> & { parts: string[] };
+type Numbers = Record<"accounts" | "stores" | "online" | "work" | "failures" | "new_reports" | "requests" | "reviews", number> & { parts: string[] };
 const NAMES: [keyof Omit<Numbers, "parts">, string][] = [
   ["accounts", "Accounts"],
   ["stores", "Stores"],
@@ -12,6 +12,7 @@ const NAMES: [keyof Omit<Numbers, "parts">, string][] = [
   ["failures", "Of these failed"],
   ["new_reports", "New reports"],
   ["requests", "Requests"],
+  ["reviews", "To decide"],
 ];
 
 export default async function OperatorPage() {
@@ -30,6 +31,7 @@ export default async function OperatorPage() {
       </ul>
       {found.data.new_reports > 0 && <p><Link href="/operator/reports">Read the new reports</Link></p>}
       {found.data.requests > 0 && <p><Link href="/operator/requests">Look at the stores that want real orders</Link></p>}
+      {found.data.reviews > 0 && <p><Link href="/operator/reviews">Decide what may be sold</Link></p>}
       <section className="card" aria-labelledby="invite">
         <h2 id="invite">Invite somebody</h2>
         <p>The link works once, for 7 days, and only for this address. Send it to the person yourself.</p>

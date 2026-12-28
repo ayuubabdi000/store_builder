@@ -35,6 +35,7 @@ export type OperatorAccount = {
 export type OperatorAccountDetails = OperatorAccount & {
   limits: Record<string, number>;
   normal: Record<string, number>;
+  second_step: string | null; // since when it is on
   store_list: {
     id: string;
     address: string | null;

@@ -10,10 +10,10 @@ import { callApi, saveFile, type Account, type ApiError } from "@/lib/api";
 import { explain, fill, textsFor, type Language } from "@/lib/language";
 
 type Part = "email" | "password" | "download" | "delete";
-type Props = { account: Account; language: Language; deleteDay: string | null };
+type Props = { account: Account; language: Language; deleteDay: string | null; secondStep: boolean; safety: ReactNode };
 
 /** Signing in, taking one's data along, and leaving. */
-export function AccountWork({ account, language, deleteDay }: Props) {
+export function AccountWork({ account, language, deleteDay, secondStep, safety }: Props) {
   const router = useRouter();
   const all = textsFor(language);
   const t = all.account;
@@ -88,7 +88,7 @@ export function AccountWork({ account, language, deleteDay }: Props) {
               cancel={cancel}
               send={async (password, form) => {
                 const email = String(form.get("email")).trim();
-                const result = await callApi("POST", "/account/email", { email, password });
+                const result = await callApi("POST", "/account/email", { email, password, ...(secondStep && { code: String(form.get("code")) }) });
                 if (result.ok) return finish("email", fill(t.emailAsked, { email }));
                 return result.error.fields
                   ? { ...result.error, message: all.form.wrongEmail, next_action: "" }
@@ -97,6 +97,12 @@ export function AccountWork({ account, language, deleteDay }: Props) {
             >
               <label htmlFor="new-email">{t.newEmail}</label>
               <input id="new-email" name="email" type="email" required maxLength={254} autoComplete="email" autoFocus />
+              {secondStep && (
+                <>
+                  <label htmlFor="email-code">{all.second.code}</label>
+                  <input id="email-code" name="code" type="text" required maxLength={20} autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} />
+                </>
+              )}
             </PasswordForm>
           ))}
       </section>
@@ -135,6 +141,8 @@ export function AccountWork({ account, language, deleteDay }: Props) {
           </PasswordForm>
         ))}
       </section>
+
+      {safety}
 
       <section className="card" aria-labelledby="devices">
         <h2 id="devices">{t.devicesTitle}</h2>

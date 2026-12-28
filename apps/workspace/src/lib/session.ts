@@ -31,6 +31,13 @@ export async function loadIfPossible<T>(path: string): Promise<T | null> {
   return response?.ok ? ((await response.json()) as T) : null;
 }
 
+/** For pages that anyone can open. */
+export async function read<T>(path: string): Promise<T> {
+  const response = await request(path);
+  if (!response.ok) throw new Error(`The API answered ${response.status}`);
+  return (await response.json()) as T;
+}
+
 export async function load<T>(path: string): Promise<T> {
   const response = await request(path);
   if (response.status === 401) redirect("/sign-in");

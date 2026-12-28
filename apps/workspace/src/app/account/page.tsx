@@ -1,20 +1,23 @@
 import type { Metadata } from "next";
 import { Frame } from "@/components/Frame";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
-import type { Account, WorkspaceListItem } from "@/lib/api";
+import type { Account, Device, SecondStep, WorkspaceListItem } from "@/lib/api";
 import { thisLanguage } from "@/lib/here";
 import { dayIn, fill } from "@/lib/language";
 import { load, requireUser } from "@/lib/session";
 import { AccountWork } from "./AccountWork";
+import { DevicesCard, SecondStepCard } from "./SafetyWork";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await thisLanguage()).t.account.title });
 
 export default async function AccountPage() {
   const user = await requireUser();
-  const [account, stores, accesses, { language, languages, t }] = await Promise.all([
+  const [account, stores, accesses, second, devices, { language, languages, t }] = await Promise.all([
     load<Account>("/account"),
     load<WorkspaceListItem[]>("/workspaces"),
     load<{ at: string; store: string; reason: string }[]>("/account/accesses"),
+    load<SecondStep>("/account/second-step"),
+    load<Device[]>("/account/sessions"),
     thisLanguage(),
   ]);
   return (
@@ -32,6 +35,13 @@ export default async function AccountPage() {
           account={account}
           language={language}
           deleteDay={account.delete_at && dayIn(language, account.delete_at)}
+          secondStep={second.on_since !== null}
+          safety={
+            <>
+              <SecondStepCard state={second} language={language} />
+              <DevicesCard devices={devices} language={language} />
+            </>
+          }
         />
         <section className="card" aria-labelledby="accesses">
           <h2 id="accesses">{t.account.accessTitle}</h2>

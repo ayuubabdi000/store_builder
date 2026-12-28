@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { TermsBox } from "@/components/AgreeTerms";
+import { CodeForm } from "@/components/CodeForm";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type User } from "@/lib/api";
 import { explain, fill, textsFor, type Language } from "@/lib/language";
@@ -27,6 +28,7 @@ export function AccountForm({ mode, language, invitation, byInvitation, open, te
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState("");
+  const [ticket, setTicket] = useState(""); // the password was right, and a code is missing
   const sentTitle = useRef<HTMLHeadingElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const t = textsFor(language);
@@ -50,6 +52,11 @@ export function AccountForm({ mode, language, invitation, byInvitation, open, te
     return problems;
   }
 
+  function enter() {
+    router.replace("/workspaces");
+    router.refresh();
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -66,13 +73,13 @@ export function AccountForm({ mode, language, invitation, byInvitation, open, te
 
     setBusy(true);
     const more = isNew ? { language, ...(invitation ? { invite: invitation.key } : {}), ...(terms ? { terms, adult: true } : {}) } : {};
-    const result = await callApi<User | null>("POST", `/auth/${mode}`, { email, password, ...more });
+    const result = await callApi<User | { ticket: string } | null>("POST", `/auth/${mode}`, { email, password, ...more });
     if (result.ok && !result.data) return setSentTo(email); // the rest is in a message
-    if (result.ok) {
-      router.replace("/workspaces");
-      router.refresh();
-      return;
+    if (result.ok && result.data && "ticket" in result.data) {
+      setBusy(false);
+      return setTicket(result.data.ticket);
     }
+    if (result.ok) return enter();
     setBusy(false);
     if (result.error.fields) {
       setFields({
@@ -82,6 +89,8 @@ export function AccountForm({ mode, language, invitation, byInvitation, open, te
     }
     setError(explain(t, result.error));
   }
+
+  if (ticket) return <CodeForm ticket={ticket} language={language} done={enter} again={() => setTicket("")} />;
 
   if (sentTo)
     return (

@@ -4,6 +4,21 @@ import { tellMenu } from "@/lib/steps";
 
 export type User = { id: string; email: string; terms_needed: boolean; blocked: string | null };
 
+export type InBoth = Record<"en" | "so", string>;
+
+/** Something in a store that is against the rules, or that a person has to look at. */
+export type RuleQuestion = {
+  id: string;
+  rule: InBoth;
+  text: InBoth;
+  about: "brief" | "product";
+  product: string | null;
+  state: "waiting" | "refused";
+  answer: string | null;
+  objected: boolean;
+  can_object: boolean;
+};
+
 export type StoreContact = {
   contact: { name: string; email: string; phone: string; whatsapp: boolean } | null;
   due: string | null; // when a store without one goes offline
@@ -52,6 +67,12 @@ export type Account = {
   /** Empty for somebody without limits. */
   use: Partial<Record<"stores" | "online" | "ai" | "searches" | "pictures", { used: number; limit: number; resets_at: string | null }>>;
 };
+
+/** A code when signing in. */
+export type SecondStep = { offered: boolean; on_since: string | null; spare_left: number };
+
+/** One place where somebody is signed in. */
+export type Device = { id: string; about: string | null; created_at: string; seen_on: string | null; here: boolean };
 
 export type WorkspaceListItem = Workspace & { brief_submitted: boolean };
 
@@ -172,6 +193,7 @@ export type Product = ProductContent & {
   source: "generated" | "found" | "manual";
   is_example: boolean;
   needs_size: boolean;
+  held: boolean; // kept from shoppers, because of our rules
   notes: string[];
   image_id: string | null;
   private: {
@@ -473,6 +495,8 @@ export async function callApi<T>(method: string, path: string, body?: unknown): 
     if (response.ok && method !== "GET") tellMenu();
     if (response.status === 204) return { ok: true, data: undefined as T };
     const content = await response.json();
+    // A refusal by the rules leaves a note on the page.
+    if (["forbidden", "review_needed"].includes(content?.error?.code)) tellMenu();
     return response.ok
       ? { ok: true, data: content as T }
       : { ok: false, error: (content.error as ApiError) ?? unreachable };
