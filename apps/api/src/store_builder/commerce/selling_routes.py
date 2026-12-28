@@ -20,6 +20,7 @@ from store_builder.commerce.selling import (
     Method,
     Missing,
     Real,
+    Tax,
     clean_returns,
     incomplete,
     is_real,
@@ -52,6 +53,7 @@ class SellingView(Strict):
     returns: str
     return_days: int
     pay_hours: int
+    tax: Tax
     revision: int
     currency: str
     real: Real | None
@@ -72,6 +74,10 @@ class Delivery(Strict):
         if len({one.name.casefold() for one in areas}) != len(areas):
             raise ValueError("Give each area a different name.")
         return areas
+
+
+class TaxOf(Tax):
+    revision: int = Field(ge=0)
 
 
 class Methods(Strict):
@@ -99,7 +105,7 @@ async def _currency(store: StoreData) -> str:
 
 async def _view(store: StoreData, accounts: AccountData, user_id: UUID) -> SellingView:
     selling, about = await ways(store), await store.about()
-    same = ("collect", "returns", "return_days", "pay_hours", "revision")
+    same = ("collect", "returns", "return_days", "pay_hours", "tax", "revision")
     return SellingView(
         methods=[Method(**one) for one in selling["methods"]],
         areas=[Area(**one) for one in selling["areas"]],
@@ -174,6 +180,19 @@ async def save_delivery(
         return {**same, "areas": with_ids(body.areas, old["areas"])}
 
     await _save(workspace.store, body.revision, "delivery", user.id, change)
+    return await _view(workspace.store, accounts, user.id)
+
+
+@router.put("/tax")
+async def save_tax(
+    body: TaxOf, workspace: Workspace, user: CurrentUser, accounts: Accounts
+) -> SellingView:
+    """For orders from now on. Those that are there keep their rate."""
+
+    def change(old: Record) -> Record:
+        return {"tax": body.model_dump(exclude={"revision"})}
+
+    await _save(workspace.store, body.revision, "tax", user.id, change)
     return await _view(workspace.store, accounts, user.id)
 
 

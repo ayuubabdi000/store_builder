@@ -120,6 +120,10 @@ async def _store(
         "products": products,
         "orders": orders,
         "change_requests": requests,
+        "receipts": [
+            {name: _plain(value) for name, value in one.items() if name not in _INSIDE}
+            for one in await store.find("receipts", {}, sort=[("number", 1)], limit=100_000)
+        ],
         "questions_about_rules": [
             {k: _plain(one.get(k)) for k in ("state", "objection", "answer", "at", "decided_at")}
             for one in await store.rules.of_store(store.store_id)
@@ -166,10 +170,11 @@ async def _pictures(archive: zipfile.ZipFile, folder: str, store: StoreData) -> 
     return pictures
 
 
+_INSIDE = ("_id", "store_id", "order_id")
 # What only a real order has.
 _REAL_ORDER = ("step", "steps", "customer_phone", "customer_address", "language", "delivery",
                "payment", "goods_minor", "pay_until", "ended_at", "requests", "answer",
-               "return_days")  # fmt: skip
+               "return_days", "company", "tax_rate", "discount")  # fmt: skip
 
 
 def _order(order: Record) -> Record:

@@ -52,6 +52,7 @@ STORE_COLLECTIONS = frozenset(
         "image_sizes",
         "codes",
         "code_uses",
+        "receipts",
     }
 )
 
@@ -196,7 +197,15 @@ class Remove:
     query: Mapping[str, Any]
 
 
-Part = Insert | Change | Remove | StoreChange | Take | Tell
+@dataclass(frozen=True)
+class Numbered:
+    """A record that gets the store's next number, so that none is left out or given twice."""
+
+    collection: Literal["receipts"]
+    record: Mapping[str, Any]
+
+
+Part = Insert | Change | Remove | Numbered | StoreChange | Take | Tell
 # Everything else about a store is decided when it is created.
 _STORE_FIELDS = frozenset(
     {
@@ -384,7 +393,24 @@ class StoreData:
                         raise ConditionFailed("stores")
                     continue
                 target = self._collection(part.collection)
-                if isinstance(part, Remove):
+                if isinstance(part, Numbered):
+                    store = await self._database["stores"].find_one_and_update(
+                        {"_id": self._store_id},
+                        {"$inc": {part.collection: 1}},
+                        return_document=ReturnDocument.AFTER,
+                        session=session,
+                    )
+                    if store is None:
+                        raise ConditionFailed("stores")
+                    await target.insert_one(
+                        {
+                            **part.record,
+                            "number": store[part.collection],
+                            "store_id": self._store_id,
+                        },
+                        session=session,
+                    )
+                elif isinstance(part, Remove):
                     await target.delete_many(self._only_mine(part.query), session=session)
                 elif isinstance(part, Change):
                     result = await target.update_many(

@@ -18,6 +18,7 @@ from store_builder.commerce.order_routes import router as order_router
 from store_builder.commerce.overview import router as overview_router
 from store_builder.commerce.products import router as product_router
 from store_builder.commerce.provisioning import router as store_router
+from store_builder.commerce.receipt_routes import router as receipt_router
 from store_builder.commerce.selling_routes import router as selling_router
 from store_builder.commerce.stock_routes import router as stock_router
 from store_builder.commerce.storefront_routes import router as storefront_router
@@ -165,6 +166,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         operator_router,
         review_router,
         discount_router,
+        receipt_router,
     ):
         workspace_api.include_router(router)
     app.include_router(workspace_api)

@@ -25,6 +25,7 @@ from store_builder.shopping.looks import TIMES, money, page, rows
 from store_builder.shopping.words import WORDS
 
 e = html.escape
+PAPERS = {"paid": "receipt", "back": "money_back"}
 NO_TIMES = {"pay_hours": 0, "return_days": 0}  # not shown on the page with the full sum
 OTHER: dict[Language, tuple[Language, str]] = {"en": ("so", "Soomaali"), "so": ("en", "English")}
 
@@ -126,6 +127,8 @@ def details_form(
             most = one.get("highest_minor")
             limit = words["highest"].format(price=money(most, cart.currency)) if most else ""
             pays.append((str(one["id"]), one.get("service") or words["cash"], limit, ""))
+    company = details.given.get("company") or "company" in details.problems
+    opened = " open" if company else ""
     alert = ""
     if details.problems:
         alert = f'<p class="problem" role="alert">{words["fix"]}</p>'
@@ -164,6 +167,18 @@ def details_form(
             'autocomplete="off" autocapitalize="characters" spellcheck="false"',
             40,
         )
+        + f"<details{opened}>"
+        f"<summary>{words['company']}</summary>"
+        + _field(
+            details,
+            "company",
+            words["company_name"],
+            words["company_help"],
+            'autocomplete="organization"',
+            120,
+        )
+        + _field(details, "tax_number", words["tax_number"], "", 'autocomplete="off"', 40)
+        + "</details>"
         + f'<button name="do" value="check">{words["to_check_page"]}</button>'
         + _in_other(language, known, "change")
         + f"</form>{_about(about, words)}"
@@ -428,6 +443,7 @@ class Around:
     reasons: Sequence[str] = ()  # what the shopper can say is wrong now
     help_given: Mapping[str, str] | None = None  # what could not be sent
     answer_given: Mapping[str, str] | None = None
+    papers: Sequence[Record] = ()  # receipts, the oldest first
     sells: bool = False  # so that the same can be ordered again
 
 
@@ -476,6 +492,11 @@ def order_page(
             closed=around.closed, changed=around.pay_changed,
         )  # fmt: skip
     asked = requests_box(order, language, times(order.get("requests", []), "at", now, words))
+    receipts = "".join(
+        f'<a class="go" href="/-/order/{around.link}/receipt/{one["number"]}?lang={language}">'
+        f"{words[PAPERS[one['kind']]].format(number=one['number'])}</a>"
+        for one in around.papers
+    )
     again = ""
     if around.sells and order["step"] in ("delivered", "canceled"):
         again = again_form(around.link, order["number"], language)
@@ -487,7 +508,8 @@ def order_page(
     body = (
         f"{said}{asked}<p>{e(text)}</p>{_money_notes(order, words, currency)}{pay}{keep}"
         f"{_save_link(around.address, words)}"
-        f'<section class="box"><h2>{words["products"]}</h2>{rows(lines, "sum")}{who}</section>'
+        f'<section class="box"><h2>{words["products"]}</h2>{rows(lines, "sum")}{who}'
+        f"{receipts}</section>"
         f'<section class="box"><h2>{words["happened"]}</h2>{_steps(order, now, words)}</section>'
         f"{help_form(order, around.reasons, language, around.help_given)}"
         f"{how_was_it(order, language, around.answer_given)}{again}"

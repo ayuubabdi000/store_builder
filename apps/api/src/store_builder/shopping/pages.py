@@ -54,6 +54,7 @@ from store_builder.shopping.forms import (
 from store_builder.shopping.help import chosen, line_name, missing_page, orders_list, written
 from store_builder.shopping.links import link_of, order_of
 from store_builder.shopping.looks import money, page, rows
+from store_builder.shopping.receipt import receipt_page
 from store_builder.shopping.words import WORDS
 from store_builder.trust.pages import (
     MOST_BYTES,
@@ -344,6 +345,9 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
             pay_changed=not still,
             link=request.path_params["link"],
             reasons=reasons_now(one, (await ways(store))["return_days"], datetime.now(UTC)),
+            papers=await store.find(
+                "receipts", {"order_id": one["_id"]}, sort=[("number", 1)], limit=100
+            ),
             sells=not closed and await takes(store) == "real",
         )
 
@@ -360,6 +364,24 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         about = await around(request, store, one, closed=closed, name=name)
         about.report = report_form(REPORT_WORDS[language], {}, do="report")
         return shown_page(order_page(one, about, language, languages(settings)))
+
+    @router.get("/-/order/{link}/receipt/{number}")
+    async def receipt(request: Request, link: str, number: str) -> Response:
+        """Only for whoever has the private link of this order."""
+        found = await placed(request, link)
+        if found is None or not re.fullmatch(r"[1-9]\d{0,8}", number):
+            return nothing()
+        store, one, _ = found
+        language = spoken(request, one["language"])
+        name, _ = await names(store)
+        if refused(request, [("cart", MOST_PER_CLIENT, MOST_PER_STORE)]):
+            return too_often(language, name)
+        which = {"order_id": one["_id"], "number": int(number)}
+        paper = await store.find_one("receipts", which)
+        if paper is None:
+            return nothing(language)
+        back = f"/-/order/{link}?lang={language}"
+        return shown_page(receipt_page(paper, name, language, back))
 
     @router.post("/-/order/{link}")
     async def change(request: Request, link: str) -> Response:

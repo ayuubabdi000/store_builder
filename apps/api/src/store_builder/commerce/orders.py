@@ -56,6 +56,7 @@ class Buyer:
     language: Language
     pay_hours: int
     return_days: int
+    company: Record | None = None  # its name and tax number, for the receipt
     phone_print: bytes = b""  # for codes that work once for each number
 
 
@@ -130,6 +131,7 @@ def _record(cart: Record, looked: Seen, number: int) -> Record:
                 "line_total_minor": line.line_total_minor,
                 **({"usual_minor": line.usual_unit_minor} if line.usual_unit_minor else {}),
                 **({"discount_minor": less} if less else {}),
+                **({"tax_free": True} if line.product_id in looked.tax_free else {}),
             }
             for line, less in zip(seen.items, shares, strict=True)
         ],
@@ -148,6 +150,7 @@ def _record(cart: Record, looked: Seen, number: int) -> Record:
         "created_at": now,
         "state": "new",
         "revision": 1,
+        **({"tax_rate": looked.tax_rate} if looked.tax_rate else {}),
     }
 
 
@@ -176,6 +179,7 @@ def _real(order: Record, buyer: Buyer) -> Record:
         "delivery": buyer.delivery,
         "payment": buyer.payment,
         "return_days": buyer.return_days,
+        **({"company": buyer.company} if buyer.company else {}),
         "goods_minor": order["total_minor"] + discount_of(order),
         "total_minor": order["total_minor"] + buyer.delivery["price_minor"],
         "step": step,

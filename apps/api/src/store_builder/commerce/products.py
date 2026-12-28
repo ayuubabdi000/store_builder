@@ -71,6 +71,7 @@ class Content(Strict):
     category: Name
     price_minor: Minor
     availability: Availability = "available"
+    tax_free: bool = False
     attributes: list[NameValue] = Field(default_factory=list, max_length=20)
     options: list[Option] = Field(default_factory=list, max_length=MAX_OPTIONS)
     variants: list[Variant] = Field(default_factory=list, max_length=MAX_VARIANTS)
@@ -152,6 +153,7 @@ class ProductView(Strict):
     price_minor: int
     currency: str
     availability: Availability
+    tax_free: bool
     attributes: list[NameValue]
     options: list[Option]
     variants: list[VariantView]
@@ -316,6 +318,7 @@ def _product_view(product: Record, source: Record | None) -> ProductView:
         approved=product["status"] == "approved",
         is_example=product.get("is_example", False),
         held="held" in product,
+        tax_free=product.get("tax_free", False),
         lowered=Lowered(**product["lowered"]) if "lowered" in product else None,
         now_minor=costs.now,
         usual_minor=costs.usual,

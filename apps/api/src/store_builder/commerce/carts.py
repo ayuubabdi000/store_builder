@@ -137,6 +137,8 @@ class Seen:
     view: CartView
     sums: Sums | None = None
     code: Record | None = None
+    tax_free: frozenset[UUID] = frozenset()  # products
+    tax_rate: int = 0
 
 
 async def describe(store: StoreData, items: Sequence[Record], word: str | None = None) -> CartView:
@@ -176,6 +178,8 @@ async def look_at(
         seen.append([word, sums.discount])
     currency = str(products[lines[0].product_id]["currency"])
     selling = await ways(store) if is_real(await store.about()) else None
+    free = frozenset(key for key, one in products.items() if one.get("tax_free"))
+    rate = (selling or {}).get("tax", {}).get("rate", 0)
     prices = [area["price_minor"] for area in selling["areas"]] if selling else []
     view = CartView(
         items=lines,
@@ -192,7 +196,7 @@ async def look_at(
         delivery_from_minor=min(prices, default=None),
         collect=bool(selling and selling["collect"]["on"]),
     )
-    return Seen(view, sums, counts)
+    return Seen(view, sums, counts, free, rate)
 
 
 async def read_cart(store: StoreData, token: str | None) -> CartView:

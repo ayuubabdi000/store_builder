@@ -15,12 +15,14 @@ from store_builder.agents.schemas import Strict
 from store_builder.commerce.codes import giving_back, using_again
 from store_builder.commerce.order_states import changed, revision_of
 from store_builder.commerce.orders import DETAILS_LAST, OPEN_LASTS, TRIES
+from store_builder.commerce.receipts import money_back, receipt_of
 from store_builder.commerce.selling import ways
 from store_builder.commerce.stock import returning, taking
 from store_builder.core.database import (
     Change,
     ConditionFailed,
     Insert,
+    Numbered,
     Record,
     Remove,
     StoreData,
@@ -177,8 +179,13 @@ async def change_step(store: StoreData, number: int, wish: NextStep, user_id: UU
         confirms = wish.paid
     elif wish.paid is not None or (wish.arrived_minor is not None and not confirms):
         raise _not_allowed()  # money is only confirmed where the table says so
+    papers: list[Numbered] = []
     if confirms:
         _confirm(payment, order, wish.arrived_minor, now)
+        about, selling = await store.about(), await ways(store)
+        # An order never has two of them, whatever happened before.
+        if not await store.find_one("receipts", {"order_id": order["_id"], "kind": "paid"}):
+            papers = [receipt_of(order, payment["arrived_minor"], about, selling, now)]
     if to == "to_pay":
         fields["pay_until"] = now + timedelta(hours=(await ways(store))["pay_hours"])
     elif "pay_until" in order:
@@ -199,7 +206,9 @@ async def change_step(store: StoreData, number: int, wish: NextStep, user_id: UU
             fields["details_until"] = _later(order, now)
     if payment != order["payment"]:
         fields["payment"] = payment
-    return await _save(store, order, to, "owner", wish.note, now, fields, gone, stock, user_id)
+    return await _save(
+        store, order, to, "owner", wish.note, now, fields, gone, [*stock, *papers], user_id
+    )
 
 
 def _ask_for_money() -> AppError:
@@ -240,7 +249,7 @@ async def _save(
     now: datetime,
     fields: Record,
     gone: list[str],
-    stock: Sequence[Change | Remove],
+    parts: Sequence[Change | Remove | Numbered],
     user_id: UUID | None = None,
 ) -> Record:
     """The step, the stock, and the history, or nothing at all."""
@@ -261,7 +270,7 @@ async def _save(
     try:
         await store.save_together(
             Change("orders", same, update, required=True),
-            *stock,
+            *parts,
             Insert("events", [event]),
             # A corrected payment number is no new step.
             *([Tell(order["_id"], to)] if order["customer_email"] and to != step else []),
@@ -318,7 +327,9 @@ async def note_returned(store: StoreData, number: int, wish: Returned, user_id: 
     same = {"number": number, "revision": wish.revision}
     try:
         await store.save_together(
-            Change("orders", same, {"$set": fields}, required=True), Insert("events", [event])
+            Change("orders", same, {"$set": fields}, required=True),
+            *await money_back(store, {**order, **fields}, payment["returned_minor"], now),
+            Insert("events", [event]),
         )
     except ConditionFailed:
         raise changed() from None
