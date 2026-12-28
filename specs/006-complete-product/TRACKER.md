@@ -35,13 +35,23 @@
 | Own web address | 🔨 built, switched off | No | Such as `honeywick.com`. Old links go on working. |
 | Trial of an own web address on your server | 🙋 | - | Together with you, after a backup. The steps are in the [server guide](../../infra/server/README.md). |
 
+## Release 4: Trust
+
+**Built on 2026-12-28, not tested yet.**
+
+| Part | State | On GitHub | What it means |
+|------|-------|-----------|---------------|
+| Photos when something is damaged | 🔨 built, not tested | No | Up to 3, without the place where they were taken. Only the owner sees them. |
+| Remembered details | 🔨 built, not tested | No | Only after a tick, only on the device, for 180 days |
+| Public reviews | 🔨 built, not tested | No | Only after a delivered real order. Owners can answer and report, and not remove. |
+| One sentence about reviews in the terms | 🙋 | - | A lawyer reads it, before the first public review |
+
 ## The later releases
 
 Each gets its own plan when it is its turn, and you approve it before I build.
 
 | Release | What it brings | State | Needs you |
 |---------|----------------|-------|-----------|
-| 4. Trust | Photos of damage, remembered address, reviews | ⬜ [Plan](release-4.md) approved, begins when Releases 2 and 3 are green | A lawyer reads one sentence, before the first public review |
 | 5. Growing | Test copy, 30 stores, owners pay you | ⬜ | A bigger server, your prices |
 | Later | Automatic payment | ⬜ | A payment company that accepts owners in Somalia |
 

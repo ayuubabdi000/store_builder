@@ -218,7 +218,9 @@ Before anything of it goes to a server, all tests run once, and T650, T664, and 
 
 # Release 4: Trust
 
-**Input**: [release-4.md](release-4.md). Approved on 2026-12-28. It begins once Releases 2 and 3 are green.
+**Input**: [release-4.md](release-4.md). Approved on 2026-12-28.
+
+**Built on 2026-12-28, and not tested yet**, because the owner stopped the tests. A cross means here: the code and its tests are written, and the types fit.
 
 ## Phase 16: A Photo When Something Is Damaged, User Story 10 (P2)
 
@@ -226,11 +228,11 @@ Before anything of it goes to a server, all tests run once, and T650, T664, and 
 
 **Independent Test**: photos added to a request, seen by the owner, and gone with the other details.
 
-- [ ] T673 [US10] Write the migration `apps/api/migrations/0032_photos.py` with "What Is Saved" of `release-4.md` · FR-525
-- [ ] T674 [P] [US10] Write tests for three photos, a fourth one, a photo with a place in it, a file that is no photo, a bomb, a big one, a stop in the middle, deleting with the details, helpers, and two owners, in `TESTS/test_photos.py` · FR-525, NFR-501, NFR-506
-- [ ] T675 [US10] Read forms with files without a new package in `API/shopping/uploads.py` · FR-525
-- [ ] T676 [US10] Take photos with a request in `API/commerce/requests.py` and `API/shopping/`, in English and Somali, and delete them in `API/commerce/retention.py` · FR-525, FR-538
-- [ ] T677 [US10] Show them beside the request in `PAGES/workspaces/[id]/orders/[number]/` · FR-525
+- [x] T673 [US10] Write the migration `apps/api/migrations/0032_photos.py` with "What Is Saved" of `release-4.md` · FR-525
+- [x] T674 [P] [US10] Write tests for three photos, a fourth one, a photo with a place in it, a file that is no photo, a bomb, a big one, a stop in the middle, deleting with the details, helpers, and two owners, in `TESTS/test_photos.py` · FR-525, NFR-501, NFR-506
+- [x] T675 [US10] Read forms with files without a new package in `API/shopping/uploads.py` · FR-525
+- [x] T676 [US10] Take photos with a request in `API/commerce/requests.py` and `API/shopping/`, in English and Somali, and delete them in `API/commerce/retention.py` · FR-525, FR-538
+- [x] T677 [US10] Show them beside the request in `PAGES/workspaces/[id]/orders/[number]/` · FR-525
 
 ## Phase 17: Not Typing the Address Again, User Story 11 (P3)
 
@@ -238,8 +240,8 @@ Before anything of it goes to a server, all tests run once, and T650, T664, and 
 
 **Independent Test**: two orders on one phone, with and without the choice, and then forgetting.
 
-- [ ] T678 [P] [US11] Write tests for the box that is not ticked, another store, another device, a changed cookie, the store's own pages, forgetting, and a search in everything that is saved, in `TESTS/test_details.py` · FR-526, NFR-506
-- [ ] T679 [US11] Remember and forget details in `API/shopping/device.py`, on the page for ordering and under "My orders", in English and Somali · FR-526, FR-538
+- [x] T678 [P] [US11] Write tests for the box that is not ticked, another store, another device, a changed cookie, the store's own pages, forgetting, and a search in everything that is saved, in `TESTS/test_details.py` · FR-526, NFR-506
+- [x] T679 [US11] Remember and forget details in `API/shopping/device.py`, on the page for ordering and under "My orders", in English and Somali · FR-526, FR-538
 
 ## Phase 18: Public Reviews, User Story 12 (P3)
 
@@ -247,17 +249,17 @@ Before anything of it goes to a server, all tests run once, and T650, T664, and 
 
 **Independent Test**: good, bad, and insulting reviews, each followed to its end.
 
-- [ ] T680 [US12] Write the migration `apps/api/migrations/0033_reviews.py` · FR-527
-- [ ] T681 [P] [US12] Write tests for an order that is not delivered, a test order, twice for one product, the same number, phone numbers in a text, taking back, answers, reports, both decisions, a deleted product, what others see, and two owners, in `TESTS/test_product_reviews.py` · FR-527 to FR-529, NFR-501
-- [ ] T682 [US12] Build reviews in `API/commerce/product_reviews.py` · FR-527, FR-528
-- [ ] T683 [US12] Write and take back a review on the page of an order, and show all of a product at `/-/reviews`, in English and Somali, in `API/shopping/reviews.py` · FR-527, FR-529, FR-538
-- [ ] T684 [US12] Show stars and reviews on the page of a product, in a protected part of the storefront, `storefront/src/lib/Reviews.tsx` · FR-528, NFR-503
-- [ ] T685 [US12] Build the owner's page "Reviews" in `PAGES/workspaces/[id]/reviews/`, without any way to remove one · FR-528
-- [ ] T686 [US12] Build reported reviews for the operator in `API/operator/routes.py` and `PAGES/operator/` · FR-529
+- [x] T680 [US12] Write the migration `apps/api/migrations/0033_reviews.py` · FR-527
+- [x] T681 [P] [US12] Write tests for an order that is not delivered, a test order, twice for one product, the same number, phone numbers in a text, taking back, answers, reports, both decisions, a deleted product, what others see, and two owners, in `TESTS/test_product_reviews.py` · FR-527 to FR-529, NFR-501
+- [x] T682 [US12] Build reviews in `API/commerce/product_reviews.py` · FR-527, FR-528
+- [x] T683 [US12] Write and take back a review on the page of an order, and show all of a product at `/-/reviews`, in English and Somali, in `API/shopping/reviews.py` · FR-527, FR-529, FR-538
+- [x] T684 [US12] Show stars and reviews on the page of a product, in a protected part of the storefront, `storefront/src/lib/Reviews.tsx` · FR-528, NFR-503
+- [x] T685 [US12] Build the owner's page "Reviews" in `PAGES/workspaces/[id]/reviews/`, without any way to remove one · FR-528
+- [x] T686 [US12] Build reported reviews for the operator in `API/operator/routes.py` and `PAGES/operator/` · FR-529
 
 ## Phase 19: Final Checks of Release 4
 
 - [ ] T687 [P] Write one short browser test for each part in `tests/e2e/photos.spec.ts`, `details.spec.ts`, and `reviews.spec.ts` · NFR-503
-- [ ] T688 Add the new data to the download, to deleting, and to the privacy pages and texts · FR-539
-- [ ] T689 Update the documents and the list of Somali texts · FR-538
+- [x] T688 Add the new data to the download, to deleting, and to the privacy pages and texts · FR-539
+- [x] T689 Update the documents and the list of Somali texts · FR-538
 - [ ] T690 Let the lawyer read the sentence about reviews in the terms. **Needs the owner.** · FR-527

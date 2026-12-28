@@ -8,7 +8,7 @@ A shopper can show a photo of something broken, does not have to type the addres
 
 **Order**: photos of damage, remembered details, reviews. Reviews come last, because they are the biggest part and only help once a store has customers.
 
-**First**: Releases 2 and 3 have to be green. All three parts here stand on real orders.
+**Built before Releases 2 and 3 were fully tested**, because the owner wanted to go on. So all three have to be tested together before anything goes to a server.
 
 ## Decisions
 
@@ -52,7 +52,7 @@ A shopper can show a photo of something broken, does not have to type the addres
 | Where | New | Rules |
 |-------|-----|-------|
 | `request_photos` (new, of a store) | order, request, picture, `delete_at` | At most 3 for each request, and 1 megabyte each |
-| `product_reviews` (new, of a store) | product, order, stars, text, language, month, `state` (`shown`, `taken_back`, `removed`), answer, report | One for each order and product. 1 to 5 stars. Text up to 1,000 letters. |
+| `product_reviews` (new, of a store) | product, order, stars, text, language, when, `state` (`shown`, `removed`), answer, report. One that is taken back is deleted. | One for each order and product. 1 to 5 stars. Text up to 1,000 letters. |
 | Cookie `__Host-details` | name, phone, address, email, way of delivery, kind of payment | Only on the device, sealed, 180 days |
 
 ## Addresses

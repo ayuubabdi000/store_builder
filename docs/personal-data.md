@@ -25,6 +25,9 @@ Data Protection Act asks for the list of services.
 | Whom shoppers pay: service, number, and name | Owners | **Shown to everybody who has ordered** | Until the store is deleted, also in its orders |
 | Receipts: what was bought, the sums, and the tax. **No private name, number, or address.** A company's name and tax number, if the shopper typed them. | Shoppers from companies | Books of the owner | Until the store is deleted. **Open:** how long they must be kept |
 | Which order used a code. With "once for each phone number", also a fingerprint of the number. | Shoppers | So that nobody uses a code twice | 30 days after the code has ended, or until the order is canceled |
+| Photos of something damaged, without hidden details | Shoppers | So that the owner can help | With the shopper's other details, 30 days after the end |
+| Reviews: stars, words, month, and the owner's answer. **Public, and without a name.** Inside, which order it belongs to. | Shoppers | So that others can decide | Until the shopper removes it, or the store is deleted |
+| Name, number, address, and choices for the next order, **only in the shopper's browser**, and only after a tick | Shoppers | Not typing them again | 180 days, or until the shopper forgets them |
 | Helpers of a store: email address, what they may do, and since when | Helpers | So that owners can share the work | Until the store is deleted. After helpers delete their own account: without their address. |
 | How many people came to a store on each day, and which products were opened. **Only sums.** To count somebody once a day, a fingerprint is in the memory of the program until midnight, and is never saved. | Nobody in particular | Numbers for the owner | 90 days |
 | Web address of a store, and the proof for it | Owners | **Public** | Until it is disconnected |

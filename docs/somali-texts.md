@@ -800,3 +800,43 @@ message `domain_lost` in `apps/api/src/store_builder/mail/texts.py`.
 | 661 | Choose a password for your own account with {email}. Nobody else sees it, also not the owner of the store. | U dooro furaha sirta ah akoonkaaga {email}. Cid kale ma aragto, xitaa milkiilaha dukaanka. | |
 | 662 | Make my account and help | Samee akoonkayga oo caawi | |
 | 663 | It works once, for 7 days. Ask the owner of the store for a new one. | Hal mar ayay shaqaysaa, muddo 7 maalmood ah. Weydii milkiilaha dukaanka mid cusub. | |
+
+## Photos, remembered details, and reviews
+
+Also new: the parts about photos, reviews, and cookies in `apps/api/src/store_builder/trust/pages.py`, and six words in
+`storefront/src/lib/words.ts`, from `reviews` to `moreReviews`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 664 | Photos (only if you want) | Sawirro (haddii aad rabto oo keliya) | |
+| 665 | Up to 3, each up to 10 megabytes. Only the owner sees them. The place where you took them is removed. | Ilaa 3, midkiiba ilaa 10 megabyte. Milkiilaha oo keliya ayaa arka. Goobta aad ka qaadday waa laga saaraa. | |
+| 666 | Choose at most 3 photos. Your text is still there. | Dooro ugu badnaan 3 sawir. Qoraalkaagii weli wuu jiraa. | |
+| 667 | One of the files is not a photo that we can open, or is larger than 10 megabytes. Your text is still there. Please choose the photos again. | Mid ka mid ah faylasha ma aha sawir aan furi karno, ama wuu ka weyn yahay 10 megabyte. Qoraalkaagii weli wuu jiraa. Fadlan mar kale dooro sawirrada. | |
+| 668 | These photos are too large together. Go back, and choose smaller ones. | Sawirradani wadar ahaan aad bay u weyn yihiin. Dooro kuwo yar. | |
+| 669 | Photos sent: {n} | Sawirro la diray: {n} | |
+| 670 | Remember my details on this device | Ku xasuuso faahfaahintayda qalabkan | |
+| 671 | For your next order in this store, for up to 180 days. Do not choose it on a device that others use too. | Dalabkaaga xiga ee dukaankan, ilaa 180 maalmood. Ha dooran haddii dad kale ay isticmaalaan qalabkan. | |
+| 672 | We filled in what this device remembers. | Waxaan ku buuxinnay waxa qalabkani xasuusto. | |
+| 673 | Forget my details on this device | Ka tirtir faahfaahintayda qalabkan | |
+| 674 | What others may read | Waxa dadka kale akhrin karaan | |
+| 675 | Your stars and words help others. Nobody sees your name or your order. | Xiddigahaaga iyo erayadaadu dadka kale ayay caawiyaan. Cidna ma aragto magacaaga ama dalabkaaga. | |
+| 676 | How many stars? | Immisa xiddigood? | |
+| 677 | {n} of 5 stars | {n} ka mid ah 5 xiddigood | |
+| 678 | Your words | Erayadaada | |
+| 679 | Only if you want. Without names, numbers, or addresses. | Haddii aad rabto oo keliya. Magac, lambar, iyo cinwaan la'aan. | |
+| 680 | Everybody may read this, without my name | Qof walba wuu akhrin karaa, magacayga la'aan | |
+| 681 | Show my review | Tus qiimayntayda | |
+| 682 | Choose the stars, tick the box, and write up to 1000 letters. | Dooro xiddigaha, calaamadee sanduuqa, qorna ilaa 1000 xaraf. | |
+| 683 | Write it without a phone number, an email address, or a web address. | Qor adigoo aan ku darin lambar telefoon, iimayl, ama ciwaan web. | |
+| 684 | Somebody with your phone number has reviewed this product already. | Qof leh lambarkaaga ayaa hore u qiimeeyay alaabtan. | |
+| 685 | This is not possible any more. | Tani mar dambe suurtagal ma aha. | |
+| 686 | Your review was removed by the people who run Store Builder. The reason: {why} | Qiimayntaada waxaa saaray dadka maamula Store Builder. Sababta: {why} | |
+| 687 | The owner answers: | Milkiiluhu wuxuu ku jawaabay: | |
+| 688 | Remove my review | Ka saar qiimayntayda | |
+| 689 | Nobody has written a review yet. | Weli cidna ma qorin qiimayn. | |
+| 690 | 1 review | 1 qiimayn | |
+| 691 | {n} reviews | {n} qiimayn | |
+| 692 | All reviews are here, the newest first. Only people who bought it here can write one. | Dhammaan qiimaynadu waa halkan, kuwa ugu cusub ayaa ugu horreeya. Dadka halkan ka iibsaday oo keliya ayaa qori kara. | |
+| 693 | bought here | halkan ayuu ka iibsaday | |
+| 694 | Back to the product | Ku noqo alaabta | |
+| 695 | Reviews | Qiimaynaha | |
