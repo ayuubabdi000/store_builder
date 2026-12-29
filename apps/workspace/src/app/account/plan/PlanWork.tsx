@@ -17,7 +17,8 @@ export function PlanWork({ plan, language }: { plan: Plan; language: Language })
 
   if (waiting && plan.coins.length === 0) return <p className="notice" role="status">{fill(t.waiting, { name: waiting.name })}</p>;
   if (plan.checkout?.state === "seen" || plan.checkout?.state === "short") return null; // that one first
-  if (plan.offers.length === 0) return <p className="hint">{t.noOffers}</p>;
+  // Without room, the note above has said why.
+  if (plan.offers.length === 0) return plan.room === "none" ? null : <p className="hint">{t.noOffers}</p>;
   return (
     <>
       {waiting && <p className="notice" role="status">{fill(t.waiting, { name: waiting.name })}</p>}

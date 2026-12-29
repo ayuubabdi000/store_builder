@@ -267,7 +267,7 @@ def test_the_operator_decides(app: FastAPI, client: TestClient, owner: Owner, ho
     [listed] = boss.client.get(f"{OP}/requests").json()["asked"]
     assert listed["store_id"] == str(honey.id) and listed["email"] == owner.email
     # The list shows no number. Looking at one store is recorded.
-    assert "061" not in str(listed)
+    assert "061 234 5678" not in str(listed) and "methods" not in listed
     seen = boss.client.get(f"{OP}/requests/{honey.id}").json()
     assert seen["methods"][0]["number"] == "061 234 5678" and seen["areas"][0]["name"] == "Hodan"
     assert seen["missing"] == [] and seen["contact"]["phone"] == CONTACT["phone"]

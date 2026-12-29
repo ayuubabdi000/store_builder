@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ConfirmAddress } from "@/components/ConfirmAddress";
 import { Notice } from "@/components/Notice";
 import { Price, useCreditsOn } from "@/components/Prices";
@@ -22,6 +22,7 @@ type Props = {
 };
 
 const KIND = "publish_store";
+const WAITING = 30_000; // milliseconds between looks, while the store waits for a place
 const STATES: Record<Deployments["deployments"][number]["status"], string> = {
   queued: "Waiting to start",
   building: "Building",
@@ -34,12 +35,19 @@ const STATES: Record<Deployments["deployments"][number]["status"], string> = {
 };
 
 export function DeployWork({ path, version, firstJob, firstDeployments, account, contact, name }: Props) {
-  const { job, content, error, busy, working, act } = useStoreWork(
+  const { job, content, error, busy, working, act, refresh } = useStoreWork(
     path,
     "/deployments",
     firstJob,
     firstDeployments,
   );
+  // It goes online by itself, so the page looks from time to time.
+  const waits = content.waits;
+  useEffect(() => {
+    if (!waits) return;
+    const timer = setInterval(() => document.visibilityState === "visible" && refresh(), WAITING);
+    return () => clearInterval(timer);
+  }, [waits, refresh]);
   const creditsOn = useCreditsOn(); // then a paid plan counts, and not a confirmed address
   const [asking, setAsking] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -76,11 +84,11 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
       {content.url && (
         <section className="card" aria-labelledby="online">
           <h2 id="online" ref={headline} tabIndex={-1}>
-            {closed ? "Your store is offline" : content.is_example ? "Published as practice" : "Your store is online"}
+            {closed ? "Your store is offline" : content.server_lost ? "Your store cannot be opened now" : content.is_example ? "Published as practice" : "Your store is online"}
           </h2>
           {!closed && !content.is_example ? (
             <>
-              <p>Version {content.live_version} is open to everybody. This is its link:</p>
+              <p>{content.server_lost ? "Its link stays the same:" : `Version ${content.live_version} is open to everybody. This is its link:`}</p>
               <StoreLink url={content.url} name={name} />
             </>
           ) : (
@@ -157,6 +165,29 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
         </section>
       )}
 
+      {content.server_lost && !closed && (
+        <section className="card" aria-labelledby="server-lost">
+          <h2 id="server-lost">What has happened</h2>
+          <p role="status">
+            <strong>Its server does not answer.</strong> All places on our other servers are taken. Your store opens again by itself, as
+            soon as its server is back or there is a place. Nothing is lost, and you do not have to do anything.
+          </p>
+        </section>
+      )}
+
+      {content.waits && !publishing && (
+        <section className="card" aria-labelledby="waits">
+          <h2 id="waits">Your store waits for a place</h2>
+          <p role="status">
+            <strong>It is not online yet.</strong> Every store needs a place on a server, and all of them are taken. As soon as there is one,
+            we test your store and put it online. You do not have to do anything.
+          </p>
+          <div className="actions">
+            <button type="button" className="quiet" disabled={busy} onClick={() => act("DELETE", "/deployments/waiting")}>Do not put it online by itself</button>
+          </div>
+        </section>
+      )}
+
       {publishing ? (
         <section className="card" aria-labelledby="progress">
           <h2 id="progress">Publishing version {version.number}</h2>
@@ -179,7 +210,7 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
           )}
         </section>
       ) : (
-        !isLive && (
+        !isLive && !content.waits && (
           <section className="card" aria-labelledby="version">
             <h2 id="version">Version {version.number}</h2>
             <p>Made on {day(version.created_at)}.{closed && " Publishing it opens your store again."}</p>

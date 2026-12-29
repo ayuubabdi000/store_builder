@@ -21,7 +21,8 @@ from typing import Any, Protocol
 AGAIN = 60  # seconds until the second look. One bad answer alone is no alarm.
 KNOWN = {
     "database", "worker", "shops", "stores", "previews", "backup", "space",
-    "text", "pictures", "search", "mail", "sign_up",
+    "text", "pictures", "search", "mail", "sign_up", "payments",
+    "credits", "hosting", "servers", "orders", "renewals",
 }  # fmt: skip
 Fetch = Callable[[str, dict[str, str]], tuple[int, bytes]]
 Ask = Callable[..., Any]

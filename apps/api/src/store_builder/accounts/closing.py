@@ -91,7 +91,7 @@ async def put_back(workspace: Workspace, user: CurrentUser, request: Request) ->
         raise AppError(
             409,
             "no_place",
-            f"The server is full. {MOST_SHOPS} stores are online already.",
+            "There is no room for another store at the moment.",
             "Your store is safe. Try again later.",
             work_saved=True,
         )

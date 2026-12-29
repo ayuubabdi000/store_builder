@@ -133,6 +133,7 @@ class Settings(BaseSettings):
             if isinstance(value, SecretStr):
                 secret = value.get_secret_value()
                 hide(secret, urlsplit(secret).password or "" if "://" in secret else "")
+        hide(*self.hosting_secret.get_secret_value().split(","))  # each of the two alone
         return self
 
     def mail_problem(self) -> str:
@@ -152,6 +153,37 @@ class Settings(BaseSettings):
         """Networks and coins that owners can pay with."""
         given = [one.strip().lower() for one in self.chainpayments_coins.split(",")]
         return [(one.partition("/")[0], one.partition("/")[2]) for one in given if one]
+
+    # Servers for stores (010). "pretend" has invented servers and prices, and buys nothing.
+    hosting_provider: Literal["off", "pretend", "hostinger"] = "off"
+    hostinger_token: SecretStr = SecretStr("")  # only for the worker
+    # Between our servers. While it is being changed: the new one, a comma, and the old one.
+    hosting_secret: SecretStr = SecretStr("")
+    hosting_address: str = ""  # of the main server, the only one that other servers answer
+    hosting_version: str = ""  # of the finished programs that a new server gets
+
+    @model_validator(mode="after")
+    def hosting_is_safe(self) -> Self:
+        """The errors name the setting, and never its value."""
+        real_website = self.app_env == "production" and self.test_copy == "off"
+        if self.hosting_provider == "pretend" and real_website:
+            raise ValueError("HOSTING_PROVIDER=pretend shows servers that do not exist.")
+        if self.hosting_provider == "hostinger" and not real_website:
+            raise ValueError("HOSTING_PROVIDER=hostinger spends real money. Only the real website.")
+        secrets = self.hosting_secret.get_secret_value().split(",")
+        if self.hosting_provider != "off" and (len(secrets) > 2 or min(map(len, secrets)) < 32):
+            raise ValueError("HOSTING_SECRET needs at least 32 characters, or two such values.")
+        return self
+
+    def hosting_problem(self) -> str:
+        """What is missing for reaching the provider. Only the worker does, so only it looks."""
+        if self.hosting_provider == "hostinger":
+            if not self.hostinger_token.get_secret_value():
+                return "Set HOSTINGER_TOKEN for HOSTING_PROVIDER=hostinger."
+            for name in ("hosting_address", "hosting_version"):
+                if not getattr(self, name):
+                    return f"Set {name.upper()} for HOSTING_PROVIDER=hostinger."
+        return ""
 
     @model_validator(mode="after")
     def test_and_real_payments_are_apart(self) -> Self:

@@ -26,6 +26,7 @@ KINDS = (
     "second_removed",
     "plan_ends",
     "plan_late",
+    "plan_offline",
     "plan_stopped",
     "plan_confirmed",
     "plan_refused",
@@ -34,6 +35,7 @@ KINDS = (
     "credits_30",
     "credits_7",
     "credits_1",
+    "room",
 )
 # kind: (subject, text). {link} is a one-time link, and {home} the address of Store Builder.
 TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
@@ -122,6 +124,12 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "switch it on again: {home}/account\n\nIf you did not ask for it, set a new password "
             "now: {home}/forgot\n",
         ),
+        "room": (
+            "There is room for your store",
+            "Hello,\n\nyou wanted to know when there is room for another store. There is some "
+            "now: {home}/account/plan\n\nWe keep no place for you, so somebody else may be "
+            "faster. This message comes once.\n",
+        ),
         "plan_ends": (
             "Your plan ends soon",
             "Hello,\n\nyour plan for Store Builder ends soon. The day, and how to go on, is on "
@@ -129,13 +137,19 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
         ),
         "plan_late": (
             "Your plan has ended",
-            "Hello,\n\nyour plan for Store Builder has ended. Everything still works for 14 days. "
-            "After that your stores go offline until you choose a plan: {home}/account/plan\n\n"
+            "Hello,\n\nyour plan for Store Builder has ended. Everything still works for some "
+            "days. The day on which your stores go offline is on this page, and you can choose a "
+            "plan there: {home}/account/plan\n\nNothing is deleted.\n",
+        ),
+        "plan_offline": (
+            "Your stores go offline soon",
+            "Hello,\n\nyour plan for Store Builder has ended, and your stores go offline soon. "
+            "The day is on this page. With a plan, they stay online: {home}/account/plan\n\n"
             "Nothing is deleted.\n",
         ),
         "plan_stopped": (
             "Your stores are offline",
-            "Hello,\n\nyour plan ended 14 days ago, so your stores are offline now. Nothing is "
+            "Hello,\n\nyour plan has ended, so your stores are offline now. Nothing is "
             "deleted. You can still finish open orders, download your data, and leave.\n\nWith a "
             "plan, your stores come back by themselves: {home}/account/plan\n",
         ),
@@ -163,7 +177,7 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "In 30 days, AI work needs a plan",
             "Hello,\n\nin 30 days, AI work and publishing in Store Builder need a paid plan. AI "
             "work then costs credits, which come with each plan.\n\nWithout a plan, nothing is "
-            "deleted. Stores that are online stay online for 14 more days. Work by hand, open "
+            "deleted. Stores that are online stay online for some more days. Work by hand, open "
             "orders, downloading, and leaving go on.\n\nThe exact day, and all plans with their "
             "prices: {home}/account/plan\n",
         ),
@@ -171,7 +185,7 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "In a week, AI work needs a plan",
             "Hello,\n\nin a week, AI work and publishing in Store Builder need a paid plan. AI "
             "work then costs credits, which come with each plan.\n\nWithout a plan, nothing is "
-            "deleted. Stores that are online stay online for 14 more days. Work by hand, open "
+            "deleted. Stores that are online stay online for some more days. Work by hand, open "
             "orders, downloading, and leaving go on.\n\nThe exact day, and all plans with their "
             "prices: {home}/account/plan\n",
         ),
@@ -179,7 +193,7 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Tomorrow, AI work needs a plan",
             "Hello,\n\ntomorrow, AI work and publishing in Store Builder need a paid plan. AI "
             "work then costs credits, which come with each plan.\n\nWithout a plan, nothing is "
-            "deleted. Stores that are online stay online for 14 more days. Work by hand, open "
+            "deleted. Stores that are online stay online for some more days. Work by hand, open "
             "orders, downloading, and leaving go on.\n\nThe exact day, and all plans with their "
             "prices: {home}/account/plan\n",
         ),
@@ -288,6 +302,12 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Fadlan mar kale shid: {home}/account\n\nHaddii aanad codsan, hadda samee furaha sirta "
             "ah oo cusub: {home}/forgot\n",
         ),
+        "room": (
+            "Boos ayaa u bannaan dukaankaaga",
+            "Salaan,\n\nwaxaad rabtay inaad ogaato marka uu boos u bannaanaado dukaan kale. "
+            "Hadda waa la helayaa: {home}/account/plan\n\nBoos kuma hayno, markaa qof kale ayaa "
+            "kaa hormari kara. Farriintani hal mar ayay timaaddaa.\n",
+        ),
         "plan_ends": (
             "Qorshahaagu dhowaan ayuu dhammaanayaa",
             "Salaan,\n\nqorshahaaga Store Builder dhowaan ayuu dhammaanayaa. Maalinta, iyo sida "
@@ -297,15 +317,22 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
         "plan_late": (
             "Qorshahaagu wuu dhammaaday",
             "Salaan,\n\nqorshahaaga Store Builder wuu dhammaaday. Wax walba way sii shaqeynayaan "
-            "14 maalmood. Kaddib dukaamadaadu way xirmayaan ilaa aad qorshe doorato: "
-            "{home}/account/plan\n\nWaxba lama tirtiro.\n",
+            "dhowr maalmood. Maalinta ay dukaamadaadu xirmayaan boggan ayay ku qoran tahay, "
+            "halkaas ayaadna qorshe ka dooran kartaa: {home}/account/plan\n\nWaxba lama "
+            "tirtiro.\n",
+        ),
+        "plan_offline": (
+            "Dukaamadaadu dhowaan way xirmayaan",
+            "Salaan,\n\nqorshahaaga Store Builder wuu dhammaaday, dukaamadaaduna dhowaan way "
+            "xirmayaan. Maalintu boggan ayay ku qoran tahay. Haddii aad qorshe haysato, way "
+            "furnaanayaan: {home}/account/plan\n\nWaxba lama tirtiro.\n",
         ),
         "plan_stopped": (
             "Dukaamadaadu way xiran yihiin",
-            "Salaan,\n\nqorshahaagu 14 maalmood ka hor ayuu dhammaaday, markaa dukaamadaadu hadda "
-            "way xiran yihiin. Waxba lama tirtirin. Weli waad dhammaystiri kartaa dalabyada furan, "
-            "soo dejisan kartaa xogtaada, oo bixi kartaa.\n\nMarkaad qorshe haysato, "
-            "dukaamadaadu iskood ayay u soo noqdaan: {home}/account/plan\n",
+            "Salaan,\n\nqorshahaagu wuu dhammaaday, markaa dukaamadaadu hadda way xiran yihiin. "
+            "Waxba lama tirtirin. Weli waad dhammaystiri kartaa dalabyada furan, soo dejisan "
+            "kartaa xogtaada, oo bixi kartaa.\n\nMarkaad qorshe haysato, dukaamadaadu iskood "
+            "ayay u soo noqdaan: {home}/account/plan\n",
         ),
         "plan_confirmed": (
             "Lacag bixintaadu way timid",
@@ -332,7 +359,7 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Salaan,\n\n30 maalmood ka dib shaqada AI iyo daabacaadda Store Builder waxay u baahan "
             "doonaan qorshe la bixiyay. Shaqada AI markaas waxay ku kacaysaa dhibco, kuwaas oo la "
             "yimaada qorshe kasta.\n\nQorshe la'aan waxba lama tirtiro. Dukaamada online ka ah "
-            "waxay sii ahaanayaan 14 maalmood oo kale. Shaqada gacanta, dalabyada furan, "
+            "waxay sii ahaanayaan dhowr maalmood oo kale. Shaqada gacanta, dalabyada furan, "
             "soo dejinta, iyo ka tagiddu way sii socdaan.\n\nMaalinta saxda ah iyo dhammaan "
             "qorshayaasha oo qiimahoodu la socdo: {home}/account/plan\n",
         ),
@@ -341,7 +368,7 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Salaan,\n\ntoddobaad ka dib shaqada AI iyo daabacaadda Store Builder waxay u baahan "
             "doonaan qorshe la bixiyay. Shaqada AI markaas waxay ku kacaysaa dhibco, kuwaas oo la "
             "yimaada qorshe kasta.\n\nQorshe la'aan waxba lama tirtiro. Dukaamada online ka ah "
-            "waxay sii ahaanayaan 14 maalmood oo kale. Shaqada gacanta, dalabyada furan, "
+            "waxay sii ahaanayaan dhowr maalmood oo kale. Shaqada gacanta, dalabyada furan, "
             "soo dejinta, iyo ka tagiddu way sii socdaan.\n\nMaalinta saxda ah iyo dhammaan "
             "qorshayaasha oo qiimahoodu la socdo: {home}/account/plan\n",
         ),
@@ -350,7 +377,7 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Salaan,\n\nberri shaqada AI iyo daabacaadda Store Builder waxay u baahan "
             "doonaan qorshe la bixiyay. Shaqada AI markaas waxay ku kacaysaa dhibco, kuwaas oo la "
             "yimaada qorshe kasta.\n\nQorshe la'aan waxba lama tirtiro. Dukaamada online ka ah "
-            "waxay sii ahaanayaan 14 maalmood oo kale. Shaqada gacanta, dalabyada furan, "
+            "waxay sii ahaanayaan dhowr maalmood oo kale. Shaqada gacanta, dalabyada furan, "
             "soo dejinta, iyo ka tagiddu way sii socdaan.\n\nMaalinta saxda ah iyo dhammaan "
             "qorshayaasha oo qiimahoodu la socdo: {home}/account/plan\n",
         ),

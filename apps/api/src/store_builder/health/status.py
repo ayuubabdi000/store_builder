@@ -21,7 +21,9 @@ from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
     Client,
     CreditData,
+    OrderData,
     PlanData,
+    ServerData,
     SignData,
     SignUpData,
     connect,
@@ -88,9 +90,30 @@ PARTS = {
         "Emails cannot be sent.",
         "Look at your account at the email service, and at MAIL_ in the settings.",
     ),
+    "hosting": (
+        "The hosting provider does not answer or refuses us. Your servers go on, but none can be "
+        "bought or renewed.",
+        "Look at your account there: is the key still valid? If all is well, wait an hour.",
+    ),
     "payments": (
         "The payment service refuses us, so owners can only pay you by hand.",
         "Look at your account there: is a bill late, a wallet missing, or the key ended?",
+    ),
+    "servers": (
+        "One of your servers has not answered for 5 minutes. After 15, its stores move to free "
+        "places on other servers. Those without a place are closed until then.",
+        "On the page Servers, look which one it is. Then look at it with your hosting provider.",
+    ),
+    "orders": (
+        "It is not clear whether a server was bought or renewed. Nothing is ordered again by "
+        "itself.",
+        "Look in your account at the hosting provider. Then say on the page "
+        "Servers what you found.",
+    ),
+    "renewals": (
+        "A server ends within 10 days and cannot be renewed.",
+        "On the page Servers, look what is missing: money, a limit, or your yes. You can also "
+        "renew it at the hosting provider yourself.",
     ),
     "credits": (
         "The credits of at least one owner do not add up. Nothing was corrected.",
@@ -112,6 +135,8 @@ async def look(settings: Settings, client: Client, now: datetime) -> list[str]:
                 raise ConnectionError
             signs = await SignData(client[settings.mongodb_database]).read()
             sign_up = await SignUpData(client[settings.mongodb_database]).state()
+            gone = await ServerData(client[settings.mongodb_database]).any_gone()
+            unclear = await OrderData(client[settings.mongodb_database]).any_unclear()
     except Exception:
         logger.exception("the database does not answer")
         return ["database"]
@@ -125,6 +150,13 @@ async def look(settings: Settings, client: Client, now: datetime) -> list[str]:
     refused = any(name == "payments" and trouble for name, _, trouble in signs)
     if refused and settings.payment_provider != "off":
         found.append("payments")
+    if gone and settings.deployment_provider == "server":
+        found.append("servers")
+    if unclear:  # also after buying was switched off, because money may be gone
+        found.append("orders")
+    late = any(name == "renewals" and trouble for name, _, trouble in signs)
+    if late and settings.hosting_provider != "off":
+        found.append("renewals")
     if any(name == "credits" and trouble for name, _, trouble in signs):
         found.append("credits")
     if sign_up["closed_itself"]:

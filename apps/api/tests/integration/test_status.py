@@ -7,6 +7,7 @@ from collections import namedtuple
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from fastapi import FastAPI
@@ -297,3 +298,44 @@ def test_credits_that_do_not_add_up(server: TestClient, app: FastAPI) -> None:
     for trouble in (["credits"], []):
         server.portal.call(data(app).leave, "credits", old, trouble)
         assert parts(server) == trouble
+
+
+def test_servers_and_orders(server: TestClient, app: FastAPI) -> None:
+    """010, FR-922, FR-924. Each one alone, and nothing for what is over."""
+    assert server.portal
+    db = app.state.mongo[app.state.settings.mongodb_database]
+    now = datetime.now(UTC)
+    one = {"_id": uuid4(), "state": "ready", "most": 2, "used": 0, "created_at": now}
+    order = {"_id": uuid4(), "kind": "buy", "open": "buy", "state": "unclear", "item_id": "kvm2"}
+    order |= {"price": 1, "needed": 1, "hostname": "sb-invented", "tries": 1}
+    order |= {"created_at": now, "updated_at": now}
+
+    async def put(name: str, record: dict[str, Any]) -> None:
+        await db[name].replace_one({"_id": record["_id"]}, record, upsert=True)
+
+    server.portal.call(put, "servers", one)
+    assert parts(server) == []
+    server.portal.call(put, "servers", {**one, "trouble": "memory"})
+    assert parts(server) == []  # it only gets no new stores
+    server.portal.call(put, "servers", {**one, "trouble": "silent"})
+    assert parts(server) == ["servers"]
+    server.portal.call(put, "servers", {**one, "state": "ended", "trouble": "silent"})
+    assert parts(server) == []
+    server.portal.call(put, "server_orders", order)
+    assert parts(server) == ["orders"]
+    server.portal.call(put, "server_orders", {**order, "state": "needs_owner"})
+    assert parts(server) == ["orders"]
+    order.pop("open")
+    server.portal.call(put, "server_orders", {**order, "state": "ended"})
+    assert parts(server) == []
+    leave(app, server, "renewals", 60 * 60, "renewals")
+    assert parts(server) == []  # an old sign, and nothing is bought any more
+    app.state.settings.hosting_provider = "pretend"
+    assert parts(server) == ["renewals"]
+
+
+def test_the_watcher_knows_every_part() -> None:
+    """Otherwise an alarm only says that something is wrong."""
+    text = (Path(__file__).parents[4] / "infra/watch/watch.py").read_text(encoding="utf-8")
+    listed = text.partition("KNOWN = {")[2].partition("}")[0]
+    assert [name for name in PARTS if f'"{name}"' not in listed] == []

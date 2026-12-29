@@ -43,6 +43,9 @@ Data Protection Act asks for the list of services.
 | Internet addresses in the programs' logs | Everybody | Finding mistakes and attacks | Until the log is full: about 30 MB for each program |
 | Who asked to delete what, as numbers without names | Owners | So that a restored backup brings nothing back | For good |
 | What the operator did, as numbers without names, and the reasons that the operator wrote | Owners | Control | For good |
+| Money for servers: which plan payment brought how much, and what was spent. **No name and no address**, only the number of the payment. | Owners | So that a server is never bought with money that is not there | For good. After the account is deleted, the number leads to nobody. |
+| Who waits for a place on a server, since when, and which version goes online then | Owners | So that those who paid come first | Until they have a place, or the account is deleted |
+| Days online after a plan has ended, as a number | Owners | So that you know what is unpaid. Nobody is charged for it. | Until the next plan begins, or the account is deleted |
 | What was used in each month | Owners | Fair limits | Until the account is deleted |
 | Why an account or store is blocked | Owners | The owner must know it | Until the block is lifted |
 
@@ -53,6 +56,7 @@ Every night everything is copied. Copies are deleted after 14 days.
 | Service | What it gets | Country | Agreement |
 |---------|--------------|---------|-----------|
 | Hostinger (server) | Everything, on its computers | **Not known. You see it in Hostinger.** | **Open** |
+| Hostinger (more servers, **off until you switch it on**) | The published stores that run there, and what a page of them needs. **No database, no backup, no orders kept, no key, and no email address.** When a server is ordered: its size, place, and a name without meaning, such as `sb-` and a number. | **The place that you allow in your limits** | **Open**, the same as above |
 | AI service for texts | Briefs, brands, products, wishes. No email addresses, no shoppers. | **Open: the service is not decided** | **Open** |
 | Cloudflare (pictures) | A description of a picture, or a picture to change | Several countries | **Open** |
 | API.SH (product search), which asks Alibaba | Search words, or a photo by a secret link | **Not known** | **Open** |

@@ -5,8 +5,8 @@ makes names its claim, so a worker that lost the job can no longer change it.
 """
 
 import asyncio
-from collections.abc import AsyncIterator, Sequence
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Iterator, Sequence
+from contextlib import asynccontextmanager, contextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
@@ -189,6 +189,10 @@ FAILURES = {
     "publish_slow": (
         "We could not find out in time whether your store was built.",
         "Nothing changed for your shoppers. Try again in a few minutes.",
+    ),
+    "server_full": (
+        "There is no room for another store at the moment.",
+        "Your store is safe, and you can still use its private preview. Try again later.",
     ),
     "publish_test": (
         "The new version did not pass its test, so it did not go live.",
@@ -433,6 +437,7 @@ class ClaimedJob:
         self._services = services
         self.usage: Record = dict(record.get("usage", {}))
         self._searches: float = record.get("reserved", {}).get("searches", float("inf"))
+        self._leave = 0  # marketplace calls that are kept for later
         self._handoffs: list[Record] = list(record.get("handoffs", []))
         self._claim_id: UUID = record["claim_id"]
         self._steps: list[Record] = list(record.get("steps", []))
@@ -530,11 +535,20 @@ class ClaimedJob:
             await self._change({"usage": usage})
             self.usage = usage
 
+    @contextmanager
+    def leaving_searches(self, count: int) -> Iterator[None]:
+        """So many marketplace calls stay for what comes afterwards."""
+        self._leave = count
+        try:
+            yield
+        finally:
+            self._leave = 0
+
     async def may_search(self) -> bool:
         """Counts one marketplace call before it is made. False once the limit is reached."""
         async with self._saving:
             done = self.usage.get("searches", 0)
-            if done >= min(self.services.search_limit, self._searches):
+            if done >= min(self.services.search_limit, self._searches) - self._leave:
                 return False
             usage = {**self.usage, "searches": done + 1}
             await self._change({"usage": usage})

@@ -54,11 +54,12 @@ export function useStoreWork<T>(path: string, address: string, firstJob: Job | u
     setBusy(true);
     setError(null);
     const result = await callApi(method, `${path}${target}`, body, price);
-    if (result.ok) await refresh();
+    // A store that waits for a place has done what was asked. The page then says so.
+    if (result.ok || result.error.code === "waiting_for_server") await refresh();
     else if (!result.error.fields) setError(result.error);
     setBusy(false);
     return result.ok ? null : result.error;
   }
 
-  return { job, content, error, busy, working, act };
+  return { job, content, error, busy, working, act, refresh };
 }

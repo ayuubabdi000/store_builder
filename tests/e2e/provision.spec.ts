@@ -40,7 +40,8 @@ test("two owners create stores that only they can see", async ({ page, browser }
   await page.getByRole("button", { name: "Create my store" }).click();
   await seeStore(page, "Bee & Co", "Morning candle");
   await expect(page.getByText("Only you can see this.")).toBeVisible();
-  // It has its pictures from the beginning, and says who made them.
+  // It has its pictures from the beginning, and says who made them. The big one is on the home page.
+  await frame(page).getByRole("link", { name: "Bee & Co" }).first().click();
   await expect(frame(page).locator(".hero img")).toBeVisible();
   await expect(page.getByText("AI made the pictures. They can be wrong")).toBeVisible();
   await expect(page.getByText("still show a placeholder")).toHaveCount(0);

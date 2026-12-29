@@ -199,6 +199,10 @@ export type Plan = {
   how_to_pay: string | null;
   reason: string;
   payments: { name: string; price_minor: number; currency: string; reference: string; state: "waiting" | "confirmed" | "refused"; at: string; why: string | null; credits: number | null }[];
+  /** Whether there is a place for a store of theirs, or whether a payment could make one. */
+  room: "free" | "upfront" | "none";
+  months_needed: number | null; // at least, for "upfront"
+  waits: "told" | "paid" | null;
   /** To pay with at once, on the page of the payment service. Empty while that is off. */
   coins: { chain: string; token: string }[];
   checkout: {
@@ -223,7 +227,7 @@ export type SecondStep = { offered: boolean; on_since: string | null; spare_left
 /** One place where somebody is signed in. */
 export type Device = { id: string; about: string | null; created_at: string; seen_on: string | null; here: boolean };
 
-export type WorkspaceListItem = Workspace & { brief_submitted: boolean };
+export type WorkspaceListItem = Workspace & { brief_submitted: boolean; server_lost: boolean };
 
 export type StoreSteps = {
   name: string;
@@ -654,6 +658,8 @@ export type Deployments = {
   closed_for: Workspace["closed_for"];
   delete_at: string | null;
   blocked: string | null; // why the operator closed it
+  waits: boolean; // goes online by itself as soon as there is a place
+  server_lost: boolean; // closed until its server is back, or another one has room
   deployments: {
     id: string;
     version: number;

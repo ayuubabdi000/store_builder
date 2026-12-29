@@ -1,19 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Notice } from "@/components/Notice";
 import { Price, usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
-import { failureOf, isUnfinished, type Job, type StoreState } from "@/lib/api";
+import { callApi, failureOf, isUnfinished, type ApiError, type Deployments, type Job, type StoreContact, type StoreState, type StoreVersion } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
 import { Language } from "./Language";
 import { Listed } from "./Listed";
+import { PublishCard } from "./PublishCard";
 import { StorePreview } from "./StorePreview";
 
 type Props = { path: string; firstJob: Job | undefined; firstStore: StoreState };
 
 const KIND = "build_store";
 const UPDATE = "update_store";
+const PUBLISH = "publish_store";
 const ASKS = { brand: "Approve your brand", products: "Approve your products" };
 
 export function PreviewWork({ path, firstJob, firstStore }: Props) {
@@ -27,6 +30,42 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
   const pictures = store.pictures_on ? store.pictures : 0;
   const making = working && [KIND, UPDATE].includes(working.kind) ? working : null;
   const failure = failureOf(job, [KIND, UPDATE]);
+
+  // Where shoppers find the store. Helpers cannot publish, so they get no answer, and no button.
+  const [online, setOnline] = useState<Deployments | null>(null);
+  const [contact, setContact] = useState<StoreContact["contact"]>(null);
+  const [asking, setAsking] = useState(false);
+  const [refused, setRefused] = useState<ApiError | null>(null);
+  const publishing = working?.kind === PUBLISH ? working : null;
+  const isPublishing = publishing !== null;
+  useEffect(() => {
+    if (isPublishing) return; // again when it has ended
+    let here = true;
+    void callApi<Deployments>("GET", `${path}/deployments`).then((found) => here && found.ok && setOnline(found.data));
+    void callApi<StoreContact>("GET", `${path}/contact`).then((found) => here && found.ok && setContact(found.data.contact ?? found.data.automatic));
+    return () => {
+      here = false;
+    };
+  }, [path, isPublishing, store.version]);
+
+  /** Pressing "Publish" is the owner's yes to exactly the version that they see below. */
+  async function publish() {
+    setAsking(true);
+    setRefused(null);
+    const versions = await callApi<StoreVersion[]>("GET", `${path}/versions`);
+    const shown = versions.ok ? versions.data.find((one) => one.number === store.version) : undefined;
+    if (!versions.ok) setRefused(versions.error);
+    else if (shown) {
+      const problem = await act("POST", `/versions/${shown.id}/deploy`);
+      if (problem?.code === "waiting_for_server") {
+        const found = await callApi<Deployments>("GET", `${path}/deployments`);
+        if (found.ok) setOnline(found.data);
+      } else setRefused(problem);
+    }
+    setAsking(false);
+  }
+  const upToDate = online?.live_version === store.version && online?.closed_for.length === 0;
+  const canPublish = online !== null && online.available && !online.delete_at && !online.waits && !upToDate;
   const progress = making && (
     <section className="card" aria-labelledby="progress">
       <h2 id="progress">{store.created ? "Updating your store" : "Creating your store"}</h2>
@@ -50,12 +89,22 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
             <Link className="pill light" href={`${path}/edit`}>
               Change the look
             </Link>
-            <Link className="pill" href={`${path}/deploy`}>
-              Publish
-            </Link>
+            {canPublish && (
+              <button type="button" disabled={busy || asking || Boolean(isUnfinished(job))} onClick={publish}>
+                {publishing || asking ? "Publishing…" : "Publish"}
+                <Price kind={PUBLISH} />
+              </button>
+            )}
           </div>
         </div>
-        {error && <Notice error={error} />}
+        {canPublish && !publishing && contact && (
+          <p className="hint">
+            “Publish” lets everybody open your store. Shoppers then also see who is behind it: <strong>{contact.name}</strong>, {contact.email}
+            {contact.phone && `, ${contact.phone}`}. <Link href={`${path}/deploy#contact`}>Change that</Link>
+          </p>
+        )}
+        {error && error.code !== refused?.code && <Notice error={error} />}
+        {online && <PublishCard path={path} name={store.name} version={store.version} online={online} publishing={publishing} problem={refused ?? failureOf(job, [PUBLISH])} />}
         {failure && <Notice error={failure} />}
         {progress}
         {!making && (store.changed || store.improved) && (

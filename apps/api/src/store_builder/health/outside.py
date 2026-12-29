@@ -10,7 +10,7 @@ from store_builder.mail.base import MailUnavailable
 from store_builder.marketplace.base import SearchRefused, SearchUnavailable
 from store_builder.models_gateway.coding import ModelRefused, ModelUnavailable
 
-ServiceName = Literal["text", "pictures", "search", "mail"]
+ServiceName = Literal["text", "pictures", "search", "mail", "hosting"]
 MOST = 5  # failures in a row
 AT_LEAST = timedelta(minutes=10)  # so that a short storm is no alarm
 FORGET = timedelta(hours=24)  # if nobody has asked it since

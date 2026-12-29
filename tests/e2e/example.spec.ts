@@ -21,7 +21,8 @@ test("the example shows everything, and asks for nothing", async ({ page, browse
   await approveAll(page, "Bee & Co", "#1f5c4a", "Morning candle");
   const store = page.url().replace(/\/preview$/, "");
   await page.getByRole("button", { name: "Create my store" }).click();
-  await page.getByRole("main").getByRole("link", { name: "Publish" }).click({ timeout: BUILDING });
+  await expect(page.getByRole("main").getByRole("button", { name: "Publish" })).toBeVisible({ timeout: BUILDING });
+  await page.goto(`${page.url().replace(/\/preview$/, "")}/deploy`);
   await sayWho(page);
   await page.getByRole("button", { name: "Publish this version" }).click();
   await page.getByRole("button", { name: "Yes, make it public" }).click();

@@ -330,7 +330,7 @@ button:disabled {
 
 .chat > p {
   color: var(--on-accent);
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 .chat-box {

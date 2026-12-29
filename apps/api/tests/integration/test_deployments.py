@@ -123,6 +123,8 @@ def test_publishing_an_approved_version(shop: Shop) -> None:
         "closed_for": [],
         "delete_at": None,
         "blocked": None,
+        "waits": False,
+        "server_lost": False,
     }
     [listed] = shop.client.get(f"{shop.path}/versions").json()
     assert listed["id"] == version and listed["number"] == 1

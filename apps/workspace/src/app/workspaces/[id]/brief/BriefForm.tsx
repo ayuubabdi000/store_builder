@@ -72,6 +72,9 @@ const currencies = [
   ["ZAR", "South African rand"],
 ];
 
+const hasDetails = ({ category, target_customers, business_name, style, country }: BriefContent) =>
+  Boolean(category || target_customers || business_name || style) || country !== HOME;
+
 export function BriefForm({ path, brief, locked }: { path: string; brief: Brief; locked: boolean }) {
   const form = useRef<HTMLFormElement>(null);
   const [saver] = useState(() => getSaver(`${path}/brief`, brief));
@@ -81,10 +84,11 @@ export function BriefForm({ path, brief, locked }: { path: string; brief: Brief;
     () => saver.initial,
   );
   // Whoever has written details finds them open again.
-  const [known] = useState(() => {
-    const { category, target_customers, business_name, style, country } = brief;
-    return Boolean(category || target_customers || business_name || style) || country !== HOME;
-  });
+  const [known, setKnown] = useState(() => hasDetails(brief));
+  // After leaving at once and coming back, the page is older than what they wrote last.
+  useEffect(() => {
+    if (hasDetails(saver.getState().content)) setKnown(true);
+  }, [saver]);
   const [problems, setProblems] = useState<Partial<Record<Name, string>>>({});
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);

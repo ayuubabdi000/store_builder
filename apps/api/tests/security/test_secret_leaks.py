@@ -104,6 +104,7 @@ def text_of(value: Any) -> str:
 def test_there_are_secrets_to_plant() -> None:
     assert {"coding_model_token", "marketplace_token", "image_model_token"} < PLANTED.keys()
     assert {"mail_password", "watch_key", "operator_secret"} < PLANTED.keys()
+    assert {"hostinger_token", "hosting_secret"} < PLANTED.keys()
 
 
 def test_a_whole_journey_leaks_nothing(planted: Shop, logs: io.StringIO) -> None:

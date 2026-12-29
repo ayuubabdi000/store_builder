@@ -9,12 +9,15 @@ import json
 import logging
 import os
 from collections import deque
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager, suppress
-from typing import Any, Literal, Protocol
+from typing import Annotated, Any, Literal, Protocol
 from uuid import uuid4
 
+from pydantic import BaseModel, Field, ValidationError
+
 from store_builder.core.config import Settings
+from store_builder.sandbox.door import DoorClosed, going_in, keep_awake, secrets_of
 
 logger = logging.getLogger(__name__)
 Program = Literal["check", "preview", "shop"]  # "shop" is a preview that shoppers see
@@ -22,6 +25,7 @@ Program = Literal["check", "preview", "shop"]  # "shop" is a preview that shoppe
 # because the runner has no other settings.
 MOST_SHOPS = int(os.environ.get("MOST_SHOPS") or 6)
 MOST_LINE = 16_000_000  # bytes in one message
+PATIENCE = 10.0  # seconds, for another server to answer
 FOLDER = "rw,noexec,nosuid,nodev,uid=1000,gid=1000"
 LIMITS = [
     "--network=none",
@@ -47,6 +51,23 @@ class SandboxUnavailable(Exception):
 
 class SandboxBroken(Exception):
     """The sandbox said something that makes no sense, so nothing from it is used."""
+
+
+Percent = Annotated[int, Field(ge=0, le=100)]
+
+
+class Look(BaseModel):
+    """How a server is doing. No names of stores."""
+
+    memory: Percent
+    disk: Percent
+    load: Annotated[int, Field(ge=0, le=100_000)]  # 100 means that every processor is busy
+    open: Annotated[int, Field(ge=0, le=1_000)]
+    most: Annotated[int, Field(ge=0, le=1_000)]
+    version: Annotated[str, Field(max_length=200)]
+    memory_mb: Annotated[int, Field(ge=1)]
+    disk_mb: Annotated[int, Field(ge=1)]
+    cpus: Annotated[int, Field(ge=1)]
 
 
 class Box(Protocol):
@@ -159,7 +180,7 @@ class _RemoteBox:
 
     async def send(self, message: Mapping[str, Any]) -> None:
         # If the sandbox has ended, receive() says so.
-        with suppress(ConnectionError):
+        with suppress(OSError):
             self._writer.write(json.dumps(message).encode() + b"\n")
             await self._writer.drain()
 
@@ -169,8 +190,10 @@ class _RemoteBox:
             answer: dict[str, Any] = (
                 json.loads(line) if line else {"unavailable": "the runner stopped"}
             )
-        except (ValueError, ConnectionError) as problem:
+        except ValueError as problem:
             raise SandboxBroken("unreadable message") from problem
+        except OSError as problem:  # the server is gone, and the store is not to blame
+            raise SandboxUnavailable("the runner stopped") from problem
         # The runner wraps what the sandbox said, so a store cannot pretend to be the runner.
         if "message" in answer:
             message: dict[str, Any] = answer["message"]
@@ -184,20 +207,55 @@ class _RemoteBox:
 
 class RemoteSandbox:
     """Sandboxes that sandbox/runner.py starts for us, because controlling Docker means
-    controlling the whole server."""
+    controlling the whole server.
 
-    def __init__(self, address: str) -> None:
+    `secrets` are for another server: the one it should have, and while that is changed, also the
+    old one. Without any, the runner must be inside our own server.
+    """
+
+    def __init__(self, address: str, secrets: Sequence[str] = ()) -> None:
         self._host, _, port = address.rpartition(":")
         self._port = int(port)
+        self._doors = [going_in(one) for one in secrets]
+
+    async def _connect(self) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
+        try:
+            if not self._doors:
+                return await asyncio.open_connection(self._host, self._port, limit=2 * MOST_LINE)
+            async with asyncio.timeout(PATIENCE):
+                reader, writer = await self._through_the_door()
+            keep_awake(writer.get_extra_info("socket"))
+            return reader, writer
+        except OSError as problem:  # also if it takes too long
+            raise SandboxUnavailable("the sandbox runner does not answer") from problem
+
+    async def _through_the_door(self) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
+        *others, last = self._doors
+        for door in others:
+            # Refused at the door. One that is not there at all fails with the last one, too.
+            with suppress(OSError):
+                return await asyncio.open_connection(
+                    self._host, self._port, limit=2 * MOST_LINE, ssl=door
+                )
+        return await asyncio.open_connection(self._host, self._port, limit=2 * MOST_LINE, ssl=last)
+
+    async def look(self) -> Look:
+        """How that server is doing. It starts nothing there."""
+        reader, writer = await self._connect()
+        try:
+            async with asyncio.timeout(PATIENCE):
+                writer.write(json.dumps({"ask": "look"}).encode() + b"\n")
+                await writer.drain()
+                answer = json.loads(await reader.readline())
+            return Look.model_validate(answer["look"])
+        except (OSError, ValueError, KeyError, TypeError, ValidationError) as problem:
+            raise SandboxUnavailable("the server did not say how it is") from problem
+        finally:
+            writer.close()
 
     @asynccontextmanager
     async def open(self, program: Program) -> AsyncIterator[Box]:
-        try:
-            reader, writer = await asyncio.open_connection(
-                self._host, self._port, limit=2 * MOST_LINE
-            )
-        except OSError as problem:
-            raise SandboxUnavailable("the sandbox runner does not answer") from problem
+        reader, writer = await self._connect()
         box = _RemoteBox(reader, writer)
         try:
             await box.send({"program": program})
@@ -210,3 +268,14 @@ def open_sandboxes(settings: Settings) -> SandboxProvider:
     if settings.sandbox_provider == "runner":
         return RemoteSandbox(settings.sandbox_runner)
     return DockerSandbox(settings.sandbox_image, settings.sandbox_runtime)
+
+
+def other_server(settings: Settings, server_id: object, address: str | None) -> RemoteSandbox:
+    """The door of another server. Raises SandboxUnavailable if our settings do not open it."""
+    if not address:
+        raise SandboxUnavailable("the server has no address")
+    try:
+        secrets = secrets_of(settings.hosting_secret.get_secret_value(), str(server_id))
+        return RemoteSandbox(address, secrets)
+    except (DoorClosed, ValueError) as problem:
+        raise SandboxUnavailable(str(problem)) from problem

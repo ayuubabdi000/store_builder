@@ -5,7 +5,7 @@ import logging
 import signal
 from collections.abc import Mapping
 from contextlib import suppress
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 from store_builder.accounts.deleting import delete_what_is_due
 from store_builder.accounts.plans import look_after_plans
@@ -18,10 +18,14 @@ from store_builder.core.database import (
     DatabaseUnavailable,
     DomainData,
     HostedData,
+    HostingData,
     JobQueueData,
     LeavingData,
+    OrderData,
+    PlaceData,
     PlanData,
     RetentionData,
+    ServerData,
     SignData,
     connect,
     open_checkpoints,
@@ -32,8 +36,16 @@ from store_builder.credits.keeping import keep_credits
 from store_builder.credits.start import look_after_start
 from store_builder.deployments.domains import RealNames, keep_looking
 from store_builder.deployments.providers import open_publisher
+from store_builder.deployments.waiting import keep_publishing
 from store_builder.health.outside import Outside
 from store_builder.health.signs import keep_signs
+from store_builder.hosting.adding import Adder, keep_adding
+from store_builder.hosting.offers import keep_offers
+from store_builder.hosting.orders import Buyer, keep_buying, may_buy
+from store_builder.hosting.providers import open_provider
+from store_builder.hosting.renewing import Renewer, keep_renewing
+from store_builder.hosting.room import keep_telling
+from store_builder.hosting.watching import Watcher, keep_watching, way_in
 from store_builder.jobs.kinds import JobKind, Waiting
 from store_builder.jobs.queue import ClaimedJob, ClaimLost, JobFailed, claim_next
 from store_builder.jobs.registry import KINDS
@@ -45,7 +57,7 @@ from store_builder.models_gateway.images import open_image_model
 from store_builder.models_gateway.providers import open_coding_model
 from store_builder.payments.providers import open_payments
 from store_builder.payments.watching import Watch, desks
-from store_builder.sandbox.provider import open_sandboxes
+from store_builder.sandbox.provider import MOST_SHOPS, open_sandboxes
 
 logger = logging.getLogger(__name__)
 
@@ -233,6 +245,21 @@ async def main() -> None:
                 if settings.own_addresses == "on":
                     looking = keep_looking(DomainData(database), settings, RealNames())
                     beside.append(asyncio.create_task(looking))
+                if settings.deployment_provider == "server":
+                    watcher = Watcher(
+                        ServerData(database),
+                        PlaceData(database),
+                        way_in(settings),
+                        most=MOST_SHOPS,
+                        since=datetime.now(UTC),
+                    )
+                    beside.append(asyncio.create_task(keep_watching(watcher)))
+                    telling = keep_telling(PlaceData(database), mail is not None)
+                    beside.append(asyncio.create_task(telling))
+                    waiting = keep_publishing(PlaceData(database), settings)
+                    beside.append(asyncio.create_task(waiting))
+                    adder = Adder(ServerData(database), way_in(settings))
+                    beside.append(asyncio.create_task(keep_adding(adder)))
                 payments = open_payments(settings, database)
                 if payments:
                     watch = Watch(
@@ -243,6 +270,29 @@ async def main() -> None:
                         settings,
                     )
                     beside.append(asyncio.create_task(watch.run()))
+                provider = open_provider(settings)
+                if provider:
+                    saving = keep_offers(provider, HostingData(database), outside)
+                    beside.append(asyncio.create_task(saving))
+                if provider and may_buy(provider):
+                    buyer = Buyer(
+                        OrderData(database),
+                        ServerData(database),
+                        PlaceData(database),
+                        HostingData(database),
+                        provider,
+                        settings,
+                    )
+                    beside.append(asyncio.create_task(keep_buying(buyer)))
+                    renewer = Renewer(
+                        OrderData(database),
+                        ServerData(database),
+                        PlaceData(database),
+                        HostingData(database),
+                        SignData(database),
+                        provider,
+                    )
+                    beside.append(asyncio.create_task(keep_renewing(renewer)))
                 if mail:
                     access = AccessData(database)
                     sender = outside.watch("mail", mail)
@@ -254,6 +304,8 @@ async def main() -> None:
                         await _stop(task)
                     if payments:
                         await payments.close()
+                    if provider:
+                        await provider.close()
         logger.info("worker stopped")
     finally:
         await client.close()

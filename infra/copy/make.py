@@ -66,6 +66,16 @@ CHANGES = (
     ),
     ("      CHAINPAYMENTS_WEBHOOK_SECRET: ${CHAINPAYMENTS_WEBHOOK_SECRET:-}\n", "", 1),
     (" || Path(`/hooks/chainpayments`)", "", 1),
+    # It can never reach the account in which servers are bought.
+    ("HOSTING_PROVIDER: ${HOSTING_PROVIDER:-off}", 'HOSTING_PROVIDER: "off"', 1),
+    (
+        "      # What a new server gets, and the key that can buy one. No other program has this key.\n"
+        "      HOSTING_ADDRESS: ${HOSTING_ADDRESS:-}\n"
+        "      HOSTING_VERSION: ${HOSTING_VERSION:-${VERSION:-}}\n"
+        "      HOSTINGER_TOKEN: ${HOSTINGER_TOKEN:-}\n",
+        "",
+        1,
+    ),
     ("${OWN_ADDRESSES_RULE:-^switched-off$$}", "^switched-off$$", 2),
     # Small, because it runs beside the real website.
     ('MOST_SHOPS: "6"', 'MOST_SHOPS: "1"', 2),

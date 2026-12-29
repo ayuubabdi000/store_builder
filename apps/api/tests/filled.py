@@ -51,6 +51,17 @@ OF_NOBODY = {
     "credit_months",
     "credit_payments",
     "credit_checkouts",
+    # Of the operator. No store and no person is in them, except in `places` the ID of a store and
+    # in `waiting_owners` the one of an account.
+    "hosting_limits",
+    "hosting_money",
+    "hosting_offers",
+    "server_money",
+    "servers",
+    "places",
+    "server_looks",
+    "server_orders",
+    "waiting_owners",
 } | {
     "settings",
     "proofs",
