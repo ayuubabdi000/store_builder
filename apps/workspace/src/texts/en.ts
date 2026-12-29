@@ -188,6 +188,12 @@ export const en = {
     byHelper: "by a helper",
     reason: "The reason: {why}",
     few: "{left} credits are left this month.",
+    pack: "{credits} credits",
+    buyTitle: "Buy more",
+    buy: "Buy {credits} credits",
+    buyWhat: "{credits} credits for {price}.",
+    buyRules: "They last 12 months, and are used after those of the month. Without a running plan they wait, but their 12 months go on.",
+    coinText: "You pay {price} in {coin}, a digital coin worth about one US dollar. The page of ChainPayments opens. The money goes straight to us, and your credits arrive by themselves.",
     what: {
       month: "New month",
       bought: "Bought",

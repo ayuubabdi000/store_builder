@@ -4,7 +4,10 @@ import { Frame } from "@/components/Frame";
 import type { Credits, WorkspaceListItem } from "@/lib/api";
 import { thisLanguage } from "@/lib/here";
 import { dayIn, fill } from "@/lib/language";
+import { priced } from "@/lib/money";
 import { load, requireUser } from "@/lib/session";
+import { CheckoutCard } from "../plan/CheckoutCard";
+import { BuyWork } from "./BuyWork";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await thisLanguage()).t.credits.title });
 
@@ -40,6 +43,24 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
           <p className="hint">{words.fair}</p>
           <p><Link href="/account/plan" prefetch={false}>{words.plans}</Link></p>
         </section>
+        {found.checkout && (
+          <CheckoutCard key={found.checkout.id} checkout={found.checkout} language={language} buys="credits" name={fill(words.pack, { credits: String(found.checkout.credits) })} />
+        )}
+        <BuyWork found={found} language={language} />
+        {found.payments.length > 0 && (
+          <section className="card" aria-labelledby="payments">
+            <h2 id="payments">{t.plan.before}</h2>
+            <ul className="plain-list">
+              {found.payments.map((one) => (
+                <li key={`${one.at}${one.reference}`}>
+                  <strong>{fill(words.pack, { credits: String(one.credits) })}, {priced(one.price_minor, one.currency)}</strong>
+                  <span>{dayIn(language, one.at)}, {one.reference}: {t.plan.states[one.state]}</span>
+                  {one.why && <span className="address">{fill(t.plan.why, { why: one.why })}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <section className="card" aria-labelledby="changes">
           <h2 id="changes">{words.listTitle}</h2>
           {changes.length === 0 && <p>{words.empty}</p>}

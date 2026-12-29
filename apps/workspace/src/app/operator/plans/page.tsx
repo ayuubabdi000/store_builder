@@ -17,15 +17,17 @@ type OnePlan = {
   credits?: number; // for each month
   limits: Limits;
 };
+type Pack = { credits: number; price_minor: number; currency: string };
 type Plans = { plans: OnePlan[]; how_to_pay: string | null; normal: Limits };
 type Waiting = {
   id: string;
+  buys: "plan" | "credits";
   account_id: string;
   email: string | null;
   name: string;
   price_minor: number;
   currency: string;
-  months: number;
+  months: number | null; // only of a plan
   reference: string;
   at: string;
   should_say: string;
@@ -54,13 +56,15 @@ function whole(one: OnePlan) {
 
 /** What Store Builder costs, whom owners pay, and who has paid. */
 export default async function PlansPage() {
-  const [found, payments, checkouts] = await Promise.all([
+  const [found, payments, checkouts, selling] = await Promise.all([
     askOperator<Plans>("/plans"),
     askOperator<Waiting[]>("/plan-payments"),
     askOperator<Checkout[]>("/checkouts"),
+    askOperator<{ pack: Pack | null }>("/credits"),
   ]);
-  if ("needs" in found || "needs" in payments || "needs" in checkouts) return <ProofPage />;
+  if ("needs" in found || "needs" in payments || "needs" in checkouts || "needs" in selling) return <ProofPage />;
   const { plans, how_to_pay, normal } = found.data;
+  const { pack } = selling.data;
   return (
     <Overview here="Plans" title="Plans">
       <section className="card" aria-labelledby="payments">
@@ -70,7 +74,7 @@ export default async function PlansPage() {
         <ul className="plain-list">
           {payments.data.map((one) => (
             <li key={one.id}>
-              <strong>{priced(one.price_minor, one.currency)} for “{one.name}”, {one.months} {one.months === 1 ? "month" : "months"}</strong>
+              <strong>{priced(one.price_minor, one.currency)} for “{one.name}”{one.months && `, ${one.months} ${one.months === 1 ? "month" : "months"}`}</strong>
               <span><Link href={`/operator/accounts/${one.account_id}`} prefetch={false}>{one.email ?? "A deleted account"}</Link>, {day(one.at)}</span>
               <span className="address">Payment number: {one.reference}. The reason should say {one.should_say}.</span>
               {one.used_before && <span className="notice">This payment number was used before.</span>}
@@ -116,6 +120,25 @@ export default async function PlansPage() {
         <OperatorForm path="/plans" fields={[...paidFields(), ...limitFields(normal)]} button="Offer this plan" />
       </section>
 
+      <section className="card" aria-labelledby="extra">
+        <h2 id="extra">Extra credits</h2>
+        <p>
+          {pack ? `You sell ${pack.credits} credits for ${priced(pack.price_minor, pack.currency)}.` : "You sell none."} Owners can buy them only while
+          their plan runs, and only once credits have begun. They last 12 months.
+        </p>
+        <OperatorForm
+          method="PUT"
+          path="/credits"
+          inside="pack"
+          fields={[
+            { name: "credits", label: "How many credits", type: "number", value: pack?.credits ?? 500 },
+            { name: "price_minor", label: "Price for all of them", type: "money", hint: "Like 5", value: money(pack?.price_minor ?? 500) },
+            { name: "currency", label: "Currency for them", hint: "Three large letters. Coins only work with USD.", least: 3, value: pack?.currency ?? "USD" },
+          ]}
+          button={pack ? "Save this offer" : "Sell them"}
+        />
+        {pack && <OperatorForm method="PUT" path="/credits" more={{ pack: null }} button="Do not sell any more" quiet />}
+      </section>
       <p className="hint">Today is {date(new Date().toISOString())}. The days are counted from the hour in which a plan begins.</p>
     </Overview>
   );

@@ -6,12 +6,12 @@ import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type Plan } from "@/lib/api";
 import { explain, fill, textsFor, type Language } from "@/lib/language";
 
-type Props = { checkout: NonNullable<Plan["checkout"]>; language: Language };
+type Props = { checkout: NonNullable<Plan["checkout"]>; language: Language; buys?: "plan" | "credits"; name?: string };
 
 const AGAIN = 10_000; // milliseconds between looks, while something can still arrive
 
 /** How far a payment is. It never says "paid" by itself: that is only shown once the plan runs. */
-export function CheckoutCard({ checkout, language }: Props) {
+export function CheckoutCard({ checkout, language, buys = "plan", name = checkout.name }: Props) {
   const router = useRouter();
   const all = textsFor(language);
   const t = all.plan;
@@ -33,14 +33,14 @@ export function CheckoutCard({ checkout, language }: Props) {
 
   async function look() {
     setBusy(true);
-    const result = await callApi<Plan>("POST", "/account/plan/checkouts/look");
+    const result = await callApi("POST", `/account/${buys}/checkouts/look`);
     setBusy(false);
     setError(result.ok ? null : explain(all, result.error));
     router.refresh();
   }
 
   const values = {
-    name: checkout.name,
+    name,
     time,
     coin: checkout.token.toUpperCase(),
     due: checkout.due,

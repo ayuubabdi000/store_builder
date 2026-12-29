@@ -5,6 +5,7 @@ import { OperatorForm } from "../OperatorForm";
 
 export type Checkout = {
   id: string;
+  buys: "plan" | "credits";
   account_id: string;
   email: string | null;
   name: string;
@@ -46,7 +47,7 @@ const WHY: Record<string, string> = {
 };
 const UNDECIDED = ["unclear", "short", "ended"];
 
-/** Payments through ChainPayments. Those that fit begin a plan by themselves, and only the others need somebody. */
+/** Payments through ChainPayments. Those that fit give what was bought by themselves, and only the others need somebody. */
 export function Checkouts({ found }: { found: Checkout[] }) {
   if (found.length === 0) return null;
   const decide = (one: Checkout) => (
@@ -55,7 +56,7 @@ export function Checkouts({ found }: { found: Checkout[] }) {
       <OperatorForm
         path={`/checkouts/${one.id}`}
         fields={[
-          { name: "decision", label: "Decision", options: [["refused", "No, the plan does not begin"], ["paid", "Yes, begin the plan"]] },
+          { name: "decision", label: "Decision", options: one.buys === "plan" ? [["refused", "No, the plan does not begin"], ["paid", "Yes, begin the plan"]] : [["refused", "No, the credits do not arrive"], ["paid", "Yes, give the credits"]] },
           { name: "why", label: "Why? (the owner reads it if you say no)", type: "long", least: 3 },
         ]}
         button="Decide"

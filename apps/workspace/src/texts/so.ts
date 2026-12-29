@@ -226,6 +226,12 @@ export const so: Texts = {
     byHelper: "caawiye ayaa sameeyay",
     reason: "Sababta: {why}",
     few: "{left} dhibcood ayaa bishan haray.",
+    pack: "{credits} dhibcood",
+    buyTitle: "Iibso dheeraad",
+    buy: "Iibso {credits} dhibcood",
+    buyWhat: "{credits} dhibcood oo ah {price}.",
+    buyRules: "Waxay soconayaan 12 bilood, waxaana la isticmaalaa ka dib kuwa bisha. Qorshe socda la'aantiis way sugayaan, laakiin 12-kooda bilood way sii socdaan.",
+    coinText: "Waxaad bixinaysaa {price} oo ah {coin}, lacag dhijitaal ah oo u dhiganta ku dhawaad hal doolar. Bogga ChainPayments ayaa furmaya. Lacagtu si toos ah ayay noogu timaaddaa, dhibcahaaguna iskood ayay u yimaadaan.",
     what: {
       month: "Bil cusub",
       bought: "La iibsaday",

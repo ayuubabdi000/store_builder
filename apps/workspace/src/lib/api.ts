@@ -191,7 +191,7 @@ export type Plan = {
   offers: { id: string; name: string; price_minor: number; currency: string; months: number; credits: number | null; limits: Record<"stores" | "online" | "ai" | "searches" | "pictures", number> }[];
   how_to_pay: string | null;
   reason: string;
-  payments: { name: string; price_minor: number; currency: string; reference: string; state: "waiting" | "confirmed" | "refused"; at: string; why: string | null }[];
+  payments: { name: string; price_minor: number; currency: string; reference: string; state: "waiting" | "confirmed" | "refused"; at: string; why: string | null; credits: number | null }[];
   /** To pay with at once, on the page of the payment service. Empty while that is off. */
   coins: { chain: string; token: string }[];
   checkout: {
@@ -205,6 +205,7 @@ export type Plan = {
     expires_at: string;
     due: string;
     received: string | null;
+    credits: number | null;
     why: string | null;
   } | null;
 };
@@ -281,7 +282,9 @@ export type Credits = {
   next: { amount: number; begins: string } | null;
   changes: CreditChange[];
   more: boolean;
-};
+  /** What can be bought now. Nothing without a running plan. */
+  offer: { credits: number; price_minor: number; currency: string } | null;
+} & Pick<Plan, "how_to_pay" | "reason" | "payments" | "coins" | "checkout">;
 
 export type Category = {
   name: string;
