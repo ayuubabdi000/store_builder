@@ -12,22 +12,22 @@ All below `/api/v1`, with the present sign-in, origin check, and form of errors.
 
 | Address | What it does |
 |---------|--------------|
-| `GET /account/credits` | What is left, of the month and bought, with their ends, the newest 100 changes, and purchases. `?before=` for older ones. |
+| `GET /account/credits` | What is left, of the month and others, with their ends, when new ones come, and the newest 100 changes. `?before=` the number of a change for older ones. Purchases come with T772. |
 | `POST /account/credits/payments` | Buys by hand: `{"credits", "price_minor", "currency", "reference"}` |
 | `POST /account/credits/checkouts` | Buys with a coin: `{"credits", "price_minor", "chain", "token"}`. Both only with a running plan: otherwise 409 `no_plan`. |
-| `GET /workspaces/{id}/prices` | The credits for each work, and `left` for the owner. **Helpers get no `left`.** |
+| `GET /workspaces/{id}/prices` | `on`, the credits for each work, and `left` for the owner. Before the day: `on` is false, and nothing else. **Helpers get no `left`.** |
 
 ## Beginning AI Work
 
-`POST /workspaces/{id}/jobs` and the ones for pictures and products get one more field: `credits`, the price that was on the button.
+Every address that begins AI work reads the header `X-Credits`: the price that was on the button. A header, because some of them have no body, and one has a photo as its body.
 
 | Status | Code | When |
 |--------|------|------|
 | 409 | `no_plan` | No running plan. The page leads to the plans. |
-| 409 | `no_credits` | Too few. `fields` names the price and what is left. For helpers without numbers: "Ask the owner of this store." |
-| 409 | `price_changed` | It costs something else now. Load the page again. |
+| 409 | `no_credits` | Too few. The message names the price, what is left, and how many are missing. For helpers without numbers: "Ask the owner of this store." |
+| 409 | `price_changed` | It costs something else now, or no price was sent. The button gets the new price by itself. |
 
-Before the day in `credits_from`, the field is ignored, and the present limits count.
+Before the day in `credits_from`, the header is ignored, and the present limits count.
 
 ## Operator
 

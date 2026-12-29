@@ -4,7 +4,7 @@
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/
 
-**State**: setup, measuring, purses, and months are built (T752 to T756, the first part of T757, and T759 to T762). Nobody can have or use credits yet, because no plan has any.
+**State**: setup, measuring, purses, months, prices on buttons, and charging are built (T752 to T756, the first part of T757, and T759 to T767). It is all switched off: there is no day yet, and no plan has credits.
 
 **Tests**: written first, as in all phases before.
 
@@ -44,11 +44,11 @@
 
 **Independent Test**: work that succeeds, fails, and is cancelled, and 20 at once with credits for 7.
 
-- [ ] T763 [P] [US3] Write tests for holding, success, each kind of failure, the first 10 own ones, cancelling, a stop, and a price that changes, in `TESTS/integration/test_charging.py` · FR-702 to FR-704, FR-711
-- [ ] T764 [US3] Add `Hold` to `API/jobs/queue.py` and `API/core/database.py`, and settle it together with the present limits · FR-702 to FR-704
-- [ ] T765 [US1] Add prices, what is left, and the list in `API/credits/routes.py`, after `contracts/api.md` · FR-701, FR-705
-- [ ] T766 [US1] Build `apps/workspace/src/components/Price.tsx`, and put it on every AI button: plan, brand, products, search, pictures, building, and changing · FR-701
-- [ ] T767 [US1] Build the page "Credits" in `PAGES/account/credits/`, and the note when less than 20 percent of a month is left · FR-701, FR-717
+- [x] T763 [P] [US3] Write tests for holding, success, each kind of failure, the first 10 own ones, cancelling, a stop, and a price that changes, in `TESTS/integration/test_charging.py` · FR-702 to FR-704, FR-711
+- [x] T764 [US3] Add `Hold` to `API/jobs/queue.py` and `API/core/database.py`, and settle it together with the present limits · FR-702 to FR-704
+- [x] T765 [US1] Add prices, what is left, and the list in `API/credits/routes.py`, after `contracts/api.md` · FR-701, FR-705
+- [x] T766 [US1] Build `apps/workspace/src/components/Prices.tsx`, and put it on every AI button: plan, brand, products, search, pictures, building, and changing · FR-701
+- [x] T767 [US1] Build the page "Credits" in `PAGES/account/credits/`, and the note when less than 20 percent of a month is left · FR-701, FR-717
 
 ## Phase 5: Nothing Without a Plan, User Story 2 (P1)
 

@@ -1,6 +1,6 @@
 # Implementation Guide: Credits
 
-For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Steps 1 to 3 are built.**
+For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Steps 1 to 5 are built.**
 
 ## Rules While Building
 
@@ -49,13 +49,14 @@ The calculation is `Ledger` in `API/credits/purses.py`, without any database. `C
 - `Hold` stands beside `Take` in `enqueue`, in the same `save_together`. If the job cannot be saved, nothing was held.
 - After the chosen day, `Take` only counts stores online. AI work, searches, and pictures are then a question of credits alone.
 - `settle` decides already what is free. Use exactly that decision: everything back, or nothing back. Never a part.
-- Cancelled work costs its price if `calls` or `images` is more than 0, and otherwise nothing. This is said on the button "Cancel".
+- Cancelled work costs its price if `calls`, `searches`, or `images` is more than 0, and otherwise nothing. This is said beside the button "Cancel".
 - A job that waits for the owner's answer keeps its credits held. Today such a job can wait for a long time, so show it in the list as "held".
 
 ## Step 5: The Price on the Button (T765, T766)
 
 - One component for all buttons. It gets the kind of work, and reads price and rest from the workspace.
 - Send the price that was shown. The server compares it, and refuses a different one.
+- **A new AI button** needs both: `<Price kind="…">` inside, and `price("…")` as the last word of `act`. Without the second, the server refuses with `price_changed`.
 - Several pictures: price times number, and the button changes with the number.
 - Too few: the button stays there, and pressing says what is missing. A button that is only gray explains nothing.
 - Helpers see the price, and never what is left.

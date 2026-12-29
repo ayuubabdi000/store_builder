@@ -1,6 +1,6 @@
 # Tracker: Credits
 
-**Last changed**: 2026-12-28 | **State**: 🔨 measuring, purses, and months are built, and not on the real server yet. Nobody can have credits yet.
+**Last changed**: 2026-12-28 | **State**: 🔨 measuring, purses, prices on buttons, and fair charging are built. All of it is switched off, and not on the real server yet.
 
 ⬜ not begun | 🔨 in work | ✅ done and tested | 🙋 needs you | ⏸ stopped
 
@@ -13,7 +13,7 @@
 | Setup | ✅ | 2 of 2 | Database, and the first price list |
 | Knowing what it costs | 🙋 your prices | 3 of 5 | Page "Earnings". The limits for designs wait for real numbers. |
 | Purses and the list | ✅ | 4 of 4 | No credit is lost or spent twice |
-| Prices on buttons, and fair charging | ⬜ | 0 of 5 | |
+| Prices on buttons, and fair charging | ✅ | 5 of 5 | With a page "Your credits", and a note when few are left |
 | Nothing without a plan | ⬜ | 0 of 3 | |
 | Buying more | ⬜ | 0 of 3 | |
 | You set prices and give credits | ⬜ | 0 of 2 | |
@@ -43,6 +43,7 @@
 
 | Day | What |
 |-----|------|
+| 2026-12-28 | Prices on all AI buttons, holding, charging, and giving back built. |
 | 2026-12-28 | Purses, the list, months, and the hourly check of all sums built. |
 | 2026-12-28 | Plan approved. Measuring built: every finished job writes down what it cost. |
 | 2026-12-28 | Specification written and approved, without a free plan. Plan and 34 tasks written. |

@@ -75,7 +75,7 @@ Like `plan_payments` and `checkouts` in 006 and 007, with the same states, index
 | Where | New |
 |-------|-----|
 | `plans`, `users.plan`, `plan_payments`, `checkouts` | `credits`: for each month. In payments it says what was agreed. |
-| `jobs.reserved` | `credits`: the price, and `purses`: from which ones, so that exactly these get it back |
+| `jobs.reserved` | `credits`: the price, and `purses`: from which ones, so that exactly these get it back. Empty after the work has ended: everything went back, and nothing was charged. |
 | `settings` | `credits_from` (a day), `pack` (`credits`, `price_minor`, `currency`), `example` (a store) |
 
 ## What Happens to a Purse
