@@ -1,0 +1,32 @@
+# Tracker: Less Typing
+
+**Last changed**: 2026-12-28 | **State**: 📋 specification approved, plan and tasks written. Nothing is built.
+
+⬜ not begun | 🔨 in work | ✅ done and tested | 🙋 needs you | ⏸ stopped
+
+| Part | State | Tasks | Your points |
+|------|-------|-------|-------------|
+| Specification | ✅ | | All nine |
+| Plan and tasks | 🙋 your yes | | |
+| Final checks of credits (008) | 🔨 | | They come first |
+| One text is enough | ⬜ | 0 of 6 | 1, 4, 6 |
+| Nothing twice | ⬜ | 0 of 3 | 8, 9 |
+| Publishing gives the link | ⬜ | 0 of 3 | 7 |
+| Pictures in the first preview | ⬜ | 0 of 4 | 5 |
+| Brand as a PDF, and for every AI | ⬜ | 0 of 4 | 3 |
+| Borders | 🙋 a screenshot | 0 of 2 | 2 |
+| Final checks | ⬜ | 0 of 6 | |
+
+## Waiting for You
+
+| What | When | Done |
+|------|------|------|
+| 🙋 A screenshot of the two borders | Any time | |
+| 🙋 Your yes to try 10 texts with your real AI service | At the end | |
+| 🙋 Lawyer: is a store's name and an email address enough for shoppers? | Before real owners publish this way | |
+
+## What Happened
+
+| Day | What |
+|-----|------|
+| 2026-12-28 | Nine requirements compared with the program. Specification written and approved. Plan and 28 tasks written. |

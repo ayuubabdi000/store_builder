@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-28
 
-**Status**: Draft. Waits for the owner's yes.
+**Status**: Approved on 2026-12-28, with the PDF package and the pictures for more credits
 
 **Input**: Nine requirements of the project owner from 2026-12-28
 

@@ -1,0 +1,38 @@
+# Implementation Guide: Less Typing
+
+For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Nothing of this is built yet.**
+
+## One Text (T787 to T791)
+
+- `find_problems` in `briefs.py` keeps only the rule for the description. Old briefs with all fields stay valid.
+- The country goes to the AI as "the country, unless the text names another one". Never put "Somalia" into the text itself.
+- The one question comes from the AI only when `categories` would be empty. Everything else goes into `assumptions`.
+- The name in the plan is a suggestion. If the owner typed one, `given_name` wins, as today.
+- Many tests and helpers send all fields. They must stay green without a change, because that way still exists.
+
+## Nothing Twice (T792 to T794)
+
+- The server sends suggestions apart from saved values, so that a page can say "suggested". Nothing is saved by reading.
+- The name for receiving money is a person's name. Copy it only from another way to pay, and never from the brand.
+
+## Publishing (T795 to T797)
+
+- Ask `credits.begins()`, and nothing else, whether the confirmation is still needed.
+- Write the contact in the same request as `approve_and_queue`, before the job. If the job cannot begin, a contact does no harm.
+- The account's email address becomes public through this. **The page must say so before the button is pressed.**
+- `contact_due` of old stores stays as it is.
+
+## Pictures (T798 to T801)
+
+- Agree on the number when the button is pressed, and write it into the job. Count again when it runs, and make at most so many.
+- Each picture is saved by itself, and its ID comes from the job and its place. So a restart goes on where it stopped.
+- They are `kept` and `current` at once. A place that got a picture meanwhile is left alone.
+- **Giving a part back**: made pictures are counted from what was saved, and not from tries. One `back` with the key `back:<job>`, as before, only with a smaller amount. If the whole store fails, everything comes back.
+- `job_costs` gets what was really charged.
+
+## The Whole Brand (T802 to T805)
+
+- `READS["product"]` gets `brand.id`. Work that waits for the owner during an update has no products yet, so it simply goes the new way. A test must prove it.
+- `create_products` alone has no brand step. It reads the newest brand of the store, or none.
+- The PDF is made when somebody asks, and not kept. Texts of owners are printed as text and never as commands.
+- The built-in letters of a PDF cover English and Somali. Other scripts need a font file: name what is missing on the page, and do not print boxes.
