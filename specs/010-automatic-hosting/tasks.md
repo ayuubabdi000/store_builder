@@ -64,18 +64,18 @@ description: "Tasks for automatic hosting"
 
 ## Phase 6: Something Breaks, User Story 3 (P1)
 
-- [ ] T852 [P] [US3] Write tests for a lost answer, 202, a refusal, a higher price, a stop after **each** step, and a setup that fails, in `TESTS/integration/test_server_orders.py` · FR-912, FR-915, SC-901
-- [ ] T853 [US3] Look instead of repeating, set up a server that was only paid, free the money after a refusal, and ask the owner, in `API/hosting/orders.py` · FR-912, FR-915 · *After* T848, T852 · *Then*: in no test are there two servers for one order
-- [ ] T854 [US3] Build "approve", "nothing was bought", and "this is the server" in `API/operator/servers.py` and `PAGES/operator/servers/` · FR-929, FR-925 · *After* T842, T853
-- [ ] T855 [US3] Say honestly on `PAGES/workspaces/[id]/deploy/` that a store waits for a server, with the answers `no_room` and `waiting_for_server` when publishing, and put it online by itself as soon as there is a place. Whoever has a plan and finds no place when publishing goes on the list as `paid`, too · FR-917, SC-903 · *After* T850
+- [x] T852 [P] [US3] Write tests for a lost answer, 202, a refusal, a higher price, a stop after **each** step, and a setup that fails, in `TESTS/integration/test_server_orders.py` · FR-912, FR-915, SC-901
+- [x] T853 [US3] Look instead of repeating, set up a server that was only paid, free the money after a refusal, and ask the owner, in `API/hosting/orders.py` · FR-912, FR-915 · *After* T848, T852 · *Then*: in no test are there two servers for one order
+- [x] T854 [US3] Build "approve", "nothing was bought", and "this is the server" in `API/operator/servers.py` and `PAGES/operator/servers/` · FR-929, FR-925 · *After* T842, T853
+- [x] T855 [US3] Say honestly on `PAGES/workspaces/[id]/deploy/` that a store waits for a server, with the answers `no_room` and `waiting_for_server` when publishing, and put it online by itself as soon as there is a place. Whoever has a plan and finds no place when publishing goes on the list as `paid`, too · FR-917, SC-903 · *After* T850
 
 ## Phase 7: Hosting Ends and Comes Back, User Story 5 (P2)
 
-- [ ] T856 [P] [US5] Write tests for exactly 14 days, another number of days, notes before and during, unpaid days, a free place, nothing deleted, and coming back to another server, in `TESTS/integration/test_hosting_ends.py` · FR-919, FR-920, FR-931
-- [ ] T857 [US5] Use `hosting_limits.grace_days`, add notes for the time after the end, and free places, in `API/accounts/plans.py` and `API/mail/texts.py` · FR-919, FR-920, BD-EXP-001 · *After* T834, T856
+- [x] T856 [P] [US5] Write tests for exactly 14 days, another number of days, notes before and during, unpaid days, a free place, nothing deleted, and coming back to another server, in `TESTS/integration/test_hosting_ends.py` · FR-919, FR-920, FR-931
+- [ ] T857 [US5] Use `hosting_limits.grace_days`, add the message `plan_offline` 7 days and 1 day before a store goes offline, and let stores that find no room come back by themselves, in `API/accounts/plans.py`, `API/core/database.py`, and `API/mail/texts.py`, with room for the new notes in `users.plan.warned` (new migration, because its rule in `0034` allows only 14, 7, 1, 0), and the field for the days on `PAGES/operator/servers/`. Take the marks `t857` off · FR-919, FR-920, BD-EXP-001 · *After* T834, T856
 - [ ] T858 [P] [US5] Write tests for renewing: with money, without, a lost answer, automatic renewal off, **and a stuck purchase beside it**, in `TESTS/integration/test_server_renewal.py` · FR-921, FR-932
 - [ ] T859 [US5] Renew with reserved money, and warn 7 days before, in `API/hosting/orders.py` and `API/hosting/watching.py` · FR-921, FR-932 · *After* T853, T858
-- [ ] T860 [US5] Take a refund out of the book in `API/operator/servers.py`, and show unpaid days · FR-927, FR-931 · *After* T841
+- [ ] T860 [US5] Take a refund out of the book in `API/operator/servers.py`, and show unpaid days (`unpaid`: `email`, `days`; the count stops when the stores go offline). Take the marks `t860` off · FR-927, FR-931 · *After* T841
 
 ## Phase 8: A Server Is Lost, User Story 6 (P2)
 

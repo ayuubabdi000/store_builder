@@ -72,7 +72,7 @@ found ─▶ waits (for the owner) ─▶ reserved ─▶ sending ─▶ paying 
 
 ## `waiting_owners`
 
-`_id` is the account. `at`, `paid` (then first in line), `told_at`.
+`_id` is the account. `at`, `paid` (then first in line), `told_at`, and `publish` (`store_id`, `version_id`, `at`): the version that goes online by itself as soon as there is a place. The newest wish counts, and everything is checked once more before.
 
 ## `hosting_offers`
 
@@ -116,7 +116,13 @@ A server is **needed** when more owners have paid and wait than there are free p
 | → `testing` → `done` | follows the server, which is tested as one added by hand | drops the script |
 
 - The server has the ID of its order. So the secret in the script is known before the server is there.
-- A lost or unclear answer is `unclear`, a payment on its way is `paying`, and one that was found while `sending` stays so. Nobody sends any of them again. What becomes of them is T853.
+- **A lost answer** stays `sending`, and is looked for every minute: by our host name, or as the one new subscription. After 30 minutes it is `unclear`, still looked for every 10 minutes, and the operator decides.
+- **A payment on its way** is `paying` for up to 24 hours, and then `unclear`. The server is recognized by its subscription, and set up by us.
+- A new server that is neither named by us nor belongs to the subscription is never taken.
+- Without a bill, the full price goes into the book, with a note that it is a guess.
+- **Setting up** is tried 3 times on the same server (`setups`), and a server that is silent for an hour, or too small, is not tried again. Then `needs_owner`. If it works after all, the order is `done` by itself.
+- After a refusal nobody asks again for an hour, and after the operator's no for a day (`look_at` of the order that is over).
+- `script` says that a script with a secret may lie at the provider. It is taken away once the order is over.
 - Just before sending, the price is asked for once more. If the cost would be above `needed`, the order is `ended`, its money is free, and the new prices are saved for the next one.
 - The places are counted anew before a need is seen, so a closed store never costs a server.
 - Switched off before sending: the order is `ended`, and its money is free. After buying, the server is still finished, because it is paid.
