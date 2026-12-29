@@ -375,24 +375,26 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
           </section>
         </div>
 
-        {found && (
+        {found && ("marketplace" in found || found.photo_url) && (
           <section className="card private">
             <div className="field">
-              <h3>Only you can see this</h3>
-              <p className="hint">Check the price, sizes, and quality with the supplier before you sell.</p>
+              <h3>{"marketplace" in found ? "Only you can see this" : "Photo of the supplier"}</h3>
+              {"marketplace" in found && <p className="hint">Check the price, sizes, and quality with the supplier before you sell.</p>}
             </div>
-            <dl>
-              <dt>Marketplace</dt>
-              <dd>{found.marketplace === "alibaba" ? "Alibaba" : "1688"}</dd>
-              <dt>Supplier</dt>
-              <dd>{found.supplier_name ?? "Not listed"}</dd>
-              <dt>Supplier’s price</dt>
-              <dd>{money(found.cost_minor)} {found.cost_currency}</dd>
-              <dt>Smallest order</dt>
-              <dd>{found.min_quantity ?? "Not listed"}</dd>
-            </dl>
-            {found.url && (
-              <a href={found.url} target="_blank" rel="noreferrer">See the supplier’s listing</a>
+            {"marketplace" in found && (
+              <>
+                <dl>
+                  <dt>Marketplace</dt>
+                  <dd>{found.marketplace === "alibaba" ? "Alibaba" : "1688"}</dd>
+                  <dt>Supplier</dt>
+                  <dd>{found.supplier_name ?? "Not listed"}</dd>
+                  <dt>Supplier’s price</dt>
+                  <dd>{money(found.cost_minor)} {found.cost_currency}</dd>
+                  <dt>Smallest order</dt>
+                  <dd>{found.min_quantity ?? "Not listed"}</dd>
+                </dl>
+                {found.url && <a href={found.url} target="_blank" rel="noreferrer">See the supplier’s listing</a>}
+              </>
             )}
             {found.photo_url && (
               <>

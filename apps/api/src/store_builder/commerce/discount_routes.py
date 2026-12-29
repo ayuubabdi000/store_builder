@@ -64,7 +64,7 @@ async def lower_price(
             "$push": pushed(product, now),
         },
     )
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)
 
 
 @router.delete("/products/{product_id}/lowered")
@@ -77,7 +77,7 @@ async def usual_price(product_id: str, workspace: Workspace) -> CatalogView:
             {"_id": product["_id"], **ACTIVE},
             {"$unset": {"lowered": ""}, "$push": pushed(product, datetime.now(UTC))},
         )
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)
 
 
 class Rules(Time):

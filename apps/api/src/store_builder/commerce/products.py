@@ -124,8 +124,15 @@ class VariantView(Variant):
     id: UUID
 
 
-class SourceView(Strict):
-    """Private. No public route may return it."""
+class PhotoView(Strict):
+    """What helpers need for pictures. Who sells it, and for how much, is only for the owner."""
+
+    photo_url: str | None
+    photo_rights_confirmed: bool
+
+
+class SourceView(PhotoView):
+    """Private. No public route may return it, and no helper gets it."""
 
     marketplace: str
     listing_id: str
@@ -134,8 +141,6 @@ class SourceView(Strict):
     cost_minor: int
     cost_currency: str
     min_quantity: int | None
-    photo_url: str | None
-    photo_rights_confirmed: bool
 
 
 class Lowered(Strict):
@@ -169,7 +174,7 @@ class ProductView(Strict):
     needs_size: bool
     notes: list[str]
     image_id: UUID | None  # a picture that the owner kept
-    private: SourceView | None
+    private: SourceView | PhotoView | None
 
 
 class CategoryView(Strict):
@@ -311,15 +316,18 @@ def catalog_version(products: Sequence[Record]) -> str:
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()
 
 
-def _source_view(source: Record) -> SourceView:
-    names = set(SourceView.model_fields) - {"photo_rights_confirmed"}
+def _source_view(source: Record, helper: Record | None) -> SourceView | PhotoView:
+    kind = PhotoView if helper else SourceView
+    names = set(kind.model_fields) - {"photo_rights_confirmed"}
     confirmed = source.get("photo_rights_confirmed_at") is not None
-    return SourceView.model_validate(
+    return kind.model_validate(
         {**{name: source.get(name) for name in names}, "photo_rights_confirmed": confirmed}
     )
 
 
-def _product_view(product: Record, source: Record | None, names: Names) -> ProductView:
+def _product_view(
+    product: Record, source: Record | None, names: Names, helper: Record | None
+) -> ProductView:
     costs = asked(product)[None]
     same = ("name", "description", "category", "price_minor", "currency", "availability", "source")
     return ProductView(
@@ -337,11 +345,13 @@ def _product_view(product: Record, source: Record | None, names: Names) -> Produ
         usual_minor=costs.usual,
         needs_size="size" in product.get("needs", []),
         image_id=product["image"]["ref"] if product["image"].get("kind") == "image" else None,
-        private=_source_view(source) if source else None,
+        private=_source_view(source, helper) if source else None,
     )
 
 
-async def view_catalog(store: StoreData) -> CatalogView:
+async def view_catalog(store: StoreData, helper: Record | None) -> CatalogView:
+    """`helper` is the person who asks, if they are not the owner. It has to be said each time, so
+    that no new page shows them a supplier by accident (FR-047)."""
     brief = await store.find_one("briefs", {}) or {}
     plan = (brief.get("summary") or {}).get("plan") or {}
     products = await active_products(store)
@@ -379,7 +389,7 @@ async def view_catalog(store: StoreData) -> CatalogView:
         ],
         questions=[SizeQuestion(category=c, products=names) for c, names in questions.items()],
         blocked_by=_blockers(staying, bool(questions), currency),
-        products=[_product_view(p, sources.get(p["_id"]), names) for p in products],
+        products=[_product_view(p, sources.get(p["_id"]), names, helper) for p in products],
     )
 
 
@@ -426,7 +436,7 @@ async def find_product_of(store: StoreData, product_id: str) -> Record:
 
 @router.get("/products")
 async def read(workspace: Workspace) -> CatalogView:
-    return await view_catalog(workspace.store)
+    return await view_catalog(workspace.store, workspace.helper)
 
 
 @router.post("/products", status_code=201)
@@ -441,7 +451,7 @@ async def add(body: Content, workspace: Workspace) -> CatalogView:
     except DuplicateRecord:
         raise _changed() from None  # another product took the same address just now
     await check_products(store)
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)
 
 
 @router.patch("/products/{product_id}")
@@ -479,7 +489,7 @@ async def edit(product_id: str, body: Edit, workspace: Workspace, user: CurrentU
     if saved is None:
         raise _changed()
     await check_products(store)
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)
 
 
 @router.delete("/products/{product_id}")
@@ -488,7 +498,7 @@ async def remove(product_id: str, workspace: Workspace) -> CatalogView:
     await check_not_making(store)
     product = await find_product_of(store, product_id)
     await store.update_one("products", {"_id": product["_id"]}, ARCHIVE)
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)
 
 
 @router.post("/products/sizes")
@@ -514,7 +524,7 @@ async def answer_sizes(body: Sizes, workspace: Workspace) -> CatalogView:
         same = {"_id": product["_id"], "revision": product["revision"]}
         if await store.update_one("products", same, {"$set": changes}) is None:
             raise _changed()
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)
 
 
 def with_sizes(product: Record, sizes: list[str]) -> Record:
@@ -551,7 +561,7 @@ async def confirm_photo(product_id: str, body: PhotoRights, workspace: Workspace
         )
     except ConditionFailed:
         raise _changed() from None
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)
 
 
 @router.post("/catalog/approve")
@@ -563,9 +573,9 @@ async def approve(body: Approval, workspace: Workspace, user: CurrentUser) -> Ca
     products = await active_products(store)
     if catalog_version(products) != body.version:
         if await store.find_one("approvals", {"subject_type": "catalog", "subject_id": subject}):
-            return await view_catalog(store)  # approved by an earlier click
+            return await view_catalog(store, workspace.helper)  # approved by an earlier click
         raise _changed()
-    view = await view_catalog(store)
+    view = await view_catalog(store, workspace.helper)
     if view.blocked_by:
         raise AppError(
             409,
@@ -612,4 +622,4 @@ async def approve(body: Approval, workspace: Workspace, user: CurrentUser) -> Ca
     except ConditionFailed:
         raise _changed() from None
     await check_products(store)
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)

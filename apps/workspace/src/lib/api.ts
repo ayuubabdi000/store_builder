@@ -400,16 +400,17 @@ export type Product = ProductContent & {
   held: boolean; // kept from shoppers, because of our rules
   notes: string[];
   image_id: string | null;
-  private: {
-    marketplace: string;
-    url: string | null;
-    supplier_name: string | null;
-    cost_minor: number;
-    cost_currency: string;
-    min_quantity: number | null;
-    photo_url: string | null;
-    photo_rights_confirmed: boolean;
-  } | null;
+  /** Helpers only get what they need for pictures. */
+  private: ((Supplier | object) & { photo_url: string | null; photo_rights_confirmed: boolean }) | null;
+};
+
+export type Supplier = {
+  marketplace: string;
+  url: string | null;
+  supplier_name: string | null;
+  cost_minor: number;
+  cost_currency: string;
+  min_quantity: number | null;
 };
 
 export type Catalog = {
