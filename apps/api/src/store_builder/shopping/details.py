@@ -14,7 +14,7 @@ from store_builder.commerce.carts import CartView
 from store_builder.commerce.orders import Buyer
 from store_builder.core.database import Language, Record
 from store_builder.shopping.looks import money
-from store_builder.trust.contact import phone_number
+from store_builder.workspaces.numbers import phone_number
 from store_builder.workspaces.text import clean_line, clean_text
 
 _EMAIL = TypeAdapter(EmailStr)

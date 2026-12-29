@@ -58,7 +58,10 @@ async def create_workspace(
         "public_access": False,
         "created_at": now,
     }
-    brief: Record = {"_id": uuid4(), "store_id": store["_id"], "updated_at": now}
+    # Whoever has a store already sells in the same country, unless they say something else.
+    before = next(iter(await accounts.other_stores(owner_id)), {}).get("brief", {})
+    same = {name: before[name] for name in ("country", "currency") if before.get(name)}
+    brief: Record = {"_id": uuid4(), "store_id": store["_id"], "updated_at": now, **same}
     within = Take(owner_id, month_of(now), {}, allowance.limits) if allowance else None
     try:
         await accounts.create_workspace(workspace, store, brief, within)

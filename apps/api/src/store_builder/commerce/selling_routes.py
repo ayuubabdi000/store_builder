@@ -11,6 +11,7 @@ from pydantic import BeforeValidator, Field, field_validator
 from store_builder.accounts.password import confirm_password
 from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import Accounts, CurrentUser
+from store_builder.commerce.known import ForSelling, for_selling
 from store_builder.commerce.products import ACTIVE
 from store_builder.commerce.selling import (
     MOST_AREAS,
@@ -58,6 +59,7 @@ class SellingView(Strict):
     currency: str
     real: Real | None
     missing: list[Missing]
+    suggested: ForSelling  # what the owner has said elsewhere. Nothing of it is saved.
 
 
 class Delivery(Strict):
@@ -113,6 +115,7 @@ async def _view(store: StoreData, accounts: AccountData, user_id: UUID) -> Selli
         currency=await _currency(store),
         real=Real(**about["real"]) if about.get("real") else None,
         missing=missing_parts(selling, about, await _confirmed(accounts, user_id)),
+        suggested=await for_selling(store, accounts, user_id),
     )
 
 

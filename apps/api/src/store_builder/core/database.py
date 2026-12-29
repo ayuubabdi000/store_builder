@@ -782,6 +782,34 @@ class AccountData:
         )
         return await cursor.to_list()
 
+    async def other_stores(self, owner_id: UUID, but: UUID | None = None) -> list[Record]:
+        """The other stores of this owner, the newest first: `contact`, `selling`, and `brief`.
+
+        Only for filling in what this same person has said already (009).
+        """
+        spaces = self._database["workspaces"].find({"owner_id": owner_id}, {"_id": 1})
+        ids = [one["_id"] for one in await spaces.sort("created_at", -1).limit(20).to_list()]
+        query = {"workspace_id": {"$in": ids}, "_id": {"$ne": but}}
+        stores = {
+            one["workspace_id"]: one for one in await self._database["stores"].find(query).to_list()
+        }
+        mine = {"store_id": {"$in": [one["_id"] for one in stores.values()]}}
+        selling = {
+            one["store_id"]: one for one in await self._database["selling"].find(mine).to_list()
+        }
+        briefs = {
+            one["store_id"]: one for one in await self._database["briefs"].find(mine).to_list()
+        }
+        return [
+            {
+                "contact": stores[one].get("contact"),
+                "selling": selling.get(stores[one]["_id"], {}),
+                "brief": briefs.get(stores[one]["_id"], {}),
+            }
+            for one in ids
+            if one in stores
+        ]
+
     async def find_workspace(self, workspace_id: UUID, owner_id: UUID) -> Record | None:
         """The workspace with its store, only if this user owns it."""
         cursor = await self._database["workspaces"].aggregate(
