@@ -33,6 +33,7 @@ from store_builder.operator.credits import account_credits, dear_kinds
 from store_builder.operator.credits import router as credit_router
 from store_builder.operator.plans import router as plan_router
 from store_builder.operator.proof import step_of
+from store_builder.operator.servers import router as server_router
 from store_builder.sandbox.provider import MOST_SHOPS
 from store_builder.trust import checking
 from store_builder.usage.limits import NORMAL, is_operator, month_of
@@ -602,3 +603,4 @@ async def add_note(leak_id: UUID, body: Note, request: Request) -> None:
 
 router.include_router(plan_router)
 router.include_router(credit_router)
+router.include_router(server_router)

@@ -28,6 +28,8 @@ from store_builder.credits.costs import cost_of, entry_of
 from store_builder.credits.months import months_of, rest_of
 from store_builder.credits.prices import FIRST, NOTICE
 from store_builder.credits.purses import Ledger, NoPlan, split
+from store_builder.hosting.limits import missing
+from store_builder.hosting.money import Book, share_of
 
 logger = logging.getLogger(__name__)
 Record = dict[str, Any]
@@ -2666,7 +2668,10 @@ class PlanData(PaymentData):
         if until is None:
             raise ValueError("A plan needs its end.")
         end = await self._begin(paid, now, until, session)
-        return None if end is None else {"paid_until": end}
+        if end is None:
+            return None
+        await HostingData(self._database).earn(paid, now, session)
+        return {"paid_until": end}
 
     async def plans(self) -> list[Record]:
         found = self._database["plans"].find().sort([("price_minor", 1), ("_id", 1)])
@@ -2781,6 +2786,107 @@ class PlanData(PaymentData):
         elif mail:
             await AccessData(self._database).tell("plan_stopped", user["email"], account_id)
         return user is not None
+
+
+class HostingData:
+    """What the owner allows for servers, and the book of money for them (010).
+
+    Everybody who changes the money changes the same record, so the same cent is never used twice.
+    """
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def limits(self, session: AsyncClientSession | None = None) -> Record:
+        """Only what was decided. Nothing is filled in."""
+        found = (
+            await self._database["hosting_limits"].find_one({"_id": "limits"}, session=session)
+            or {}
+        )
+        return {name: value for name, value in found.items() if name not in ("_id", "updated_at")}
+
+    async def set_limits(self, limits: Record, now: datetime) -> None:
+        """Replaces all of them. One that is missing switches buying off."""
+        given = {name: value for name, value in limits.items() if value is not None}
+
+        async def work(session: AsyncClientSession) -> None:
+            old = await self.limits(session)
+            on = bool(old.get("on")) and not missing(given)
+            record = {**given, "on": on, "updated_at": now}
+            await self._database["hosting_limits"].replace_one(
+                {"_id": "limits"}, record, upsert=True, session=session
+            )
+
+        await _together(self._database, work)
+
+    async def switch(self, on: bool, now: datetime) -> list[str]:
+        """Switches buying on or off. Returns the missing decisions, and then it stays off."""
+
+        async def work(session: AsyncClientSession) -> list[str]:
+            gone = missing(await self.limits(session)) if on else []
+            if not gone:
+                change = {"$set": {"on": on, "updated_at": now}}
+                await self._database["hosting_limits"].update_one(
+                    {"_id": "limits"}, change, upsert=True, session=session
+                )
+            return gone
+
+        return await _together(self._database, work)
+
+    async def money(self, session: AsyncClientSession | None = None) -> Record:
+        found = await self._database["hosting_money"].find_one({"_id": "money"}, session=session)
+        return found or {"free": 0, "reserved": 0, "turn": 0}
+
+    async def entries(self, before: int | None = None, limit: int = 50) -> list[Record]:
+        """The newest first."""
+        query: Record = {} if before is None else {"turn": {"$lt": before}}
+        found = self._database["server_money"].find(query).sort("turn", -1)
+        return await found.limit(limit).to_list()
+
+    async def change[T](
+        self,
+        now: datetime,
+        key: str,
+        act: Callable[[Book], T],
+        session: AsyncClientSession | None = None,
+    ) -> T | None:
+        """Does `act` in the book, unless there is an entry with this key. Then it returns None.
+
+        Raises NotEnough, and then nothing is changed. With a session, it belongs to the transaction
+        of whoever calls.
+        """
+
+        async def work(session: AsyncClientSession) -> T | None:
+            entries = self._database["server_money"]
+            if await entries.find_one({"key": key}, {"_id": 1}, session=session):
+                return None
+            old = await self.money(session)
+            book = Book(now, old["free"], old["reserved"], old["turn"])
+            done = act(book)
+            sums = {"free": book.free, "reserved": book.reserved, "turn": book.turn}
+            # The first two at the same moment both make the record, and one of them tries again.
+            await self._database["hosting_money"].update_one(
+                {"_id": "money"}, {"$set": sums}, upsert=True, session=session
+            )
+            await entries.insert_many(book.entries, session=session)
+            return done
+
+        if session is not None:
+            return await work(session)
+        return await _together(self._database, work)
+
+    async def earn(self, paid: Record, now: datetime, session: AsyncClientSession) -> None:
+        """The share of a plan payment that was proven or confirmed, in the same change.
+
+        Nothing before the owner has chosen a share (BD-FIN-001), and nothing in another currency.
+        """
+        share = (await self.limits(session)).get("share")
+        if share is None or paid["currency"] != "USD":
+            return
+        if amount := share_of(paid["price_minor"], share):
+            key = f"in:{paid['_id']}"
+            about = {"payment_id": paid["_id"], "why": f"{share} percent of a plan"}
+            await self.change(now, key, lambda book: book.earn(amount, key, **about), session)
 
 
 class PurchaseData(PaymentData):
