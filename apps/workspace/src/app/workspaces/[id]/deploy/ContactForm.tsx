@@ -6,17 +6,17 @@ import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type StoreContact } from "@/lib/api";
 import { date } from "@/lib/texts";
 
-type Props = { path: string; first: StoreContact; email: string };
+type Props = { path: string; first: StoreContact };
 type Fields = Partial<Record<"name" | "email" | "phone", string>>;
 
 /** Who is behind the store. Shoppers see it, and nobody can publish without it. */
-export function ContactForm({ path, first, email }: Props) {
+export function ContactForm({ path, first }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(first.contact === null);
   const [fields, setFields] = useState<Fields>({});
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
-  const { contact, due } = first;
+  const { contact, due, suggested } = first;
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -80,11 +80,12 @@ export function ContactForm({ path, first, email }: Props) {
       {open ? (
         <>
           <p>Shoppers see this on your store&apos;s contact page. You need it before you can publish.</p>
+          {!contact && <p className="hint">We filled in what you told us already. Change what is wrong.</p>}
           <form className="confirm" method="post" onSubmit={save} noValidate>
             {error && <Notice error={error} />}
-            {field("name", "Your name, or the name of your business", "text", contact?.name ?? "")}
-            {field("email", "Email for shoppers", "email", contact?.email ?? email)}
-            {field("phone", "Phone (only if you want)", "tel", contact?.phone ?? "", "With the number of your country, like +252 61 2345678.")}
+            {field("name", "Your name, or the name of your business", "text", contact?.name ?? suggested.name)}
+            {field("email", "Email for shoppers", "email", contact?.email ?? suggested.email)}
+            {field("phone", "Phone (only if you want)", "tel", contact?.phone ?? suggested.phone, "With the number of your country, like +252 61 2345678.")}
             <div className="check">
               <input id="contact-whatsapp" name="whatsapp" type="checkbox" defaultChecked={contact?.whatsapp ?? false} />
               <label htmlFor="contact-whatsapp">Shoppers can write to this number with WhatsApp</label>

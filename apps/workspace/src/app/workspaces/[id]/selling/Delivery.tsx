@@ -23,7 +23,7 @@ export function Delivery({ path, selling }: { path: string; selling: Selling }) 
   const [wrong, setWrong] = useState<Wrong>({});
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
-  const { collect, currency } = selling;
+  const { collect, currency, suggested } = selling;
 
   const draft = (one?: Selling["areas"][number]): Draft => ({
     key: next.current++, id: one?.id ?? null, name: one?.name ?? "", price: one ? money(one.price_minor) : "", time: one?.time ?? "",
@@ -45,7 +45,9 @@ export function Delivery({ path, selling }: { path: string; selling: Selling }) 
       const price = minor(one.price);
       if (!names[index]) found[`${one.key}-name`] = "Write the name of the area.";
       else if (names.indexOf(names[index]!) !== index) found[`${one.key}-name`] = "This area is there already.";
-      if (Number.isNaN(price)) found[`${one.key}-price`] = "Write an amount, like 1.50. Write 0 if it is free.";
+      if (Number.isNaN(price)) found[`${one.key}-price`] = one.id === null && one.name === suggested.area
+        ? "Write an amount, like 1.50, or remove this area."
+        : "Write an amount, like 1.50. Write 0 if it is free.";
       return { id: one.id, name: one.name, price_minor: price, time: one.time };
     });
     if (collects && !text("place")) found.place = "Write where products are collected.";
@@ -97,7 +99,7 @@ export function Delivery({ path, selling }: { path: string; selling: Selling }) 
           {selling.returns && <li><strong>{selling.return_days > 0 ? `Returns within ${selling.return_days} days` : "Returns"}</strong><span>{selling.returns}</span></li>}
         </ul>}
         <div className="actions">
-          <button type="button" className="quiet" onClick={() => (setCollects(collect.on), setAreas(selling.areas.length > 0 ? selling.areas.map(draft) : [draft()]))}>
+          <button type="button" className="quiet" onClick={() => (setCollects(collect.on), setAreas(selling.areas.length > 0 ? selling.areas.map(draft) : [{ ...draft(), name: suggested.area ?? "" }]))}>
             Change delivery and returns…
           </button>
         </div>
@@ -150,7 +152,7 @@ export function Delivery({ path, selling }: { path: string; selling: Selling }) 
           <legend>Returns</legend>
           <div className="field">
             <label htmlFor="area-returns">How does a shopper give something back?</label>
-            <textarea id="area-returns" name="returns" rows={4} defaultValue={selling.returns} maxLength={2000} aria-describedby="area-returns-hint" />
+            <textarea id="area-returns" name="returns" rows={4} defaultValue={selling.returns || suggested.returns || ""} maxLength={2000} aria-describedby="area-returns-hint" />
             <p id="area-returns-hint" className="hint">For example: bring it back unused, with its box, to our shop. You get your money back the same way you paid.</p>
           </div>
           <div className="field">

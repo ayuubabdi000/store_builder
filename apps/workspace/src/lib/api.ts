@@ -132,6 +132,7 @@ export type RuleQuestion = {
 export type StoreContact = {
   contact: { name: string; email: string; phone: string; whatsapp: boolean } | null;
   due: string | null; // when a store without one goes offline
+  suggested: { name: string; email: string; phone: string }; // what the owner has said elsewhere
 };
 
 /** One way to pay the owner. Cash has no service, number, or name. */
@@ -157,6 +158,8 @@ export type Selling = {
   currency: string;
   real: { state: "asked" | "given" | "refused" | "stopped"; reason: string | null; asked_at: string | null; decided_at: string | null } | null;
   missing: ("email" | "phone" | "method" | "delivery" | "returns")[];
+  /** What the owner has said elsewhere. Nothing of it is saved before the owner saves it. */
+  suggested: Record<"number" | "receiver" | "area" | "returns", string | null>;
 };
 
 export type Workspace = {

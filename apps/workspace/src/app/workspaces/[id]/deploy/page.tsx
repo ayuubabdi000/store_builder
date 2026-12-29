@@ -48,7 +48,7 @@ export default async function DeployPage({ params }: { params: Promise<{ id: str
           </p>
         </section>
       )}
-      {!deployments.delete_at && <ContactForm path={path} first={contact} email={account.email} />}
+      {!deployments.delete_at && <ContactForm path={path} first={contact} />}
       {domain && domain.offered && domain.old && !deployments.delete_at && <OwnAddress path={path} first={domain} />}
       <DeleteStore path={path} name={name} deleteAt={deployments.delete_at} />
     </main>
