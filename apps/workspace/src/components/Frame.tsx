@@ -44,7 +44,8 @@ export function Frame({ user, stores, store, language, title, children }: Props)
   // Whether something that the owner needs has stopped. Without an answer the page says nothing.
   useEffect(() => {
     let left = false;
-    void callApi<{ trouble: string[]; near?: Near[]; plan?: Omit<PlanNote, "day"> | null; credits?: { left: number } | null }>("GET", "/notes").then((notes) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const look = () => void callApi<{ trouble: string[]; near?: Near[]; plan?: Omit<PlanNote, "day"> | null; credits?: { left: number } | null }>("GET", "/notes").then((notes) => {
       if (left || !notes.ok) return;
       setTrouble(notes.data.trouble);
       setNear(notes.data.near ?? []);
@@ -52,8 +53,16 @@ export function Frame({ user, stores, store, language, title, children }: Props)
       const ends = notes.data.plan;
       setPlan(ends ? { ...ends, day: dayIn(language, ends.until) } : null);
     });
+    look();
+    // Work changes how many credits are left, so the note follows it as the menu does.
+    const stop = onNews(() => {
+      clearTimeout(timer);
+      timer = setTimeout(look, TOGETHER);
+    });
     return () => {
       left = true;
+      clearTimeout(timer);
+      stop();
     };
   }, [path, language]);
 
