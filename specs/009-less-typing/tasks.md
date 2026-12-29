@@ -48,19 +48,19 @@
 
 **Goal**: no gray boxes. **Independent Test**: 8 products, 8 pictures.
 
-- [ ] T798 [P] [US4] Write tests for a store with 8 products, two pictures that fail, a service that is off, stopping in the middle, and the exact credits in each case, in `TESTS/integration/test_pictures_with_store.py` · FR-812 to FR-814
-- [ ] T799 [US4] Add the price with pictures, and giving back only a part, in `API/credits/prices.py`, `API/jobs/queue.py`, and `UsageData.settle` · FR-813, FR-814
-- [ ] T800 [US4] Make the pictures as a step of `BUILD_STORE` in `API/commerce/provisioning.py`, with the code of `API/images/jobs.py` · FR-812, FR-814
-- [ ] T801 [US4] Show the price, the step, and the note about AI pictures in `PAGES/workspaces/[id]/preview/` · FR-812, FR-813
+- [x] T798 [P] [US4] Write tests for a store with 8 products, two pictures that fail, a service that is off, stopping in the middle, and the exact credits in each case, in `TESTS/integration/test_pictures_with_store.py` · FR-812 to FR-814
+- [x] T799 [US4] Add the price with pictures, and giving back only a part, in `API/credits/prices.py`, `API/jobs/queue.py`, and `UsageData.settle` · FR-813, FR-814
+- [x] T800 [US4] Make the pictures as a step of `BUILD_STORE` in `API/commerce/provisioning.py`, with the code of `API/images/jobs.py` · FR-812, FR-814
+- [x] T801 [US4] Show the price, the step, and the note about AI pictures in `PAGES/workspaces/[id]/preview/` · FR-812, FR-813
 
 ## Phase 6: The Whole Brand, User Story 5 (P2)
 
 **Goal**: one brand for people and for AIs. **Independent Test**: the PDF beside the texts.
 
-- [ ] T802 [P] [US5] Write tests for the order of the agents, for what each one gets, and for work that waited during an update, in `TESTS/unit/test_supervisor.py` and `TESTS/integration/test_whole_brand.py` · FR-816
-- [ ] T803 [US5] Make the brand first, and give all of it to `API/agents/product.py` and `API/agents/design.py` · FR-816
-- [ ] T804 [P] [US5] Write tests for the PDF: each part, long and strange texts, a changed brand, and others who ask, in `TESTS/integration/test_brand_pdf.py` · FR-815
-- [ ] T805 [US5] Add `fpdf2`, build `API/commerce/brand_pdf.py`, and the button in `PAGES/workspaces/[id]/brand/` · FR-815
+- [x] T802 [P] [US5] Write tests for the order of the agents, for what each one gets, and for work that waited during an update, in `TESTS/unit/test_supervisor.py` and `TESTS/integration/test_whole_brand.py` · FR-816
+- [x] T803 [US5] Make the brand first, and give all of it to `API/agents/product.py` and `API/agents/design.py` · FR-816
+- [x] T804 [P] [US5] Write tests for the PDF: each part, long and strange texts, a changed brand, and others who ask, in `TESTS/integration/test_brand_pdf.py` · FR-815
+- [x] T805 [US5] Add `fpdf2`, build `API/commerce/brand_pdf.py`, and the button in `PAGES/workspaces/[id]/brand/` · FR-815
 
 ## Phase 7: Borders, User Story 6 (P3)
 

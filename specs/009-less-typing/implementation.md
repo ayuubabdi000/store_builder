@@ -53,9 +53,23 @@ For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md
 - **Giving a part back**: made pictures are counted from what was saved, and not from tries. One `back` with the key `back:<job>`, as before, only with a smaller amount. If the whole store fails, everything comes back.
 - `job_costs` gets what was really charged.
 
+**How it was built**
+
+- `jobs.input` has `pictures` (at most so many) and `each` (the price of one when the owner agreed).
+- The pictures are made **before** the pages are arranged, so that the first version has them.
+- A failed step "Making the pictures" does not stop the work. If the service itself is off, no other picture is tried.
+- A place with a draft is left alone, because the owner has not decided about it yet.
+- Before the day of credits, a store gets as many pictures as are left in the month.
+
 ## The Whole Brand (T802 to T805)
 
 - `READS["product"]` gets `brand.id`. Work that waits for the owner during an update has no products yet, so it simply goes the new way. A test must prove it.
 - `create_products` alone has no brand step. It reads the newest brand of the store, or none.
 - The PDF is made when somebody asks, and not kept. Texts of owners are printed as text and never as commands.
 - The built-in letters of a PDF cover English and Somali. Other scripts need a font file: name what is missing on the page, and do not print boxes.
+
+**How it was built**
+
+- `for_agents` in `agents/brand.py` is what every later AI gets. A new part of the brand is added there once.
+- The words to avoid are only told to the AI. The program does not refuse a text with one, because a listing may need it.
+- The longest possible brand has two pages.
