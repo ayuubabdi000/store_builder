@@ -55,7 +55,6 @@ test("the brand page needs a plan, and fits narrow and wide screens", async ({ p
   }
 
   await page.goto("/workspaces");
-  await page.getByLabel("Store name").fill("Second shop");
   await page.getByRole("button", { name: "Create store" }).click();
   await expect(page.getByLabel("What is your business?")).toBeVisible();
   await page.goto(page.url().replace(/brief$/, "brand"));

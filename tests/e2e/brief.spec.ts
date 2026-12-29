@@ -15,9 +15,8 @@ async function register(page: Page) {
 async function openNewBrief(page: Page) {
   await page.goto("/register");
   await register(page);
-  await page.getByLabel("Store name").fill("Candle shop");
   await page.getByRole("button", { name: "Create store" }).click();
-  await expect(page.getByRole("banner").getByText("Candle shop")).toBeVisible();
+  await expect(page.getByRole("banner").getByText("New store")).toBeVisible(); // until its brand has a name
 }
 
 async function expectAnswers(page: Page) {
@@ -27,27 +26,35 @@ async function expectAnswers(page: Page) {
 }
 
 async function fill(page: Page) {
+  if (!(await page.getByLabel("What kind of products?").isVisible())) await page.getByText("More details, if you like").click();
   for (const [label, text] of Object.entries(answers)) await page.getByLabel(label).fill(text);
 }
 
-test("missing answers are named, and a complete brief is submitted and kept", async ({ page }) => {
+test("one text is enough, and the idea is kept", async ({ page }) => {
   await openNewBrief(page);
-  await page.getByRole("button", { name: "Submit brief" }).click();
-  await expect(page.locator(".problem")).toHaveCount(3);
+  const brief = page.url();
+  const start = page.getByRole("button", { name: "Create my business plan" });
+  await start.click();
+  await expect(page.locator(".problem")).toHaveCount(1);
   await expect(page.getByLabel("What is your business?")).toBeFocused();
+  await expect(page.getByLabel("What kind of products?")).toBeHidden(); // nobody has to fill it in
+  await expect(page.getByLabel("Country of your customers")).toHaveValue("Somalia");
 
-  await fill(page);
-  await page.getByRole("button", { name: "Submit brief" }).click();
-  await expect(page.getByText("Your brief is submitted.")).toBeVisible();
-  await expect(page.locator(".problem")).toHaveCount(0);
+  await page.getByLabel("What is your business?").fill(answers["What is your business?"]);
+  await start.click();
+  await expect(page.getByRole("heading", { name: "Products to find" })).toBeVisible();
+  await expect(page.getByLabel("Market")).toHaveValue("Somalia");
+  await expect(page.getByLabel("Name of your store")).toHaveValue("Example Store");
+  await page.getByRole("button", { name: "Cancel this work" }).click();
+  await expect(page.getByText("Cancelled. Nothing was lost.")).toBeVisible();
 
-  await page.reload();
-  await expectAnswers(page);
-  await expect(page.getByText("Your brief is submitted.")).toBeVisible();
-
+  await page.goto(brief);
+  await expect(page.getByLabel("What is your business?")).toHaveValue(answers["What is your business?"]);
+  await expect(page.getByText("Your idea is saved.")).toBeVisible();
+  await page.getByText("More details, if you like").click();
   await page.getByLabel("What kind of products?").fill("Soap");
-  await expect(page.getByText("Your brief is submitted.")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Submit brief" })).toBeEnabled();
+  await expect(page.getByText("Your idea is saved.")).toBeHidden();
+  await expect(start).toBeEnabled();
 });
 
 test("text survives leaving at once by link, Back button, and reload", async ({ page }) => {
@@ -114,9 +121,6 @@ test("an idea typed on the first page follows the person into their brief", asyn
   await register(page);
 
   await expect(page.getByLabel("Describe your store idea")).toHaveValue(idea);
-  await page.getByRole("button", { name: "Create store" }).click();
-  await expect(page.getByText("Give your store a name.")).toBeVisible();
-  await page.getByLabel("Store name").fill("Clay corner");
   await page.getByRole("button", { name: "Create store" }).click();
   await expect(page.getByLabel("What is your business?")).toHaveValue(idea);
 

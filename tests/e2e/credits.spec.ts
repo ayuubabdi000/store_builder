@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { check, problems } from "./check";
 import { asOperator } from "./operator";
 import { settings } from "./playwright.config";
-import { answer, approveAll, openStep, sayWho, submitBrief } from "./steps";
+import { planned, approveAll, openStep, sayWho, submitBrief } from "./steps";
 
 const credits = (...what: string[]) =>
   execFileSync("uv", ["run", "--directory", "../../apps/api", "python", "-m", "tests.credits_on", ...what], {
@@ -27,7 +27,7 @@ test("an owner sees each price before pressing, and every change afterwards", as
   await expect(plan).toContainText("15 credits, 30 left");
   await check(page, "credits-plan");
   await plan.click();
-  await answer(page);
+  await planned(page);
   await page.getByRole("button", { name: "Confirm this plan" }).click();
   await expect(page.getByRole("heading", { name: "Name and words" })).toBeVisible();
 
@@ -67,7 +67,7 @@ test("an owner sees each price before pressing, and every change afterwards", as
   const changes = page.getByRole("region", { name: "All changes" });
   await expect(changes.getByRole("listitem")).toHaveCount(5);
   await expect(changes.getByRole("listitem").first()).toContainText("−1 AI work: A new picture");
-  await expect(changes.getByRole("listitem").first()).toContainText("in Candle shop, charged, 7 left");
+  await expect(changes.getByRole("listitem").first()).toContainText("in Example Store, charged, 7 left");
   await expect(changes.getByRole("listitem").last()).toContainText("+30 New month");
   await check(page, "credits-list");
   await page.context().addCookies([{ name: "language", value: "so", url: "http://localhost:3100" }]);
@@ -265,6 +265,10 @@ test("the operator announces the day, and owners read what changes", async ({ pa
   await page.reload();
   await check(page, "what-changes-so");
 
+  // Other tests expect that nothing is offered.
+  await boss.getByText("Starter: $9.99 for 1 month").click();
+  await boss.getByRole("button", { name: "Do not offer it any more" }).last().click();
+  await expect(boss.getByText("300 credits a month (not offered any more)")).toBeVisible();
   await day.getByRole("button", { name: "Stop it" }).click();
   await expect(day.getByText("No day is chosen, so everything stays as it is.")).toBeVisible();
   await page.reload();

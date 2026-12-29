@@ -33,7 +33,7 @@ test("a helper for products joins, sees only that, and loses it again", async ({
   const helper = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
   helper.setDefaultTimeout(15_000);
   await helper.goto(link);
-  await expect(helper.getByRole("heading", { level: 1, name: "Help in the store “Candle shop”" })).toBeVisible();
+  await expect(helper.getByRole("heading", { level: 1, name: "Help in the store “Bee & Co”" })).toBeVisible();
   await check(helper, "Invitation to help");
   await helper.getByLabel("Password").fill("short");
   await helper.getByRole("button", { name: "Make my account and help" }).click();

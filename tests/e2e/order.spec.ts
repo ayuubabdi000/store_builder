@@ -36,7 +36,7 @@ test("a shopper places a test order, which only that store's owner sees", async 
 
   // Without an order, the dashboard says how to make one.
   await page.goto("/workspaces");
-  await page.locator(".stores").getByRole("link", { name: "Candle shop" }).click();
+  await page.locator(".stores").getByRole("link", { name: "Bee & Co" }).click();
   await expect(page).toHaveURL(/\/overview$/); // a published store opens where its owner runs it
   await expect(page.getByRole("heading", { name: "Your first order" })).toBeVisible();
 
@@ -349,6 +349,6 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await other.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await other.getByLabel("Password").fill("a long test password");
   await other.getByRole("button", { name: "Create account" }).click();
-  await expect(other.getByLabel("Store name")).toBeVisible();
+  await expect(other.getByLabel("Describe your store idea")).toBeVisible();
   for (const path of ["orders", "orders/1", "customers", "customers/2", "stock", "overview"]) expect((await other.goto(`${store}/${path}`))!.status()).toBe(404);
 });

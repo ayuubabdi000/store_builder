@@ -3,7 +3,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { check, problems, watchPolicy } from "./check";
 import { press, reach, write } from "./keyboard";
-import { answer } from "./steps";
+import { planned } from "./steps";
 import { newestLink } from "./letters";
 
 const BUILDING = 200_000;
@@ -39,7 +39,7 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await write(page, page.getByLabel("Email"), email);
   await write(page, page.getByLabel("Password"), "a long test password");
   await press(page, button("Create account"));
-  await expect(page.getByLabel("Store name")).toBeVisible();
+  await expect(page.getByLabel("Describe your store idea")).toBeVisible();
   await check(page, "Your stores");
   await page.goto("/account");
   await press(page, button("Change password…"));
@@ -63,24 +63,19 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await expect(page.getByLabel("New password")).toBeVisible();
   await check(page, "New password");
   await page.goto("/workspaces");
-  await write(page, page.getByLabel("Store name"), "Candle shop");
   await press(page, button("Create store"));
 
   await expect(page.getByLabel("What is your business?")).toBeVisible();
-  await press(page, button("Submit brief"));
-  await expect(page.locator(".problem")).toHaveCount(3);
+  await press(page, button("Create my business plan"));
+  await expect(page.locator(".problem")).toHaveCount(1);
   await check(page, "Brief with problems");
   await write(page, page.getByLabel("What is your business?"), "Hand-poured candles made from beeswax.");
+  await press(page, page.getByText("More details, if you like"));
   await write(page, page.getByLabel("What kind of products?"), "Candles");
   await write(page, page.getByLabel("Who are your customers?"), "People who like natural homes");
-  await press(page, button("Submit brief"));
-  await press(page, page.getByRole("link", { name: "business plan" }));
-  await expect(button("Create my business plan")).toBeVisible();
-  await check(page, "Before the plan");
+  await check(page, "Brief with details");
   await press(page, button("Create my business plan"));
-  await expect(page.getByLabel("Where do your customers live?")).toBeVisible();
-  await check(page, "Questions");
-  await answer(page);
+  await planned(page);
   await check(page, "Plan");
   await press(page, button("Confirm this plan"));
   await expect(page.getByRole("heading", { name: "Name and words" })).toBeVisible();
