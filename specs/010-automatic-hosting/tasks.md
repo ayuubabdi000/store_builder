@@ -14,7 +14,7 @@ description: "Tasks for automatic hosting"
 
 ## Phase 1: Setup
 
-- [ ] T822 Write the migration `apps/api/migrations/0039_hosting.py` with all collections, rules, and indexes of DM, among them `servers.provider_id`, `servers.subscription_id`, `servers.address`, `servers.memory_mb`, `servers.disk_mb`, `servers.cpus`, `servers.paid_until`, `servers.monthly`, `server_looks.memory`, `server_looks.disk`, `server_orders.kind`, `server_orders.state`, `server_money.key`, `server_money.turn`, and the server `main` with its present places · FR-902, FR-907 · *Then*: it runs twice, and the version before still works (`test_going_back.py`) · *Open*: the server `main` with its present places comes with T833 and T834, when the program begins to use them
+- [ ] T822 Write the migration `apps/api/migrations/0039_hosting.py` with all collections, rules, and indexes of DM, among them `servers.provider_id`, `servers.subscription_id`, `servers.address`, `servers.memory_mb`, `servers.disk_mb`, `servers.cpus`, `servers.paid_until`, `servers.monthly`, `server_looks.memory`, `server_looks.disk`, `server_orders.kind`, `server_orders.state`, `server_money.key`, `server_money.turn`, and the server `main` with its present places · FR-902, FR-907 · *Then*: it runs twice, and the version before still works (`test_going_back.py`) · *Open*: the server `main` with its present places is made by `PlaceData.begin` (T833), not by the migration, because a version without places would change them unnoticed. T834 calls it at every start.
 - [x] T823 Add the settings `HOSTING_PROVIDER`, `HOSTINGER_TOKEN`, `HOSTING_SECRET`, `HOSTING_ADDRESS`, `HOSTING_VERSION` in `API/core/config.py`, with "off" as normal · NFR-901, NFR-905 · *Then*: a missing or short secret stops the program with a clear message
 - [x] T824 [P] Add examples of the new collections to `TESTS/filled.py`, and the new secrets to `TESTS/security/test_secret_leaks.py` · NFR-901 · *After* T822, T823
 
@@ -32,8 +32,8 @@ description: "Tasks for automatic hosting"
 
 **Goal**: stores get places on several servers. **Independent Test**: two servers, one full.
 
-- [ ] T832 [P] [US1] Write tests for places: 20 at once for one, one store never on two servers, a kept place that ends, a full and a sick server, in `TESTS/integration/test_places.py` · FR-905 to FR-907
-- [ ] T833 [US1] Build `API/hosting/capacity.py` (which server) and `PlaceData` in `API/core/database.py` for DM `places._id`, `places.state`, `places.kept_until`, `servers.most`, `servers.used` · FR-906, FR-907 · *After* T822, T832
+- [x] T832 [P] [US1] Write tests for places: 20 at once for one, one store never on two servers, a kept place that ends, a full and a sick server, in `TESTS/integration/test_places.py` · FR-905 to FR-907
+- [x] T833 [US1] Build `API/hosting/capacity.py` (which server) and `PlaceData` in `API/core/database.py` for DM `places._id`, `places.state`, `places.kept_until`, `servers.most`, `servers.used` · FR-906, FR-907 · *After* T822, T832
 - [ ] T834 [US1] Use places instead of `MOST_SHOPS` in `API/deployments/routes.py`, `API/deployments/service.py`, `API/accounts/closing.py`, `API/accounts/plans.py`, `API/trust/contact.py`, `API/operator/routes.py`, `API/operator/command.py` · FR-907, NFR-905 · *After* T833 · *Then*: all present tests of publishing are green, unchanged
 - [ ] T835 [P] [US1] Write tests for the secure door: wrong secret, no secret, false server, an old and a new secret, `check` refused, "look", in `TESTS/integration/test_other_server.py` · FR-918, NFR-902, NFR-903
 - [ ] T836 [US1] Build the door and "look" in `API/sandbox/runner.py` and `API/sandbox/provider.py` · FR-905, FR-918, FR-933, NFR-903 · *After* T835

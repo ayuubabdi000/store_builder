@@ -24,7 +24,7 @@ Money is in whole US cents. Migration `0039_hosting.py` only adds.
 | `provider_id`, `subscription_id` | from Hostinger; missing for one added by hand |
 | `memory_mb`, `disk_mb`, `cpus` | above 0 |
 | `most` | places, 1 to 50 |
-| `used` | 0 to `most`. Changes only together with `places`. |
+| `used` | Changes only together with `places`. Above `most` only if `most` was lowered; then nothing new comes. |
 | `paid_until`, `monthly` | end of the paid time, and the later price with taxes |
 | `seen_at`, `trouble` | the last answer, and what is wrong |
 

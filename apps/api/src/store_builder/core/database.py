@@ -28,6 +28,7 @@ from store_builder.credits.costs import cost_of, entry_of
 from store_builder.credits.months import months_of, rest_of
 from store_builder.credits.prices import FIRST, NOTICE
 from store_builder.credits.purses import Ledger, NoPlan, split
+from store_builder.hosting.capacity import KEPT, MAIN, in_order
 from store_builder.hosting.limits import missing
 from store_builder.hosting.money import Book, share_of
 
@@ -182,6 +183,10 @@ class StoreChange:
 
     fields: Mapping[str, Any]
     when: Mapping[str, Any] = field(default_factory=dict)
+
+
+class NoRoom(Exception):
+    """No server can take one more store. Nothing was changed."""
 
 
 class LimitReached(Exception):
@@ -2887,6 +2892,125 @@ class HostingData:
             key = f"in:{paid['_id']}"
             about = {"payment_id": paid["_id"], "why": f"{share} percent of a plan"}
             await self.change(now, key, lambda book: book.earn(amount, key, **about), session)
+
+
+class PlaceData:
+    """Which store is on which server (010, FR-906, FR-907).
+
+    The store is the key of its place, so it can never have two. A server counts its places in its
+    own record, in the same change, so two stores can never get the last one.
+    """
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def begin(self, most: int, now: datetime) -> None:
+        """The main server, and what is online there already. At every start of the program.
+
+        It also corrects what a version without places has changed in the meantime. It closes no
+        store: if there are more than `most`, nothing new comes until there are fewer.
+        """
+
+        async def work(session: AsyncClientSession) -> None:
+            servers, places = self._database["servers"], self._database["places"]
+            new = {"state": "ready", "used": 0, "created_at": now}
+            await servers.update_one(
+                {"_id": MAIN},
+                {"$set": {"most": most}, "$setOnInsert": new},
+                upsert=True,
+                session=session,
+            )
+            live = await self._database["deployments"].distinct(
+                "store_id", {"status": "live", "provider": "server"}, session=session
+            )
+            stores = self._database["stores"].find(
+                {"_id": {"$in": live}, **_NOT_CLOSED}, {"_id": 1}, session=session
+            )
+            online = [one["_id"] for one in await stores.to_list()]
+            await places.delete_many({"state": "used", "_id": {"$nin": online}}, session=session)
+            await places.update_many(
+                {"state": "kept", "_id": {"$in": online}},
+                {"$set": {"state": "used"}, "$unset": {"kept_until": 1}},
+                session=session,
+            )
+            known = await places.distinct("_id", {}, session=session)
+            if added := set(online) - set(known):
+                here = {"server_id": MAIN, "state": "used", "at": now}
+                await places.insert_many([{"_id": one, **here} for one in added], session=session)
+            for server in await servers.find({}, {"_id": 1}, session=session).to_list():
+                used = await places.count_documents({"server_id": server["_id"]}, session=session)
+                await servers.update_one(server, {"$set": {"used": used}}, session=session)
+
+        await _together(self._database, work)
+
+    async def of(self, store_id: UUID) -> Record | None:
+        return await self._database["places"].find_one({"_id": store_id})
+
+    async def keep(self, store_id: UUID, now: datetime) -> UUID | str:
+        """Keeps a place for half an hour, and returns its server. Raises NoRoom.
+
+        A store that runs already stays where it is, so that its new version is tested there.
+        """
+
+        async def work(session: AsyncClientSession) -> UUID | str:
+            places = self._database["places"]
+            ended = {"state": "kept", "kept_until": {"$lte": now}}
+            for one in await places.find(ended, session=session).to_list():
+                await self._remove(one, session)
+            old = await places.find_one({"_id": store_id}, session=session)
+            if old and old["state"] == "used":
+                return cast("UUID | str", old["server_id"])
+            if old:  # its own place is free for it
+                await self._remove(old, session)
+            free = await self._free(now, session)
+            if not free:
+                raise NoRoom
+            server_id = old["server_id"] if old and old["server_id"] in free else free[0]
+            place = {"_id": store_id, "server_id": server_id, "state": "kept", "at": now}
+            await places.insert_one({**place, "kept_until": now + KEPT}, session=session)
+            await self._database["servers"].update_one(
+                {"_id": server_id}, {"$inc": {"used": 1}}, session=session
+            )
+            return cast("UUID | str", server_id)
+
+        return await _together(self._database, work)
+
+    async def use(self, store_id: UUID, session: AsyncClientSession | None = None) -> bool:
+        """The store has started. False if its place has ended and somebody else may have it."""
+        change = {"$set": {"state": "used"}, "$unset": {"kept_until": 1}}
+        found = await self._database["places"].update_one(
+            {"_id": store_id}, change, session=session
+        )
+        return found.matched_count == 1
+
+    async def free(self, store_id: UUID) -> None:
+        """Safe to repeat."""
+
+        async def work(session: AsyncClientSession) -> None:
+            place = await self._database["places"].find_one({"_id": store_id}, session=session)
+            if place:
+                await self._remove(place, session)
+
+        await _together(self._database, work)
+
+    async def _free(self, now: datetime, session: AsyncClientSession) -> list[Any]:
+        servers = (
+            await self._database["servers"].find({"state": "ready"}, session=session).to_list()
+        )
+        looks: dict[Any, Record] = {}
+        for server in servers:
+            newest = await self._database["server_looks"].find_one(
+                {"server_id": server["_id"]}, sort=[("at", -1)], session=session
+            )
+            if newest:
+                looks[server["_id"]] = newest
+        return in_order(servers, looks, now)
+
+    async def _remove(self, place: Record, session: AsyncClientSession) -> None:
+        await self._database["places"].delete_one({"_id": place["_id"]}, session=session)
+        await self._database["servers"].update_one(
+            {"_id": place["server_id"]}, {"$inc": {"used": -1}}, session=session
+        )
 
 
 class PurchaseData(PaymentData):
