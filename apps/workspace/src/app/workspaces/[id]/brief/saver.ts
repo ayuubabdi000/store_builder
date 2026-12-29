@@ -11,8 +11,8 @@ export type SaverState = {
 };
 
 function pickContent(brief: Brief): BriefContent {
-  const { description, category, target_customers, business_name, style, currency } = brief;
-  return { description, category, target_customers, business_name, style, currency };
+  const { description, category, target_customers, business_name, style, currency, country } = brief;
+  return { description, category, target_customers, business_name, style, currency, country };
 }
 
 /**

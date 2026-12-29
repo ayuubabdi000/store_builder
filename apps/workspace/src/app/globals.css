@@ -2259,10 +2259,6 @@ aside.side,
   color: inherit;
 }
 
-.brief-side ol {
-  display: none;
-}
-
 .questions {
   display: grid;
   gap: 1rem;

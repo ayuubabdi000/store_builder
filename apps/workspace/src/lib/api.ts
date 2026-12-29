@@ -235,6 +235,7 @@ export type BriefContent = {
   business_name: string;
   style: string;
   currency: string;
+  country: string;
 };
 
 export type Brief = BriefContent & { updated_at: string; submitted_at: string | null };
@@ -312,6 +313,8 @@ export type Category = {
 export type BusinessPlan = {
   revision: number;
   is_example: boolean;
+  /** What the owner has changed. Everything else is a suggestion. */
+  kept: string[];
   confirmed_at: string | null;
   identity: {
     customers: string;
@@ -320,6 +323,7 @@ export type BusinessPlan = {
     positioning: string;
     style: string;
     given_name: string;
+    name: string;
   };
   plan: { currency: string; quantity_limit: number | null; categories: Category[] };
   commerce: { delivery_area: string; notices: string[]; unsupported: string[] };

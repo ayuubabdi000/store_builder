@@ -27,7 +27,7 @@ export default async function WorkspacesPage() {
       <div className="glow hero compact" id="new">
         <main>
           <h1>What will you sell?</h1>
-          <p>Describe your idea and give it a name. You can change the details later.</p>
+          <p>Describe your idea in your own words. The AI suggests the rest, and you can change it.</p>
           <IdeaBox signedIn />
         </main>
       </div>

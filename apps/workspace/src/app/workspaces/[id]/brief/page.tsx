@@ -20,12 +20,8 @@ export default async function BriefPage({ params }: { params: Promise<{ id: stri
       <div className="brief-layout">
         <div className="glow brief-side">
           <h1>Brief</h1>
-          <p>Tell us about your business. Specific details lead to a better brand and better products.</p>
+          <p>Tell us about your business in your own words. One or two sentences are enough. The more you say, the better the suggestions.</p>
           <p>Some things may not be sold here. <Link href="/rules" prefetch={false}>Read our rules</Link> first.</p>
-          <ol aria-hidden="true">
-            <li>Your idea</li>
-            <li>Optional details</li>
-          </ol>
         </div>
         <div>
           {isUnfinished(jobs[0]) && (

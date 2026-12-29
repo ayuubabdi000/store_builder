@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Notice } from "@/components/Notice";
-import type { ApiError, Brief, BriefContent } from "@/lib/api";
+import { Price, usePrice } from "@/components/Prices";
+import { callApi, type ApiError, type Brief, type BriefContent } from "@/lib/api";
 import { getSaver } from "./saver";
 
+const KIND = "create_store";
+const HOME = "Somalia"; // the same as in workspaces/briefs.py
 type Name = keyof BriefContent;
 type Question = { name: Name; label: string; hint: string; max: number; long?: boolean };
 
@@ -17,6 +21,10 @@ const required: Question[] = [
     max: 2000,
     long: true,
   },
+];
+
+/** The AI works all of this out. Whoever knows it already can say it. */
+const optional: Question[] = [
   {
     name: "category",
     label: "What kind of products?",
@@ -30,13 +38,10 @@ const required: Question[] = [
     max: 300,
     long: true,
   },
-];
-
-const optional: Question[] = [
   {
     name: "business_name",
     label: "Business name",
-    hint: "Leave this empty to get a suggestion.",
+    hint: "If you have one already.",
     max: 80,
   },
   {
@@ -45,6 +50,12 @@ const optional: Question[] = [
     hint: "Colors, mood, or words. For example: calm, natural, dark green.",
     max: 300,
     long: true,
+  },
+  {
+    name: "country",
+    label: "Country of your customers",
+    hint: "If your text names another country, that one counts.",
+    max: 60,
   },
 ];
 
@@ -69,9 +80,16 @@ export function BriefForm({ path, brief, locked }: { path: string; brief: Brief;
     saver.getState,
     () => saver.initial,
   );
+  // Whoever has written details finds them open again.
+  const [known] = useState(() => {
+    const { category, target_customers, business_name, style, country } = brief;
+    return Boolean(category || target_customers || business_name || style) || country !== HOME;
+  });
   const [problems, setProblems] = useState<Partial<Record<Name, string>>>({});
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
+  const price = usePrice();
 
   useEffect(() => saver.adopt(brief), [saver, brief]);
 
@@ -92,9 +110,15 @@ export function BriefForm({ path, brief, locked }: { path: string; brief: Brief;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
-    const failed = await saver.submit();
-    setProblems(failed?.fields ?? {});
-    setError(failed);
+    const wrong = await saver.submit();
+    setProblems(wrong?.fields ?? {});
+    if (wrong) {
+      setError(wrong);
+      return setBusy(false);
+    }
+    const started = await callApi("POST", `${path}/jobs`, { kind: KIND }, price(KIND));
+    if (started.ok) return router.push(`${path}/generate`); // still busy, until the other page is there
+    setError(started.error);
     setBusy(false);
   }
 
@@ -132,8 +156,9 @@ export function BriefForm({ path, brief, locked }: { path: string; brief: Brief;
         <h2>Your idea</h2>
         {required.map(field)}
       </section>
-      <section className="card">
-        <h2>Optional details</h2>
+      <details className="card" open={known}>
+        <summary>More details, if you like</summary>
+        <p className="hint">Leave out what you do not know. The AI suggests it, and you see it in the plan.</p>
         {optional.map(field)}
       <div className="field">
         <label htmlFor="currency">Currency for prices</label>
@@ -149,12 +174,13 @@ export function BriefForm({ path, brief, locked }: { path: string; brief: Brief;
           ))}
         </select>
       </div>
-      </section>
+      </details>
       </fieldset>
       {error && <Notice error={error} />}
       <div className="finish">
         <button type="submit" disabled={busy || submitted || locked}>
-          {busy ? "Submitting…" : "Submit brief"}
+          {busy ? "One moment…" : "Create my business plan"}
+          <Price kind={KIND} />
         </button>
         <p className="hint" role="status">
           {status === "saved" && "All changes saved"}
@@ -165,9 +191,8 @@ export function BriefForm({ path, brief, locked }: { path: string; brief: Brief;
       <div role="status">
         {submitted && (
           <p className="success">
-            <strong>Your brief is submitted.</strong> Next, turn it into a{" "}
-            <Link href={`${path}/generate`}>business plan</Link>. If you change the brief, submit it
-            again.
+            <strong>Your idea is saved.</strong> Go on with your{" "}
+            <Link href={`${path}/generate`}>business plan</Link>. If you change the idea, you can make a new plan here.
           </p>
         )}
       </div>

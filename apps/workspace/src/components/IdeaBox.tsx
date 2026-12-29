@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type Brief, type Workspace } from "@/lib/api";
@@ -10,9 +10,7 @@ import { ideaBeforeSignIn, unsavedBrief } from "@/lib/unsaved";
 /** The large box for a store idea. Visitors sign up first, and their idea waits for them. */
 export function IdeaBox({ signedIn }: { signedIn: boolean }) {
   const router = useRouter();
-  const nameInput = useRef<HTMLInputElement>(null);
   const [idea, setIdea] = useState("");
-  const [problem, setProblem] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -29,13 +27,9 @@ export function IdeaBox({ signedIn }: { signedIn: boolean }) {
       return router.push("/register");
     }
 
-    const name = nameInput.current?.value.trim() ?? "";
     setError(null);
-    setProblem(name ? null : "Give your store a name.");
-    if (!name) return nameInput.current?.focus();
-
     setBusy(true);
-    const created = await callApi<Workspace>("POST", "/workspaces", { name });
+    const created = await callApi<Workspace>("POST", "/workspaces", {});
     if (!created.ok) {
       setBusy(false);
       return setError(created.error);
@@ -64,29 +58,11 @@ export function IdeaBox({ signedIn }: { signedIn: boolean }) {
         onChange={(event) => setIdea(event.target.value)}
       />
       <div className="idea-bar">
-        {signedIn ? (
-          <>
-            <label htmlFor="name" className="hidden-label">
-              Store name
-            </label>
-            <input
-              ref={nameInput}
-              id="name"
-              maxLength={80}
-              autoComplete="off"
-              placeholder="Store name"
-              aria-invalid={Boolean(problem)}
-              aria-describedby={problem ? "name-problem" : undefined}
-            />
-          </>
-        ) : (
-          <span className="hint">Create an account to continue</span>
-        )}
+        <span className="hint">{signedIn ? "The AI suggests a name and everything else" : "Create an account to continue"}</span>
         <button type="submit" disabled={busy}>
           {signedIn ? (busy ? "Creating…" : "Create store") : "Start building"} <Icon name="next" />
         </button>
       </div>
-      {problem && <p id="name-problem" className="problem">{problem}</p>}
     </form>
   );
 }
