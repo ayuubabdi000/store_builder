@@ -1,6 +1,6 @@
 # Implementation Guide: Less Typing
 
-For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Nothing of this is built yet.**
+For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **One text is built.**
 
 ## One Text (T787 to T791)
 
@@ -9,6 +9,13 @@ For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md
 - The one question comes from the AI only when `categories` would be empty. Everything else goes into `assumptions`.
 - The name in the plan is a suggestion. If the owner typed one, `given_name` wins, as today.
 - Many tests and helpers send all fields. They must stay green without a change, because that way still exists.
+
+**How it was built**
+
+- What the owner has changed is in `briefs.kept`, with its values, and not in the plan itself. So it stays when the plan is made anew.
+- It is let go in two cases: the owner asks for something else **in words**, or writes **another description**.
+- The name in the confirmed plan counts for the first brand. For "another brand", only a name from the business idea does.
+- The button "Create my business plan" is on the page with the idea. It saves, sends, and begins the work.
 
 ## Nothing Twice (T792 to T794)
 

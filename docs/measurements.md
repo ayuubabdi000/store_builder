@@ -86,3 +86,15 @@ Measured on 2026-12-28 on the development computer, for Release 5 (T705 of `spec
 **This was without gVisor, so it does not show yet that the target is met.** The real server uses gVisor, which is slower: opening
 a store took 6 to 10 seconds without it, and 40 seconds with it on a busy computer (`specs/001-store-builder-mvp/research.md`).
 Memory was not measured. The owner decided to stop before measuring with gVisor.
+
+## Beginning AI work with credits
+
+Measured on 2026-12-28 on the development computer (T782 of `specs/008-credits/tasks.md`): 100 pieces of work each way, in turn, and only
+the part that saves them. The target is at most 0.2 seconds more.
+
+| | Middle | 95 of 100 below |
+|---|--------|-----------------|
+| Without credits | 4.5 ms | 5.9 ms |
+| With credits | 9.8 ms | 12.7 ms |
+
+So credits add about **0.005 seconds**. Many owners at the same moment, and the real server, were not measured.

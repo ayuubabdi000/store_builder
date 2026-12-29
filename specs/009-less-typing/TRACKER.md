@@ -1,6 +1,6 @@
 # Tracker: Less Typing
 
-**Last changed**: 2026-12-28 | **State**: 📋 specification approved, plan and tasks written. Nothing is built.
+**Last changed**: 2026-12-28 | **State**: 🔨 one text is enough. The last tests are running.
 
 ⬜ not begun | 🔨 in work | ✅ done and tested | 🙋 needs you | ⏸ stopped
 
@@ -9,8 +9,8 @@
 | Specification | ✅ | | All nine |
 | Plan and tasks | ✅ | | Approved on 2026-12-28 |
 | Final checks of credits (008) | 🔨 | | They come first |
-| One text is enough | ⬜ | 0 of 6 | 1, 4, 6 |
-| Nothing twice | ⬜ | 0 of 3 | 8, 9 |
+| One text is enough | 🔨 last tests | 6 of 6 | 1, 4, 6 |
+| Nothing twice | 🔨 | 1 of 3 | 8, 9 |
 | Publishing gives the link | ⬜ | 0 of 3 | 7 |
 | Pictures in the first preview | ⬜ | 0 of 4 | 5 |
 | Brand as a PDF, and for every AI | ⬜ | 0 of 4 | 3 |
@@ -29,4 +29,5 @@
 
 | Day | What |
 |-----|------|
+| 2026-12-28 | One text is enough: Somalia, a suggested name, and no questions if a plan can be made. |
 | 2026-12-28 | Nine requirements compared with the program. Specification written and approved. Plan and 28 tasks written. |

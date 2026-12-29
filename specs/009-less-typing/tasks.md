@@ -2,7 +2,7 @@
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md), [implementation.md](implementation.md)
 
-**State**: planned. Nothing is built.
+**State**: one text is enough (T786 to T791), and the name of a store follows its brand (T793).
 
 **Tests**: written first, as in all phases before.
 
@@ -14,24 +14,24 @@
 
 ## Phase 1: Setup
 
-- [ ] T786 Write the migration `apps/api/migrations/0037_less_typing.py` with the new fields of `plan.md` · FR-803, FR-806
+- [x] T786 Write the migration `apps/api/migrations/0037_less_typing.py` with the new fields of `plan.md` · FR-803, FR-806
 
 ## Phase 2: One Text Is Enough, User Story 1 (P1)
 
 **Goal**: a plan from one sentence. **Independent Test**: only a description, and no other field.
 
-- [ ] T787 [P] [US1] Write tests for a brief with only a description, with and without a country, another currency, a text that nobody understands, and forbidden goods, in `TESTS/integration/test_one_text.py` · FR-801 to FR-804
-- [ ] T788 [US1] Let `API/workspaces/briefs.py` and `API/agents/business.py` begin with one text: Somalia, a suggested name, and one question at most · FR-801 to FR-804
-- [ ] T789 [US1] Keep what the owner has changed when the AI makes the plan again, in `API/workspaces/summary.py` and `_save_spec` of `API/agents/graph.py` · FR-806
-- [ ] T790 [US1] Make the start one box, in `apps/workspace/src/components/IdeaBox.tsx` and `PAGES/workspaces/[id]/brief/`, with "More details" closed and filled in. No name is asked. · FR-801, FR-805
-- [ ] T791 [US1] Mark suggestions in the plan, in `PAGES/workspaces/[id]/generate/PlanForm.tsx` · FR-802
+- [x] T787 [P] [US1] Write tests for a brief with only a description, with and without a country, another currency, a text that nobody understands, and forbidden goods, in `TESTS/integration/test_one_text.py` · FR-801 to FR-804
+- [x] T788 [US1] Let `API/workspaces/briefs.py` and `API/agents/business.py` begin with one text: Somalia, a suggested name, and one question at most · FR-801 to FR-804
+- [x] T789 [US1] Keep what the owner has changed when the AI makes the plan again, in `API/workspaces/summary.py` and `_save_spec` of `API/agents/graph.py` · FR-806
+- [x] T790 [US1] Make the start one box, in `apps/workspace/src/components/IdeaBox.tsx` and `PAGES/workspaces/[id]/brief/`, with "More details" closed and filled in. No name is asked. · FR-801, FR-805
+- [x] T791 [US1] Mark suggestions in the plan, in `PAGES/workspaces/[id]/generate/PlanForm.tsx` · FR-802
 
 ## Phase 3: Nothing Twice, User Story 2 (P1)
 
 **Goal**: each detail once. **Independent Test**: the list of `spec.md`, page by page.
 
 - [ ] T792 [P] [US2] Write tests that known details arrive, that changed ones stay, and that no number or person's name is ever made up, in `TESTS/integration/test_nothing_twice.py` · FR-805 to FR-807
-- [ ] T793 [US2] Give the store in the list the name of its brand, in `API/commerce/brand.py` · FR-805
+- [x] T793 [US2] Give the store in the list the name of its brand, in `API/commerce/brand.py` · FR-805
 - [ ] T794 [US2] Suggest the phone, who gets the money, and the first delivery area in `API/commerce/selling_routes.py` and `PAGES/workspaces/[id]/selling/` · FR-805, FR-807
 
 ## Phase 4: Publishing Gives the Link, User Story 3 (P1)
