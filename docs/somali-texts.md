@@ -995,3 +995,17 @@ Also new: the problems `payment_seen` and `payments_away` in `apps/workspace/src
 | 828 | {work}, plus the price of each picture that is made | {work}, oo lagu daray qiimaha sawir kasta oo la sameeyo | |
 | 829 | There is room for your store | Boos ayaa u bannaan dukaankaaga | |
 | 830 | Hello,<br>you wanted to know when there is room for another store. There is some now: {home}/account/plan<br>We keep no place for you, so somebody else may be faster. This message comes once.<br> | Salaan,<br>waxaad rabtay inaad ogaato marka uu boos u bannaanaado dukaan kale. Hadda waa la helayaa: {home}/account/plan<br>Boos kuma hayno, markaa qof kale ayaa kaa hormari kara. Farriintani hal mar ayay timaaddaa.<br> | |
+| 831 | All places are taken | Boosaska oo dhan waa la qaatay | |
+| 832 | There is room for your store. | Boos ayaa u bannaan dukaankaaga. | |
+| 833 | Every store needs a place on a server, and all of them are taken. Another server is bought once enough has been paid for it. So now you can only choose plans for {months} months or more. After you have paid, it takes a while until the new place is ready. | Dukaan kastaa wuxuu u baahan yahay boos ku yaal server, boosaska oo dhanna waa la qaatay. Server kale ayaa la iibsadaa marka lacag ku filan la bixiyo. Sidaa darteed hadda waxaad dooran kartaa oo keliya qorsheyaal {months} bilood ama ka badan ah. Markaad bixiso kaddib, waqti ayay qaadataa ilaa boosku diyaar noqdo. | |
+| 834 | Every store needs a place on a server, and all of them are taken. A payment would not change that now, so please do not pay. You can go on preparing your store until there is room. | Dukaan kastaa wuxuu u baahan yahay boos ku yaal server, boosaska oo dhanna waa la qaatay. Hadda lacag bixintu waxba kama beddelayso, markaa fadlan ha bixin. Waad sii diyaarin kartaa dukaankaaga ilaa boos la helo. | |
+| 835 | Every store needs a place on a server, and all of them are taken. With a plan you can prepare your store, but you cannot publish it before a place is free. | Dukaan kastaa wuxuu u baahan yahay boos ku yaal server, boosaska oo dhanna waa la qaatay. Qorshe haddii aad haysato waad diyaarin kartaa dukaankaaga, laakiin ma daabici kartid ilaa boos bannaanaado. | |
+| 836 | You are at the front of the waiting list | Waxaad ku jirtaa safka hore ee liiska sugitaanka | |
+| 837 | Your plan has begun, but all places for stores were taken when your payment arrived. You can prepare your store, and try to publish it at any time. | Qorshahaagu wuu bilaabmay, laakiin boosaska dukaamada oo dhan waa la qaatay markii lacagtaadu timid. Dukaankaaga waad diyaarin kartaa, mar kastana waad isku dayi kartaa inaad daabacdo. | |
+| 838 | Tell me when there is room | Ii sheeg marka boos la helo | |
+| 839 | You are on the list. Look at this page again: it says when there is room. | Liiska ayaad ku jirtaa. Boggan mar kale eeg: wuxuu sheegayaa marka boos la helo. | |
+| 840 | You are on the list. We send you one email when there is room. | Liiska ayaad ku jirtaa. Hal iimayl ayaan kuu soo diri doonnaa marka boos la helo. | |
+| 841 | Do not tell me any more | Mar dambe ha ii sheegin | |
+| 842 | There is no room for another store any more, so please do not pay now. | Boos dambe uma bannaana dukaan kale, markaa fadlan hadda ha bixin. | |
+| 843 | Load the page again. It says what is possible, and can tell you when there is room. | Bogga dib u fur. Wuxuu sheegayaa waxa suurtagal ah, wuuna kuu sheegi karaa marka boos la helo. | |
+| 844 | Choose a plan, or publish. | Qorshe dooro, ama daabac. | |

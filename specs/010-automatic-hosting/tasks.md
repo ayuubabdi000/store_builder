@@ -60,7 +60,7 @@ description: "Tasks for automatic hosting"
 - [x] T848 [US2] Build the steps of an order in `API/hosting/orders.py` (`Buyer.look_for_need`, `.go_on`, `keep_buying`) with DM `server_orders.state`, `.item_id`, `.data_center_id`, `.price`, `.needed`, `.hostname`, `.known`, `.subscription_id`, `.provider_id`, `.total`, `.tries`, `.approved_by`, in the worker · FR-911, FR-912, FR-914 · *After* T839, T846, T847
 - [x] T849 [P] [US2] Write tests for what owners are offered: room, 3 to 6 months, nothing possible, and the check after paying, in `TESTS/integration/test_room_for_owners.py` · FR-908, FR-909
 - [x] T850 [US2] Offer only what is possible, and keep DM `waiting_owners`, in `API/accounts/plans.py`, `API/payments/routes.py`, and `API/hosting/room.py`, with the message `room` in `API/mail/texts.py` and `tell_who_waits` in the worker. · FR-908, FR-909 · *After* T833, T846, T849
-- [ ] T851 [US2] Show room, months, and the waiting list in `PAGES/account/plan/` and `PAGES/workspaces/[id]/deploy/` · FR-908 · *After* T850
+- [x] T851 [US2] Show room, months, and the waiting list in `PAGES/account/plan/` and `PAGES/workspaces/[id]/deploy/` · FR-908 · *After* T850
 
 ## Phase 6: Something Breaks, User Story 3 (P1)
 

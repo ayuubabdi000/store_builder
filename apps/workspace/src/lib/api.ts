@@ -199,6 +199,10 @@ export type Plan = {
   how_to_pay: string | null;
   reason: string;
   payments: { name: string; price_minor: number; currency: string; reference: string; state: "waiting" | "confirmed" | "refused"; at: string; why: string | null; credits: number | null }[];
+  /** Whether there is a place for a store of theirs, or whether a payment could make one. */
+  room: "free" | "upfront" | "none";
+  months_needed: number | null; // at least, for "upfront"
+  waits: "told" | "paid" | null;
   /** To pay with at once, on the page of the payment service. Empty while that is off. */
   coins: { chain: string; token: string }[];
   checkout: {

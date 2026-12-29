@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RoomNote } from "@/components/RoomNote";
 import { RuleNotes } from "@/components/RuleNotes";
-import type { Account, Deployments, Domain, Job, RuleQuestion, StoreContact, StoreSteps, StoreVersion, Workspace } from "@/lib/api";
+import type { Account, Deployments, Domain, Job, Plan, RuleQuestion, StoreContact, StoreSteps, StoreVersion, Workspace } from "@/lib/api";
 import { load, loadIfPossible, requireUser } from "@/lib/session";
 import { ContactForm } from "./ContactForm";
 import { DeleteStore } from "./DeleteStore";
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Publish" };
 export default async function DeployPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
   const path = `/workspaces/${encodeURIComponent((await params).id)}`;
-  const [jobs, versions, deployments, steps, account, contact, questions, domain] = await Promise.all([
+  const [jobs, versions, deployments, steps, account, contact, questions, domain, plan] = await Promise.all([
     load<Job[]>(`${path}/jobs`),
     load<StoreVersion[]>(`${path}/versions`),
     load<Deployments>(`${path}/deployments`),
@@ -22,6 +23,7 @@ export default async function DeployPage({ params }: { params: Promise<{ id: str
     load<StoreContact>(`${path}/contact`),
     loadIfPossible<RuleQuestion[]>(`${path}/reviews`),
     loadIfPossible<Domain>(`${path}/domain`),
+    loadIfPossible<Plan>("/account/plan"),
   ]);
   const { name } = steps ?? (await load<Workspace>(path));
   return (
@@ -29,6 +31,7 @@ export default async function DeployPage({ params }: { params: Promise<{ id: str
       <h1>Publish</h1>
       <p>Put your store at an address that anyone can open.</p>
       <RuleNotes path={path} first={questions} />
+      {plan && deployments.available && !deployments.delete_at && <RoomNote plan={plan} mail={account.mail} language="en" publishing />}
       {deployments.delete_at ? null : versions[0] ? (
         <DeployWork
           key={deployments.closed_for.join()}
