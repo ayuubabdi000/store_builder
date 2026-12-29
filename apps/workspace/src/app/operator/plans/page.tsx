@@ -18,7 +18,7 @@ type OnePlan = {
   limits: Limits;
 };
 type Pack = { credits: number; price_minor: number; currency: string };
-type Selling = { pack: Pack | null; begins: string | null; earliest: string; without_plan: number };
+type Selling = { pack: Pack | null; begins: string | null; earliest: string; without_plan: number; example: string | null; stores: { id: string; name: string }[] };
 type Plans = { plans: OnePlan[]; how_to_pay: string | null; normal: Limits };
 type Waiting = {
   id: string;
@@ -65,7 +65,7 @@ export default async function PlansPage() {
   ]);
   if ("needs" in found || "needs" in payments || "needs" in checkouts || "needs" in selling) return <ProofPage />;
   const { plans, how_to_pay, normal } = found.data;
-  const { pack, begins, earliest, without_plan } = selling.data;
+  const { pack, begins, earliest, without_plan, example, stores } = selling.data;
   const begun = begins !== null && new Date(begins) <= new Date();
   const people = without_plan === 1 ? "1 owner has" : `${without_plan} owners have`;
   return (
@@ -163,6 +163,21 @@ export default async function PlansPage() {
             {begins && <OperatorForm method="DELETE" path="/credits/day" button="Stop it" sure="Then nothing begins, and owners read nothing about it any more. Stop it?" quiet />}
           </>
         )}
+      </section>
+      <section className="card" aria-labelledby="example">
+        <h2 id="example">An example for everybody</h2>
+        <p>
+          One of your own stores can show people what they would pay for. The page <Link href="/prices" prefetch={false}>Prices</Link> then shows it, together
+          with the business idea that you wrote for it. That page is there as soon as you have chosen the day above.
+        </p>
+        <p className="notice">It takes no orders while it is the example, and it uses one of the 6 places for stores on your server.</p>
+        {example && <p><strong>Now: {stores.find((one) => one.id === example)?.name ?? "a store that is not online, so nobody sees it"}.</strong></p>}
+        {stores.length === 0 ? (
+          <p>You have no store that is online. Publish one first.</p>
+        ) : (
+          <OperatorForm method="PUT" path="/credits/example" fields={[{ name: "store", label: "Your store", options: stores.map((one) => [one.id, one.name]), value: example ?? undefined }]} button="Show this store" sure="It then takes no orders, and everybody can read its business idea. Is that right?" />
+        )}
+        {example && <OperatorForm method="PUT" path="/credits/example" more={{ store: null }} button="Show no example" quiet />}
       </section>
       <p className="hint">Today is {date(new Date().toISOString())}. The days are counted from the hour in which a plan begins.</p>
     </Overview>

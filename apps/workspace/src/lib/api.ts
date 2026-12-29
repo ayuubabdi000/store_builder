@@ -290,6 +290,16 @@ export type Credits = {
   offer: { credits: number; price_minor: number; currency: string } | null;
 } & Pick<Plan, "how_to_pay" | "reason" | "payments" | "coins" | "checkout">;
 
+/** Readable by everybody, from the day on which the operator has announced credits. */
+export type OpenPrices = {
+  begins: string;
+  plans: { name: string; price_minor: number; currency: string; months: number; credits: number; stores: number; online: number }[];
+  pack: { credits: number; price_minor: number; currency: string } | null;
+  work: Record<string, number>;
+  next_prices: { begins: string; credits: Record<string, number> } | null;
+  example: { name: string; url: string; idea: string; category: string; customers: string } | null;
+};
+
 export type Category = {
   name: string;
   count: number;

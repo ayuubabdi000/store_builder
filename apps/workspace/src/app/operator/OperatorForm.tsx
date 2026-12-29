@@ -93,7 +93,7 @@ export function OperatorForm({ method = "POST", path, fields = [], more, inside,
           <div key={name}>
             <label htmlFor={common.id}>{label}</label>
             {options ? (
-              <select {...common}>{options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select>
+              <select {...common} defaultValue={value}>{options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select>
             ) : type === "long" ? (
               <textarea {...common} rows={3} minLength={least} maxLength={500} defaultValue={value} />
             ) : (
