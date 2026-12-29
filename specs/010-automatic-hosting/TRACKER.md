@@ -8,7 +8,7 @@
 | The book and the limits | 🔨 server tests green | 10 of 10 |
 | Places, and a second server by hand | ✅ server tests green; not tried with a real second server yet (T870) | 8 of 8 |
 | Your page "Servers" | ✅ server tests green; built, and not tried in a browser | 3 of 3 |
-| Buying a server | 🔨 the connection to Hostinger and a pretend one are built, and nothing uses them yet; never tried with a real key | 2 of 10 |
+| Buying a server | 🔨 the connection to Hostinger and a pretend one are built, and nothing uses them yet; never tried with a real key. The tests of the six conditions wait for them | 3 of 10 |
 | When something breaks | ⬜ | 0 of 4 |
 | Ending and coming back | ⬜ | 0 of 5 |
 | A lost server | ⬜ | 0 of 3 |
@@ -21,6 +21,7 @@ In full in [decisions.md](decisions.md).
 | What | Answer |
 |------|--------|
 | Who buys | Store Builder by itself, only within limits that you set. Everything else waits for your button. |
+| Money that you add by hand | Pays for a server only with your button. Customers' money is used first. |
 | Grace period (BD-EXP-001) | 14 days, changeable |
 | Share of plan payments for servers | **Not chosen yet.** Until then nothing can be bought. |
 

@@ -88,3 +88,18 @@ found ─▶ waits (for the owner) ─▶ reserved ─▶ sending ─▶ paying 
 
 - `plan_payments`: unchanged. The entry in the book is made in the same transaction as `confirmed`.
 - `users.plan.warned`: gets notes `-7` and `-13` for the time after the end.
+
+## The right to buy
+
+All in one change with the reservation (FR-911, FR-913). A need alone buys nothing.
+
+| Answer | When | Then |
+|--------|------|------|
+| `refused` | `undecided` or `off` · `book_wrong`: the sums do not fit the newest entry · `no_places` · `another_order` · `not_covered` | Nothing is written. A yes changes nothing. |
+| `waits` | The money is there, and in the way are only: `price_above` · `month_above` · `not_allowed` · `size_unknown` · `own_money` | An order `waits`, with the reasons as sentences. Nothing is reserved yet. |
+| `reserved` | Nothing is in the way, or the owner said yes to exactly `needed` | The money is reserved for this order. |
+
+- **Cost** (`needed`): as many periods as cover 3 months, with the later price and taxes, rounded up. If the first period is dearer, it counts for the first.
+- **`highest_price`** is compared for one month. **`highest_month`** is compared with what the provider takes at once, together with what was spent in this calendar month (UTC) and what open orders will still be charged.
+- **Money of customers** is what is free, less everything that was added by hand.
+- A yes is refused with `changed`, `not_waiting`, or any reason of `refused`.

@@ -53,9 +53,9 @@ description: "Tasks for automatic hosting"
 
 - [x] T843 [P] [US2] Write tests for the adapter against answers written as in the official description: each answer in `contracts/hostinger.md`, 429, and that no other call exists, in `TESTS/unit/test_hostinger.py` · FR-912, NFR-901, NFR-904
 - [x] T844 [US2] Build `API/hosting/base.py`, `API/hosting/hostinger.py`, and `API/hosting/pretend.py` with mistakes on demand · FR-912, NFR-904 · *After* T823, T843 · *Then*: tests cannot reach the real address
-- [ ] T845 [P] [US2] Write tests for the six conditions, each broken alone, and for a yes with and without money, in `TESTS/integration/test_hosting_limits.py` · FR-913, FR-929
+- [x] T845 [P] [US2] Write tests for the six conditions, each broken alone, and for a yes with and without money, in `TESTS/integration/test_before_buying.py` · FR-913, FR-929
 - [ ] T872 [US2] Save the provider's offers every hour in DM `hosting_offers`, in `API/hosting/offers.py` and the worker · FR-908, FR-910 · *After* T844 · *Then*: no page needs the token, and old prices are not used
-- [ ] T846 [US2] Build `API/hosting/approval.py` and the cost of 3 months with taxes · FR-910, FR-913, FR-929 · *After* T831, T845, T872
+- [ ] T846 [US2] Build `API/hosting/approval.py`, `OrderData.begin` and `.approve` in `API/core/database.py`, and the cost of 3 months with taxes, and take the line `importorskip` out of `TESTS/integration/test_before_buying.py` · FR-910, FR-913, FR-929 · *After* T831, T845, T872
 - [ ] T847 [P] [US2] Write tests for a purchase from beginning to end, and ten owners at once, in `TESTS/integration/test_server_orders.py` · FR-911, FR-914, FR-916
 - [ ] T848 [US2] Build the steps of an order in `API/hosting/orders.py` with DM `server_orders.state`, `.item_id`, `.data_center_id`, `.price`, `.needed`, `.hostname`, `.known`, `.subscription_id`, `.provider_id`, `.total`, `.tries`, `.approved_by`, in the worker · FR-911, FR-912, FR-914 · *After* T839, T846, T847
 - [ ] T849 [P] [US2] Write tests for what owners are offered: room, 3 to 6 months, nothing possible, and the check after paying, in `TESTS/integration/test_room_for_owners.py` · FR-908, FR-909

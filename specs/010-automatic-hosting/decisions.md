@@ -14,6 +14,8 @@ Decisions of the platform owner. Only the owner changes them. Nothing about mone
 - Everything outside of them needs the owner's explicit yes, with a button.
 - No purchase without enough verified **and** reserved money of customers.
 
+- **Money that the owner adds by hand** (decided on 2026-12-29): it may pay for a server **only with the owner's button**. By itself, Store Builder uses only money of customers, and that is used first. Offered were also "like customers' money" and "never".
+
 *Built in*: FR-911, FR-913, FR-928, FR-929, FR-930.
 
 ## BD-EXP-001: Subscription Grace Period
