@@ -40,5 +40,6 @@ Before the day in `credits_from`, the header is ignored, and the present limits 
 | `POST /operator/accounts/{id}/credits` | Gives or removes: `{"amount", "why", "turn"}`. `turn` is the newest change that you saw, so pressing twice gives once. Never below zero. |
 | `GET /operator/overview` | Also `dear`: work of this month that costs more than 30 percent of what it brings in |
 | `GET /operator/accounts/{id}` | Also `credits`: what is left, and the newest 10 changes |
-| `GET, PUT /operator/credits` | `pack`: the extra credits that are sold, or `null`. **Still to come**: the day on which credits begin (at least 30 days away, and it can be stopped until then), and the example. |
+| `GET, PUT /operator/credits` | `pack`: the extra credits that are sold, or `null`. The answer also has `begins`, `earliest`, and `without_plan`: how many owners have a store and no plan. **Still to come**: the example. |
+| `PUT, DELETE /operator/credits/day` | `{"day": "2027-02-01"}`: at least 30 days away, and only if a plan with credits is offered. It can be moved and stopped until that day, and never afterwards. |
 | `GET /operator/plan-payments`, `/checkouts` | Also purchases of credits, marked with `buys`: `plan` or `credits` |

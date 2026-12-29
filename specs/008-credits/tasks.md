@@ -4,7 +4,7 @@
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/
 
-**State**: setup, measuring, purses, months, prices on buttons, charging, "nothing without a plan", buying more, and your prices and gifts are built (T752 to T756, the first part of T757, and T759 to T775). It is all switched off: there is no day yet.
+**State**: setup, measuring, purses, months, prices on buttons, charging, "nothing without a plan", buying more, your prices and gifts, and the day for owners from before are built (T752 to T756, the first part of T757, and T759 to T777). It is all switched off until you choose the day on your page "Plans".
 
 **Tests**: written first, as in all phases before.
 
@@ -85,8 +85,8 @@
 
 **Independent Test**: three owners from before, one with a store online.
 
-- [ ] T776 [P] [US6] Write tests for the day before, that day, and the 14 days after, stopping it in time, each message once, and switching on for a day too near, in `TESTS/integration/test_switching_on.py` · FR-715
-- [ ] T777 [US6] Build the day, the plan "Before", the notes, and the messages in English and Somali, in `API/credits/start.py` and `API/mail/texts.py` · FR-715, FR-717
+- [x] T776 [P] [US6] Write tests for the day before, that day, and the 14 days after, stopping it in time, each message once, and switching on for a day too near, in `TESTS/integration/test_switching_on.py` · FR-715
+- [x] T777 [US6] Build the day, the plan "Before", the notes, and the messages in English and Somali, in `API/credits/start.py` and `API/mail/texts.py` · FR-715, FR-717
 
 ## Phase 9: Seeing It Before Paying, User Story 7 (P3)
 

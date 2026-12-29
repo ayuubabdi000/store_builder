@@ -1,6 +1,6 @@
 # Implementation Guide: Credits
 
-For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Steps 1 to 7 are built, and prices and gifts (T774, T775).**
+For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Steps 1 to 8 are built, and prices and gifts (T774, T775).**
 
 ## Rules While Building
 
@@ -89,6 +89,9 @@ The calculation is `Ledger` in `API/credits/purses.py`, without any database. `C
 - Everything asks one function, `credits_on(now)`. It reads the day, and remembers it for a minute.
 - On that day, owners without a plan get the plan "Before": ended on that day, with their present limits for stores, and no credits.
 - Never do this for your own account, or for somebody who only helps in stores of others.
+- **Everybody with a store of their own that is older than that day** is "from before". Somebody who only has an account is treated like a new one.
+- **A plan that was paid before plans had credits** brings credits for the rest of its paid time: those that the same plan has now, or else those of the cheapest one offered. Otherwise somebody would lose what they have paid for. The specification did not name this case.
+- A day cannot be chosen before a plan with credits is offered, because nobody could go on then.
 - Until that day you can stop it. Afterwards there is no way back in the program, because people have paid.
 
 ## When Is It Ready?
