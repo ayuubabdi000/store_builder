@@ -9,7 +9,7 @@ from store_builder.jobs.services import Services
 from store_builder.marketplace.base import SearchUnavailable
 from store_builder.marketplace.fake import FakeSearch
 from store_builder.models_gateway.stand_in import StandInModel
-from tests.fakes.coding_model import BRAND, FakeModel
+from tests.fakes.coding_model import BRAND, FakeModel, category
 from tests.integration.test_product_search import latest
 from tests.shop import Shop
 
@@ -81,6 +81,13 @@ def test_searching_does_not_wait_for_the_brand(shop: Shop) -> None:
     assert len(shop.make_products(model)["products"]) == 6
     assert asked and len(set(asked)) == len(asked)  # and nothing is searched twice
     assert model.sent("pick")[0]["brand"]["name"]
+
+
+def test_two_categories_that_find_the_same(shop: Shop) -> None:
+    """The second one still gets what the first one did not take."""
+    kinds = [*category(count=3), *category(name="Gifts", count=3)]
+    made = shop.make_products(FakeModel(BRAND), categories=kinds)["products"]
+    assert sorted(one["category"] for one in made) == ["Candles"] * 3 + ["Gifts"] * 3
 
 
 def test_a_category_without_results_is_not_searched_again(shop: Shop) -> None:

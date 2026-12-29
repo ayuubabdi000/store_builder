@@ -131,6 +131,13 @@ async def keep(job: ClaimedJob, found: Iterable[Candidate], group: str = "") -> 
         await job.save_together(Insert("product_candidates", list(records.values())))
 
 
+async def all_kept(job: ClaimedJob) -> dict[str, Candidate]:
+    """Everything that this job has found, for every category, by marketplace and listing."""
+    records = await job.store.find("product_candidates", {"job_id": job.id}, limit=1000)
+    found = [Candidate.model_validate(one["details"]["candidate"]) for one in records]
+    return {f"{one.marketplace}/{one.listing_id}": one for one in found}
+
+
 async def kept(job: ClaimedJob, group: str) -> list[Candidate]:
     query: dict[str, Any] = {"job_id": job.id, "details.group": group}
     records = await job.store.find(

@@ -287,12 +287,23 @@ class Buyer:
         return planned
 
     async def candidates(
-        self, category: Record, words: list[str], found: Found, searched: Sequence[str] = ()
+        self,
+        category: Record,
+        words: list[str],
+        found: Found,
+        searched: Mapping[str, Sequence[str]] | None = None,
     ) -> list[Candidate]:
-        """Searches until there is enough to choose from, unless that was done already."""
+        """Searches until there is enough to choose from, unless that was done already.
+
+        `searched` has what was found for each category. Two of them can have found the same.
+        """
         name = category["name"]
+        if searched is not None and name in searched:
+            found.searched = True
+            known = await finding.all_kept(self.job)
+            return self.fitting([known[one] for one in searched[name] if one in known], category)
         results = await finding.kept(self.job, name)
-        if results or name in searched:
+        if results:
             found.searched = True
             return self.fitting(results, category)
         for term in list(dict.fromkeys(words))[:3]:
@@ -585,20 +596,26 @@ async def open_buyer(job: ClaimedJob, change_request: str | None = None) -> Buye
     return Buyer(job, spec, brand, change_request)
 
 
-async def search_ahead(job: ClaimedJob) -> list[str]:
-    """Searches for the whole plan. Returns the categories that need no other search."""
+async def search_ahead(job: ClaimedJob) -> dict[str, list[str]]:
+    """Searches for the whole plan. Returns what was found for each category.
+
+    A category whose search failed is left out, so that it is tried again.
+    """
     buyer = await open_buyer(job)
-    words, done = await buyer.words(), []
+    words = await buyer.words()
+    done: dict[str, list[str]] = {}
     for category in buyer.plan["categories"]:
         found = Found()
-        await buyer.candidates(category, words[category["name"]], found)
+        results = await buyer.candidates(category, words[category["name"]], found)
         if found.searched and not found.failure:
-            done.append(str(category["name"]))
+            done[str(category["name"])] = [listing_key(one) for one in results]
     return done
 
 
 async def suggest_products(
-    job: ClaimedJob, change_request: str | None, searched: Sequence[str] = ()
+    job: ClaimedJob,
+    change_request: str | None,
+    searched: Mapping[str, Sequence[str]] | None = None,
 ) -> list[Record]:
     """Finds products for the whole plan, and saves them as one new set of drafts."""
     mine = {"job_id": job.id}

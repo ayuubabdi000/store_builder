@@ -324,7 +324,7 @@ async def _product(job: ClaimedJob, state: State) -> Update:
     if returned:
         await fix_products(job, returned)
     else:
-        searched = state["results"].get("search", {}).get("value", {}).get("done", [])
+        searched = state["results"].get("search", {}).get("value", {}).get("done")
         await suggest_products(job, asked[-1]["why"] if asked else None, searched)
 
     drafts = await job.store.find("products", {"job_id": job.id, "status": "draft"}, limit=100)

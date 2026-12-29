@@ -94,5 +94,13 @@ def test_what_it_brings_in(kind: str, status: str, used: dict, reserved: dict | 
     assert entry["credits"] == credits and entry["month"] == "2027-01"
     # Neither the store nor the account may ever be in it.
     assert set(entry) == {
-        "_id", "month", "kind", "ended", "credits", "input", "output", "searches", "pictures",
+        "_id", "month", "kind", "ended", "credits", "input", "output", "searches", "pictures", "agents",
     }  # fmt: skip
+
+
+def test_each_agent_is_written_down_without_the_job() -> None:
+    numbers = {"answers": 2, "again": 1, "input": 50, "output": 20, "tenths": 31}
+    job = {"_id": uuid4(), "kind": "create_brand", "status": "succeeded",
+           "usage": {"calls": 2, "agents": {"product": numbers, "brand": numbers}}}  # fmt: skip
+    entry = entry_of(job, datetime(2027, 1, 5, tzinfo=UTC))
+    assert entry["agents"] == [{"agent": name, **numbers} for name in ("brand", "product")]
