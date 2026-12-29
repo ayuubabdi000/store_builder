@@ -70,7 +70,7 @@ CHANGES = (
     # Small, because it runs beside the real website.
     ('MOST_SHOPS: "6"', 'MOST_SHOPS: "1"', 2),
     ('MOST_SANDBOXES: "4"', 'MOST_SANDBOXES: "2"', 1),
-    ('WORKER_CONCURRENCY: "2"', 'WORKER_CONCURRENCY: "1"', 1),
+    ('WORKER_CONCURRENCY: "${WORKER_CONCURRENCY:-2}"', 'WORKER_CONCURRENCY: "1"', 1),
     # The website says on every page that it is the copy.
     (
         "      API_URL: http://store-builder-api:8000\n",

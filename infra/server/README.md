@@ -135,8 +135,12 @@ If your server was installed before stores could be published on it, do this fir
   CODING_MODEL_TOKEN=<your key>
   CODING_MODEL_NAME=<the name of the model>
   CODING_MODEL_PER_MINUTE=<requests a minute that your plan allows>
+  CODING_MODEL_AT_ONCE=<requests at the same time, 1 if you do not know>
   IMAGE_MODEL_PROVIDER=off
   ```
+
+  With more than 2 at the same time, set `WORKER_CONCURRENCY` to the same number. Each one needs more memory. If your service has trouble
+  with the form of answers, set `CODING_MODEL_FORMAT=off`.
 
 - **Pictures from Cloudflare**: set these lines, save, and press **Deploy**. Remove any other `IMAGE_MODEL_` line. In
   Cloudflare, open **Workers AI**, then **Use REST API**, to make the token and copy the account ID. Stay on the
