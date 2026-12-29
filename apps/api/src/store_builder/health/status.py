@@ -15,9 +15,19 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from store_builder.accounts.plans import NOTES, state_of
 from store_builder.auth.routes import CurrentUser
 from store_builder.core.config import Settings, get_settings
-from store_builder.core.database import Client, SignData, SignUpData, connect, is_ready
+from store_builder.core.database import (
+    Client,
+    CreditData,
+    PlanData,
+    SignData,
+    SignUpData,
+    connect,
+    is_ready,
+)
+from store_builder.credits.routes import next_prices
 from store_builder.usage.limits import COUNTED, NEAR, use_of
 from store_builder.workspaces.access import allowance
 
@@ -78,6 +88,14 @@ PARTS = {
         "Emails cannot be sent.",
         "Look at your account at the email service, and at MAIL_ in the settings.",
     ),
+    "payments": (
+        "The payment service refuses us, so owners can only pay you by hand.",
+        "Look at your account there: is a bill late, a wallet missing, or the key ended?",
+    ),
+    "credits": (
+        "The credits of at least one owner do not add up. Nothing was corrected.",
+        "Do not give or remove credits now. Ask whoever builds Store Builder to look at it.",
+    ),
     "sign_up": (
         "More than 200 people signed up within an hour, so sign-up closed itself.",
         "In your overview, look at the new accounts. Then open or close sign-up in Settings.",
@@ -103,6 +121,12 @@ async def look(settings: Settings, client: Client, now: datetime) -> list[str]:
         programs.insert(1, "shops")
     found += [name for name in programs if name not in fresh]
     found += [one for name in programs for one in fresh.get(name, []) if one in PARTS]
+    # Left by whoever asked last, and only taken away when it works again.
+    refused = any(name == "payments" and trouble for name, _, trouble in signs)
+    if refused and settings.payment_provider != "off":
+        found.append("payments")
+    if any(name == "credits" and trouble for name, _, trouble in signs):
+        found.append("credits")
     if sign_up["closed_itself"]:
         found.append("sign_up")
     if settings.backup_sign and not _backed_up(Path(settings.backup_sign), now):
@@ -145,13 +169,34 @@ async def notes(user: CurrentUser, request: Request) -> dict[str, object]:
         trouble = ["worker"]
     else:
         trouble = [name for name in worker[2] if name in FOR_OWNERS]
-    use = await use_of(request.app.state.usage, await allowance(request, user))
+    share = await allowance(request, user)
+    use = await use_of(request.app.state.usage, share)
     near = [
         {"what": name, "used": one["used"], "limit": one["limit"]}
         for name, one in use.items()
-        if name in COUNTED and one["used"] >= one["limit"] * NEAR
+        if name in COUNTED and one["limit"] and one["used"] >= one["limit"] * NEAR
     ]
-    return {"trouble": trouble, "near": near}
+    plan = await PlanData(request.app.state.mongo[settings.mongodb_database]).of(user.id)
+    now = datetime.now(UTC)
+    ends = plan and plan["paid_until"] <= now + timedelta(days=max(NOTES))
+    # A free plan of a few days does not begin with a note.
+    shown = plan and ends and (state_of(plan, now) != "runs" or plan["warned"])
+    note = {"state": state_of(plan, now), "until": plan["paid_until"]} if plan and shown else None
+    credits = CreditData(request.app.state.mongo[settings.mongodb_database])
+    left = await credits.low(user.id, now) if share and share.prices is not None else None
+    few = None if left is None else {"left": left}
+    told = await next_prices(credits, now) if share and share.prices is not None else None
+    dearer = {"begins": told.begins} if told else None
+    begins = await credits.begins() if share else None
+    coming = {"begins": begins} if begins and begins > now else None
+    return {
+        "trouble": trouble,
+        "near": near,
+        "plan": note,
+        "credits": few,
+        "dearer": dearer,
+        "credits_from": coming,
+    }
 
 
 def in_words(parts: list[str]) -> str:

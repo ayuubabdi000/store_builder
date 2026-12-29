@@ -4,6 +4,7 @@ import asyncio
 import inspect
 import json
 import logging
+import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -48,12 +49,14 @@ async def ask_model[T: BaseModel](
     remember: int = 12_000,
     give_up: str = "model_output_invalid",
     repair: Callable[[T], T] | None = None,
+    form: dict[str, Any] | None = None,
 ) -> T:
     """`data` is untrusted, so it travels apart from the instructions.
 
     `repair` may correct the last answer when the model cannot. It has to pass the same checks.
     `remember` is how many letters of a wrong answer the model sees again, and `give_up` is the
-    failure when the last answer is wrong too.
+    failure when the last answer is wrong too. `form` is the schema that the service gets, if the
+    instructions describe another shape than `output` has.
     """
     base: list[Message] = [
         {"role": "system", "content": instructions},
@@ -64,7 +67,10 @@ async def ask_model[T: BaseModel](
         problems: list[str] = []
         reply: ModelReply | None = None
         try:
-            reply = await _generate(job, agent, messages, output, max_tokens, seconds)
+            again = attempt > 1
+            reply = await _generate(
+                job, agent, messages, form or output.model_json_schema(), max_tokens, seconds, again
+            )
         except ModelUnavailable as exc:
             failure = "model_unavailable"
             if isinstance(exc, EmptyAnswer):
@@ -107,13 +113,13 @@ async def _generate(
     job: ClaimedJob,
     agent: Agent,
     messages: list[Message],
-    output: type[BaseModel],
+    form: dict[str, Any],
     limit: int,
     seconds: float,
+    again: bool,
 ) -> ModelReply:
     services = job.services
-    design = agent in DESIGNERS
-    left = (services.design_usage_limit if design else services.usage_limit) - sum(
+    left = services.most_text(job.kind, design=agent in DESIGNERS) - sum(
         job.usage.get(name, 0) for name in ("input_tokens", "output_tokens")
     )
     # About four characters to a token. The service reports the exact number afterwards.
@@ -124,17 +130,21 @@ async def _generate(
         job_id=str(job.id),
         role=agent,
         messages=messages,
-        output_schema=output.model_json_schema(),
+        output_schema=form,
         max_tokens=min(limit, left),
         timeout_seconds=seconds,
+        send_format=agent not in DESIGNERS,  # their answers are whole files, and work as they are
     )
     async with services.model_turn:
+        began = time.monotonic()  # without waiting for its turn
         try:
             async with asyncio.timeout(request.timeout_seconds):
                 reply = await services.model.generate(request)
         except TimeoutError as exc:
             raise ModelUnavailable("timeout") from exc
-    await job.add_usage(services.model.name, reply.input_tokens, reply.output_tokens)
+        took = time.monotonic() - began
+    tokens = (reply.input_tokens, reply.output_tokens)
+    await job.add_usage(services.model.name, *tokens, agent, took, again)
     if not reply.text.strip():
         raise EmptyAnswer("the answer was empty")
     return reply

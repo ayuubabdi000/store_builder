@@ -4,6 +4,116 @@ import { tellMenu } from "@/lib/steps";
 
 export type User = { id: string; email: string; terms_needed: boolean; blocked: string | null };
 
+/** How much something is lowered, and when. */
+export type DiscountTime = { kind: "percent" | "sum"; value: number; begins: string; ends: string };
+
+/** A code for shoppers, such as "EID10". */
+export type DiscountCode = DiscountTime & {
+  id: string;
+  word: string;
+  smallest_minor: number;
+  most_uses: number | null;
+  once_each: boolean;
+  on: boolean;
+  used: number;
+  revision: number;
+};
+/** Papers for paid real orders, and for money that went back. */
+export type Receipts = {
+  month: string;
+  months: string[]; // that have any, the newest first
+  currency: string;
+  total_minor: number;
+  tax_minor: number;
+  receipts: {
+    number: number;
+    kind: "paid" | "back";
+    order_number: number;
+    of: number | null;
+    at: string;
+    currency: string;
+    total_minor: number;
+    taxes: { rate: number; amount_minor: number; tax_minor: number }[];
+    company: string | null;
+    address: string;
+  }[];
+};
+
+export type Codes = { currency: string; codes: DiscountCode[]; lowered: number };
+
+/** What a table would change. Nothing is saved yet. */
+export type TableLook = {
+  mark: string; // names exactly what was seen
+  currency: string;
+  room: number;
+  products: {
+    rows: number[];
+    number: string;
+    name: string;
+    category: string;
+    price_minor: number;
+    versions: number;
+    pieces: number | null;
+    is_new: boolean;
+    differences: { what: string; before: string; after: string }[];
+  }[];
+  mistakes: { row: number; column: string; text: string }[];
+  wrong: string;
+};
+
+/** How many people looked at a store. */
+export type Visitors = {
+  days: number;
+  visitors: number;
+  looked: number; // who opened a product
+  carts: number;
+  orders: number;
+  by_day: { day: string; visitors: number; looked: number; carts: number; orders: number }[];
+  opened: { name: string; visitors: number }[];
+};
+
+/** Somebody who works in a store that is not theirs. */
+export type Helper = {
+  id: string;
+  email: string;
+  orders: boolean;
+  products: boolean;
+  state: "invited" | "works";
+  expires_at: string | null; // of an invitation
+};
+export type Helpers = { most: number; helpers: Helper[]; link: string | null };
+
+/** Who changed something last. Only in a store with helpers. */
+export type ChangedBy = { who: string; at: string };
+
+/** A web address that belongs to the owner. */
+export type Domain = {
+  offered: boolean;
+  old: string | null; // the address that the store has had from the beginning
+  address: string | null;
+  state: "waiting" | "works" | "lost" | null;
+  problem: "no_proof" | "leads_elsewhere" | "leads_nowhere" | "taken" | null;
+  proven: boolean;
+  looked_at: string | null;
+  record_name: string | null;
+  record_value: string | null;
+  places: string[];
+};
+
+/** What a shopper wrote about a product. Owners can answer and report it, and nothing else. */
+export type ProductReview = {
+  id: string;
+  product: string;
+  stars: number;
+  text: string;
+  language: "en" | "so";
+  month: string;
+  reply: string | null;
+  shown: boolean;
+  report: { reason: "insult" | "names_somebody" | "no_review"; state: "waiting" | "kept" | "removed"; why: string | null } | null;
+};
+export type ProductReviews = { count: number; average: number | null; reviews: ProductReview[] };
+
 export type InBoth = Record<"en" | "so", string>;
 
 /** Something in a store that is against the rules, or that a person has to look at. */
@@ -19,9 +129,13 @@ export type RuleQuestion = {
   can_object: boolean;
 };
 
+type Contact = { name: string; email: string; phone: string; whatsapp: boolean };
+
 export type StoreContact = {
-  contact: { name: string; email: string; phone: string; whatsapp: boolean } | null;
+  contact: Contact | null;
+  automatic: Contact | null; // what publishing makes public, if the owner writes nothing
   due: string | null; // when a store without one goes offline
+  suggested: { name: string; email: string; phone: string }; // what the owner has said elsewhere
 };
 
 /** One way to pay the owner. Cash has no service, number, or name. */
@@ -42,10 +156,13 @@ export type Selling = {
   returns: string;
   return_days: number;
   pay_hours: number;
+  tax: { rate: number; number: string; address: string }; // the rate in hundredths of a percent
   revision: number;
   currency: string;
   real: { state: "asked" | "given" | "refused" | "stopped"; reason: string | null; asked_at: string | null; decided_at: string | null } | null;
   missing: ("email" | "phone" | "method" | "delivery" | "returns")[];
+  /** What the owner has said elsewhere. Nothing of it is saved before the owner saves it. */
+  suggested: Record<"number" | "receiver" | "area" | "returns", string | null>;
 };
 
 export type Workspace = {
@@ -53,8 +170,10 @@ export type Workspace = {
   name: string;
   created_at: string;
   store_status: "draft" | "provisioned" | "live";
-  closed_for: ("owner" | "operator" | "deletion" | "contact")[]; // empty while shoppers can open it
+  closed_for: ("owner" | "operator" | "deletion" | "contact" | "unpaid")[]; // empty while shoppers can open it
   delete_at: string | null;
+  /** What a helper may do here. Nothing for the owner. */
+  helps: { orders: boolean; products: boolean } | null;
 };
 
 export type Account = {
@@ -66,6 +185,36 @@ export type Account = {
   mail: boolean; // Store Builder can send messages
   /** Empty for somebody without limits. */
   use: Partial<Record<"stores" | "online" | "ai" | "searches" | "pictures", { used: number; limit: number; resets_at: string | null }>>;
+};
+
+/** What an owner pays the people who run Store Builder. They pay them directly. */
+export type Plan = {
+  credits_from: string | null; // a day that was announced, and has not come
+  credits_on: boolean; // then AI work and publishing need a plan, and AI work costs credits
+  state: "none" | "runs" | "late" | "stopped";
+  name: string | null;
+  paid_until: string | null;
+  offline_at: string | null;
+  offers: { id: string; name: string; price_minor: number; currency: string; months: number; credits: number | null; limits: Record<"stores" | "online" | "ai" | "searches" | "pictures", number> }[];
+  how_to_pay: string | null;
+  reason: string;
+  payments: { name: string; price_minor: number; currency: string; reference: string; state: "waiting" | "confirmed" | "refused"; at: string; why: string | null; credits: number | null }[];
+  /** To pay with at once, on the page of the payment service. Empty while that is off. */
+  coins: { chain: string; token: string }[];
+  checkout: {
+    id: string;
+    name: string;
+    price_minor: number;
+    chain: string;
+    token: string;
+    state: "open" | "seen" | "short" | "ended" | "unclear" | "refused";
+    url: string | null;
+    expires_at: string;
+    due: string;
+    received: string | null;
+    credits: number | null;
+    why: string | null;
+  } | null;
 };
 
 /** A code when signing in. */
@@ -92,6 +241,7 @@ export type BriefContent = {
   business_name: string;
   style: string;
   currency: string;
+  country: string;
 };
 
 export type Brief = BriefContent & { updated_at: string; submitted_at: string | null };
@@ -115,6 +265,48 @@ export const isUnfinished = (job: Job | undefined): job is Job =>
 export const failureOf = (job: Job | undefined, kinds: string[]): ApiError | null =>
   job?.status === "failed" && kinds.includes(job.kind) ? job.error : null;
 
+/** What AI work costs in one store. `left` is only for its owner. `runs`: whether a plan is paid. */
+export type StorePrices = { on: boolean; prices: Record<string, number>; left: number | null; runs: boolean };
+
+export type Purse = { kind: "month" | "bought" | "given"; left: number; until: string };
+export type CreditChange = {
+  turn: number;
+  at: string;
+  what: "month" | "bought" | "given" | "removed" | "held" | "back" | "ended";
+  amount: number;
+  after: number;
+  work: string | null;
+  store: string | null;
+  by: "you" | "helper" | null;
+  state: "held" | "charged" | "back" | null;
+  why: string | null;
+};
+export type Credits = {
+  on: boolean;
+  runs: boolean;
+  left: number;
+  month: Purse | null;
+  others: Purse[];
+  next: { amount: number; begins: string } | null;
+  changes: CreditChange[];
+  more: boolean;
+  prices: Record<string, number>;
+  /** Only what becomes dearer, and from when. */
+  next_prices: { begins: string; credits: Record<string, number> } | null;
+  /** What can be bought now. Nothing without a running plan. */
+  offer: { credits: number; price_minor: number; currency: string } | null;
+} & Pick<Plan, "how_to_pay" | "reason" | "payments" | "coins" | "checkout">;
+
+/** Readable by everybody, from the day on which the operator has announced credits. */
+export type OpenPrices = {
+  begins: string;
+  plans: { name: string; price_minor: number; currency: string; months: number; credits: number; stores: number; online: number }[];
+  pack: { credits: number; price_minor: number; currency: string } | null;
+  work: Record<string, number>;
+  next_prices: { begins: string; credits: Record<string, number> } | null;
+  example: { name: string; url: string; idea: string; category: string; customers: string } | null;
+};
+
 export type Category = {
   name: string;
   count: number;
@@ -127,6 +319,8 @@ export type Category = {
 export type BusinessPlan = {
   revision: number;
   is_example: boolean;
+  /** What the owner has changed. Everything else is a suggestion. */
+  kept: string[];
   confirmed_at: string | null;
   identity: {
     customers: string;
@@ -135,6 +329,7 @@ export type BusinessPlan = {
     positioning: string;
     style: string;
     given_name: string;
+    name: string;
   };
   plan: { currency: string; quantity_limit: number | null; categories: Category[] };
   commerce: { delivery_area: string; notices: string[]; unsupported: string[] };
@@ -180,6 +375,7 @@ export type ProductContent = {
   category: string;
   price_minor: number;
   availability: Availability;
+  tax_free: boolean;
   attributes: { name: string; value: string }[];
   options: ProductOption[];
   variants: ProductVariant[];
@@ -193,6 +389,10 @@ export type Product = ProductContent & {
   source: "generated" | "found" | "manual";
   is_example: boolean;
   needs_size: boolean;
+  lowered: DiscountTime | null; // also one that has not begun, or is over
+  now_minor: number; // what it costs at this moment
+  usual_minor: number | null; // the honest price beside a lowered one
+  changed: ChangedBy | null;
   held: boolean; // kept from shoppers, because of our rules
   notes: string[];
   image_id: string | null;
@@ -286,6 +486,9 @@ export type StoreState = {
   languages: ("en" | "so")[]; // what it can be
   listed: boolean; // whether search engines may show it
   can_be_listed: boolean;
+  pictures: number; // places that have none. A new store fills them, and each one costs extra.
+  pictures_on: boolean; // whether pictures can be made at all
+  ai_pictures: number; // how many it shows
 };
 
 export type StoreVersion = {
@@ -324,6 +527,7 @@ export type Step = "to_pay" | "to_check" | "to_deliver" | "on_the_way" | "ready"
 export type Waiting = Record<"to_check" | "to_deliver" | "under_way" | "to_return" | "to_pay" | "delivered" | "canceled" | "late" | "requests" | "slow_requests", number>;
 
 export type HelpRequest = {
+  photos: string[]; // deleted with the shopper's other details
   id: string;
   at: string;
   reason: "not_arrived" | "damaged" | "wrong" | "not_wanted";
@@ -342,7 +546,7 @@ export type HelpRequest = {
 export type RealPart = {
   step: Step;
   choices: Step[]; // where the owner can lead it now
-  steps: { step: Step; at: string; by: "shopper" | "owner" | "time"; note: string }[];
+  steps: { step: Step; at: string; by: "shopper" | "owner" | "time"; note: string; who: string | null }[]; // who: in a store with helpers
   customer_phone: string | null;
   customer_address: string | null;
   delivery: { kind: "area" | "collect"; name: string; price_minor: number; time: string };
@@ -393,6 +597,8 @@ export type Order = {
     quantity: number;
     line_total_minor: number;
   }[];
+  code: string | null; // that the shopper used
+  discount_minor: number;
   total_minor: number;
   created_at: string;
   real: RealPart | null; // nothing for a test
@@ -421,6 +627,7 @@ export type StockLine = {
   label: string; // empty for a product without versions
   quantity: number | null; // nothing: not counted
   level: "not_counted" | "sold_out" | "low" | "enough";
+  changed: ChangedBy | null;
 };
 
 export type Stock = { products: { product_id: string; name: string; lines: StockLine[] }[] };
@@ -482,21 +689,24 @@ const unreachable: ApiError = {
   work_saved: false,
 };
 
-export async function callApi<T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> {
+/** `price` is what the button said that this costs in credits. The server refuses any other. */
+export async function callApi<T>(method: string, path: string, body?: unknown, price?: number): Promise<ApiResult<T>> {
   const file = body instanceof Blob;
   try {
     const response = await fetch(`/api/v1${path}`, {
       method,
       keepalive: !file, // lets a last save finish while the page closes. Too small for a photo.
-      headers:
-        body === undefined || file ? undefined : { "Content-Type": "application/json" },
+      headers: {
+        ...(body !== undefined && !file && { "Content-Type": "application/json" }),
+        ...(price !== undefined && { "X-Credits": String(price) }),
+      },
       body: file ? body : body === undefined ? undefined : JSON.stringify(body),
     });
     if (response.ok && method !== "GET") tellMenu();
     if (response.status === 204) return { ok: true, data: undefined as T };
     const content = await response.json();
-    // A refusal by the rules leaves a note on the page.
-    if (["forbidden", "review_needed"].includes(content?.error?.code)) tellMenu();
+    // A refusal by the rules leaves a note on the page, and a new price belongs on the button.
+    if (["forbidden", "review_needed", "price_changed", "no_credits"].includes(content?.error?.code)) tellMenu();
     return response.ok
       ? { ok: true, data: content as T }
       : { ok: false, error: (content.error as ApiError) ?? unreachable };

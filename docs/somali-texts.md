@@ -732,3 +732,264 @@ Four new messages are in `apps/api/src/store_builder/mail/texts.py`, from `secon
 | 606 | Offers that promise a certain profit, and games that live from new members. | Dalabyada ballanqaada faa'iido hubaal ah, iyo ciyaaraha ku nool xubno cusub. | |
 | 607 | Alcohol and tobacco | Khamri iyo tubaako | |
 | 608 | Drinks with alcohol, cigarettes, and everything with tobacco or nicotine. | Cabitaannada khamriga leh, sigaarka, iyo wax kasta oo tubaako ama nikotiin leh. | |
+
+## Discounts and receipts
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 609 | Before: | Hore: | |
+| 610 | Discount code | Koodka qiimo dhimista | |
+| 611 | Use it | Isticmaal | |
+| 612 | Discount with {code} | Qiimo dhimis {code} | |
+| 613 | For this code, products for {price} more are missing. | Koodkan waxaa u dhiman alaab qiimaheedu yahay {price}. | |
+| 614 | This code does not count any more. You can order without it. | Koodkani mar dambe ma shaqeeyo. Waad dalban kartaa la'aantiis. | |
+| 615 | Only if you have one | Kaliya haddii aad mid haysato | |
+| 616 | Discount with {code} | Qiimo dhimis {code} | |
+| 617 | This store has no such code. Look at it again, or leave it empty. | Dukaankani ma laha koodkaas. Hubi xaraf kasta, ama faaruq uga tag. | |
+| 618 | This code does not work yet. | Koodkani weli ma shaqeeyo. | |
+| 619 | This code is over. | Koodkani wuu dhacay. | |
+| 620 | This code was used as often as it could be. | Koodkani wuxuu gaaray inta jeer ee la isticmaali karo. | |
+| 621 | For this code, products for {price} more are missing. | Koodkan waxaa u dhiman alaab qiimaheedu yahay {price}. | |
+| 622 | This code was used with your number already. This is the full price. | Koodkan hore ayaa loogu isticmaalay lambarkaaga. Kani waa qiimaha oo dhan. | |
+| 623 | There were too many tries. Leave it empty, or wait 15 minutes. | Isku dayo badan ayaa dhacay. Faaruq uga tag, ama sug 15 daqiiqo. | |
+| 624 | For a company? | Ma shirkad baa? | |
+| 625 | Company name | Magaca shirkadda | |
+| 626 | Only for the receipt, which keeps it | Rasiidhka oo keliya, kaas oo haynaya | |
+| 627 | Its tax number | Lambarkeeda canshuurta | |
+| 628 | Write the name of the company too, or leave both empty. | Qor sidoo kale magaca shirkadda, ama labadaba faaruq uga tag. | |
+| 629 | Receipt {number} | Rasiidh {number} | |
+| 630 | Money back {number} | Lacag celin {number} | |
+| 631 | Belongs to receipt {number}. That one stays as it is. | Waxay ka tirsan tahay rasiidhka {number}. Kaasi sidiisii ayuu ahaanayaa. | |
+| 632 | Date | Taariikhda | |
+| 633 | Order | Dalabka | |
+| 634 | Seller | Iibiyaha | |
+| 635 | Tax number | Lambarka canshuurta | |
+| 636 | For | Loogu talagalay | |
+| 637 | Product | Alaabta | |
+| 638 | Price | Qiimaha | |
+| 639 | Discount | Qiimo dhimis | |
+| 640 | Delivery | Gaarsiinta | |
+| 641 | Total | Wadarta | |
+| 642 | Money that went back | Lacagta la celiyay | |
+| 643 | Of this, {rate}% tax | Waxaa ku jira {rate}% canshuur | |
+| 644 | Without tax | Canshuur la'aan | |
+| 645 | Of this, without tax | Waxaa ku jira canshuur la'aan | |
+| 646 | Still missing | Weli waa dhiman | |
+| 647 | Paid with | Lagu bixiyay | |
+| 648 | Cash | Lacag caddaan ah | |
+| 649 | To print it, or to save it as a file, choose “Print” or “Share” in the menu of your browser. | Si aad u daabacdo ama fayl ahaan u kaydsato, ka dooro “Print” ama “Share” liiska barowsarkaaga. | |
+| 650 | Back to the order | Ku noqo dalabka | |
+| 651 | Written with Store Builder for the seller, who received the money directly. | Waxaa lagu qoray Store Builder iyadoo loogu talagalay iibiyaha, kaas oo si toos ah u helay lacagta. | |
+
+## Helpers
+
+Also new: "Tirinta booqashada" (counting visits) and the sentence about helpers, both in `apps/api/src/store_builder/trust/pages.py`, and the
+message `domain_lost` in `apps/api/src/store_builder/mail/texts.py`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 652 | Help in a store | Ka caawi dukaan | |
+| 653 | Help in the store “{store}” | Ka caawi dukaanka “{store}” | |
+| 654 | You can lead its orders and answer shoppers. You see their names, numbers, and addresses. Use them only for these orders. | Waxaad maamuli kartaa dalabyadiisa oo waad u jawaabi kartaa macaamiisha. Waxaad arkaysaa magacyadooda, lambarradooda, iyo cinwaannadooda. U isticmaal dalabyadan oo keliya. | |
+| 655 | You can change its products, pictures of products, and stock. | Waxaad beddeli kartaa alaabtiisa, sawirrada alaabta, iyo kaydka. | |
+| 656 | You can lead its orders and answer shoppers, and change its products and stock. You see names, numbers, and addresses of shoppers. Use them only for these orders. | Waxaad maamuli kartaa dalabyadiisa oo waad u jawaabi kartaa macaamiisha, waxaadna beddeli kartaa alaabta iyo kaydka. Waxaad arkaysaa magacyada, lambarrada, iyo cinwaannada macaamiisha. U isticmaal dalabyadan oo keliya. | |
+| 657 | Yes, I help | Haa, waan caawinayaa | |
+| 658 | You have an account with {email}. Sign in with it, then come back to this page. | Waxaad leedahay akoon {email} ah. Ku soo gal, kaddibna ku soo noqo boggan. | |
+| 659 | This invitation is for {email}, and you are signed in with another address. Sign out, sign in with that one, then come back to this page. | Casuumaddan waxaa loogu talagalay {email}, adiguna waxaad ku soo gashay ciwaan kale. Ka bax, ku soo gal kaas, kaddibna ku soo noqo boggan. | |
+| 660 | I have signed in | Waan soo galay | |
+| 661 | Choose a password for your own account with {email}. Nobody else sees it, also not the owner of the store. | U dooro furaha sirta ah akoonkaaga {email}. Cid kale ma aragto, xitaa milkiilaha dukaanka. | |
+| 662 | Make my account and help | Samee akoonkayga oo caawi | |
+| 663 | It works once, for 7 days. Ask the owner of the store for a new one. | Hal mar ayay shaqaysaa, muddo 7 maalmood ah. Weydii milkiilaha dukaanka mid cusub. | |
+
+## Photos, remembered details, and reviews
+
+Also new: the parts about photos, reviews, and cookies in `apps/api/src/store_builder/trust/pages.py`, and six words in
+`storefront/src/lib/words.ts`, from `reviews` to `moreReviews`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 664 | Photos (only if you want) | Sawirro (haddii aad rabto oo keliya) | |
+| 665 | Up to 3, each up to 10 megabytes. Only the owner sees them. The place where you took them is removed. | Ilaa 3, midkiiba ilaa 10 megabyte. Milkiilaha oo keliya ayaa arka. Goobta aad ka qaadday waa laga saaraa. | |
+| 666 | Choose at most 3 photos. Your text is still there. | Dooro ugu badnaan 3 sawir. Qoraalkaagii weli wuu jiraa. | |
+| 667 | One of the files is not a photo that we can open, or is larger than 10 megabytes. Your text is still there. Please choose the photos again. | Mid ka mid ah faylasha ma aha sawir aan furi karno, ama wuu ka weyn yahay 10 megabyte. Qoraalkaagii weli wuu jiraa. Fadlan mar kale dooro sawirrada. | |
+| 668 | These photos are too large together. Go back, and choose smaller ones. | Sawirradani wadar ahaan aad bay u weyn yihiin. Dooro kuwo yar. | |
+| 669 | Photos sent: {n} | Sawirro la diray: {n} | |
+| 670 | Remember my details on this device | Ku xasuuso faahfaahintayda qalabkan | |
+| 671 | For your next order in this store, for up to 180 days. Do not choose it on a device that others use too. | Dalabkaaga xiga ee dukaankan, ilaa 180 maalmood. Ha dooran haddii dad kale ay isticmaalaan qalabkan. | |
+| 672 | We filled in what this device remembers. | Waxaan ku buuxinnay waxa qalabkani xasuusto. | |
+| 673 | Forget my details on this device | Ka tirtir faahfaahintayda qalabkan | |
+| 674 | What others may read | Waxa dadka kale akhrin karaan | |
+| 675 | Your stars and words help others. Nobody sees your name or your order. | Xiddigahaaga iyo erayadaadu dadka kale ayay caawiyaan. Cidna ma aragto magacaaga ama dalabkaaga. | |
+| 676 | How many stars? | Immisa xiddigood? | |
+| 677 | {n} of 5 stars | {n} ka mid ah 5 xiddigood | |
+| 678 | Your words | Erayadaada | |
+| 679 | Only if you want. Without names, numbers, or addresses. | Haddii aad rabto oo keliya. Magac, lambar, iyo cinwaan la'aan. | |
+| 680 | Everybody may read this, without my name | Qof walba wuu akhrin karaa, magacayga la'aan | |
+| 681 | Show my review | Tus qiimayntayda | |
+| 682 | Choose the stars, tick the box, and write up to 1000 letters. | Dooro xiddigaha, calaamadee sanduuqa, qorna ilaa 1000 xaraf. | |
+| 683 | Write it without a phone number, an email address, or a web address. | Qor adigoo aan ku darin lambar telefoon, iimayl, ama ciwaan web. | |
+| 684 | Somebody with your phone number has reviewed this product already. | Qof leh lambarkaaga ayaa hore u qiimeeyay alaabtan. | |
+| 685 | This is not possible any more. | Tani mar dambe suurtagal ma aha. | |
+| 686 | Your review was removed by the people who run Store Builder. The reason: {why} | Qiimayntaada waxaa saaray dadka maamula Store Builder. Sababta: {why} | |
+| 687 | The owner answers: | Milkiiluhu wuxuu ku jawaabay: | |
+| 688 | Remove my review | Ka saar qiimayntayda | |
+| 689 | Nobody has written a review yet. | Weli cidna ma qorin qiimayn. | |
+| 690 | 1 review | 1 qiimayn | |
+| 691 | {n} reviews | {n} qiimayn | |
+| 692 | All reviews are here, the newest first. Only people who bought it here can write one. | Dhammaan qiimaynadu waa halkan, kuwa ugu cusub ayaa ugu horreeya. Dadka halkan ka iibsaday oo keliya ayaa qori kara. | |
+| 693 | bought here | halkan ayuu ka iibsaday | |
+| 694 | Back to the product | Ku noqo alaabta | |
+| 695 | Reviews | Qiimaynaha | |
+
+## Plans of owners
+
+Also new: five messages in `apps/api/src/store_builder/mail/texts.py`, from `plan_ends` to `plan_refused`, and three problems
+in `apps/workspace/src/texts/so.ts`, from `plan_ended` to `payment_waiting`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 696 | Your plan | Qorshahaaga | |
+| 697 | See your plan | Eeg qorshahaaga | |
+| 698 | Store Builder costs you nothing now. | Hadda Store Builder lacag kaama qaado. | |
+| 699 | “{name}” is paid until {date}. Nothing is taken from you automatically. | “{name}” waa la bixiyay ilaa {date}. Wax si toos ah lagaama qaado. | |
+| 700 | “{name}” ended on {date}. Everything still works until {offline}. Then your stores go offline until you choose a plan. | “{name}” wuxuu dhammaaday {date}. Wax walba way shaqeynayaan ilaa {offline}. Kaddib dukaamadaadu way xirmayaan ilaa aad qorshe doorato. | |
+| 701 | “{name}” ended on {date}, so your stores are offline. Nothing is deleted. You can still finish open orders, download your data, and leave. | “{name}” wuxuu dhammaaday {date}, markaa dukaamadaadu way xiran yihiin. Waxba lama tirtirin. Weli waad dhammaystiri kartaa dalabyada furan, soo dejisan kartaa xogtaada, oo bixi kartaa. | |
+| 702 | Choose a plan | Dooro qorshe | |
+| 703 | There is no plan to choose now. | Hadda ma jiro qorshe la doorto. | |
+| 704 | {price} for {months} months | {price} muddo {months} bilood ah | |
+| 705 | {price} for 1 month | {price} muddo 1 bil ah | |
+| 706 | A month: {ai} AI works, {searches} product searches, {pictures} pictures. {stores} stores, {online} of them online. | Bishii: {ai} shaqo AI, {searches} raadin alaab, {pictures} sawir. {stores} dukaan, {online} ka mid ah online. | |
+| 707 | How to pay | Sida loo bixiyo | |
+| 708 | Pay it yourself, in this way. Store Builder never touches your money. | Adigu sidan u bixi. Store Builder weligiis lacagtaada ma taabto. | |
+| 709 | Write this as the reason, so that we know it is you: | Tan u qor sababta, si aan u ogaanno inaad adigu tahay: | |
+| 710 | The number of your payment | Lambarka lacag bixintaada | |
+| 711 | It is in the message that you got after paying. Never type a card number or a PIN here. | Wuxuu ku jiraa farriinta aad heshay markaad bixisay. Weligaa halkan ha ku qorin lambarka kaarka ama PIN. | |
+| 712 | I have paid | Waan bixiyay | |
+| 713 | being checked | waa la hubinayaa | |
+| 714 | If you pay early, the time is added at the end. | Haddii aad hore u bixiso, waqtiga waxaa lagu daraa dhammaadka. | |
+| 715 | Your payments | Lacag bixinnadaada | |
+| 716 | arrived | way timid | |
+| 717 | not found | lama helin | |
+| 718 | The reason: {why} | Sababta: {why} | |
+| 719 | Your plan ends on {date}. | Qorshahaagu wuxuu dhammaanayaa {date}. | |
+| 720 | Your plan has ended. After 14 days your stores go offline. | Qorshahaagu wuu dhammaaday. 14 maalmood kaddib dukaamadaadu way xirmayaan. | |
+| 721 | Your plan has ended, so your stores are offline. | Qorshahaagu wuu dhammaaday, markaa dukaamadaadu way xiran yihiin. | |
+
+## Paying for a plan with ChainPayments
+
+Also new: the problems `payment_seen` and `payments_away` in `apps/workspace/src/texts/so.ts`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 722 | How do you want to pay? | Sidee ayaad rabtaa inaad u bixiso? | |
+| 723 | Now, with {coin} on the network {network} | Hadda, {coin} shabakadda {network} | |
+| 724 | By hand, and we confirm it | Gacanta, annaguna waan xaqiijinaynaa | |
+| 725 | You pay {price} in {coin}, a digital coin worth about one US dollar. The page of ChainPayments opens. The money goes straight to us, and your plan begins by itself. | Waxaad ku bixinaysaa {price} {coin}, lacag dijitaal ah oo qiimaheedu ku dhow yahay hal doolar oo Maraykan ah. Waxaa furmaya bogga ChainPayments. Lacagtu si toos ah ayay noogu imanaysaa, qorshahaaguna iskiis ayuu u bilaabmayaa. | |
+| 726 | Send it only on the network {network}. Money sent on another network is lost, and nobody can bring it back. | Ku dir shabakadda {network} oo keliya. Lacagta shabakad kale lagu diro way luntaa, cidna ma soo celin karto. | |
+| 727 | A small amount, at most 1 {coin}, may be added there, so that your payment can be recognized. Send exactly what that page shows. | Halkaas waxaa lagu dari karaa xaddi yar, ugu badnaan 1 {coin}, si lacag bixintaada loo aqoonsado. Dir sida saxda ah ee boggaasi muujiyo. | |
+| 728 | You have one hour. | Waxaad haysataa hal saac. | |
+| 729 | Go to the payment page | Tag bogga lacag bixinta | |
+| 730 | Your payment page for “{name}” is open until {time}. Nothing has arrived yet. | Boggaaga lacag bixinta “{name}” wuu furan yahay ilaa {time}. Weli waxba ma iman. | |
+| 731 | Your payment for “{name}” was seen. The network is confirming it. This can take some minutes. | Lacag bixintaada “{name}” waa la arkay. Shabakaddu way xaqiijinaysaa. Waxay qaadan kartaa daqiiqado. | |
+| 732 | {received} of {due} {coin} have arrived for “{name}”. Send the rest within 24 hours, on the same page. | {received} ka mid ah {due} {coin} ayaa u yimid “{name}”. Inta hartay ku dir 24 saac gudahood, isla bogga. | |
+| 733 | The time for paying “{name}” is over, and nothing arrived. You can begin again. | Waqtigii lacag bixinta “{name}” wuu dhammaaday, waxna ma iman. Waad dib u bilaabi kartaa. | |
+| 734 | Something arrived for “{name}”, but it needs a look from us. You do not have to do anything. Your stores stay as they are until then. | Wax ayaa u yimid “{name}”, laakiin waa inaan eegno. Waxba uma baahnid inaad samayso. Dukaamadaadu sidooda ayay ahaanayaan ilaa markaas. | |
+| 735 | Your payment for “{name}” was not accepted. The reason: {why} | Lacag bixintaada “{name}” lama aqbalin. Sababta: {why} | |
+| 736 | Open the payment page again | Mar kale fur bogga lacag bixinta | |
+| 737 | I have paid. Look now | Waan bixiyay. Hadda eeg | |
+
+## Credits, prices, and the example store
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 738 | You have no plan. You can prepare your store and add products by hand. AI work and publishing need a plan. | Qorshe ma lihid. Waad diyaarin kartaa dukaankaaga, alaabtana gacanta ayaad ku geli kartaa. Shaqada AI iyo daabacaadda waxay u baahan yihiin qorshe. | |
+| 739 | “{name}” ended on {date}. AI work and publishing need a new plan. Your stores stay online until {offline}. | “{name}” wuxuu dhammaaday {date}. Shaqada AI iyo daabacaadda waxay u baahan yihiin qorshe cusub. Dukaamadaadu waxay online ahaanayaan ilaa {offline}. | |
+| 740 | {credits} credits a month for AI work. {stores} stores, {online} of them online. | {credits} dhibcood bishii oo loogu talagalay shaqada AI. {stores} dukaan, {online} ka mid ah online. | |
+| 741 | Your credits | Dhibcahaaga | |
+| 742 | See your credits | Eeg dhibcahaaga | |
+| 743 | AI work does not cost credits now. | Shaqada AI hadda dhibco kuma kacdo. | |
+| 744 | {left} credits are left. | {left} dhibcood ayaa haray. | |
+| 745 | Your plan has ended, so your {left} credits wait. Bought ones can be used again with a new plan, until their time is over. | Qorshahaagii wuu dhammaaday, sidaas darteed {left} dhibcood way sugayaan. Kuwa aad iibsatay waxaa lagu isticmaali karaa qorshe cusub ilaa wakhtigoodu dhammaado. | |
+| 746 | Credits come with a plan. Without one, AI work cannot begin. | Dhibcuhu waxay la yimaadaan qorshe. Qorshe la'aan shaqada AI ma bilaaban karto. | |
+| 747 | Look at your plan | Eeg qorshahaaga | |
+| 748 | {left} of this month. What is not used ends on {date}. | {left} bishan ah. Wixii aan la isticmaalin waxay dhammaanayaan {date}. | |
+| 749 | {left} that you bought, until {date} | {left} oo aad iibsatay, ilaa {date} | |
+| 750 | {left} that were given to you, until {date} | {left} oo lagu siiyay, ilaa {date} | |
+| 751 | {amount} new ones come on {date}. | {amount} cusub ayaa imanaya {date}. | |
+| 752 | AI work takes its price when it begins. If it fails because of us, everything comes back. The first 10 failures in a month because of a request come back too. | Shaqada AI waxay qaadataa qiimaheeda marka ay bilaabato. Haddii ay annaga awgeen u fashilanto, wax walba way soo noqdaan. 10-ka fashil ee ugu horreeya bishii ee codsi ka yimaadana way soo noqdaan. | |
+| 753 | All changes | Dhammaan isbeddellada | |
+| 754 | Nothing yet. | Weli waxba ma jiraan. | |
+| 755 | Older changes | Isbeddellada hore | |
+| 756 | The newest changes | Isbeddellada ugu dambeeyay | |
+| 757 | {after} left | {after} ayaa haray | |
+| 758 | in {store} | dukaanka {store} | |
+| 759 | by a helper | caawiye ayaa sameeyay | |
+| 760 | The reason: {why} | Sababta: {why} | |
+| 761 | {left} credits are left this month. | {left} dhibcood ayaa bishan haray. | |
+| 762 | From {date}, AI work and publishing need a plan. | Laga bilaabo {date}, shaqada AI iyo daabacaaddu waxay u baahan yihiin qorshe. | |
+| 763 | See what changes | Eeg waxa isbeddelaya | |
+| 764 | What changes on {date} | Waxa isbeddelaya {date} | |
+| 765 | AI work and publishing need a paid plan. Until that day, everything stays as it is. | Shaqada AI iyo daabacaaddu waxay u baahan yihiin qorshe la bixiyay. Ilaa maalintaas wax walba sidoodii ayay ahaanayaan. | |
+| 766 | AI work costs credits. They come with each plan, and the price is on every button. | Shaqada AI waxay ku kacdaa dhibco. Waxay la yimaadaan qorshe kasta, qiimuhuna wuxuu ku qoran yahay badhan kasta. | |
+| 767 | Without a plan, nothing is deleted. Stores that are online stay online for 14 more days. | Qorshe la'aan waxba lama tirtiro. Dukaamada online ka ah waxay sii ahaanayaan 14 maalmood oo kale. | |
+| 768 | Work by hand, open orders, downloading, and leaving go on without a plan. | Shaqada gacanta, dalabyada furan, soo dejinta, iyo ka tagiddu way socdaan qorshe la'aan. | |
+| 769 | If your paid time goes on after that day, your plan brings credits for the rest of it. | Haddii wakhtigaaga la bixiyay uu maalintaas ka dib sii socdo, qorshahaagu wuxuu keenayaa dhibco inta ka hadhay. | |
+| 770 | Some AI work costs more from {date}. | Shaqooyinka AI qaarkood waxay qaali noqonayaan laga bilaabo {date}. | |
+| 771 | See the prices | Eeg qiimaha | |
+| 772 | What AI work costs, in credits | Inta ay shaqada AI ku kacdo, dhibco ahaan | |
+| 773 | {work}, for each | {work}, mid kasta | |
+| 774 | soon {price} | dhowaan {price} | |
+| 775 | {credits} credits | {credits} dhibcood | |
+| 776 | Buy more | Iibso dheeraad | |
+| 777 | Buy {credits} credits | Iibso {credits} dhibcood | |
+| 778 | {credits} credits for {price}. | {credits} dhibcood oo ah {price}. | |
+| 779 | They last 12 months, and are used after those of the month. Without a running plan they wait, but their 12 months go on. | Waxay soconayaan 12 bilood, waxaana la isticmaalaa ka dib kuwa bisha. Qorshe socda la'aantiis way sugayaan, laakiin 12-kooda bilood way sii socdaan. | |
+| 780 | You pay {price} in {coin}, a digital coin worth about one US dollar. The page of ChainPayments opens. The money goes straight to us, and your credits arrive by themselves. | Waxaad bixinaysaa {price} oo ah {coin}, lacag dhijitaal ah oo u dhiganta ku dhawaad hal doolar. Bogga ChainPayments ayaa furmaya. Lacagtu si toos ah ayay noogu timaaddaa, dhibcahaaguna iskood ayay u yimaadaan. | |
+| 781 | New month | Bil cusub | |
+| 782 | Bought | La iibsaday | |
+| 783 | Given to you | Lagu siiyay | |
+| 784 | Taken away | Laga qaaday | |
+| 785 | AI work | Shaqo AI | |
+| 786 | Came back | Soo noqday | |
+| 787 | Not used in time | Wakhtigii lama isticmaalin | |
+| 788 | still working | weli way socotaa | |
+| 789 | charged | waa la qaaday | |
+| 790 | came back | way soo noqdeen | |
+| 791 | Plan, brand, and products | Qorshe, astaan, iyo alaab | |
+| 792 | A new brand | Astaan cusub | |
+| 793 | New products | Alaab cusub | |
+| 794 | Example products | Alaab tusaale ah | |
+| 795 | Product search | Raadinta alaabta | |
+| 796 | A found product | Alaab la helay | |
+| 797 | A new picture | Sawir cusub | |
+| 798 | A changed picture | Sawir la beddelay | |
+| 799 | All missing pictures | Dhammaan sawirrada maqan | |
+| 800 | Making your store | Samaynta dukaankaaga | |
+| 801 | Changing the look | Beddelka muuqaalka | |
+| 802 | Prices | Qiimaha | |
+| 803 | You pay for a plan. It brings credits each month, and AI work costs credits. You read each price before you press. | Waxaad bixisaa qorshe. Bil kasta wuxuu keenaa dhibco, shaqada AI-na waxay ku kacdaa dhibco. Qiime kasta waad akhridaa ka hor intaadan riixin. | |
+| 804 | These prices begin on {date}. | Qiimayaashani waxay bilaabmayaan {date}. | |
+| 805 | Plans | Qorshayaasha | |
+| 806 | There is no free trial. You can make an account, write your idea, and add products by hand without paying. Nothing is taken from you automatically. | Tijaabo bilaash ah ma jirto. Akoon waad samayn kartaa, fikraddaada waad qori kartaa, alaabtana gacanta ayaad ku geli kartaa adigoon waxba bixin. Waxba iskood lagaaguma jaro. | |
+| 807 | Make an account | Samee akoon | |
+| 808 | See what you get | Eeg waxa aad helayso | |
+| 809 | This store was made from these words: | Dukaankan waxaa laga sameeyay ereyadan: | |
+| 810 | Open the example: {name} | Fur tusaalaha: {name} | |
+| 811 | It opens on a new page. You can look at everything. Nothing can be ordered there. | Wuxuu ku furmayaa bog cusub. Wax walba waad eegi kartaa. Waxba lagama dalban karo. | |
+| 812 | Changes by hand, orders, receipts, and downloading never cost credits. | Beddelka gacanta, dalabyada, rasiidhada, iyo soo dejintu weligood dhibco kuma kacaan. | |
+| 813 | Your credits have arrived | Dhibcahaagii way yimaadeen | |
+| 814 | Hello,  thank you. Your payment has arrived, and your new credits are there. Until when they last is on this page: {home}/account/credits  | Salaan,  mahadsanid. Lacag bixintaadu way timid, dhibcahaaga cusubna way joogaan. Ilaa goorma ay soconayaan waxay ku taallaa boggan: {home}/account/credits  | |
+| 815 | We could not find your payment | Ma helin lacag bixintaada | |
+| 816 | Hello,  your payment for more credits was not confirmed. The reason, and how to try again, is on this page: {home}/account/credits  | Salaan,  lacag bixintaadii dhibco dheeraad ah lama xaqiijin. Sababta, iyo sida aad mar kale isugu dayi karto, waxay ku yaalliin boggan: {home}/account/credits  | |
+| 817 | In 30 days, AI work needs a plan | 30 maalmood gudahood shaqada AI waxay u baahan tahay qorshe | |
+| 818 | Hello,  in 30 days, AI work and publishing in Store Builder need a paid plan. AI work then costs credits, which come with each plan.  Without a plan, nothing is deleted. Stores that are online stay online for 14 more days. Work by hand, open orders, downloading, and leaving go on.  The exact day, and all plans with their prices: {home}/account/plan  | Salaan,  30 maalmood ka dib shaqada AI iyo daabacaadda Store Builder waxay u baahan doonaan qorshe la bixiyay. Shaqada AI markaas waxay ku kacaysaa dhibco, kuwaas oo la yimaada qorshe kasta.  Qorshe la'aan waxba lama tirtiro. Dukaamada online ka ah waxay sii ahaanayaan 14 maalmood oo kale. Shaqada gacanta, dalabyada furan, soo dejinta, iyo ka tagiddu way sii socdaan.  Maalinta saxda ah iyo dhammaan qorshayaasha oo qiimahoodu la socdo: {home}/account/plan  | |
+| 819 | In a week, AI work needs a plan | Toddobaad gudihiis shaqada AI waxay u baahan tahay qorshe | |
+| 820 | Hello,  in a week, AI work and publishing in Store Builder need a paid plan. AI work then costs credits, which come with each plan.  Without a plan, nothing is deleted. Stores that are online stay online for 14 more days. Work by hand, open orders, downloading, and leaving go on.  The exact day, and all plans with their prices: {home}/account/plan  | Salaan,  toddobaad ka dib shaqada AI iyo daabacaadda Store Builder waxay u baahan doonaan qorshe la bixiyay. Shaqada AI markaas waxay ku kacaysaa dhibco, kuwaas oo la yimaada qorshe kasta.  Qorshe la'aan waxba lama tirtiro. Dukaamada online ka ah waxay sii ahaanayaan 14 maalmood oo kale. Shaqada gacanta, dalabyada furan, soo dejinta, iyo ka tagiddu way sii socdaan.  Maalinta saxda ah iyo dhammaan qorshayaasha oo qiimahoodu la socdo: {home}/account/plan  | |
+| 821 | Tomorrow, AI work needs a plan | Berri shaqada AI waxay u baahan tahay qorshe | |
+| 822 | Hello,  tomorrow, AI work and publishing in Store Builder need a paid plan. AI work then costs credits, which come with each plan.  Without a plan, nothing is deleted. Stores that are online stay online for 14 more days. Work by hand, open orders, downloading, and leaving go on.  The exact day, and all plans with their prices: {home}/account/plan  | Salaan,  berri shaqada AI iyo daabacaadda Store Builder waxay u baahan doonaan qorshe la bixiyay. Shaqada AI markaas waxay ku kacaysaa dhibco, kuwaas oo la yimaada qorshe kasta.  Qorshe la'aan waxba lama tirtiro. Dukaamada online ka ah waxay sii ahaanayaan 14 maalmood oo kale. Shaqada gacanta, dalabyada furan, soo dejinta, iyo ka tagiddu way sii socdaan.  Maalinta saxda ah iyo dhammaan qorshayaasha oo qiimahoodu la socdo: {home}/account/plan  | |
+| 823 | This store is an example | Dukaankani waa tusaale | |
+| 824 | It shows what Store Builder makes. Nothing can be ordered here, and nothing is sent to you. We did not ask for anything, and we saved nothing about you. | Wuxuu muujinayaa waxa Store Builder sameeyo. Halkan waxba lagama dalban karo, waxbana laguuma soo dirayo. Waxba kuma weydiin, waxba kaamana kaydin. | |
+| 825 | Back to the store | Ku noqo dukaanka | |
+| 826 | What Store Builder costs | Inta Store Builder ku kacdo | |
+| 827 | You need a confirmed address for real orders, and to get back in if you forget your password. | Ciwaan la xaqiijiyay waxaad u baahan tahay dalabyada dhabta ah, iyo inaad dib u soo gasho haddii aad furaha sirta ah hilmaanto. | |
+| 828 | {work}, plus the price of each picture that is made | {work}, oo lagu daray qiimaha sawir kasta oo la sameeyo | |

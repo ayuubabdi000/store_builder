@@ -128,6 +128,9 @@ def create_gateway(
             real = await accounts.has_version(UUID(host[1]))
         elif host := shop.fullmatch(domain):
             real = await hosted.find_shown(host[1]) is not None
+        elif settings.own_addresses == "on":
+            # Proven, and leading here. Anybody else's would only use up the free ones.
+            real = await hosted.store_at(domain.lower()) is not None
         else:
             real = False
         return Response(status_code=200 if real else 404)

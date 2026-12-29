@@ -17,6 +17,7 @@ from pydantic import Field, model_validator
 
 from store_builder.agents.schemas import Line, Minor, Name, NameValue, Strict, Text
 from store_builder.auth.routes import CurrentUser
+from store_builder.commerce.lowering import asked, lowest, own_prices, pushed
 from store_builder.core.database import (
     Change,
     ConditionFailed,
@@ -39,6 +40,7 @@ from store_builder.marketplace.catalog import (
 )
 from store_builder.trust.checking import check_products
 from store_builder.workspaces.access import Workspace
+from store_builder.workspaces.names import ChangedBy, Names, changed_by, names_of
 
 router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["products"])
 MAKES_PRODUCTS = ("create_store", "create_products", "create_samples", "add_product")
@@ -70,6 +72,7 @@ class Content(Strict):
     category: Name
     price_minor: Minor
     availability: Availability = "available"
+    tax_free: bool = False
     attributes: list[NameValue] = Field(default_factory=list, max_length=20)
     options: list[Option] = Field(default_factory=list, max_length=MAX_OPTIONS)
     variants: list[Variant] = Field(default_factory=list, max_length=MAX_VARIANTS)
@@ -135,6 +138,13 @@ class SourceView(Strict):
     photo_rights_confirmed: bool
 
 
+class Lowered(Strict):
+    kind: Literal["percent", "sum"]
+    value: int
+    begins: datetime
+    ends: datetime
+
+
 class ProductView(Strict):
     id: UUID
     revision: int
@@ -144,12 +154,17 @@ class ProductView(Strict):
     price_minor: int
     currency: str
     availability: Availability
+    tax_free: bool
     attributes: list[NameValue]
     options: list[Option]
     variants: list[VariantView]
     approved: bool
     source: Literal["generated", "found", "manual"]
     is_example: bool
+    lowered: Lowered | None  # also one that has not begun, or is over
+    now_minor: int  # what it costs at this moment
+    usual_minor: int | None  # the honest price beside a lowered one
+    changed: ChangedBy | None  # who did it last, in a store with helpers
     held: bool  # kept from shoppers, because it is against the rules
     needs_size: bool
     notes: list[str]
@@ -212,7 +227,7 @@ def new_product(
     now = datetime.now(UTC)
     return {
         "_id": product_id,
-        **_fields(content),
+        **fields_of(content),
         "currency": currency,
         "status": "draft",
         "source": "manual",
@@ -229,7 +244,7 @@ def new_product(
     }
 
 
-def _fields(content: Content, old: Record | None = None) -> Record:
+def fields_of(content: Content, old: Record | None = None) -> Record:
     """A version keeps its ID while its choices stay the same, so that carts keep working."""
     ids = [(v["choices"], v["id"]) for v in (old or {}).get("variants", [])]
     picture = (old or {}).get("image", {})
@@ -258,6 +273,16 @@ async def confirmed_plan(store: StoreData) -> Record:
     return plan
 
 
+async def currency_by_hand(store: StoreData) -> str:
+    """The currency for products that the owner writes. Once credits are on, that needs no business
+    plan, because only the AI can make one, and somebody without a paid plan has none (008, US2)."""
+    if store.allowance is not None and store.allowance.prices is not None:
+        brief = await store.find_one("briefs", {}) or {}
+        if not brief.get("summary_confirmed_at"):
+            return str(brief.get("currency") or "USD")
+    return str((await confirmed_plan(store))["currency"])
+
+
 async def check_not_making(store: StoreData) -> None:
     job = await unfinished_job(store)
     if job and job["kind"] in MAKES_PRODUCTS:
@@ -281,7 +306,7 @@ async def check_room(store: StoreData) -> int:
 # Views
 
 
-def _version(products: Sequence[Record]) -> str:
+def catalog_version(products: Sequence[Record]) -> str:
     parts = sorted(f"{p['_id']}:{p.get('revision', 1)}:{p['status']}" for p in products)
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()
 
@@ -294,7 +319,8 @@ def _source_view(source: Record) -> SourceView:
     )
 
 
-def _product_view(product: Record, source: Record | None) -> ProductView:
+def _product_view(product: Record, source: Record | None, names: Names) -> ProductView:
+    costs = asked(product)[None]
     same = ("name", "description", "category", "price_minor", "currency", "availability", "source")
     return ProductView(
         **{key: product[key] for key in same},
@@ -304,6 +330,11 @@ def _product_view(product: Record, source: Record | None) -> ProductView:
         approved=product["status"] == "approved",
         is_example=product.get("is_example", False),
         held="held" in product,
+        changed=changed_by(product, names),
+        tax_free=product.get("tax_free", False),
+        lowered=Lowered(**product["lowered"]) if "lowered" in product else None,
+        now_minor=costs.now,
+        usual_minor=costs.usual,
         needs_size="size" in product.get("needs", []),
         image_id=product["image"]["ref"] if product["image"].get("kind") == "image" else None,
         private=_source_view(source) if source else None,
@@ -320,6 +351,7 @@ async def view_catalog(store: StoreData) -> CatalogView:
             "product_sources", {"product_id": {"$in": [p["_id"] for p in products]}}, limit=MOST * 3
         )
     }
+    names = await names_of(store)
     drafts = [p for p in products if p["status"] == "draft"]
     retiring = _retired(products)
     staying = [p for p in products if p not in retiring]
@@ -328,8 +360,10 @@ async def view_catalog(store: StoreData) -> CatalogView:
         if "size" in product.get("needs", []):
             questions.setdefault(product["category"], []).append(product["name"])
     currency = plan.get("currency") or brief.get("currency") or "USD"
+    # Without a plan, the owner has said already what kind of products it is.
+    said = [{"name": brief["category"], "count": 0}] if brief.get("category") else []
     return CatalogView(
-        version=_version(products),
+        version=catalog_version(products),
         currency=currency,
         plan_confirmed=bool(brief.get("summary_confirmed_at")),
         approved=bool(products) and not drafts,
@@ -341,11 +375,11 @@ async def view_catalog(store: StoreData) -> CatalogView:
                 planned=c["count"],
                 found=sum(p["category"].casefold() == c["name"].casefold() for p in staying),
             )
-            for c in plan.get("categories", [])
+            for c in plan.get("categories") or said
         ],
         questions=[SizeQuestion(category=c, products=names) for c, names in questions.items()],
         blocked_by=_blockers(staying, bool(questions), currency),
-        products=[_product_view(p, sources.get(p["_id"])) for p in products],
+        products=[_product_view(p, sources.get(p["_id"]), names) for p in products],
     )
 
 
@@ -380,7 +414,7 @@ def _changed() -> AppError:
     )
 
 
-async def _find(store: StoreData, product_id: str) -> Record:
+async def find_product_of(store: StoreData, product_id: str) -> Record:
     try:
         product = await store.find_one("products", {"_id": UUID(product_id), **ACTIVE})
     except ValueError:
@@ -399,8 +433,8 @@ async def read(workspace: Workspace) -> CatalogView:
 async def add(body: Content, workspace: Workspace) -> CatalogView:
     store = workspace.store
     await check_not_making(store)
-    plan = await confirmed_plan(store)
-    product = new_product(uuid4(), body, plan["currency"], await check_room(store))
+    currency = await currency_by_hand(store)
+    product = new_product(uuid4(), body, currency, await check_room(store))
     await give_slugs(store, [product])
     try:
         await store.insert("products", product)
@@ -411,23 +445,37 @@ async def add(body: Content, workspace: Workspace) -> CatalogView:
 
 
 @router.patch("/products/{product_id}")
-async def edit(product_id: str, body: Edit, workspace: Workspace) -> CatalogView:
+async def edit(product_id: str, body: Edit, workspace: Workspace, user: CurrentUser) -> CatalogView:
     store = workspace.store
     await check_not_making(store)
-    old = await _find(store, product_id)
-    plan = await confirmed_plan(store)
+    old = await find_product_of(store, product_id)
+    currency = await currency_by_hand(store)
     needs = [] if body.no_sizes or has_size(o.model_dump() for o in body.options) else old["needs"]
+    fields = fields_of(body, old)
+    lowered, prices = old.get("lowered"), own_prices(fields)
+    if lowered and lowered["kind"] == "sum" and lowered["value"] >= lowest(fields):
+        raise AppError(
+            409,
+            "lowered_too_much",
+            "This price is not higher than its discount.",
+            "End the discount first, or choose a higher price.",
+            work_saved=True,
+        )
+    now = datetime.now(UTC)
     changes = {
-        **_fields(body, old),
-        "currency": plan["currency"],
+        **fields,
+        "currency": currency,
         "needs": needs,
         "notes": [],
         "revision": body.revision + 1,
-        "updated_at": datetime.now(UTC),
+        "updated_at": now,
+        "changed": {"user_id": user.id, "at": now},
     }
-    saved = await store.update_one(
-        "products", {"_id": old["_id"], "revision": body.revision, **ACTIVE}, {"$set": changes}
-    )
+    update: Record = {"$set": changes}
+    if prices != own_prices(old):
+        update["$push"] = pushed(old, now)
+    same = {"_id": old["_id"], "revision": body.revision, **ACTIVE}
+    saved = await store.update_one("products", same, update)
     if saved is None:
         raise _changed()
     await check_products(store)
@@ -438,7 +486,7 @@ async def edit(product_id: str, body: Edit, workspace: Workspace) -> CatalogView
 async def remove(product_id: str, workspace: Workspace) -> CatalogView:
     store = workspace.store
     await check_not_making(store)
-    product = await _find(store, product_id)
+    product = await find_product_of(store, product_id)
     await store.update_one("products", {"_id": product["_id"]}, ARCHIVE)
     return await view_catalog(store)
 
@@ -491,7 +539,7 @@ def with_sizes(product: Record, sizes: list[str]) -> Record:
 async def confirm_photo(product_id: str, body: PhotoRights, workspace: Workspace) -> CatalogView:
     """A supplier's photo may be used only after the owner says that they may use it."""
     store = workspace.store
-    product = await _find(store, product_id)
+    product = await find_product_of(store, product_id)
     source = {"product_id": product["_id"], "photo_url": {"$type": "string"}}
     if await store.find_one("product_sources", source) is None:
         raise not_found()
@@ -513,7 +561,7 @@ async def approve(body: Approval, workspace: Workspace, user: CurrentUser) -> Ca
     await check_not_making(store)
     subject = uuid5(NAMESPACE_URL, f"catalog/{body.version}")
     products = await active_products(store)
-    if _version(products) != body.version:
+    if catalog_version(products) != body.version:
         if await store.find_one("approvals", {"subject_type": "catalog", "subject_id": subject}):
             return await view_catalog(store)  # approved by an earlier click
         raise _changed()

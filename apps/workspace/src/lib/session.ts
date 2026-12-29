@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
-import type { User } from "@/lib/api";
+import type { OpenPrices, User } from "@/lib/api";
 
 const apiUrl = process.env.API_URL ?? "http://127.0.0.1:8000";
 
@@ -31,6 +31,12 @@ export async function loadIfPossible<T>(path: string): Promise<T | null> {
   return response?.ok ? ((await response.json()) as T) : null;
 }
 
+/** What everybody can read before paying, or null while nothing is sold. */
+export const openPrices = cache(async (): Promise<OpenPrices | null> => {
+  const response = await request("/prices").catch(() => null);
+  return response?.ok ? ((await response.json()) as OpenPrices) : null;
+});
+
 /** For pages that anyone can open. */
 export async function read<T>(path: string): Promise<T> {
   const response = await request(path);
@@ -41,7 +47,8 @@ export async function read<T>(path: string): Promise<T> {
 export async function load<T>(path: string): Promise<T> {
   const response = await request(path);
   if (response.status === 401) redirect("/sign-in");
-  if (response.status === 404) notFound();
+  // For a helper, a page that is only for the owner does not exist.
+  if (response.status === 404 || response.status === 403) notFound();
   if (!response.ok) throw new Error(`The API answered ${response.status}`);
   return (await response.json()) as T;
 }

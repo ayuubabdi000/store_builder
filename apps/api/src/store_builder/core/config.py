@@ -11,6 +11,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from store_builder.core.logging import hide
 
 LOCAL_SECRET = "local-only-preview-secret"  # noqa: S105 (refused in production)
+# What ChainPayments documents, as far as it is worth about one dollar. So an
+# amount can be compared with the price exactly.
+STABLE_COINS = {
+    *((chain, token) for chain in ("eth", "sol", "bsc", "polygon") for token in ("usdc", "usdt")),
+    ("tron", "usdt"),
+}
 ENV_FILE = Path(__file__).resolve().parents[5] / ".env"
 
 
@@ -18,6 +24,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore", hide_input_in_errors=True)
 
     app_env: Literal["development", "test", "production"] = "development"
+    # The copy on which new versions are tried (infra/copy). Everything on it is invented.
+    test_copy: Literal["on", "off"] = "off"
     # A secret because the address contains a password.
     mongodb_uri: SecretStr
     mongodb_database: str = "store_builder"
@@ -50,6 +58,14 @@ class Settings(BaseSettings):
     # it, nobody can switch one on.
     account_secret: SecretStr = SecretStr("")
     owner_limits: Literal["on", "off"] = "on"
+    # How owners can pay for their plan, beside paying the operator by hand (007). "pretend" has an
+    # invented page, for development and the test copy.
+    payment_provider: Literal["off", "pretend", "chainpayments"] = "off"
+    chainpayments_environment: Literal["test", "live"] = "test"
+    chainpayments_api_key: SecretStr = SecretStr("")
+    # Only the API needs it. Without it, no message is ever believed.
+    chainpayments_webhook_secret: SecretStr = SecretStr("")
+    chainpayments_coins: str = "tron/usdt,polygon/usdc"
     worker_concurrency: int = Field(2, ge=1, le=20)
     # The stand-in writes example answers without any AI, for development and tests.
     # "compatible" is any service that uses OpenAI's request format. Only that one needs the
@@ -59,6 +75,10 @@ class Settings(BaseSettings):
     coding_model_token: SecretStr = SecretStr("")
     coding_model_name: str = ""
     coding_model_per_minute: int = Field(0, ge=0, le=6_000)
+    # Requests at the same time. More than worker_concurrency hardly helps.
+    coding_model_at_once: int = Field(1, ge=1, le=20)
+    # "auto" asks the service to hold itself to the form of an answer, and stops if it cannot.
+    coding_model_format: Literal["auto", "off"] = "auto"
     job_usage_limit: int = Field(60_000, ge=1_000)  # model tokens, in and out
     # Work on a store's design reads and writes whole files, so it needs more.
     design_usage_limit: int = Field(250_000, ge=1_000)
@@ -90,6 +110,8 @@ class Settings(BaseSettings):
     deployment_provider: Literal["fake", "server", "off"] = "fake"
     # Each store gets its own address below the first one. The second is the same program, reached
     # from inside the server.
+    # Whether stores can have web addresses of their own. The web server has to pass them on first.
+    own_addresses: Literal["on", "off"] = "off"
     shops_origin: str = "http://shops.localhost:8003"
     shops_address: str = "http://127.0.0.1:8003"
 
@@ -125,21 +147,59 @@ class Settings(BaseSettings):
                 return f"Set {name.upper()} for MAIL_PROVIDER={self.mail_provider}."
         return ""
 
+    @property
+    def coins(self) -> list[tuple[str, str]]:
+        """Networks and coins that owners can pay with."""
+        given = [one.strip().lower() for one in self.chainpayments_coins.split(",")]
+        return [(one.partition("/")[0], one.partition("/")[2]) for one in given if one]
+
+    @model_validator(mode="after")
+    def test_and_real_payments_are_apart(self) -> Self:
+        """The errors name the setting, and never its value."""
+        real_website = self.app_env == "production" and self.test_copy == "off"
+        if self.payment_provider == "pretend" and real_website:
+            raise ValueError("PAYMENT_PROVIDER=pretend would give plans away in production.")
+        if self.payment_provider != "chainpayments":
+            return self
+        live = self.chainpayments_environment == "live"
+        if live != real_website:
+            raise ValueError(
+                "CHAINPAYMENTS_ENVIRONMENT must be live on the real website, and test elsewhere."
+            )
+        begins = "crypt_" if live else "test_"
+        if not self.chainpayments_api_key.get_secret_value().startswith(begins):
+            raise ValueError(f"CHAINPAYMENTS_API_KEY must begin with {begins} here.")
+        if not self.coins or not set(self.coins) <= STABLE_COINS:
+            raise ValueError("CHAINPAYMENTS_COINS has a coin that is not offered.")
+        return self
+
+    def message_problem(self) -> str:
+        """What is missing for believing messages. Only the API gets them, so only it looks."""
+        secret = self.chainpayments_webhook_secret.get_secret_value()
+        if self.payment_provider == "chainpayments" and len(secret) < 32:
+            return "CHAINPAYMENTS_WEBHOOK_SECRET needs at least 32 characters."
+        return ""
+
     @model_validator(mode="after")
     def no_examples_for_customers(self) -> Self:
-        if self.app_env == "production" and self.coding_model_provider == "stand_in":
+        host = urlsplit(self.workspace_origin).hostname or ""
+        if self.test_copy == "on" and not host.startswith("copy."):
+            raise ValueError("TEST_COPY is only for an address that begins with copy.")
+        # The test copy has invented people only, and no key of any service.
+        serves = self.app_env == "production" and self.test_copy == "off"
+        if serves and self.coding_model_provider == "stand_in":
             raise ValueError("Choose a real CODING_MODEL_PROVIDER in production.")
-        if self.app_env == "production" and self.coding_model_provider == "kaggle":
+        if serves and self.coding_model_provider == "kaggle":
             raise ValueError(
                 "CODING_MODEL_PROVIDER=kaggle is only for tests: its license forbids business."
             )
-        if self.app_env == "production" and self.marketplace_provider == "fake":
+        if serves and self.marketplace_provider == "fake":
             raise ValueError("Choose a real MARKETPLACE_PROVIDER in production.")
-        if self.app_env == "production" and self.image_model_provider == "stand_in":
+        if serves and self.image_model_provider == "stand_in":
             raise ValueError("Choose a real IMAGE_MODEL_PROVIDER in production, or off.")
-        if self.app_env == "production" and self.deployment_provider == "fake":
+        if serves and self.deployment_provider == "fake":
             raise ValueError("Choose a real DEPLOYMENT_PROVIDER in production, or off.")
-        if self.app_env == "production" and self.mail_provider == "pretend":
+        if serves and self.mail_provider == "pretend":
             raise ValueError("Choose a real MAIL_PROVIDER in production, or off.")
         if self.app_env == "production" and not self.sandbox_runtime:
             raise ValueError("Choose a stronger SANDBOX_RUNTIME in production, such as runsc.")

@@ -8,25 +8,38 @@ from fastapi import APIRouter, Depends, FastAPI, Request, Response
 
 from store_builder.accounts.closing import router as closing_router
 from store_builder.accounts.deleting import router as store_deletion_router
+from store_builder.accounts.plans import router as plan_router
 from store_builder.accounts.routes import router as account_router
 from store_builder.accounts.safety import router as safety_router
 from store_builder.auth.routes import router as auth_router
 from store_builder.commerce.brand import router as brand_router
 from store_builder.commerce.customers import router as customer_router
+from store_builder.commerce.discount_routes import router as discount_router
 from store_builder.commerce.order_routes import router as order_router
 from store_builder.commerce.overview import router as overview_router
+from store_builder.commerce.product_reviews import router as product_review_router
 from store_builder.commerce.products import router as product_router
 from store_builder.commerce.provisioning import router as store_router
+from store_builder.commerce.receipt_routes import router as receipt_router
 from store_builder.commerce.selling_routes import router as selling_router
 from store_builder.commerce.stock_routes import router as stock_router
 from store_builder.commerce.storefront_routes import router as storefront_router
+from store_builder.commerce.table_routes import router as table_router
+from store_builder.commerce.visitor_routes import router as visitor_router
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
     AccessData,
     AccountData,
+    CheckoutData,
+    CostData,
+    CreditData,
+    DomainData,
+    HelperData,
     HostedData,
     LeavingData,
     OperatorData,
+    PlanData,
+    PurchaseData,
     RuleData,
     SignUpData,
     TrustData,
@@ -38,6 +51,11 @@ from store_builder.core.database import (
 from store_builder.core.errors import AppError, error_response, install_error_handlers
 from store_builder.core.limits import Counter, limit_visits
 from store_builder.core.logging import configure_logging
+from store_builder.credits.buying import router as buying_router
+from store_builder.credits.public import router as price_router
+from store_builder.credits.routes import router as credit_router
+from store_builder.deployments.domain_routes import router as domain_router
+from store_builder.deployments.domains import RealNames
 from store_builder.deployments.routes import router as deployment_router
 from store_builder.health.status import owner_router as note_router
 from store_builder.health.status import router as status_router
@@ -49,12 +67,18 @@ from store_builder.marketplace.routes import router as search_router
 from store_builder.operator.routes import PREFIX as OPERATOR
 from store_builder.operator.routes import gate
 from store_builder.operator.routes import router as operator_router
+from store_builder.payments.pretend import router as pretend_router
+from store_builder.payments.providers import open_payments
+from store_builder.payments.routes import router as checkout_router
+from store_builder.payments.webhook import router as message_router
 from store_builder.previews.routes import router as preview_router
 from store_builder.trust.contact import router as contact_router
 from store_builder.trust.reviews import public_router as rules_router
 from store_builder.trust.reviews import router as review_router
 from store_builder.workspaces.briefs import router as brief_router
 from store_builder.workspaces.changes import router as change_router
+from store_builder.workspaces.helpers import invitation_router
+from store_builder.workspaces.helpers import router as helper_router
 from store_builder.workspaces.routes import router as workspace_router
 from store_builder.workspaces.steps import router as step_router
 from store_builder.workspaces.summary import router as summary_router
@@ -66,6 +90,8 @@ STOREFRONT_API = "/storefront/v1"
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
+    if problem := settings.message_problem():
+        raise ValueError(problem)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -78,13 +104,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.hosted = HostedData(client[settings.mongodb_database])
             app.state.access = AccessData(client[settings.mongodb_database])
             app.state.trust = TrustData(client[settings.mongodb_database])
+            app.state.domains = DomainData(client[settings.mongodb_database])
+            app.state.names = RealNames()
+            app.state.helpers = HelperData(client[settings.mongodb_database])
             app.state.rules = RuleData(client[settings.mongodb_database])
             app.state.usage = UsageData(client[settings.mongodb_database])
             app.state.operator = OperatorData(client[settings.mongodb_database])
+            app.state.plans = PlanData(client[settings.mongodb_database])
+            app.state.checkouts = CheckoutData(client[settings.mongodb_database])
+            app.state.credits = CreditData(client[settings.mongodb_database])
+            app.state.costs = CostData(client[settings.mongodb_database])
+            app.state.credit_checkouts = CheckoutData(client[settings.mongodb_database], "credits")
+            app.state.purchases = PurchaseData(client[settings.mongodb_database])
+            app.state.payments = open_payments(settings, client[settings.mongodb_database])
             app.state.sign_up = SignUpData(client[settings.mongodb_database])
             app.state.leaving = LeavingData(client[settings.mongodb_database])
             logger.info("api started", extra={"environment": settings.app_env})
             yield
+            if app.state.payments:
+                await app.state.payments.close()
         finally:
             await client.close()
 
@@ -138,6 +176,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for router in (
         auth_router,
         account_router,
+        credit_router,
+        buying_router,
+        price_router,
         workspace_router,
         step_router,
         brief_router,
@@ -163,10 +204,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         note_router,
         operator_router,
         review_router,
+        discount_router,
+        table_router,
+        receipt_router,
+        visitor_router,
+        helper_router,
+        domain_router,
+        product_review_router,
+        plan_router,
+        checkout_router,
     ):
         workspace_api.include_router(router)
     app.include_router(workspace_api)
+    if settings.payment_provider == "pretend":
+        app.include_router(pretend_router, prefix=WORKSPACE_API)
+    app.include_router(message_router)  # outside, because it comes from no page of ours
     app.include_router(safety_router, prefix="/api/v1")
+    app.include_router(invitation_router, prefix="/api/v1")
     app.include_router(status_router)
     app.include_router(rules_router, prefix="/api/v1")
     for public in (storefront_router, public_image_router):

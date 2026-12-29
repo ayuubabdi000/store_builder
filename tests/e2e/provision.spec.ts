@@ -29,6 +29,7 @@ test("two owners create stores that only they can see", async ({ page, browser }
   await approveAll(page, "Bee & Co", "#1f5c4a", "Morning candle");
 
   // Stopping halfway loses nothing, and trying again makes one store.
+  await expect(page.getByText(/^AI also makes up to \d+ pictures: for your main page/)).toBeVisible();
   await page.getByRole("button", { name: "Create my store" }).click();
   const work = (state: string) => page.locator(`.progress [data-status="${state}"]`);
   await expect(work("running").filter({ hasText: "Building it and opening its pages." })).toContainText("Working", { timeout: 30_000 });
@@ -39,6 +40,10 @@ test("two owners create stores that only they can see", async ({ page, browser }
   await page.getByRole("button", { name: "Create my store" }).click();
   await seeStore(page, "Bee & Co", "Morning candle");
   await expect(page.getByText("Only you can see this.")).toBeVisible();
+  // It has its pictures from the beginning, and says who made them.
+  await expect(frame(page).locator(".hero img")).toBeVisible();
+  await expect(page.getByText("AI made the pictures. They can be wrong")).toBeVisible();
+  await expect(page.getByText("still show a placeholder")).toHaveCount(0);
   await page.screenshot({ path: "test-results/preview.png", fullPage: true });
 
   const other = await browser.newContext({ baseURL: "http://localhost:3100" });

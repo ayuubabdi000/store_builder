@@ -61,13 +61,12 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
   await stores.getByRole("link", { name: "All stores" }).click();
   await expect(page.getByRole("heading", { name: "What will you sell?" })).toBeVisible();
   await expect(menu(page)).toHaveCount(0);
-  await page.getByLabel("Store name").fill("Second shop");
   await page.getByRole("button", { name: "Create store" }).click();
-  await expect(page.getByRole("banner").getByText("Second shop")).toBeVisible();
+  await expect(page.getByRole("banner").getByText("New store")).toBeVisible();
   await expect(step(page, "Brief")).toHaveAccessibleName("Brief waiting for you");
-  await stores.getByRole("link", { name: "Candle shop" }).click();
+  await stores.getByRole("link", { name: "Bee & Co" }).click();
   await expect(step(page, "Brief")).toHaveAccessibleName("Brief done");
-  await expect(stores.getByRole("link", { name: "Second shop" })).toBeVisible();
+  await expect(stores.getByRole("link", { name: "New store" })).toBeVisible();
 
   // On a phone, with only a keyboard.
   await page.goto(publish);
@@ -118,15 +117,15 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
   await other.getByLabel("Password").fill("a long test password");
   await other.getByRole("button", { name: "Create account" }).click();
   await expect(other.getByRole("link", { name: "All stores" })).toBeVisible();
-  await expect(other.getByText("Candle shop")).toHaveCount(0);
+  await expect(other.getByText("Bee & Co")).toHaveCount(0);
   expect((await other.goto(publish))!.status()).toBe(404);
-  await expect(other.getByText("Candle shop")).toHaveCount(0);
+  await expect(other.getByText("Bee & Co")).toHaveCount(0);
 
   // The cards say how far each store is, and open it.
   await page.goto("/workspaces");
   const card = (name: string) => page.getByRole("main").or(page.getByRole("region", { name: "Your stores" })).getByRole("listitem").filter({ hasText: name });
-  await expect(card("Candle shop")).toContainText("Brief submitted");
-  await expect(card("Second shop")).toContainText("Brief not finished");
+  await expect(card("Bee & Co")).toContainText("Brief submitted");
+  await expect(card("New store")).toContainText("Brief not finished");
   for (const width of [360, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     const cards = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
@@ -178,7 +177,7 @@ test("light or dark follows the device until somebody chooses, and the choice st
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByLabel("Store name")).toBeVisible();
+  await expect(page.getByLabel("Describe your store idea")).toBeVisible();
   expect(await isDark(page)).toBe(true);
   await page.setViewportSize({ width: 360, height: 700 });
   await page.getByRole("button", { name: "Menu" }).click();
@@ -232,7 +231,7 @@ test("an owner is told when a part of Store Builder does not answer", async ({ p
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByLabel("Store name")).toBeVisible();
+  await expect(page.getByLabel("Describe your store idea")).toBeVisible();
   const note = page.locator(".service-note");
   await expect(note).toHaveCount(0);
   await page.route("**/api/v1/notes", (route) => route.fulfill({ json: { trouble: ["text", "mail", "unknown"] } }));
@@ -252,6 +251,6 @@ test("an owner is told when a part of Store Builder does not answer", async ({ p
   }
   await page.unroute("**/api/v1/notes");
   await page.reload();
-  await expect(page.getByLabel("Store name")).toBeVisible();
+  await expect(page.getByLabel("Describe your store idea")).toBeVisible();
   await expect(note).toHaveCount(0);
 });

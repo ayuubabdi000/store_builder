@@ -7,6 +7,7 @@ from uuid import UUID
 from store_builder.core.config import Settings
 from store_builder.core.database import LimitReached, Record, UsageData
 from store_builder.core.errors import AppError
+from store_builder.credits.purses import NoCredits
 
 COUNTED = ("ai", "searches", "pictures")
 # Proposed in specs/004-real-users/spec.md. The operator can change them, also for one person.
@@ -45,6 +46,14 @@ NEEDS = {
 class Allowance:
     account_id: UUID
     limits: dict[str, int]
+    # From the day on which credits begin (008), work costs credits, and only stores are limited.
+    prices: dict[str, int] | None = None
+    agreed: int | None = None  # the price that was on the button
+    runs: bool = True  # whether a plan is paid now. Asked again when work really begins.
+
+    @property
+    def needs_plan(self) -> bool:
+        return self.prices is not None and not self.runs
 
 
 def month_of(now: datetime) -> str:
@@ -67,7 +76,11 @@ async def allowance_of(
     """None means that nothing is limited."""
     if settings.owner_limits == "off" or is_operator(settings, email):
         return None
-    return Allowance(account_id, {**NORMAL, **await usage.limits_of(account_id)})
+    limits = {**NORMAL, **await usage.limits_of(account_id)}
+    now = datetime.now(UTC)
+    return Allowance(
+        account_id, limits, await usage.prices(now), runs=await usage.has_plan(account_id, now)
+    )
 
 
 WHAT = {
@@ -84,6 +97,8 @@ WHAT = {
 
 def limit_reached(reached: LimitReached) -> AppError:
     message, action = WHAT[reached.what]
+    if reached.limit == 0:  # waiting for next month, or deleting something, would not help
+        action = "Look at “Your account”. Everything that you made is safe."
     again = f"{next_month(datetime.now(UTC)):%B} 1"
     return AppError(
         409,
@@ -108,4 +123,43 @@ async def use_of(usage: UsageData, allowance: Allowance | None) -> dict[str, Rec
             "resets_at": next_month(now) if name in COUNTED else None,
         }
         for name, limit in allowance.limits.items()
+        if allowance.prices is None or name not in COUNTED
     }
+
+
+# Credits (008)
+
+
+def no_plan(*, helper: bool = False) -> AppError:
+    return AppError(
+        409,
+        "no_plan",
+        "This needs a plan that is paid.",
+        "Ask the owner of this store."
+        if helper
+        else "Choose one under “Your plan”. Everything that you made is safe.",
+        work_saved=True,
+    )
+
+
+def no_credits(found: NoCredits, *, helper: bool) -> AppError:
+    """A helper learns no numbers of the owner."""
+    if helper:
+        message, action = "There are not enough credits for this.", "Ask the owner of this store."
+    else:
+        message = f"This costs {found.price} credits, and you have {found.left}."
+        action = (
+            f"{found.price - found.left} more are needed. “Your credits” in your account says when "
+            "new ones come, and how to get more."
+        )
+    return AppError(409, "no_credits", message, action, work_saved=True)
+
+
+def price_changed() -> AppError:
+    return AppError(
+        409,
+        "price_changed",
+        "This costs something else now. Nothing was started.",
+        "Look at the price on the button, and press again if you agree.",
+        work_saved=True,
+    )

@@ -423,8 +423,8 @@ Each requirement belongs to the project owner. Numbers in ***bold italics*** are
 | **FR-530** | New versions MUST run on a copy first. The copy MUST NOT hold real people's data. | A broken version never reaches the real website. | 13 |
 | **FR-531** | The operator MUST be able to go back to the version before. | Tried once, with an order placed in between. | 13 |
 | **FR-532** | At least ***30*** stores MUST be able to be online, and the operator MUST be warned at ***80 percent***. | Measured with 30 stores. | 14 |
-| **FR-533** | The operator MUST be able to write plans with a price, a length, and limits, and one free plan for trying. | A changed plan does not change what somebody has paid. | 15 |
-| **FR-534** | Owners MUST pay the operator directly. The operator MUST confirm it, and nothing MUST be taken automatically. | No other way leads to "paid". | 15 |
+| **FR-533** | (There is no free plan any more: FR-707 of [008](../008-credits/spec.md).) The operator MUST be able to write plans with a price, a length, and limits, and one free plan for trying. | A changed plan does not change what somebody has paid. | 15 |
+| **FR-534** | Owners MUST pay the operator directly. The operator MUST confirm it, and nothing MUST be taken automatically. (Since 2026-12-28 there is a second way, in [007](../007-chainpayments/spec.md): a proven payment through ChainPayments needs no confirmation.) | No other way leads to "paid". | 15 |
 | **FR-535** | An unpaid plan MUST NOT delete anything, and MUST NOT stop an owner from finishing open orders, downloading, or leaving. | Each is tried while unpaid. | 15 |
 | **FR-536** | Automatic payment MUST go from the shopper to the owner's own account at a payment company. Shoppers MUST type card details only there. | No such field exists in Store Builder. | 16 |
 | **FR-537** | An order MUST become paid only through a proven message of the company, and only once. | A false message and a repeated one change nothing. | 16 |

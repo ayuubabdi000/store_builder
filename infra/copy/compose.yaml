@@ -1,0 +1,308 @@
+# The test copy of Store Builder. Written by make.py from ../server/compose.yaml, so do not change
+# it here. The steps are in infra/server/README.md, under "The test copy".
+# It has names, networks, passwords, and a database of its own, and nothing of the real website.
+name: store-copy
+
+x-every: &every
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+x-program: &program
+  <<: *every
+  image: ghcr.io/ayuubabdi000/store-builder-api:${VERSION:?}
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-settings: &settings
+  APP_ENV: production
+  TEST_COPY: "on"
+  MAIL_FOLDER: /tmp/letters
+  MONGODB_URI: mongodb://sb_app:${MONGO_APP_PASSWORD:?}@store-copy-mongo:27017/?directConnection=true
+  MONGODB_DATABASE: store_builder
+  WORKSPACE_ORIGIN: https://${DOMAIN:?}
+  PREVIEW_ORIGIN: https://preview.${DOMAIN}
+  PREVIEW_SIGNING_SECRET: ${PREVIEW_SIGNING_SECRET:?}
+  PUBLIC_API_URL: https://api.${DOMAIN}
+  CODING_MODEL_PROVIDER: stand_in
+  MARKETPLACE_PROVIDER: fake
+  IMAGE_MODEL_PROVIDER: stand_in
+  DEPLOYMENT_PROVIDER: server
+  SHOPS_ORIGIN: https://${SHOPS_DOMAIN:-shops.${DOMAIN}}
+  OWN_ADDRESSES: off
+  SHOPS_ADDRESS: http://store-copy-shops:8003
+  SANDBOX_PROVIDER: runner
+  SANDBOX_RUNNER: store-copy-runner:8002
+  SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-runsc}
+  STOREFRONT_ARCHIVE: /data/storefronts
+  MAIL_PROVIDER: pretend
+  LANGUAGES: ${LANGUAGES:-en}
+  TERMS_VERSION: ${TERMS_VERSION:-}
+  REAL_ORDERS: ${REAL_ORDERS:-off}
+  MOST_SHOPS: "1" # stores online at once
+
+# Only for the API and the worker. No other program, and no store, gets the key.
+x-payments: &payments
+  PAYMENT_PROVIDER: pretend
+
+services:
+  store-copy-mongo:
+    <<: *every
+    image: store-copy-mongo:server
+    build: { context: ../server, dockerfile: mongo.Dockerfile }
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?}
+      MONGO_MIGRATE_PASSWORD: ${MONGO_MIGRATE_PASSWORD:?}
+      MONGO_BACKUP_PASSWORD: ${MONGO_BACKUP_PASSWORD:?}
+    volumes: [mongo-data:/data/db]
+    networks: [database]
+    mem_limit: 1500m
+    healthcheck:
+      test: [CMD, health.sh]
+      interval: 5s
+      timeout: 15s
+      retries: 30
+      start_period: 20s
+
+  # Prepares the database, then ends. The other programs wait for it.
+  store-copy-migrate:
+    <<: *program
+    restart: "no"
+    command: [python, -m, migrations.run]
+    environment:
+      MONGODB_ADMIN_URI: mongodb://sb_migrate:${MONGO_MIGRATE_PASSWORD:?}@store-copy-mongo:27017/?directConnection=true
+      MONGODB_DATABASE: store_builder
+    networks: [database]
+    depends_on:
+      store-copy-mongo: { condition: service_healthy }
+
+  store-copy-api:
+    <<: *program
+    # Dokploy's own web server names the visitor. Nobody outside can.
+    command:
+      - uvicorn
+      - store_builder.app:create_app
+      - --factory
+      - --timeout-keep-alive=75 # longer than the callers wait, so they never use a closed connection
+      - --host=0.0.0.0
+      - --port=8000
+      - --proxy-headers
+      - --forwarded-allow-ips=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      - --no-server-header
+    environment:
+      ALLOWED_EMAILS: ${ALLOWED_EMAILS:?}
+      WATCH_KEY: ${WATCH_KEY:-}
+      OPERATOR_ACCOUNT: ${OPERATOR_ACCOUNT:-}
+      OPERATOR_SECRET: ${OPERATOR_SECRET:-}
+      <<: [*settings, *payments]
+      ACCOUNT_SECRET: ${ACCOUNT_SECRET:-}
+    networks: [database, inside, dokploy-network]
+    mem_limit: 768m
+    depends_on: &after_database
+      store-copy-migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      traefik.http.services.sc-api.loadbalancer.server.port: "8000"
+      # The workspace's own requests, on the same address as the workspace.
+      traefik.http.routers.sc-api.rule: Host(`${DOMAIN}`) && PathPrefix(`/api/v1`)
+      traefik.http.routers.sc-api.entrypoints: websecure
+      traefik.http.routers.sc-api.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.sc-api.service: sc-api
+      # Only what the photo search, the watcher, and the payment service need is on the public address.
+      traefik.http.routers.sc-public.rule: >-
+        Host(`api.${DOMAIN}`) && (PathPrefix(`/api/v1/search-photos`) || Path(`/health`) || Path(`/status`))
+      traefik.http.routers.sc-public.entrypoints: websecure
+      traefik.http.routers.sc-public.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.sc-public.service: sc-api
+
+  store-copy-worker:
+    <<: *program
+    command: [python, -m, store_builder.jobs.worker]
+    environment:
+      <<: [*settings, *payments]
+      WORKER_CONCURRENCY: "1"
+    volumes: [storefronts:/data/storefronts]
+    networks: [database, sandboxes, outside]
+    mem_limit: 1500m
+    stop_grace_period: 30s
+    depends_on:
+      <<: *after_database
+      store-copy-runner: { condition: service_started }
+
+  store-copy-previews:
+    <<: *program
+    command:
+      - uvicorn
+      - store_builder.previews.gateway:create_gateway
+      - --factory
+      - --timeout-keep-alive=75 # longer than the callers wait, so they never use a closed connection
+      - --host=0.0.0.0
+      - --port=8001
+      - --no-server-header
+    environment: *settings
+    volumes: [storefronts:/data/storefronts]
+    networks: [database, sandboxes, inside]
+    mem_limit: 768m
+    depends_on:
+      <<: *after_database
+      store-copy-runner: { condition: service_started }
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/_health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Keeps published stores running, and shows them to everybody.
+  store-copy-shops:
+    <<: *program
+    command:
+      - uvicorn
+      - store_builder.deployments.gateway:create_shops
+      - --factory
+      - --timeout-keep-alive=75 # longer than the callers wait, so they never use a closed connection
+      - --host=0.0.0.0
+      - --port=8003
+      - --no-server-header
+    environment: *settings
+    volumes: [storefronts:/data/storefronts]
+    networks: [database, sandboxes, inside]
+    mem_limit: 768m
+    depends_on:
+      <<: *after_database
+      store-copy-runner: { condition: service_started }
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8003/_health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # The only program that controls Docker. It has no secrets and no way to the internet.
+  store-copy-runner:
+    <<: *program
+    image: ghcr.io/ayuubabdi000/store-builder-runner:${VERSION:?}
+    environment:
+      SANDBOX_IMAGE: ghcr.io/ayuubabdi000/store-builder-sandbox:${VERSION:?}
+      MOST_SHOPS: "1" # the same as above
+      MOST_SANDBOXES: "2" # for checks and previews, each with up to 2 GB
+      SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-runsc}
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    networks: [sandboxes]
+    mem_limit: 512m
+    depends_on:
+      store-copy-sandbox: { condition: service_completed_successfully }
+
+  # Only builds the container that stores are checked in, then ends.
+  store-copy-sandbox:
+    image: ghcr.io/ayuubabdi000/store-builder-sandbox:${VERSION:?}
+    command: ["true"]
+    restart: "no"
+    network_mode: none
+
+  store-copy-workspace:
+    <<: *every
+    image: ghcr.io/ayuubabdi000/store-builder-workspace:${VERSION:?}
+    environment:
+      TEST_COPY: "on"
+      API_URL: http://store-copy-api:8000
+      PREVIEW_ORIGIN: https://preview.${DOMAIN}
+      LANGUAGES: ${LANGUAGES:-en} # "en,so" once a Somali speaker has approved the texts
+      TERMS_VERSION: ${TERMS_VERSION:-} # once a lawyer has approved the legal texts
+      OPERATOR_NAME: ${OPERATOR_NAME:-}
+      OPERATOR_COUNTRY: ${OPERATOR_COUNTRY:-}
+      OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [inside, dokploy-network]
+    mem_limit: 768m
+    depends_on:
+      store-copy-api: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/sign-in').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      traefik.http.services.sc-workspace.loadbalancer.server.port: "3000"
+      traefik.http.routers.sc-workspace.rule: Host(`${DOMAIN}`)
+      traefik.http.routers.sc-workspace.entrypoints: websecure
+      traefik.http.routers.sc-workspace.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.sc-workspace.service: sc-workspace
+      traefik.http.middlewares.sc-secure.redirectscheme.scheme: https
+      traefik.http.middlewares.sc-secure.redirectscheme.permanent: "true"
+      traefik.http.routers.sc-plain.rule: Host(`${DOMAIN}`) || Host(`api.${DOMAIN}`)
+      traefik.http.routers.sc-plain.entrypoints: web
+      traefik.http.routers.sc-plain.middlewares: sc-secure
+      traefik.http.routers.sc-plain.service: sc-workspace
+      traefik.http.routers.sc-plain-shops.rule: HostRegexp(`^[a-z0-9-]+\.${SHOPS_DOMAIN:-shops.${DOMAIN}}$$`)
+      traefik.http.routers.sc-plain-shops.entrypoints: web
+      traefik.http.routers.sc-plain-shops.middlewares: sc-secure
+      traefik.http.routers.sc-plain-shops.service: sc-workspace
+      traefik.http.routers.sc-plain-own.rule: HostRegexp(`^switched-off$$`)
+      traefik.http.routers.sc-plain-own.priority: "1"
+      traefik.http.routers.sc-plain-own.entrypoints: web
+      traefik.http.routers.sc-plain-own.middlewares: sc-secure
+      traefik.http.routers.sc-plain-own.service: sc-workspace
+
+  store-copy-tls:
+    <<: *every
+    image: store-copy-tls:server
+    build: { context: ../server, dockerfile: tls.Dockerfile }
+    environment:
+      SHOPS_DOMAIN: ${SHOPS_DOMAIN:-shops.${DOMAIN}}
+      PREVIEW_DOMAIN: preview.${DOMAIN}
+      PREVIEWS: store-copy-previews
+      SHOPS: store-copy-shops
+      ACME_DIRECTORY: ${ACME_DIRECTORY:-https://acme-v02.api.letsencrypt.org/directory}
+    volumes: [certificates:/data]
+    networks: [inside, dokploy-network]
+    mem_limit: 256m
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      # Passed on unopened, so that the certificates are made and kept here.
+      traefik.tcp.routers.sc-previews.rule: HostSNIRegexp(`^[0-9a-f]{32}\.preview\.${DOMAIN}$$`)
+      traefik.tcp.routers.sc-previews.entrypoints: websecure
+      traefik.tcp.routers.sc-previews.tls.passthrough: "true"
+      traefik.tcp.routers.sc-previews.service: sc-previews
+      traefik.tcp.routers.sc-shops.rule: HostSNIRegexp(`^[a-z0-9-]+\.${SHOPS_DOMAIN:-shops.${DOMAIN}}$$`)
+      traefik.tcp.routers.sc-shops.entrypoints: websecure
+      traefik.tcp.routers.sc-shops.tls.passthrough: "true"
+      traefik.tcp.routers.sc-shops.service: sc-previews
+      # Web addresses that belong to owners. "switched-off" is no address, so this does nothing until
+      # OWN_ADDRESSES_RULE=^.+$ is set. README.md says what to try first.
+      traefik.tcp.routers.sc-own.rule: HostSNIRegexp(`^switched-off$$`)
+      traefik.tcp.routers.sc-own.priority: "1"
+      traefik.tcp.routers.sc-own.entrypoints: websecure
+      traefik.tcp.routers.sc-own.tls.passthrough: "true"
+      traefik.tcp.routers.sc-own.service: sc-previews
+      traefik.tcp.services.sc-previews.loadbalancer.server.port: "443"
+      # Says who the visitor is. Without it everybody would share the web server's own address.
+      # Newer versions of Traefik have another name for this, but older ones know only this one.
+      traefik.tcp.services.sc-previews.loadbalancer.proxyprotocol.version: "2"
+
+networks:
+  database: { internal: true } # nothing in it can reach the internet, or be reached from it
+  sandboxes: { internal: true }
+  inside: {}
+  outside: {}
+  dokploy-network: { external: true }
+
+volumes:
+  mongo-data:
+  storefronts:
+  certificates:

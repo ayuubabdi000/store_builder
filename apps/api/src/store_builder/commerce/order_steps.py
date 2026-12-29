@@ -4,6 +4,7 @@ Nobody but the owner can say that money arrived. Every step is kept, and none is
 """
 
 import re
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -11,15 +12,19 @@ from uuid import UUID
 from pydantic import BeforeValidator, Field
 
 from store_builder.agents.schemas import Strict
+from store_builder.commerce.codes import giving_back, using_again
 from store_builder.commerce.order_states import changed, revision_of
 from store_builder.commerce.orders import DETAILS_LAST, OPEN_LASTS, TRIES
+from store_builder.commerce.receipts import money_back, receipt_of
 from store_builder.commerce.selling import ways
 from store_builder.commerce.stock import returning, taking
 from store_builder.core.database import (
     Change,
     ConditionFailed,
     Insert,
+    Numbered,
     Record,
+    Remove,
     StoreData,
     Tell,
 )
@@ -166,7 +171,7 @@ async def change_step(store: StoreData, number: int, wish: NextStep, user_id: UU
     payment = dict(order["payment"])
     fields: Record = {}
     gone: list[str] = []
-    stock: list[Change] = []
+    stock: list[Change | Remove] = []
     confirms = step in (*UNPAID, "canceled") and to == "to_deliver"
     if to == "delivered" and payment["kind"] == "cash" and not is_paid(order):
         if wish.paid is None:
@@ -174,17 +179,22 @@ async def change_step(store: StoreData, number: int, wish: NextStep, user_id: UU
         confirms = wish.paid
     elif wish.paid is not None or (wish.arrived_minor is not None and not confirms):
         raise _not_allowed()  # money is only confirmed where the table says so
+    papers: list[Numbered] = []
     if confirms:
         _confirm(payment, order, wish.arrived_minor, now)
+        about, selling = await store.about(), await ways(store)
+        # An order never has two of them, whatever happened before.
+        if not await store.find_one("receipts", {"order_id": order["_id"], "kind": "paid"}):
+            papers = [receipt_of(order, payment["arrived_minor"], about, selling, now)]
     if to == "to_pay":
         fields["pay_until"] = now + timedelta(hours=(await ways(store))["pay_hours"])
     elif "pay_until" in order:
         gone.append("pay_until")
     if to == "canceled":
-        stock = returning(order.get("stock_taken", []))
+        stock = [*returning(order.get("stock_taken", [])), *giving_back(order)]
         _give_back(payment)
     elif step == "canceled":
-        stock = taking(order.get("stock_taken", []))
+        stock = [*taking(order.get("stock_taken", [])), *using_again(order)]
     if to in ENDED:
         fields["ended_at"] = now
     elif step in ENDED:
@@ -196,7 +206,9 @@ async def change_step(store: StoreData, number: int, wish: NextStep, user_id: UU
             fields["details_until"] = _later(order, now)
     if payment != order["payment"]:
         fields["payment"] = payment
-    return await _save(store, order, to, "owner", wish.note, now, fields, gone, stock, user_id)
+    return await _save(
+        store, order, to, "owner", wish.note, now, fields, gone, [*stock, *papers], user_id
+    )
 
 
 def _ask_for_money() -> AppError:
@@ -237,12 +249,14 @@ async def _save(
     now: datetime,
     fields: Record,
     gone: list[str],
-    stock: list[Change],
+    parts: Sequence[Change | Remove | Numbered],
     user_id: UUID | None = None,
 ) -> Record:
     """The step, the stock, and the history, or nothing at all."""
     number, step, seen = order["number"], order["step"], revision_of(order)
-    entry = {"step": to, "at": now, "by": by, "note": note}
+    entry: Record = {"step": to, "at": now, "by": by, "note": note}
+    if user_id:
+        entry["user_id"] = user_id
     fields = {
         **fields,
         "step": to,
@@ -258,7 +272,7 @@ async def _save(
     try:
         await store.save_together(
             Change("orders", same, update, required=True),
-            *stock,
+            *parts,
             Insert("events", [event]),
             # A corrected payment number is no new step.
             *([Tell(order["_id"], to)] if order["customer_email"] and to != step else []),
@@ -315,7 +329,9 @@ async def note_returned(store: StoreData, number: int, wish: Returned, user_id: 
     same = {"number": number, "revision": wish.revision}
     try:
         await store.save_together(
-            Change("orders", same, {"$set": fields}, required=True), Insert("events", [event])
+            Change("orders", same, {"$set": fields}, required=True),
+            *await money_back(store, {**order, **fields}, payment["returned_minor"], now),
+            Insert("events", [event]),
         )
     except ConditionFailed:
         raise changed() from None
@@ -376,7 +392,7 @@ async def _end(
         fields: Record = {"ended_at": now}
         if order["details_until"] is not None:
             fields["details_until"] = now + DETAILS_LAST
-        pieces = returning(order.get("stock_taken", []))
+        pieces = [*returning(order.get("stock_taken", [])), *giving_back(order)]
         try:
             await _save(store, order, "canceled", by, "", now, fields, ["pay_until"], pieces)
         except AppError:

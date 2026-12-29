@@ -112,6 +112,21 @@ def look_problems(colors: Mapping[str, str], font: Name) -> dict[str, str]:
     return problems
 
 
+def for_agents(brand: Record) -> Record:
+    """All of a saved brand, as every later AI reads it (009, FR-816)."""
+    tone, details = brand["tone"], brand["details"]
+    return {
+        **{name: brand[name] for name in ("name", "tagline", "description")},
+        "tone": tone["tone"],
+        "words_to_use": tone["use"],
+        "words_to_avoid": tone["avoid"],
+        "colors": brand["colors"],
+        "font": brand["font"],
+        "style_words": details["style_words"],
+        "reason": details["reason"],
+    }
+
+
 async def read_business_spec(store: StoreData) -> Record:
     """The plan that the owner confirmed."""
     brief = await store.find_one("briefs", {})
@@ -148,14 +163,28 @@ async def run_brand(
         "brand",
         INSTRUCTIONS + (rules if previous else ""),
         {
-            "business": identity,
+            "business": _known(identity),
             "previous": previous.model_dump() if previous else None,
             "change_request": change_request,
         },
         Draft,
         find_problems,
     )
-    return _profile(draft, identity["given_name"], previous), spec
+    # The name in the confirmed plan counts for the first brand. Afterwards only one that the owner
+    # wrote does, so that "another brand" can have another name.
+    named = identity["given_name"] if previous else _name_in(identity)
+    return _profile(draft, named, previous), spec
+
+
+def _name_in(identity: Record) -> str:
+    """Plans from before have only the name that was in the brief."""
+    return str(identity.get("name") or identity["given_name"])
+
+
+def _known(identity: Record) -> Record:
+    """The name of the confirmed plan is given to the model like one that the owner typed."""
+    known = {name: value for name, value in identity.items() if name != "name"}
+    return {**known, "given_name": _name_in(identity)}
 
 
 def _profile(draft: Draft, given_name: str, previous: BrandProfile | None) -> BrandProfile:

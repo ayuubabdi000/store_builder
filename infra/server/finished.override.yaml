@@ -1,0 +1,24 @@
+# Used by finished.yaml, and never alone. These programs were made on GitHub after its checks, so
+# nothing is built here. The database and the certificates stay as they are in compose.yaml: they
+# have none of our programs, and going back must not touch the database.
+x-finished: &finished
+  image: ghcr.io/ayuubabdi000/store-builder-api:${VERSION:?}
+  build: !reset null
+
+services:
+  store-builder-migrate: *finished
+  store-builder-api: *finished
+  store-builder-worker: *finished
+  store-builder-previews: *finished
+  store-builder-shops: *finished
+  store-builder-runner:
+    image: ghcr.io/ayuubabdi000/store-builder-runner:${VERSION:?}
+    build: !reset null
+    environment:
+      SANDBOX_IMAGE: ghcr.io/ayuubabdi000/store-builder-sandbox:${VERSION:?}
+  store-builder-sandbox:
+    image: ghcr.io/ayuubabdi000/store-builder-sandbox:${VERSION:?}
+    build: !reset null
+  store-builder-workspace:
+    image: ghcr.io/ayuubabdi000/store-builder-workspace:${VERSION:?}
+    build: !reset null

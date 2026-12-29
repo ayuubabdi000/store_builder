@@ -43,6 +43,14 @@ export const getProducts = cache(async (): Promise<Product[]> => {
   return products;
 });
 
+/** What people who bought it here wrote. All of it, the newest first. */
+export type Review = { stars: number; text: string; language: "en" | "so"; month: string; reply: string | null };
+
+/** Nothing if they cannot be read: a product's page works without them. */
+export const getReviews = cache((slug: string): Promise<Review[]> =>
+  config.real ? read<Review[]>(`/reviews/${encodeURIComponent(slug)}`).then((found) => found ?? []).catch(() => []) : Promise.resolve([]),
+);
+
 export const getProduct = cache((slug: string) =>
   read<Product>(`/products/${encodeURIComponent(slug)}`),
 );

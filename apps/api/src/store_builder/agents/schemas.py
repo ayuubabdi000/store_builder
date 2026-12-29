@@ -56,7 +56,8 @@ class Identity(Strict):
     language: Name
     positioning: Paragraph
     style: Annotated[Text, Field(max_length=300)] = ""
-    given_name: Annotated[Line, Field(max_length=80)] = ""
+    given_name: Annotated[Line, Field(max_length=80)] = ""  # that the owner wrote in the brief
+    name: Annotated[Line, Field(max_length=80)] = ""  # suggested, unless there is a given one
 
 
 class Category(Strict):

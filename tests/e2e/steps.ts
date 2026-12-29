@@ -10,45 +10,43 @@ export async function confirmAddress(page: Page, email: string) {
   await page.getByRole("link", { name: "Go to your stores" }).click();
 }
 
-/** On the page "Publish": says who is behind the store, which every published store needs. */
+/** On the page "Publish": says who is behind the store, instead of the name of the brand. */
 export async function sayWho(page: Page) {
+  await page.getByRole("button", { name: "Change contact…" }).click();
   await page.getByLabel("Your name, or the name of your business").fill("Bee Keeper");
   await page.getByRole("button", { name: "Save contact" }).click();
   await expect(page.getByRole("button", { name: "Change contact…" })).toBeVisible();
 }
 
+/** A new account with a business idea. The button that makes the plan is on this page. */
 export async function submitBrief(page: Page) {
   const email = `e2e-${crypto.randomUUID()}@example.com`;
   await page.goto("/register");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByLabel("Store name")).toBeVisible();
+  await expect(page.getByLabel("Describe your store idea")).toBeVisible();
   await confirmAddress(page, email);
-  await page.getByLabel("Store name").fill("Candle shop");
   await page.getByRole("button", { name: "Create store" }).click();
   await page.getByLabel("What is your business?").fill("Hand-poured candles made from beeswax.");
+  await page.getByText("More details, if you like").click();
   await page.getByLabel("What kind of products?").fill("Candles");
   await page.getByLabel("Who are your customers?").fill("People who like natural homes");
-  await page.getByRole("button", { name: "Submit brief" }).click();
-  await page.getByRole("link", { name: "business plan" }).click();
+  await expect(page.getByText("All changes saved")).toBeVisible();
 }
 
-/** Goes to a step of the open store with the menu. */
 export const openStep = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: new RegExp(`^${name}\\b`) }).click();
 
-export async function answer(page: Page) {
-  await page.getByLabel("Where do your customers live?").fill("Kenya");
-  await page.getByLabel("What is the most you want to buy").fill("20");
-  await page.getByRole("button", { name: "Send answers" }).click();
+/** Waits until the plan is there. */
+export async function planned(page: Page) {
   await expect(page.getByRole("heading", { name: "Products to find" })).toBeVisible();
 }
 
 export async function confirmPlan(page: Page) {
   await submitBrief(page);
   await page.getByRole("button", { name: "Create my business plan" }).click();
-  await answer(page);
+  await planned(page);
   await page.getByRole("button", { name: "Confirm this plan" }).click();
   await expect(page.getByRole("heading", { name: "Name and words" })).toBeVisible();
 }

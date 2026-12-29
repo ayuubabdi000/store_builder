@@ -29,5 +29,7 @@ class JobKind:
     takes_request: bool = False
     # Whether it makes no sense without one.
     needs_request: bool = False
+    # How many pictures it would make now. The owner agrees to this number, and to its price.
+    pictures: Callable[[StoreData], Awaitable[int]] | None = None
     # Whether the owner's page may start it directly. The others have their own route.
     startable: bool = True

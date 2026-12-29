@@ -22,6 +22,7 @@ class ModelRequest:
     ]  # a help for services that support it. Answers are always checked.
     max_tokens: int
     timeout_seconds: float = 120.0
+    send_format: bool = False  # whether a service that can hold itself to the schema is asked to
 
 
 @dataclass(frozen=True)

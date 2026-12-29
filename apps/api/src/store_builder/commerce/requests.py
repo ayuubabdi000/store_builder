@@ -94,7 +94,12 @@ def _about(order: Record, wanted: Mapping[int, int]) -> list[Record]:
 
 
 async def ask(
-    store: StoreData, order_id: UUID, reason: str, wanted: Mapping[int, int], text: str
+    store: StoreData,
+    order_id: UUID,
+    reason: str,
+    wanted: Mapping[int, int],
+    text: str,
+    photos: Sequence[bytes] = (),
 ) -> bool:
     """The shopper says what is wrong. False if this is not possible (any more)."""
     for _ in range(TRIES):
@@ -106,20 +111,34 @@ async def ask(
         days = (await ways(store))["return_days"]
         if reason not in reasons_now(order, days, now) or not items or len(text) > MOST_TEXT:
             return False
-        request = {
+        request: Record = {
             "id": uuid4(),
             "at": now,
             "reason": reason,
             "items": items,
             "text": text,
             "state": "asked",
+            **({"photos": len(photos)} if photos else {}),
         }
+        kept = Insert(
+            "request_photos",
+            [
+                {
+                    "_id": uuid4(),
+                    "order_id": order_id,
+                    "request_id": request["id"],
+                    "data": data,
+                    "at": now,
+                }
+                for data in photos
+            ],
+        )
         fields = {
             "requests": [*order.get("requests", []), request],
             # The time for deleting waits until somebody has answered (FR-427).
             "details_until": now + OPEN_LASTS,
         }
-        if await _save(store, order, fields, None, "asked"):
+        if await _save(store, order, fields, None, "asked", [kept]):
             return True
     return False
 
@@ -143,11 +162,15 @@ def can_answer(order: Record) -> bool:
 
 def most_money(order: Record, request: Record) -> int:
     """The chosen products and the delivery, and never more than what is left of the payment."""
-    prices = {
-        (line["product_id"], line["variant_id"]): line["unit_price_minor"]
-        for line in order["items"]
-    }
-    goods = sum(prices[i["product_id"], i["variant_id"]] * i["quantity"] for i in request["items"])
+    lines = {(line["product_id"], line["variant_id"]): line for line in order["items"]}
+
+    def cost(product_id: UUID, variant_id: UUID | None, pieces: int) -> int:
+        """Without the part of the discount that belongs to these pieces."""
+        line = lines[product_id, variant_id]
+        less = line.get("discount_minor", 0) * pieces // line["quantity"]
+        return int(line["unit_price_minor"] * pieces - less)
+
+    goods = sum(cost(i["product_id"], i["variant_id"], i["quantity"]) for i in request["items"])
     left = order["payment"].get("arrived_minor", 0) - sent_back(order) - money_to_return(order)
     return max(0, min(goods + int(order["delivery"]["price_minor"]), left))
 
@@ -255,7 +278,7 @@ async def _save(
     fields: Record,
     before: str | None = None,
     after: str | None = None,
-    stock: Sequence[Change] = (),
+    parts: Sequence[Change | Insert] = (),
     user_id: UUID | None = None,
 ) -> bool:
     """False if somebody else changed the order in this moment."""
@@ -268,7 +291,7 @@ async def _save(
     try:
         await store.save_together(
             Change("orders", {"_id": order["_id"], "revision": seen}, update, required=True),
-            *stock,
+            *parts,
             Insert("events", events),
         )
     except ConditionFailed as problem:

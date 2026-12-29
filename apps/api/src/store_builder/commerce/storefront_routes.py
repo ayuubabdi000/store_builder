@@ -6,6 +6,8 @@ from uuid import UUID
 from fastapi import APIRouter, Request, Response
 
 from store_builder.agents.schemas import NameValue, ProductOption, Strict
+from store_builder.commerce.lowering import asked
+from store_builder.commerce.product_reviews import PublicReview, Stars, reviews_of, stars_of
 from store_builder.commerce.selling import is_real, ways
 from store_builder.commerce.stock import NOTHING_COUNTED, Pieces, enough, pieces_of
 from store_builder.core.config import Settings
@@ -35,6 +37,7 @@ class PublicVariant(Strict):
     id: UUID
     choices: dict[str, str]
     price_minor: int
+    usual_minor: int | None = None
     availability: Availability
 
 
@@ -45,7 +48,8 @@ class PublicProduct(Strict):
     slug: str
     name: str
     description: str
-    price_minor: int
+    price_minor: int  # what it costs now
+    usual_minor: int | None = None  # the higher price before it was lowered
     currency: str
     category: str
     image: PublicImage
@@ -54,6 +58,7 @@ class PublicProduct(Strict):
     options: list[ProductOption]
     variants: list[PublicVariant]
     availability: Availability
+    stars: Stars | None = None  # as soon as somebody has written a review
 
 
 class PublicSelling(Strict):
@@ -93,17 +98,36 @@ async def open_public_store(public_id: str, request: Request) -> StoreData:
     return store
 
 
-def public_product(product: Record, pieces: Pieces = NOTHING_COUNTED) -> PublicProduct:
+def public_product(
+    product: Record, pieces: Pieces = NOTHING_COUNTED, stars: Stars | None = None
+) -> PublicProduct:
     """What is sold out is not available. How many pieces there are is never in the answer."""
-    apart = {"id", "image", "pictures", "attributes", "options", "variants", "availability"}
+    apart = {
+        "price_minor",
+        "usual_minor",
+        "id",
+        "image",
+        "pictures",
+        "attributes",
+        "options",
+        "variants",
+        "availability",
+        "stars",
+    }
     same = set(PublicProduct.model_fields) - apart
+    prices = asked(product)
 
     def offered(own: str, variant_id: UUID | None) -> Availability:
         there = own == "available" and enough(pieces, product["_id"], variant_id)
         return "available" if there else "unavailable"
 
     variants = [
-        {**one, "availability": offered(one["availability"], one["id"])}
+        {
+            **one,
+            "price_minor": prices[one["id"]].now,
+            "usual_minor": prices[one["id"]].usual,
+            "availability": offered(one["availability"], one["id"]),
+        }
         for one in product.get("variants", [])
     ]
     # With versions, the store looks at each of them.
@@ -115,6 +139,9 @@ def public_product(product: Record, pieces: Pieces = NOTHING_COUNTED) -> PublicP
         variants=[PublicVariant(**one) for one in variants],
         availability=own if variants else offered(own, None),
         id=product["_id"],
+        stars=stars,
+        price_minor=prices[None].now,
+        usual_minor=prices[None].usual,
         image=PublicImage(
             kind="image" if image.get("kind") == "image" else "placeholder",
             ref=str(image.get("ref", "general")),
@@ -131,14 +158,26 @@ async def approved_products(store: StoreData) -> list[Record]:
 
 async def public_products(store: StoreData) -> list[PublicProduct]:
     pieces = await pieces_of(store)
-    return [public_product(product, pieces) for product in await approved_products(store)]
+    stars = await stars_of(store)
+    return [
+        public_product(product, pieces, stars.get(product["_id"]))
+        for product in await approved_products(store)
+    ]
 
 
 async def find_product(store: StoreData, slug: str) -> PublicProduct:
     product = await store.find_one("products", {**SOLD, "slug": slug})
     if product is None:
         raise not_found()
-    return public_product(product, await pieces_of(store, [product["_id"]]))
+    pieces, stars = await pieces_of(store, [product["_id"]]), await stars_of(store)
+    return public_product(product, pieces, stars.get(product["_id"]))
+
+
+async def reviews_at(store: StoreData, slug: str) -> tuple[Record, list[PublicReview]]:
+    product = await store.find_one("products", {**SOLD, "slug": slug})
+    if product is None:
+        raise not_found()
+    return product, await reviews_of(store, product["_id"])
 
 
 @router.get("")
@@ -169,6 +208,16 @@ async def list_products(
     store = await open_public_store(public_id, request)
     response.headers["Cache-Control"] = "no-store"
     return await public_products(store)
+
+
+@router.get("/reviews/{slug}")
+async def read_reviews(
+    public_id: str, slug: str, request: Request, response: Response
+) -> list[PublicReview]:
+    """All of them, the newest first."""
+    store = await open_public_store(public_id, request)
+    response.headers["Cache-Control"] = "no-store"
+    return (await reviews_at(store, slug))[1]
 
 
 @router.get("/products/{slug}")

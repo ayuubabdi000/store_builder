@@ -7,13 +7,14 @@ import { AgreeTerms } from "@/components/AgreeTerms";
 import { Icon } from "@/components/Icon";
 import { Menu, MenuTop } from "@/components/Menu";
 import { callApi, type StoreSteps, type User, type WorkspaceListItem } from "@/lib/api";
-import { fill, textsFor, type Language } from "@/lib/language";
+import { dayIn, fill, textsFor, type Language } from "@/lib/language";
 import { ADMIN, onNews, STEPS } from "@/lib/steps";
 import { NEAR, TROUBLE } from "@/lib/texts";
 
 const TOGETHER = 150; // several pieces of news at once need only one look
 const WIDE = "(min-width: 53.75em)"; // the same as in globals.css
 
+type PlanNote = { state: "runs" | "late" | "stopped"; until: string; day: string };
 type Near = { what: string; used: number; limit: number };
 
 type Props = {
@@ -31,24 +32,43 @@ type Props = {
 /** The menu and the top bar around an owner's pages. It stays while the pages inside it change. */
 export function Frame({ user, stores, store, language, title, children }: Props) {
   const path = usePathname();
+  const { plan: words, credits } = textsFor(language);
   const phone = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState(store?.first ?? null);
   const [trouble, setTrouble] = useState<string[]>([]);
   const [near, setNear] = useState<Near[]>([]);
+  const [creditsFrom, setCreditsFrom] = useState<string | null>(null);
+  const [dearer, setDearer] = useState<string | null>(null);
+  const [few, setFew] = useState<number | null>(null);
+  const [plan, setPlan] = useState<PlanNote | null>(null);
   const id = store?.id;
 
   // Whether something that the owner needs has stopped. Without an answer the page says nothing.
   useEffect(() => {
     let left = false;
-    void callApi<{ trouble: string[]; near?: Near[] }>("GET", "/notes").then((notes) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const look = () => void callApi<{ trouble: string[]; near?: Near[]; plan?: Omit<PlanNote, "day"> | null; credits?: { left: number } | null; dearer?: { begins: string } | null; credits_from?: { begins: string } | null }>("GET", "/notes").then((notes) => {
       if (left || !notes.ok) return;
       setTrouble(notes.data.trouble);
       setNear(notes.data.near ?? []);
+      setFew(notes.data.credits?.left ?? null);
+      setCreditsFrom(notes.data.credits_from ? dayIn(language, notes.data.credits_from.begins) : null);
+      setDearer(notes.data.dearer ? dayIn(language, notes.data.dearer.begins) : null);
+      const ends = notes.data.plan;
+      setPlan(ends ? { ...ends, day: dayIn(language, ends.until) } : null);
+    });
+    look();
+    // Work changes how many credits are left, so the note follows it as the menu does.
+    const stop = onNews(() => {
+      clearTimeout(timer);
+      timer = setTimeout(look, TOGETHER);
     });
     return () => {
       left = true;
+      clearTimeout(timer);
+      stop();
     };
-  }, [path]);
+  }, [path, language]);
 
   // The menu follows the work without loading the page again.
   useEffect(() => {
@@ -86,7 +106,8 @@ export function Frame({ user, stores, store, language, title, children }: Props)
   const step = STEPS[at];
   const admin = id ? ADMIN.find((one) => page === one.page) : undefined; // the address decides which menu is shown
   const name = state?.name ?? stores.find((one) => one.id === id)?.name ?? "Your store";
-  const open = id ? { id, name, here: (admin ?? step)?.id, admin: Boolean(admin), steps: state?.steps ?? null } : null;
+  const helps = stores.find((one) => one.id === id)?.helps ?? null;
+  const open = id ? { id, name, helps, here: (admin ?? step)?.id, admin: Boolean(admin), steps: state?.steps ?? null } : null;
   const close = () => phone.current?.close();
 
   return (
@@ -103,11 +124,32 @@ export function Frame({ user, stores, store, language, title, children }: Props)
           </button>
           {open && <span className="tag open-store">{name}</span>}
           <strong>{(admin ?? step)?.name ?? title ?? "Your stores"}</strong>
-          {step && <span className="hint">Step {at + 1} of {STEPS.length}</span>}
+          {step && !helps && <span className="hint">Step {at + 1} of {STEPS.length}</span>}
         </header>
         <div id="content" tabIndex={-1}>
           <div role="status">
+            {plan && (
+              <p className="service-note" lang={language}>
+                {fill(plan.state === "runs" ? words.noteEnds : plan.state === "late" ? words.noteLate : words.noteStopped, { date: plan.day })}{" "}
+                <Link href="/account/plan" prefetch={false}>{words.open}</Link>
+              </p>
+            )}
             {trouble.map((name) => TROUBLE[name] && <p key={name} className="service-note">{TROUBLE[name]}</p>)}
+            {creditsFrom && (
+              <p className="service-note" lang={language}>
+                {fill(credits.from, { date: creditsFrom })} <Link href="/account/plan" prefetch={false}>{credits.fromOpen}</Link>
+              </p>
+            )}
+            {dearer && (
+              <p className="service-note" lang={language}>
+                {fill(credits.dearer, { date: dearer })} <Link href="/account/credits" prefetch={false}>{credits.dearerOpen}</Link>
+              </p>
+            )}
+            {few !== null && (
+              <p className="service-note" lang={language}>
+                {fill(credits.few, { left: String(few) })} <Link href="/account/credits" prefetch={false}>{credits.open}</Link>
+              </p>
+            )}
             {near.map(({ what, used, limit }) => (
               <p key={what} className="service-note">
                 {NEAR[what]}: {used} of {limit} are used. <Link href="/account">See all your limits</Link>

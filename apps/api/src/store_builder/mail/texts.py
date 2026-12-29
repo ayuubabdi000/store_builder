@@ -19,10 +19,21 @@ KINDS = (
     "known",
     "payment_changed",
     "real_decided",
+    "domain_lost",
     "second_on",
     "second_off",
     "second_spare",
     "second_removed",
+    "plan_ends",
+    "plan_late",
+    "plan_stopped",
+    "plan_confirmed",
+    "plan_refused",
+    "credits_confirmed",
+    "credits_refused",
+    "credits_30",
+    "credits_7",
+    "credits_1",
 )
 # kind: (subject, text). {link} is a one-time link, and {home} the address of Store Builder.
 TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
@@ -110,6 +121,73 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "because somebody asked for it. Signing in needs only your password again.\n\nPlease "
             "switch it on again: {home}/account\n\nIf you did not ask for it, set a new password "
             "now: {home}/forgot\n",
+        ),
+        "plan_ends": (
+            "Your plan ends soon",
+            "Hello,\n\nyour plan for Store Builder ends soon. The day, and how to go on, is on "
+            "this page: {home}/account/plan\n\nNothing is taken from you automatically.\n",
+        ),
+        "plan_late": (
+            "Your plan has ended",
+            "Hello,\n\nyour plan for Store Builder has ended. Everything still works for 14 days. "
+            "After that your stores go offline until you choose a plan: {home}/account/plan\n\n"
+            "Nothing is deleted.\n",
+        ),
+        "plan_stopped": (
+            "Your stores are offline",
+            "Hello,\n\nyour plan ended 14 days ago, so your stores are offline now. Nothing is "
+            "deleted. You can still finish open orders, download your data, and leave.\n\nWith a "
+            "plan, your stores come back by themselves: {home}/account/plan\n",
+        ),
+        "plan_confirmed": (
+            "Your payment has arrived",
+            "Hello,\n\nthank you. Your plan is paid. Until when it runs is on this page: "
+            "{home}/account/plan\n",
+        ),
+        "plan_refused": (
+            "We could not find your payment",
+            "Hello,\n\nyour payment for Store Builder was not confirmed. The reason, and how to "
+            "try again, is on this page: {home}/account/plan\n",
+        ),
+        "credits_confirmed": (
+            "Your credits have arrived",
+            "Hello,\n\nthank you. Your payment has arrived, and your new credits are there. Until "
+            "when they last is on this page: {home}/account/credits\n",
+        ),
+        "credits_refused": (
+            "We could not find your payment",
+            "Hello,\n\nyour payment for more credits was not confirmed. The reason, and how to try "
+            "again, is on this page: {home}/account/credits\n",
+        ),
+        "credits_30": (
+            "In 30 days, AI work needs a plan",
+            "Hello,\n\nin 30 days, AI work and publishing in Store Builder need a paid plan. AI "
+            "work then costs credits, which come with each plan.\n\nWithout a plan, nothing is "
+            "deleted. Stores that are online stay online for 14 more days. Work by hand, open "
+            "orders, downloading, and leaving go on.\n\nThe exact day, and all plans with their "
+            "prices: {home}/account/plan\n",
+        ),
+        "credits_7": (
+            "In a week, AI work needs a plan",
+            "Hello,\n\nin a week, AI work and publishing in Store Builder need a paid plan. AI "
+            "work then costs credits, which come with each plan.\n\nWithout a plan, nothing is "
+            "deleted. Stores that are online stay online for 14 more days. Work by hand, open "
+            "orders, downloading, and leaving go on.\n\nThe exact day, and all plans with their "
+            "prices: {home}/account/plan\n",
+        ),
+        "credits_1": (
+            "Tomorrow, AI work needs a plan",
+            "Hello,\n\ntomorrow, AI work and publishing in Store Builder need a paid plan. AI "
+            "work then costs credits, which come with each plan.\n\nWithout a plan, nothing is "
+            "deleted. Stores that are online stay online for 14 more days. Work by hand, open "
+            "orders, downloading, and leaving go on.\n\nThe exact day, and all plans with their "
+            "prices: {home}/account/plan\n",
+        ),
+        "domain_lost": (
+            "Your web address no longer leads to your store",
+            "Hello,\n\nthe web address of one of your stores has led elsewhere for a day. Shoppers "
+            "find your store at its old address again. Did you forget to pay for the address, or "
+            "change where it leads?\n\nLook at it under “Publish”: {home}/workspaces\n",
         ),
         "real_decided": (
             "An answer about real orders",
@@ -209,6 +287,79 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "qof ayaa codsaday. Gelitaanku wuxuu u baahan yahay oo keliya furahaaga sirta ah.\n\n"
             "Fadlan mar kale shid: {home}/account\n\nHaddii aanad codsan, hadda samee furaha sirta "
             "ah oo cusub: {home}/forgot\n",
+        ),
+        "plan_ends": (
+            "Qorshahaagu dhowaan ayuu dhammaanayaa",
+            "Salaan,\n\nqorshahaaga Store Builder dhowaan ayuu dhammaanayaa. Maalinta, iyo sida "
+            "aad u sii wadi karto, waxay ku yaalliin boggan: {home}/account/plan\n\nWax si toos ah "
+            "lagaama qaado.\n",
+        ),
+        "plan_late": (
+            "Qorshahaagu wuu dhammaaday",
+            "Salaan,\n\nqorshahaaga Store Builder wuu dhammaaday. Wax walba way sii shaqeynayaan "
+            "14 maalmood. Kaddib dukaamadaadu way xirmayaan ilaa aad qorshe doorato: "
+            "{home}/account/plan\n\nWaxba lama tirtiro.\n",
+        ),
+        "plan_stopped": (
+            "Dukaamadaadu way xiran yihiin",
+            "Salaan,\n\nqorshahaagu 14 maalmood ka hor ayuu dhammaaday, markaa dukaamadaadu hadda "
+            "way xiran yihiin. Waxba lama tirtirin. Weli waad dhammaystiri kartaa dalabyada furan, "
+            "soo dejisan kartaa xogtaada, oo bixi kartaa.\n\nMarkaad qorshe haysato, "
+            "dukaamadaadu iskood ayay u soo noqdaan: {home}/account/plan\n",
+        ),
+        "plan_confirmed": (
+            "Lacag bixintaadu way timid",
+            "Salaan,\n\nmahadsanid. Qorshahaaga waa la bixiyay. Ilaa goorma uu socdo waxay ku "
+            "taallaa boggan: {home}/account/plan\n",
+        ),
+        "plan_refused": (
+            "Ma helin lacag bixintaada",
+            "Salaan,\n\nlacag bixintaadii Store Builder lama xaqiijin. Sababta, iyo sida aad mar "
+            "kale isugu dayi karto, waxay ku yaalliin boggan: {home}/account/plan\n",
+        ),
+        "credits_confirmed": (
+            "Dhibcahaagii way yimaadeen",
+            "Salaan,\n\nmahadsanid. Lacag bixintaadu way timid, dhibcahaaga cusubna way joogaan. "
+            "Ilaa goorma ay soconayaan waxay ku taallaa boggan: {home}/account/credits\n",
+        ),
+        "credits_refused": (
+            "Ma helin lacag bixintaada",
+            "Salaan,\n\nlacag bixintaadii dhibco dheeraad ah lama xaqiijin. Sababta, iyo sida aad "
+            "mar kale isugu dayi karto, waxay ku yaalliin boggan: {home}/account/credits\n",
+        ),
+        "credits_30": (
+            "30 maalmood gudahood shaqada AI waxay u baahan tahay qorshe",
+            "Salaan,\n\n30 maalmood ka dib shaqada AI iyo daabacaadda Store Builder waxay u baahan "
+            "doonaan qorshe la bixiyay. Shaqada AI markaas waxay ku kacaysaa dhibco, kuwaas oo la "
+            "yimaada qorshe kasta.\n\nQorshe la'aan waxba lama tirtiro. Dukaamada online ka ah "
+            "waxay sii ahaanayaan 14 maalmood oo kale. Shaqada gacanta, dalabyada furan, "
+            "soo dejinta, iyo ka tagiddu way sii socdaan.\n\nMaalinta saxda ah iyo dhammaan "
+            "qorshayaasha oo qiimahoodu la socdo: {home}/account/plan\n",
+        ),
+        "credits_7": (
+            "Toddobaad gudihiis shaqada AI waxay u baahan tahay qorshe",
+            "Salaan,\n\ntoddobaad ka dib shaqada AI iyo daabacaadda Store Builder waxay u baahan "
+            "doonaan qorshe la bixiyay. Shaqada AI markaas waxay ku kacaysaa dhibco, kuwaas oo la "
+            "yimaada qorshe kasta.\n\nQorshe la'aan waxba lama tirtiro. Dukaamada online ka ah "
+            "waxay sii ahaanayaan 14 maalmood oo kale. Shaqada gacanta, dalabyada furan, "
+            "soo dejinta, iyo ka tagiddu way sii socdaan.\n\nMaalinta saxda ah iyo dhammaan "
+            "qorshayaasha oo qiimahoodu la socdo: {home}/account/plan\n",
+        ),
+        "credits_1": (
+            "Berri shaqada AI waxay u baahan tahay qorshe",
+            "Salaan,\n\nberri shaqada AI iyo daabacaadda Store Builder waxay u baahan "
+            "doonaan qorshe la bixiyay. Shaqada AI markaas waxay ku kacaysaa dhibco, kuwaas oo la "
+            "yimaada qorshe kasta.\n\nQorshe la'aan waxba lama tirtiro. Dukaamada online ka ah "
+            "waxay sii ahaanayaan 14 maalmood oo kale. Shaqada gacanta, dalabyada furan, "
+            "soo dejinta, iyo ka tagiddu way sii socdaan.\n\nMaalinta saxda ah iyo dhammaan "
+            "qorshayaasha oo qiimahoodu la socdo: {home}/account/plan\n",
+        ),
+        "domain_lost": (
+            "Ciwaankaaga webka mar dambe kuma hagayo dukaankaaga",
+            "Salaan,\n\nciwaanka webka ee mid ka mid ah dukaamadaadu maalin ayuu meel kale u "
+            "hagayay. Macaamiishu waxay mar kale dukaankaaga ka helayaan ciwaankiisii hore. Ma "
+            "ilowday inaad bixiso, mise waad beddeshay halka uu u hagayo?\n\nKa eeg “Publish”: "
+            "{home}/workspaces\n",
         ),
         "real_decided": (
             "Jawaab ku saabsan dalabyada dhabta ah",

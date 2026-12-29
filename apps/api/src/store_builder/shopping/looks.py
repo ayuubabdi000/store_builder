@@ -25,7 +25,7 @@ dt,dd{margin:0;min-width:0;overflow-wrap:anywhere}dd{flex:none;max-width:60%;tex
 color:#1f5c4a;background:#fff;border:1px solid #1f5c4a;border-radius:.5rem;text-align:center;
 text-decoration:none}label,legend{display:block;font-weight:600;margin-top:1rem;padding:0}
 label small,legend small,.pick small{font-weight:400;color:#55605b;font-size:.9375rem}
-input:not([type=radio]),textarea,select{box-sizing:border-box;width:100%;min-height:3rem;
+input:not([type=radio],[type=checkbox]),textarea,select{box-sizing:border-box;width:100%;min-height:3rem;
 padding:.6rem .75rem;font:inherit;color:inherit;background:#fff;border:1px solid #6b7671;
 border-radius:.5rem}textarea{min-height:6rem}label+input,label+textarea,label+select{margin-top:.35rem}
 [aria-invalid=true]{border:2px solid #8f1d14!important}

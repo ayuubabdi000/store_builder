@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { ConfirmAddress } from "@/components/ConfirmAddress";
 import { Notice } from "@/components/Notice";
+import { Price, useCreditsOn } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
-import { failureOf, isUnfinished, type Account, type Deployments, type Job, type StoreVersion } from "@/lib/api";
+import { StoreLink } from "@/components/StoreLink";
+import { failureOf, isUnfinished, type Account, type Deployments, type Job, type StoreContact, type StoreVersion } from "@/lib/api";
 import { CHECKS, day } from "@/lib/texts";
 import { useStoreWork } from "@/lib/useStoreWork";
 
@@ -15,7 +17,8 @@ type Props = {
   firstJob: Job | undefined;
   firstDeployments: Deployments;
   account: Account;
-  hasContact: boolean;
+  contact: StoreContact["contact"]; // what shoppers will see
+  name: string;
 };
 
 const KIND = "publish_store";
@@ -30,13 +33,14 @@ const STATES: Record<Deployments["deployments"][number]["status"], string> = {
   cancelled: "Cancelled",
 };
 
-export function DeployWork({ path, version, firstJob, firstDeployments, account, hasContact }: Props) {
+export function DeployWork({ path, version, firstJob, firstDeployments, account, contact, name }: Props) {
   const { job, content, error, busy, working, act } = useStoreWork(
     path,
     "/deployments",
     firstJob,
     firstDeployments,
   );
+  const creditsOn = useCreditsOn(); // then a paid plan counts, and not a confirmed address
   const [asking, setAsking] = useState(false);
   const [closing, setClosing] = useState(false);
   const closed = content.closed_for.length > 0;
@@ -74,10 +78,17 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
           <h2 id="online" ref={headline} tabIndex={-1}>
             {closed ? "Your store is offline" : content.is_example ? "Published as practice" : "Your store is online"}
           </h2>
-          <p>
-            Version {content.live_version} {closed ? "waits" : "is"} at{" "}
-            <strong className="address">{content.url}</strong>
-          </p>
+          {!closed && !content.is_example ? (
+            <>
+              <p>Version {content.live_version} is open to everybody. This is its link:</p>
+              <StoreLink url={content.url} name={name} />
+            </>
+          ) : (
+            <p>
+              Version {content.live_version} {closed ? "waits" : "is"} at{" "}
+              <strong className="address">{content.url}</strong>
+            </p>
+          )}
           {closed ? (
             <>
               <p>Shoppers only see that it is closed. Everything is saved.</p>
@@ -89,10 +100,16 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
                   <strong>This store is blocked.</strong> The reason: {content.blocked ?? "not given"} If you do not agree, write to
                   the people who run Store Builder.
                 </p>
+              ) : content.closed_for.includes("unpaid") ? (
+                <p>
+                  <strong>Your plan has ended.</strong> With a plan, this store comes back by itself. <Link href="/account/plan">See your plan</Link>, or{" "}
+                  <Link href={`${path}/orders`}>finish the open orders</Link>.
+                </p>
               ) : (
                 <div className="actions">
                   <button type="button" disabled={busy} onClick={() => move("/online")}>
                     Put it back online
+                    <Price kind="publish_store" />
                   </button>
                   <Link className="pill light" href={`${path}/orders`}>See the orders</Link>
                 </div>
@@ -105,9 +122,6 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
             </p>
           ) : (
             <div className="actions">
-              <a className="pill" href={content.url} target="_blank" rel="noreferrer">
-                Open my store
-              </a>
               <Link className="pill light" href={`${path}/orders`}>See the orders</Link>
             </div>
           )}
@@ -176,12 +190,12 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
               </p>
             ) : version.checks.length === 0 ? (
               <p>This version did not pass its checks, so it cannot be published.</p>
-            ) : !account.confirmed ? (
+            ) : !account.confirmed && !creditsOn ? (
               <>
                 <h3>Confirm your email address first</h3>
                 <ConfirmAddress language="en" mail={account.mail} />
               </>
-            ) : !hasContact ? (
+            ) : !contact ? (
               <p>Say first who is behind this store. You can do that just below.</p>
             ) : (
               <>
@@ -192,6 +206,10 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
                     </li>
                   ))}
                 </ul>
+                <p>
+                  Shoppers will see who is behind this store: <strong>{contact.name}</strong>, {contact.email}
+                  {contact.phone && `, ${contact.phone}`}. You can <a href="#contact">change it below</a>.
+                </p>
                 {asking ? (
                   <div role="group" aria-labelledby="sure">
                     <h3 id="sure">Make this store public?</h3>
@@ -219,6 +237,7 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
                 ) : (
                   <button type="button" disabled={Boolean(isUnfinished(job))} onClick={() => setAsking(true)}>
                     {failure ? "Try again" : "Publish this version"}
+                    <Price kind="publish_store" />
                   </button>
                 )}
                 {isUnfinished(job) && (

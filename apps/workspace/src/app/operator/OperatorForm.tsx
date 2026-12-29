@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError } from "@/lib/api";
+import { micro, minor } from "@/lib/money";
 
 export type Field = {
   name: string;
   label: string;
-  type?: "text" | "email" | "number" | "long";
+  type?: "text" | "email" | "number" | "long" | "money" | "dollars" | "whole" | "date"; // money is typed as 9.99, and sent as 999. Dollars become millionths. "whole" can be less than 0.
   hint?: string;
   value?: string | number;
   optional?: boolean;
@@ -30,6 +31,16 @@ type Props = {
   sure?: string;
 };
 
+const NO_PRICE: ApiError = {
+  code: "invalid_input",
+  message: "That is no price.",
+  next_action: "Type it like 9.99.",
+  work_saved: false,
+};
+
+const NO_NUMBER: ApiError = { ...NO_PRICE, message: "That is no number of credits.", next_action: "Type a whole number, like 50 or −50." };
+const NO_DOLLARS: ApiError = { ...NO_PRICE, next_action: "Type dollars, like 0.15, with at most six digits after the point." };
+
 /** One form for everything that the operator does. The page loads again afterwards. */
 export function OperatorForm({ method = "POST", path, fields = [], more, inside, button, quiet, sure }: Props) {
   const router = useRouter();
@@ -48,6 +59,14 @@ export function OperatorForm({ method = "POST", path, fields = [], more, inside,
       const value = String(data.get(name) ?? "").trim();
       if (type === "number") {
         if (value !== "") given[name] = Number(value);
+      } else if (type === "whole") {
+        const amount = Number(value.replace("−", "-"));
+        if (!Number.isInteger(amount) || amount === 0) return setError(NO_NUMBER);
+        given[name] = amount;
+      } else if (type === "money" || type === "dollars") {
+        const amount = type === "money" ? minor(value) : micro(value);
+        if (Number.isNaN(amount)) return setError(type === "money" ? NO_PRICE : NO_DOLLARS);
+        given[name] = amount;
       } else given[name] = value;
     }
     const body = { ...(inside ? { [inside]: given } : given), ...more };
@@ -74,11 +93,11 @@ export function OperatorForm({ method = "POST", path, fields = [], more, inside,
           <div key={name}>
             <label htmlFor={common.id}>{label}</label>
             {options ? (
-              <select {...common}>{options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select>
+              <select {...common} defaultValue={value}>{options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select>
             ) : type === "long" ? (
               <textarea {...common} rows={3} minLength={least} maxLength={500} defaultValue={value} />
             ) : (
-              <input {...common} type={type} min={type === "number" ? 0 : undefined} minLength={type === "number" ? undefined : least} defaultValue={value} autoComplete="off" />
+              <input {...common} type={["money", "dollars", "whole"].includes(type) ? "text" : type} inputMode={type === "money" || type === "dollars" ? "decimal" : undefined} min={type === "number" ? 0 : undefined} minLength={type === "number" ? undefined : least} defaultValue={value} autoComplete="off" />
             )}
             {hint && <p id={`${common.id}-hint`} className="hint">{hint}</p>}
           </div>

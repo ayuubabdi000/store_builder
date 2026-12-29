@@ -81,6 +81,14 @@ class Collect(Strict):
         return self
 
 
+class Tax(Strict):
+    """The owner's own words. Store Builder suggests no rate."""
+
+    rate: int = Field(0, ge=0, le=5_000, strict=True)  # hundredths of a percent, inside each price
+    number: Annotated[Line, Field(max_length=40)] = ""
+    address: Annotated[str, BeforeValidator(clean_returns), Field(max_length=300)] = ""
+
+
 class Real(Strict):
     """Whether the store may take real orders."""
 
@@ -90,6 +98,7 @@ class Real(Strict):
     decided_at: datetime | None = None
 
 
+NO_TAX: Record = {"rate": 0, "number": "", "address": ""}
 # What a store has before its owner has written anything.
 EMPTY: Record = {
     "methods": [],
@@ -98,6 +107,7 @@ EMPTY: Record = {
     "returns": "",
     "return_days": 14,
     "pay_hours": 48,
+    "tax": NO_TAX,
     "revision": 0,
 }
 
@@ -107,12 +117,14 @@ def is_real(about: Record) -> bool:
     return (about.get("real") or {}).get("state") == "given"
 
 
-async def takes(store: StoreData) -> Literal["tests", "real", "nothing"]:
+async def takes(store: StoreData) -> Literal["tests", "real", "nothing", "example"]:
     """Which orders a store takes now.
 
     The version that shoppers see must say the same as the operator's yes. One that says "you pay
     the owner" takes no tests, and one that says "this is a test" never takes a real order.
     """
+    if await store.is_example():
+        return "example"  # whichever version is online
     live = await store.find_one("deployments", {"status": "live"})
     version = await store.find_one("store_versions", {"_id": live["version_id"]}) if live else None
     config = (
@@ -124,7 +136,8 @@ async def takes(store: StoreData) -> Literal["tests", "real", "nothing"]:
 
 
 async def ways(store: StoreData) -> Record:
-    return await store.find_one("selling", {}) or EMPTY
+    # What was saved before there was a tax has none.
+    return {**EMPTY, **(await store.find_one("selling", {}) or {})}
 
 
 def with_ids(new: list[Any], old: list[Record]) -> list[Record]:

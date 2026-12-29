@@ -127,7 +127,7 @@ class Job:
     async def step(self, _: str) -> AsyncIterator[None]:
         yield
 
-    async def add_usage(self, _: str, input_tokens: int, output_tokens: int) -> None:
+    async def add_usage(self, _: str, input_tokens: int, output_tokens: int, *__: Any) -> None:
         self.usage["input_tokens"] += input_tokens
         self.usage["output_tokens"] += output_tokens
 

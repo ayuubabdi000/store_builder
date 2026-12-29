@@ -5,6 +5,7 @@ import logging
 import re
 import time
 from collections.abc import Awaitable, Callable
+from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
@@ -26,6 +27,18 @@ LONGEST_PAUSE = 60.0
 LONGEST_SILENCE = 90.0
 MOST_TEXT = 200_000
 USED_UP = ("daily_quota_exceeded", "insufficient_quota")
+
+
+# Services differ: the exact schema, or only "some JSON". The answers are checked by us anyway.
+FORMS: tuple[Callable[[ModelRequest], dict[str, Any]], ...] = (
+    lambda request: {
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {"name": request.role, "schema": request.output_schema},
+        }
+    },
+    lambda _: {"response_format": {"type": "json_object"}},
+)
 
 
 class _Message(BaseModel):
@@ -68,6 +81,7 @@ class CompatibleCodingModel:
         transport: httpx.AsyncBaseTransport | None = None,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        send_format: bool = False,
     ) -> None:
         address = urlsplit(url)
         local = address.hostname in ("localhost", "127.0.0.1")
@@ -79,6 +93,7 @@ class CompatibleCodingModel:
             raise ValueError("CODING_MODEL_NAME is missing")
         self._url = url.rstrip("/") + "/chat/completions"
         self._model = model
+        self._form = 0 if send_format else len(FORMS)  # the next one of FORMS to ask for
         self._gap = 60 / per_minute if per_minute else 0.0
         self._clock, self._sleep = clock, sleep
         self._next = clock()  # when the next request may start
@@ -92,6 +107,22 @@ class CompatibleCodingModel:
         await self._client.aclose()
 
     async def generate(self, request: ModelRequest) -> ModelReply:
+        """Asks for the exact form of the answer, unless the service has refused that before."""
+        first = self._form
+        while request.send_format and self._form < len(FORMS):
+            asked = self._form
+            try:
+                return await self._send(request, FORMS[asked](request))
+            except _BadRequest as bad:
+                logger.info("answer format refused", extra={"reason": bad.reason})
+                self._form = max(self._form, asked + 1)
+        try:
+            return await self._send(request, {})
+        except _BadRequest as bad:
+            self._form = first  # it was not the format
+            raise ModelRefused("model_refused") from bad
+
+    async def _send(self, request: ModelRequest, form: dict[str, Any]) -> ModelReply:
         await self._wait_for_turn()
         body = {
             "model": self._model,
@@ -100,6 +131,7 @@ class CompatibleCodingModel:
             "temperature": 0.3,
             "stream": True,
             "stream_options": {"include_usage": True},
+            **form,
         }
         try:
             limits = httpx.Timeout(
@@ -135,7 +167,7 @@ class CompatibleCodingModel:
         if start > now:
             await self._sleep(start - now)
 
-    def _problem(self, response: httpx.Response) -> ModelRefused | ModelUnavailable:
+    def _problem(self, response: httpx.Response) -> Exception:
         status, code = response.status_code, _error_code(response)
         reason = f"status {status} {code}".strip()
         if status in (401, 402, 403, 404) or code in USED_UP:
@@ -143,12 +175,20 @@ class CompatibleCodingModel:
             return ModelRefused("model_access")
         if status in (400, 413, 422):
             logger.warning("model refused", extra={"reason": reason})
-            return ModelRefused("model_refused")
+            return _BadRequest(reason)
         asked = response.headers.get("retry-after", "")
         if re.fullmatch(r"[0-9]{1,9}", asked):
             pause = min(float(asked), LONGEST_PAUSE)
             self._next = max(self._next, self._clock() + pause)
         return ModelUnavailable(reason)
+
+
+class _BadRequest(Exception):
+    """The service understood us, and does not accept the request as it is."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
 
 
 class _Silent(Exception):

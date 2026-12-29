@@ -15,7 +15,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from pydantic import BaseModel, Field
 
 from store_builder.agents.asking import ask_model
-from store_builder.agents.brand import read_business_spec
+from store_builder.agents.brand import for_agents, read_business_spec
 from store_builder.agents.schemas import Line, Name, NameValue, Text
 from store_builder.agents.tools import Toolbox
 from store_builder.commerce.products import (
@@ -34,6 +34,8 @@ from store_builder.marketplace import finding
 from store_builder.marketplace.base import Candidate, Listing
 from store_builder.marketplace.catalog import (
     attributes_of,
+    avoid_note,
+    avoided_words,
     choosable,
     claims_beyond,
     exchange_rate,
@@ -76,6 +78,7 @@ Rules:
 - Use only the IDs in "results". Choose at most "most" of them, and no near-duplicates.
 - Leave out anything that does not fit. If nothing fits, reply {"picks": []}.
 - If "change_request" is not null, prefer results that match it.
+- "brand" is the store that sells them. Between equal results, prefer what fits its style.
 """
 ECHO = "two plain sentences"  # small models sometimes copy the example instead of writing
 WRITE = """\
@@ -85,10 +88,13 @@ Reply with one JSON object only, with one item for each listing:
 {"products": [{"id": "p1", "name": "short product name", "description": "two plain sentences",
 "needs_size": false, "translations": {"foreign words": "English words"}}]}
 Rules:
-- Write in the store's "language", in plain and neutral words.
+- Write in the store's "language", in plain words.
+- "brand" is the store's own identity, or null. Write in its "tone". Prefer its "words_to_use" where
+  they are true for the product, and never write its "words_to_avoid". It has no facts about
+  products.
 - Use only facts from the same listing. Never add a material, number, promise, or certificate.
 - Never say organic, eco-friendly, non-toxic, smokeless, or certified, even if the listing does.
-- Do not mention suppliers, wholesale, minimum orders, prices, or brands.
+- Do not mention suppliers, wholesale, minimum orders, prices, brands, or the name of the store.
 - Give each product its own name. Use what makes the listing different, such as its material.
 - "needs_size" is true only for things that people wear in different sizes.
 - "translations" has every item of the listing's "translate" list, in the store's language.
@@ -104,6 +110,8 @@ Rules:
 - Give exactly "count" different products. Do not repeat a name from "existing".
 - Every price is between "price_low" and "price_high".
 - Write in the store's "language". Do not claim certificates, awards, discounts, or delivery.
+- "brand" is the store's own identity, or null. Write in its "tone", prefer its "words_to_use", and
+  never write its "words_to_avoid".
 """
 
 
@@ -201,10 +209,17 @@ class Found:
 class Buyer:
     """The agent's work on one job."""
 
-    def __init__(self, job: ClaimedJob, spec: Record, change_request: str | None = None) -> None:
+    def __init__(
+        self,
+        job: ClaimedJob,
+        spec: Record,
+        brand: Record | None,
+        change_request: str | None = None,
+    ) -> None:
         self.job = job
         self.plan: Record = spec["plan"]
         self.identity: Record = spec["identity"]
+        self.brand = brand and for_agents(brand)  # none in a store that has only products
         self.change_request = change_request
         self.tools = Toolbox(
             "product",
@@ -230,6 +245,11 @@ class Buyer:
 
     async def _propose(self, parts: Sequence[Insert | Change]) -> None:
         await self.job.save_together(*parts)
+
+    def avoided(self, text: str) -> str:
+        """What is wrong if a text has words that the brand avoids, or nothing."""
+        words = avoided_words(text, self.brand["words_to_avoid"]) if self.brand else []
+        return avoid_note(words) if words else ""
 
     async def propose(self, *parts: Insert | Change) -> None:
         await self.tools.use("propose_catalog", parts=parts)
@@ -266,9 +286,22 @@ class Buyer:
             planned[names[search.category.casefold()]].insert(0, search.words)
         return planned
 
-    async def candidates(self, category: Record, words: list[str], found: Found) -> list[Candidate]:
-        """Searches until there is enough to choose from."""
+    async def candidates(
+        self,
+        category: Record,
+        words: list[str],
+        found: Found,
+        searched: Mapping[str, Sequence[str]] | None = None,
+    ) -> list[Candidate]:
+        """Searches until there is enough to choose from, unless that was done already.
+
+        `searched` has what was found for each category. Two of them can have found the same.
+        """
         name = category["name"]
+        if searched is not None and name in searched:
+            found.searched = True
+            known = await finding.all_kept(self.job)
+            return self.fitting([known[one] for one in searched[name] if one in known], category)
         results = await finding.kept(self.job, name)
         if results:
             found.searched = True
@@ -324,6 +357,7 @@ class Buyer:
             PICK,
             {
                 "task": "pick",
+                "brand": self.brand,
                 "customers": self.identity["customers"],
                 "category": {"name": category["name"], "features": category["features"]},
                 "change_request": self.change_request,
@@ -374,8 +408,11 @@ class Buyer:
         self, category: Record, listings: Sequence[Listing], reasons: Sequence[str]
     ) -> list[Written]:
         by_id = {f"p{number}": item for number, item in enumerate(listings, start=1)}
+        first = True
 
         def problems(reply: Texts) -> list[str]:
+            nonlocal first
+            once, first = first, False
             if sorted(p.id for p in reply.products) != sorted(by_id):
                 return [f"Return exactly one product for each of: {', '.join(by_id)}."]
             found = []
@@ -391,6 +428,8 @@ class Buyer:
                     found.append(f"{item.id}: write the name in English.")
                 if ECHO in item.description.casefold():
                     found.append(f"{item.id}: describe the product itself.")
+                if once and (told := self.avoided(text)):  # a listing may really need the word
+                    found.append(f"{item.id}: {told}")
             names = [item.name.casefold() for item in reply.products]
             found += [
                 f"{item.id}: another product has this name. Name what is different about this one."
@@ -409,6 +448,7 @@ class Buyer:
             WRITE,
             {
                 "task": "write",
+                "brand": self.brand,
                 "language": self.identity["language"],
                 "category": category["name"],
                 "listings": [
@@ -546,11 +586,37 @@ async def open_buyer(job: ClaimedJob, change_request: str | None = None) -> Buye
     async def read() -> Record:
         return await read_business_spec(job.store)
 
-    spec = await Toolbox("product", job, {"read_business_spec": read}).use("read_business_spec")
-    return Buyer(job, spec, change_request)
+    async def read_brand() -> Record | None:
+        """The newest one, also if the owner has not approved it yet."""
+        found = await job.store.find("brand_profiles", {}, sort=[("revision", -1)], limit=1)
+        return found[0] if found else None
+
+    tools = Toolbox("product", job, {"read_business_spec": read, "read_brand": read_brand})
+    spec, brand = await tools.use("read_business_spec"), await tools.use("read_brand")
+    return Buyer(job, spec, brand, change_request)
 
 
-async def suggest_products(job: ClaimedJob, change_request: str | None) -> list[Record]:
+async def search_ahead(job: ClaimedJob) -> dict[str, list[str]]:
+    """Searches for the whole plan. Returns what was found for each category.
+
+    A category whose search failed is left out, so that it is tried again.
+    """
+    buyer = await open_buyer(job)
+    words = await buyer.words()
+    done: dict[str, list[str]] = {}
+    for category in buyer.plan["categories"]:
+        found = Found()
+        results = await buyer.candidates(category, words[category["name"]], found)
+        if found.searched and not found.failure:
+            done[str(category["name"])] = [listing_key(one) for one in results]
+    return done
+
+
+async def suggest_products(
+    job: ClaimedJob,
+    change_request: str | None,
+    searched: Mapping[str, Sequence[str]] | None = None,
+) -> list[Record]:
     """Finds products for the whole plan, and saves them as one new set of drafts."""
     mine = {"job_id": job.id}
     done = await job.store.find("products", mine, limit=100)
@@ -560,7 +626,7 @@ async def suggest_products(job: ClaimedJob, change_request: str | None) -> list[
     words = await buyer.words()
     found, used = Found(), set[str]()
     for category in buyer.plan["categories"]:
-        candidates = await buyer.candidates(category, words[category["name"]], found)
+        candidates = await buyer.candidates(category, words[category["name"]], found, searched)
         listings = await buyer.choose(category, candidates, category["count"], used)
         found.products += await buyer.write(category, listings)
     if not found.searched and found.failure:
@@ -658,6 +724,7 @@ async def add_found_product(job: ClaimedJob, candidate: Candidate, category_name
     products, sources = await buyer.records(await buyer.write(category, [listing]), last + 1)
     if not products:
         raise JobFailed("listing_gone")
+    _tell_owner(buyer, products)
     await buyer.propose(Insert("products", products), Insert("product_sources", sources))
 
 
@@ -699,8 +766,16 @@ async def make_samples(job: ClaimedJob) -> None:
                 )
             )
     if products:
+        _tell_owner(buyer, products)
         await give_slugs(job.store, products)
         await buyer.propose(Insert("products", products))
+
+
+def _tell_owner(buyer: Buyer, products: Sequence[Record]) -> None:
+    """No review follows here, so a word that stayed is named beside the product."""
+    for product in products:
+        if told := buyer.avoided(f"{product['name']} {product['description']}"):
+            product["notes"] = [*product["notes"], told]
 
 
 def _minor(price: Decimal) -> int:
@@ -709,9 +784,16 @@ def _minor(price: Decimal) -> int:
 
 async def _samples(buyer: Buyer, category: Record, count: int, names: set[str]) -> list[Sample]:
     low, high = category["price_low_minor"], category["price_high_minor"]
+    first = True
 
     def problems(reply: Samples) -> list[str]:
+        nonlocal first
+        once, first = first, False
         found = []
+        if once and (
+            told := buyer.avoided(" ".join(f"{p.name} {p.description}" for p in reply.products))
+        ):
+            found.append(told)
         if len(reply.products) != count:
             found.append(f"Return exactly {count} products.")
         new = [p.name.casefold() for p in reply.products]
@@ -729,6 +811,7 @@ async def _samples(buyer: Buyer, category: Record, count: int, names: set[str]) 
         SAMPLES,
         {
             "task": "samples",
+            "brand": buyer.brand,
             "language": buyer.identity["language"],
             "customers": buyer.identity["customers"],
             "category": category["name"],

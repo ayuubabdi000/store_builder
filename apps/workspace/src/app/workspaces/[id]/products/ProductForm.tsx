@@ -36,6 +36,7 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
     price: product ? money(product.price_minor) : "",
   });
   const [available, setAvailable] = useState(product?.availability !== "unavailable");
+  const [taxFree, setTaxFree] = useState(product?.tax_free ?? false);
   const [facts, setFacts] = useState<FactRow[]>(
     () => product?.attributes.map((fact, key) => ({ key, ...fact })) ?? [],
   );
@@ -131,6 +132,7 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
       category: text.category,
       price_minor: minor(text.price),
       availability: available ? "available" : "unavailable",
+      tax_free: taxFree,
       attributes: facts.filter((fact) => fact.name.trim()).map(({ name, value }) => ({ name, value })),
       options: options.map((option) => ({ name: option.name.trim(), values: list(option.values) })),
       variants: mixes.flatMap((mix) => {
@@ -253,6 +255,17 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
                 }}
               />
               Available to order
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={taxFree}
+                onChange={(event) => {
+                  setChanged(true);
+                  setTaxFree(event.target.checked);
+                }}
+              />
+              Without tax on receipts
             </label>
           </section>
 

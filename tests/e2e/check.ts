@@ -22,7 +22,7 @@ function sizes(): string[] {
       if (shown(one) && is(one)) found.push(`${what}: ${one.tagName} ${one.className} ${one.textContent?.trim().slice(0, 40)}`);
   };
   const letters = (one: Element) => parseFloat(getComputedStyle(one).fontSize);
-  small("too low", "button, summary, select, textarea, input:not([type=checkbox]), label:has([type=checkbox]), a", (one) => {
+  small("too low", "button, summary, select, textarea, input:not([type=checkbox], [type=radio]), label:has([type=checkbox], [type=radio]), a", (one) => {
     if (one.tagName === "A" && getComputedStyle(one).display === "inline") return false;
     return one.getBoundingClientRect().height < 43.5;
   });

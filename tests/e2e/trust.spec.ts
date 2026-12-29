@@ -31,7 +31,7 @@ test("every page of a store says who is behind it", async ({ page, browser }) =>
   await expect(preview.getByText("Report this store")).toBeVisible({ timeout: BUILDING });
   await expect(preview.locator("sb-line a")).toHaveCount(0); // it leads nowhere in a preview
   await page.goto(`${store}/deploy`);
-  await expect(page.getByText("Say first who is behind this store.")).toBeVisible();
+  await page.getByRole("button", { name: "Change contact…" }).click();
   await page.getByLabel("Phone (only if you want)").fill("0612345678");
   await page.getByLabel("Your name, or the name of your business").fill("Amina & Daughters");
   await page.getByRole("button", { name: "Save contact" }).click();

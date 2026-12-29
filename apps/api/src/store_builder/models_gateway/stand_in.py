@@ -34,18 +34,14 @@ class StandInModel:
 
 def _business(data: dict[str, Any]) -> dict[str, Any]:
     brief, answers = data["brief"], data["answers"]
-    if not answers:
-        return {
-            "questions": [
-                "Where do your customers live?",
-                "What is the most you want to buy of one product at first?",
-            ]
-        }
-    kind = brief["category"][:40]
+    # As the AI is told to: it asks only if nobody could know what is sold.
+    if not answers and not brief["category"] and "something" in brief["description"].lower():
+        return {"questions": ["What do you want to sell?"]}
+    said = answers[0]["answer"] if answers else ""
+    kind = (brief["category"] or said or "products")[:40]
     # The same example prices in any currency, so that found products still fit them.
     rate = exchange_rate("USD", brief["currency"]) or 1
-    place = answers[0]["answer"] or "Not decided yet"
-    amount = "".join(c for c in answers[-1]["answer"] if c.isdigit())[:4]
+    place = brief["country"]
     assumptions = [
         "This is an example plan. No AI has read your brief yet.",
         "Prices are placeholders, not advice.",
@@ -53,13 +49,14 @@ def _business(data: dict[str, Any]) -> dict[str, Any]:
     if data["change_request"]:
         assumptions.append("You asked for a change, which the example plan cannot make.")
     return {
-        "customers": brief["target_customers"],
+        "name": brief["business_name"] or "Example Store",
+        "customers": brief["target_customers"] or "People who like good things",
         "market": place[:200],
         "language": "English",
         "positioning": brief["description"][:300],
         "style": brief["style"] or "Clean and simple",
         "delivery_area": place[:200],
-        "quantity_limit": int(amount) if amount and int(amount) else None,
+        "quantity_limit": None,
         "categories": [
             {
                 "name": f"Popular {kind}",

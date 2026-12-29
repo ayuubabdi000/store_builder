@@ -274,10 +274,26 @@ def test_a_store_that_stays_closed(
 def test_owners_are_told(server: TestClient, app: FastAPI) -> None:
     assert server.get(f"{API}/notes").status_code == 401
     owner = new_owner(app, server, "amina@example.com")
-    assert owner.client.get(f"{API}/notes").json() == {"trouble": [], "near": []}
+    assert owner.client.get(f"{API}/notes").json() == {
+        "trouble": [],
+        "near": [],
+        "plan": None,
+        "credits": None,
+        "dearer": None,
+        "credits_from": None,
+    }
     leave(app, server, "worker", 0, "text", "mail")
     leave(app, server, "shops", 0, "stores")
     # Only what matters for their work.
     assert owner.client.get(f"{API}/notes").json()["trouble"] == ["text", "mail"]
     leave(app, server, "worker", 500, "text")
     assert owner.client.get(f"{API}/notes").json()["trouble"] == ["worker"]
+
+
+def test_credits_that_do_not_add_up(server: TestClient, app: FastAPI) -> None:
+    """The worker looks once an hour, so its sign counts until it says something else."""
+    assert server.portal
+    old = datetime.now(UTC) - timedelta(hours=1)
+    for trouble in (["credits"], []):
+        server.portal.call(data(app).leave, "credits", old, trouble)
+        assert parts(server) == trouble

@@ -5,6 +5,7 @@ They work without JavaScript and load nothing. A store's own design can neither 
 
 import html
 import re
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote, urlsplit
@@ -12,7 +13,17 @@ from uuid import UUID
 
 from fastapi import APIRouter, Request, Response
 
-from store_builder.commerce.carts import CartView, Wish, describe, find_cart, put_item
+from store_builder.commerce import product_reviews
+from store_builder.commerce.carts import (
+    CartView,
+    Wish,
+    describe,
+    find_cart,
+    look_at,
+    put_item,
+    set_code,
+)
+from store_builder.commerce.codes import phone_print, plain_word
 from store_builder.commerce.order_steps import cancel_unpaid, clean_reference, report_payment
 from store_builder.commerce.orders import place_real_order
 from store_builder.commerce.requests import ask, reasons_now, say_how_it_was
@@ -22,20 +33,41 @@ from store_builder.commerce.shop_api import (
     MOST_CHANGES,
     MOST_ORDERS,
     MOST_ORDERS_OF_ONE,
+    count_person,
     remember_cart,
+    too_many_codes,
 )
 from store_builder.commerce.stock import pieces_of
+from store_builder.commerce.storefront_routes import reviews_at
 from store_builder.core.config import Settings
 from store_builder.core.database import HostedData, Language, Record, StoreData, TrustData
 from store_builder.core.errors import AppError
 from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
 from store_builder.previews.pages import protected
+from store_builder.shopping import uploads
 from store_builder.shopping.details import Details, read_details
-from store_builder.shopping.device import forget, orders_here, remember
-from store_builder.shopping.forms import Around, check_page, details_form, order_page, times
+from store_builder.shopping.device import (
+    forget,
+    forget_details,
+    keep_details,
+    kept_details,
+    orders_here,
+    remember,
+)
+from store_builder.shopping.forms import (
+    Around,
+    check_page,
+    details_form,
+    order_page,
+    times,
+    trouble_words,
+)
 from store_builder.shopping.help import chosen, line_name, missing_page, orders_list, written
 from store_builder.shopping.links import link_of, order_of
 from store_builder.shopping.looks import money, page, rows
+from store_builder.shopping.receipt import receipt_page
+from store_builder.shopping.reviews import reviews_page
+from store_builder.shopping.uploads import has_files
 from store_builder.shopping.words import WORDS
 from store_builder.trust.pages import (
     MOST_BYTES,
@@ -51,6 +83,7 @@ from store_builder.trust.pages import WORDS as REPORT_WORDS
 MOST_CHANGES_OF_ONE = 60  # a minute, for one visitor, and without the orders
 MOST_NUMBERS_OF_ONE = 10  # payment numbers
 MOST_REQUESTS_OF_ONE = 5  # for help
+MOST_FORMS_WITH_PHOTOS = 3  # a minute, of one visitor
 MOST_FIELDS = 110  # an order has up to 100 lines, and each can be a field
 
 
@@ -186,12 +219,21 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
     ) -> tuple[Record, CartView] | Response:
         """The cart that is ordered now, or where the shopper goes instead."""
         words = WORDS[language]
+        taken = await takes(store)
+        if taken == "example":
+            body = (
+                f"<p>{words['example_text']}</p>"
+                f'<a class="go" href="/">{words["example_back"]}</a>'
+                f'<a class="go" href="{html.escape(settings.workspace_origin)}/prices">'
+                f"{words['example_prices']}</a>"
+            )
+            return shown_page(page(language, name, words["example"], body))
         cart = await find_cart(store, request.cookies.get(COOKIE))
         if cart and cart["status"] == "ordered":
             order = await store.find_one("orders", {"cart_id": cart["_id"], "is_test": False})
             if order and request.method == "POST":  # a second press, or a lost connection
                 return leading_to(request, store, order)
-        match await takes(store):
+        match taken:
             case "tests":
                 return nothing(language)
             case "nothing":
@@ -202,7 +244,7 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
                 return shown_page(page(language, name, words["no_orders"], body), 409)
         if cart is None or cart["status"] != "open":
             return lead("/cart")
-        seen = await describe(store, cart["items"])
+        seen = await describe(store, cart["items"], cart.get("code"))
         # The cart says itself what is missing.
         return (cart, seen) if seen.items and seen.can_order else lead("/cart")
 
@@ -219,8 +261,15 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         found = await begin(request, store, language, name)
         if isinstance(found, Response):
             return found
+        mine = kept_details(settings, store, request)
         body = details_form(
-            Details(), await ways(store), found[1], language, about, languages(settings)
+            Details({**mine, "code": found[1].code or ""}),
+            await ways(store),
+            found[1],
+            language,
+            about,
+            languages(settings),
+            remembered=bool(mine),
         )
         return shown_page(page(language, name, WORDS[language]["where"], body))
 
@@ -240,11 +289,34 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
             kinds.append(("order", MOST_ORDERS_OF_ONE, MOST_ORDERS))
         if refused(request, kinds):
             return too_often(language, name)
+        if given.get("do") == "forget-details":
+            return forget_details(lead(f"/-/order?lang={language}"))
         found = await begin(request, store, language, name)
         if isinstance(found, Response):
             return found
-        seen, selling, spoken_here = found[1], await ways(store), languages(settings)
+        (cart, seen), selling, spoken_here = found, await ways(store), languages(settings)
+        code, trouble = seen.code or "", ""
+        if "code" in given and (typed_code := plain_word(given["code"])) != code:
+            code = typed_code
+            try:
+                if code and await too_many_codes(request, store.store_id):
+                    trouble = words["code_often"]
+                else:
+                    seen = await set_code(store, request.cookies.get(COOKIE), code)
+            except AppError as problem:
+                if problem.body.code not in words:
+                    return lead("/cart")  # it is empty, or was ordered in this moment
+                tried = await describe(store, cart["items"], code)
+                trouble = trouble_words(tried, words)
         details = read_details(given, selling, seen, words)
+        details.given["code"] = code[:40]
+        details.given["keep"] = "yes" if given.get("keep") == "yes" else ""
+        if trouble:
+            details.problems["code"] = trouble
+        elif details.phone and code:
+            # Some codes work once for each number, which is only known now.
+            phone = phone_print(settings, store.store_id, details.phone)
+            seen = (await look_at(store, cart["items"], code, phone)).view
         if given.get("do") == "change" or details.problems:
             if given.get("do") == "change":
                 details.problems.clear()
@@ -261,7 +333,8 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
             return check(False)
         if given.get("agreed") != details.agreed(seen):
             return check(True)
-        buyer = details.buyer(language, selling)
+        phone = phone_print(settings, store.store_id, details.phone)
+        buyer = replace(details.buyer(language, selling), phone_print=phone)
         token = request.cookies.get(COOKIE)
         try:
             made = await place_real_order(store, token, seen.price_check, buyer)
@@ -269,7 +342,11 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
             if problem.status != 409:
                 return too_often(language, name)
             return lead("/cart")  # something was sold in this moment. The cart says what.
-        return leading_to(request, store, made)
+        count_person(request, store, "orders")
+        answered = leading_to(request, store, made)
+        if details.given["keep"]:
+            keep_details(settings, store, answered, details.given)
+        return answered
 
     async def placed(request: Request, link: str) -> tuple[StoreData, Record, bool] | None:
         """The order behind a private link, and whether its store is closed.
@@ -300,6 +377,10 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
             pay_changed=not still,
             link=request.path_params["link"],
             reasons=reasons_now(one, (await ways(store))["return_days"], datetime.now(UTC)),
+            papers=await store.find(
+                "receipts", {"order_id": one["_id"]}, sort=[("number", 1)], limit=100
+            ),
+            reviews=await product_reviews.of_order(store, one),
             sells=not closed and await takes(store) == "real",
         )
 
@@ -317,6 +398,24 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         about.report = report_form(REPORT_WORDS[language], {}, do="report")
         return shown_page(order_page(one, about, language, languages(settings)))
 
+    @router.get("/-/order/{link}/receipt/{number}")
+    async def receipt(request: Request, link: str, number: str) -> Response:
+        """Only for whoever has the private link of this order."""
+        found = await placed(request, link)
+        if found is None or not re.fullmatch(r"[1-9]\d{0,8}", number):
+            return nothing()
+        store, one, _ = found
+        language = spoken(request, one["language"])
+        name, _ = await names(store)
+        if refused(request, [("cart", MOST_PER_CLIENT, MOST_PER_STORE)]):
+            return too_often(language, name)
+        which = {"order_id": one["_id"], "number": int(number)}
+        paper = await store.find_one("receipts", which)
+        if paper is None:
+            return nothing(language)
+        back = f"/-/order/{link}?lang={language}"
+        return shown_page(receipt_page(paper, name, language, back))
+
     @router.post("/-/order/{link}")
     async def change(request: Request, link: str) -> Response:
         found = await placed(request, link)
@@ -325,9 +424,24 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         store, one, closed = found
         language = spoken(request, one["language"])
         name, _ = await names(store)
-        given = await form_of(request, language, name, MOST_FIELDS)
-        if isinstance(given, Response):
-            return given
+        photos: list[bytes] = []
+        trouble = ""
+        if has_files(request):
+            # Counted before anything is read, because photos are large.
+            if refused(request, [("photos", MOST_FORMS_WITH_PHOTOS, MOST_CHANGES)]):
+                return too_often(language, name)
+            if request.headers.get("origin") != f"{scheme}://{request.headers.get('host', '')}":
+                return shown_page(page(language, name, WORDS[language]["origin"], ""), 403)
+            try:
+                given, photos, trouble = await uploads.read(request, MOST_FIELDS)
+            except uploads.TooLarge:
+                body = f"<p>{WORDS[language]['photos_long']}</p>"
+                return shown_page(page(language, name, WORDS[language]["long"], body), 413)
+        else:
+            typed_form = await form_of(request, language, name, MOST_FIELDS)
+            if isinstance(typed_form, Response):
+                return typed_form
+            given = typed_form
         do = given.pop("do", "")
         kinds = {"paid": ("number", MOST_NUMBERS_OF_ONE), "help": ("help", MOST_REQUESTS_OF_ONE)}
         kind, most = kinds.get(do, ("form", MOST_CHANGES_OF_ONE))
@@ -343,10 +457,16 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         elif do == "paid" and reference:
             await report_payment(store, one["_id"], reference)
         elif do == "help":
-            done = await ask(
-                store, one["_id"], given.get("reason", ""), chosen(given), written(given)
+            done = not trouble and await ask(
+                store, one["_id"], given.get("reason", ""), chosen(given), written(given), photos
             )
-            about.help_given = given
+            about.help_given, about.help_trouble = given, trouble
+        elif do == "review":
+            review_trouble = await product_reviews.write(store, one, given, language)
+            done = review_trouble is None
+            about.review_given, about.review_trouble = given, review_trouble or ""
+        elif do == "take-back":
+            done = await product_reviews.take_back(store, one, given.get("product", ""))
         elif do == "answer":
             good = {"yes": True, "no": False}.get(given.get("good", ""))
             done = good is not None and await say_how_it_was(
@@ -376,6 +496,24 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         elif do == "paid":
             about.typed = typed[:100]
         return shown_page(order_page(one, about, language, languages(settings)), status)
+
+    @router.get("/-/reviews")
+    async def reviews(request: Request, product: str = "") -> Response:
+        """Also for stores from before, whose own pages do not show them."""
+        store = await open_store(request)
+        if store is None or not is_real(about := await store.about()):
+            return nothing()
+        language = spoken(request, about.get("language"))
+        name, _ = await names(store)
+        if refused(request, [("cart", MOST_PER_CLIENT, MOST_PER_STORE)]):
+            return too_often(language, name)
+        try:
+            found, shown = await reviews_at(store, product[:140])
+        except AppError:
+            return nothing(language)
+        title = f"{WORDS[language]['all_reviews']}: {found['name']}"
+        body = reviews_page(found["name"], found["slug"], shown, language)
+        return answer(page(language, name, title, body))
 
     @router.get("/-/orders")
     async def my_orders(request: Request) -> Response:
@@ -416,6 +554,8 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
             return given
         if refused(request, [("form", MOST_CHANGES_OF_ONE, MOST_CHANGES)]):
             return too_often(language, name)
+        if given.get("do") == "forget-details":
+            return forget_details(lead("/-/orders" + ("?lang=so" if language == "so" else "")))
         if given.get("do") == "forget":
             return forget(lead("/-/orders" + ("?lang=so" if language == "so" else "")))
         order_id = order_of(settings, store.store_id, given.get("order", ""))

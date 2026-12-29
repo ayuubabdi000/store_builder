@@ -112,9 +112,6 @@ def test_a_whole_journey_leaks_nothing(planted: Shop, logs: io.StringIO) -> None
     shop.client.put(f"{shop.path}/brief", json={**BRIEF, "currency": "USD"})
     shop.submit()
     shop.start()
-    waiting = shop.work(model)
-    assert waiting["questions"], waiting
-    shop.post(f"jobs/{waiting['id']}/answers", {"answers": ["Kenya", "20"]})
     assert shop.work(model)["waiting_for"] == "confirm_business"
     summary = shop.summary()
     assert summary
@@ -308,6 +305,9 @@ def test_another_owner_is_refused_everywhere(two: tuple[Shop, Shop], app: FastAP
         "number": 1,  # an order
         "request_id": uuid4(),  # a request for help with it
         "review_id": uuid4(),  # test_rules.py tries it with a real one
+        "code_id": uuid4(),  # test_discounts.py tries it with a real one
+        "photo_id": uuid4(),  # test_photos.py tries it with a real one
+        "helper_id": uuid4(),  # test_helpers.py tries it with a real one
     }
     [store] = [s for s in mine.records("stores") if s.get("current_version_id")]
 

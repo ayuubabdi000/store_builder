@@ -38,7 +38,7 @@ def test_a_confirmed_plan_gets_a_brand(shop: Shop) -> None:
     model = FakeModel({**BRAND, "extra": "ignored", "store_id": "other"})
     done = shop.work(model)
     assert done["status"] == "succeeded"
-    assert [s["name"] for s in done["steps"]][:2] == ["business", "brand"]
+    assert {"business", "brand"} <= {s["name"] for s in done["steps"][:3]}
 
     brand = shop.brand()
     assert brand["name"] == "Bee & Co"  # the owner's own name, not the model's

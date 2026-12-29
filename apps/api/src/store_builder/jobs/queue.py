@@ -15,6 +15,7 @@ from store_builder.core.database import (
     Change,
     ConditionFailed,
     DuplicateRecord,
+    Hold,
     Insert,
     JobQueueData,
     LimitReached,
@@ -25,6 +26,8 @@ from store_builder.core.database import (
 )
 from store_builder.core.errors import AppError
 from store_builder.core.events import EventType, new_event
+from store_builder.credits.prices import ONE_PICTURE, WITH_PICTURES, WITHOUT_PLAN, price_of
+from store_builder.credits.purses import NoCredits, NoPlan
 from store_builder.jobs.services import Services
 from store_builder.usage.limits import (
     COUNTED,
@@ -34,9 +37,13 @@ from store_builder.usage.limits import (
     Needs,
     limit_reached,
     month_of,
+    no_credits,
+    no_plan,
+    price_changed,
 )
 
 POINT_OF_NO_RETURN = "go_live"  # stopping during this step could leave a store half changed
+UNLIMITED = 1_000_000_000
 UNFINISHED = ["queued", "running", "waiting_for_approval"]
 MAX_CLAIMS = 3  # a job that keeps stopping its worker is given up after this many
 
@@ -250,7 +257,13 @@ async def enqueue(
         "created_at": datetime.now(UTC),
     }
     event = new_event("job.queued", job_id=job["_id"], user_id=user_id, kind=kind)
-    taken = await _share(store, kind, needs or NEEDS.get(kind, NOTHING))
+    needs = needs or NEEDS.get(kind, NOTHING)
+    taken = await _share(store, kind, needs)
+    price = await _price(store, kind, needs, user_id)
+    if kind in WITH_PICTURES:  # what was agreed: at most so many, and what each one costs
+        most = taken.amounts["pictures"] if taken else needs.pictures
+        each = (store.allowance.prices or {}).get(ONE_PICTURE, 0) if store.allowance else 0
+        job["input"] = {**job["input"], "pictures": most, "each": each}
     if taken:
         job["reserved"] = {
             **{name: taken.amounts.get(name, 0) for name in COUNTED},
@@ -259,6 +272,11 @@ async def enqueue(
         }
         job["settled"] = False
         together = [taken, *together]
+        if store.allowance.prices is not None and kind not in WITHOUT_PLAN:
+            if price:
+                job["reserved"] |= {"credits": price, "purses": []}
+            held = Hold(taken.account_id, price, job["_id"], kind, user_id)
+            together = [held, *together]
     try:
         await store.save_together(Insert("jobs", [job]), Insert("events", [event]), *together)
     except DuplicateRecord:
@@ -268,7 +286,30 @@ async def enqueue(
         if running := await unfinished_job(store):
             raise job_running(running) from None
         raise limit_reached(reached) from None
+    except (NoPlan, NoCredits) as short:
+        if running := await unfinished_job(store):
+            raise job_running(running) from None
+        if isinstance(short, NoPlan):
+            raise no_plan(helper=user_id != store.allowance.account_id) from None
+        raise no_credits(short, helper=user_id != store.allowance.account_id) from None
     return job
+
+
+async def _price(store: StoreData, kind: str, needs: Needs, user_id: UUID) -> int:
+    """What this costs in credits. Nothing before their day, and nothing for the operator."""
+    allowance: Allowance | None = store.allowance
+    if allowance is None or allowance.prices is None:
+        return 0
+    if allowance.needs_plan and kind not in WITHOUT_PLAN:
+        if running := await unfinished_job(store):
+            raise job_running(running)
+        raise no_plan(helper=user_id != allowance.account_id)
+    price = price_of(kind, needs.pictures, allowance.prices)
+    if price and price != allowance.agreed:
+        if running := await unfinished_job(store):
+            raise job_running(running)
+        raise price_changed()
+    return price
 
 
 async def _share(store: StoreData, kind: str, needs: Needs) -> Take | None:
@@ -279,10 +320,16 @@ async def _share(store: StoreData, kind: str, needs: Needs) -> Take | None:
         return None
     month = month_of(datetime.now(UTC))
     amounts = {"ai": needs.ai, "searches": needs.searches, "pictures": needs.pictures}
+    if allowance.prices is not None:  # it is still counted, but only credits limit it
+        limits = {**allowance.limits, **dict.fromkeys(COUNTED, UNLIMITED)}
+        return Take(allowance.account_id, month, amounts, limits, publishes)
     if needs.searches:
         # Fewer searches still give a result, so what is left is enough.
         left = allowance.limits["searches"] - await store.used("searches", allowance, month)
         amounts["searches"] = max(needs.least, min(needs.searches, left))
+    if kind in WITH_PICTURES:  # a store with fewer pictures is better than none
+        left = allowance.limits["pictures"] - await store.used("pictures", allowance, month)
+        amounts["pictures"] = max(0, min(needs.pictures, left))
     return Take(allowance.account_id, month, amounts, allowance.limits, publishes)
 
 
@@ -449,15 +496,36 @@ class ClaimedJob:
     async def set_plan(self, plan: Record) -> None:
         await self._change({"plan": plan})
 
-    async def add_usage(self, model: str, input_tokens: int, output_tokens: int) -> None:
+    async def add_usage(
+        self,
+        model: str,
+        input_tokens: int,
+        output_tokens: int,
+        agent: str = "",
+        seconds: float = 0.0,
+        again: bool = False,
+    ) -> None:
+        """`again` is an answer that had to be asked for once more, because one before was wrong."""
         async with self._saving:
             old = self.usage
+            agents = dict(old.get("agents", {}))
+            if agent:
+                new = {
+                    "answers": 1,
+                    "again": int(again),
+                    "input": input_tokens,
+                    "output": output_tokens,
+                    "tenths": round(seconds * 10),  # of a second
+                }
+                before = agents.get(agent, {})
+                agents[agent] = {name: before.get(name, 0) + new[name] for name in new}
             usage = {
                 **old,
                 "model": model,
                 "calls": old.get("calls", 0) + 1,
                 "input_tokens": old.get("input_tokens", 0) + input_tokens,
                 "output_tokens": old.get("output_tokens", 0) + output_tokens,
+                **({"agents": agents} if agents else {}),
             }
             await self._change({"usage": usage})
             self.usage = usage

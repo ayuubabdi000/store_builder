@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CancelPrice } from "@/components/Prices";
 import type { Job } from "@/lib/api";
 
 const WORKER_IS_LATE = 15_000;
@@ -17,6 +18,7 @@ const stepNames: Record<string, string> = {
   create_missing_images: "Creating your pictures one by one. They appear below.",
   change_image: "Changing the picture. This can take a minute.",
   use_supplier_photo: "Copying the supplier’s photo",
+  make_pictures: "Making the pictures one by one. Each can take a minute.",
   arrange_store: "Organizing your store",
   design_change: "Deciding how it should look",
   write_change: "Writing the change",
@@ -33,9 +35,9 @@ const STORE_DESIGN = ["design_change", "write_change", "check_change"];
 
 /** The usual order, to show what follows. Kinds with a single step are left out. */
 const ORDER: Record<string, string[]> = {
-  create_store: ["business", "brand", "product", "review_content"],
+  create_store: ["business", "brand", "search", "product", "review_content"],
   create_products: ["product", "review_content"],
-  build_store: ["arrange_store", ...STORE_DESIGN, "save_store"],
+  build_store: ["make_pictures", "arrange_store", ...STORE_DESIGN, "save_store"],
   update_store: ["arrange_store", "check_store", "save_store"],
   edit_store: STORE_DESIGN,
   publish_store: ["prepare_publish", "upload_store", "test_store", "go_live"],
@@ -74,7 +76,7 @@ export function Progress({ job }: { job: Job }) {
         {job.steps.map((step) => (
           <li key={step.name} data-status={step.status}>
             <span>{stepNames[step.name] ?? step.name}</span>
-            <span className="mark-word">{MARKS[step.status]}</span>
+            <span className="mark-word">{step.name === "make_pictures" && step.status === "failed" ? "Some are missing" : MARKS[step.status]}</span>
           </li>
         ))}
         {later.map((name) => (
@@ -89,6 +91,7 @@ export function Progress({ job }: { job: Job }) {
           ? "This is taking longer than usual. The background worker may not be running."
           : "You can close this page. The work continues."}
       </p>
+      <CancelPrice job={job} />
     </div>
   );
 }

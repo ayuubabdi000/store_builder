@@ -8,15 +8,19 @@ from contextlib import suppress
 from datetime import timedelta
 
 from store_builder.accounts.deleting import delete_what_is_due
+from store_builder.accounts.plans import look_after_plans
 from store_builder.commerce.ending import end_unpaid_orders
 from store_builder.commerce.retention import forget_old_shoppers
 from store_builder.core.config import get_settings
 from store_builder.core.database import (
     AccessData,
+    CreditData,
     DatabaseUnavailable,
+    DomainData,
     HostedData,
     JobQueueData,
     LeavingData,
+    PlanData,
     RetentionData,
     SignData,
     connect,
@@ -24,6 +28,9 @@ from store_builder.core.database import (
     require_replica_set,
 )
 from store_builder.core.logging import configure_logging
+from store_builder.credits.keeping import keep_credits
+from store_builder.credits.start import look_after_start
+from store_builder.deployments.domains import RealNames, keep_looking
 from store_builder.deployments.providers import open_publisher
 from store_builder.health.outside import Outside
 from store_builder.health.signs import keep_signs
@@ -36,6 +43,8 @@ from store_builder.mail.sending import send_messages
 from store_builder.marketplace.providers import open_marketplace
 from store_builder.models_gateway.images import open_image_model
 from store_builder.models_gateway.providers import open_coding_model
+from store_builder.payments.providers import open_payments
+from store_builder.payments.watching import Watch, desks
 from store_builder.sandbox.provider import open_sandboxes
 
 logger = logging.getLogger(__name__)
@@ -198,6 +207,7 @@ async def main() -> None:
                     sandboxes=open_sandboxes(settings),
                     publisher=publisher,
                     design_usage_limit=settings.design_usage_limit,
+                    model_turn=asyncio.Semaphore(settings.coding_model_at_once),
                 )
                 started = {
                     "kinds": sorted(KINDS),
@@ -215,8 +225,24 @@ async def main() -> None:
                     asyncio.create_task(unpaid),
                     asyncio.create_task(forget_old_shoppers(RetentionData(database))),
                     asyncio.create_task(delete_what_is_due(LeavingData(database))),
+                    asyncio.create_task(look_after_plans(PlanData(database), settings)),
+                    asyncio.create_task(look_after_start(CreditData(database), settings)),
+                    asyncio.create_task(keep_credits(CreditData(database), SignData(database))),
                     asyncio.create_task(keep_signs(SignData(database), "worker", outside.trouble)),
                 ]
+                if settings.own_addresses == "on":
+                    looking = keep_looking(DomainData(database), settings, RealNames())
+                    beside.append(asyncio.create_task(looking))
+                payments = open_payments(settings, database)
+                if payments:
+                    watch = Watch(
+                        payments,
+                        desks(database),
+                        AccessData(database),
+                        SignData(database),
+                        settings,
+                    )
+                    beside.append(asyncio.create_task(watch.run()))
                 if mail:
                     access = AccessData(database)
                     sender = outside.watch("mail", mail)
@@ -226,6 +252,8 @@ async def main() -> None:
                 finally:
                     for task in beside:
                         await _stop(task)
+                    if payments:
+                        await payments.close()
         logger.info("worker stopped")
     finally:
         await client.close()

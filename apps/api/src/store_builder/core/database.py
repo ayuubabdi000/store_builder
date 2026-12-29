@@ -23,10 +23,18 @@ from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import BulkWriteError, ConnectionFailure, DuplicateKeyError, OperationFailure
 
+from store_builder.core.days import add_months
+from store_builder.credits.costs import cost_of, entry_of
+from store_builder.credits.months import months_of, rest_of
+from store_builder.credits.prices import FIRST, NOTICE
+from store_builder.credits.purses import Ledger, NoPlan, split
+
 logger = logging.getLogger(__name__)
 Record = dict[str, Any]
 Client = AsyncMongoClient[Record]
 Database = AsyncDatabase[Record]
+# The end of a plan, from the present one and the months that are paid.
+Until = Callable[[Record | None, int], datetime]
 
 # Add a collection here when a migration creates one that belongs to a store.
 STORE_COLLECTIONS = frozenset(
@@ -50,6 +58,13 @@ STORE_COLLECTIONS = frozenset(
         "stock",
         "selling",
         "image_sizes",
+        "codes",
+        "code_uses",
+        "receipts",
+        "visit_days",
+        "helpers",
+        "request_photos",
+        "product_reviews",
     }
 )
 
@@ -186,7 +201,35 @@ class Take:
     publishes: bool = False  # the store will be online, which is limited too
 
 
-Part = Insert | Change | StoreChange | Take | Tell
+@dataclass(frozen=True)
+class Hold:
+    """Takes the price of work from the owner's credits. Without enough, or without a running plan,
+    nothing is saved. The price can be 0."""
+
+    account_id: UUID
+    amount: int
+    job_id: UUID
+    work: str
+    by: UUID
+
+
+@dataclass(frozen=True)
+class Remove:
+    """Deletes every matching record of the store, as one part of StoreData.save_together."""
+
+    collection: str
+    query: Mapping[str, Any]
+
+
+@dataclass(frozen=True)
+class Numbered:
+    """A record that gets the store's next number, so that none is left out or given twice."""
+
+    collection: Literal["receipts"]
+    record: Mapping[str, Any]
+
+
+Part = Insert | Change | Remove | Numbered | StoreChange | Take | Hold | Tell
 # Everything else about a store is decided when it is created.
 _STORE_FIELDS = frozenset(
     {
@@ -201,9 +244,16 @@ _STORE_FIELDS = frozenset(
         "closed_for",
     }
 )
-Reason = Literal["owner", "operator", "deletion", "contact"]
+Reason = Literal["owner", "operator", "deletion", "contact", "unpaid"]
 # A store is closed for as long as there is a reason. Older ones do not have the list.
 _NOT_CLOSED = {"closed_for.0": {"$exists": False}}
+# A store that everybody can open.
+_OPEN: Record = {
+    "public_access": True,
+    "status": "live",
+    "public_name": {"$type": "string"},
+    **_NOT_CLOSED,
+}
 
 
 class UnknownZone(Exception):
@@ -227,6 +277,8 @@ class StoreData:
         self._store_id = store_id
         # What its owner may use. Set where a request begins. None means that nothing is limited.
         self.allowance: Any = None
+        # The owner, and whoever looks now. For saying who did what.
+        self.people: tuple[UUID, UUID] | None = None
 
     @property
     def store_id(self) -> UUID:
@@ -245,6 +297,17 @@ class StoreData:
     def rules(self) -> "RuleData":
         """What may be sold. It holds for all stores."""
         return RuleData(self._database)
+
+    async def rename(self, name: str, earlier: set[str]) -> None:
+        """How the store is called in its owner's list. Only if nobody chose another name there."""
+        about = await self.about()
+        same = {"_id": about["workspace_id"], "name": {"$in": list(earlier)}}
+        await self._database["workspaces"].update_one(same, {"$set": {"name": name}})
+
+    async def is_example(self) -> bool:
+        """Whether the operator shows this store to people who think about paying (008)."""
+        found = await self._database["settings"].find_one({"_id": "owners"}, {"example": 1}) or {}
+        return found.get("example") == self._store_id
 
     async def about(self) -> Record:
         """The store's own record: its public ID, status, and current version."""
@@ -359,6 +422,9 @@ class StoreData:
                 if isinstance(part, Take):
                     await usage.take(part, self._store_id, session)
                     continue
+                if isinstance(part, Hold):
+                    await CreditData(self._database).hold(part, self._store_id, session)
+                    continue
                 if isinstance(part, Tell):
                     await self._database["messages"].insert_one(
                         self._message(part), session=session
@@ -374,7 +440,26 @@ class StoreData:
                         raise ConditionFailed("stores")
                     continue
                 target = self._collection(part.collection)
-                if isinstance(part, Change):
+                if isinstance(part, Numbered):
+                    store = await self._database["stores"].find_one_and_update(
+                        {"_id": self._store_id},
+                        {"$inc": {part.collection: 1}},
+                        return_document=ReturnDocument.AFTER,
+                        session=session,
+                    )
+                    if store is None:
+                        raise ConditionFailed("stores")
+                    await target.insert_one(
+                        {
+                            **part.record,
+                            "number": store[part.collection],
+                            "store_id": self._store_id,
+                        },
+                        session=session,
+                    )
+                elif isinstance(part, Remove):
+                    await target.delete_many(self._only_mine(part.query), session=session)
+                elif isinstance(part, Change):
                     result = await target.update_many(
                         self._only_mine(part.query), part.update, session=session
                     )
@@ -438,6 +523,10 @@ class StoreData:
         job = await self.find_one("jobs", {"_id": job_id, "settled": False})
         if job:
             await UsageData(self._database).settle(job)
+        try:
+            await CostData(self._database).write(await self.find_one("jobs", {"_id": job_id}))
+        except Exception:  # the work is done, and the worker writes it within an hour
+            logger.exception("could not write down what work cost", extra={"job_id": job_id})
 
     async def forget_progress(self, job_id: UUID) -> None:
         """Deletes the workflow checkpoints of this store's job, once it has finished."""
@@ -693,6 +782,34 @@ class AccountData:
         )
         return await cursor.to_list()
 
+    async def other_stores(self, owner_id: UUID, but: UUID | None = None) -> list[Record]:
+        """The other stores of this owner, the newest first: `contact`, `selling`, and `brief`.
+
+        Only for filling in what this same person has said already (009).
+        """
+        spaces = self._database["workspaces"].find({"owner_id": owner_id}, {"_id": 1})
+        ids = [one["_id"] for one in await spaces.sort("created_at", -1).limit(20).to_list()]
+        query = {"workspace_id": {"$in": ids}, "_id": {"$ne": but}}
+        stores = {
+            one["workspace_id"]: one for one in await self._database["stores"].find(query).to_list()
+        }
+        mine = {"store_id": {"$in": [one["_id"] for one in stores.values()]}}
+        selling = {
+            one["store_id"]: one for one in await self._database["selling"].find(mine).to_list()
+        }
+        briefs = {
+            one["store_id"]: one for one in await self._database["briefs"].find(mine).to_list()
+        }
+        return [
+            {
+                "contact": stores[one].get("contact"),
+                "selling": selling.get(stores[one]["_id"], {}),
+                "brief": briefs.get(stores[one]["_id"], {}),
+            }
+            for one in ids
+            if one in stores
+        ]
+
     async def find_workspace(self, workspace_id: UUID, owner_id: UUID) -> Record | None:
         """The workspace with its store, only if this user owns it."""
         cursor = await self._database["workspaces"].aggregate(
@@ -701,8 +818,38 @@ class AccountData:
         found = await cursor.to_list()
         return found[0] if found else None
 
+    async def find_helped(self, workspace_id: UUID, user_id: UUID) -> Record | None:
+        """The workspace with its store, if this user helps there. `helper` says with what."""
+        cursor = await self._database["workspaces"].aggregate(
+            [{"$match": {"_id": workspace_id}}, *_WITH_STORE]
+        )
+        found = await cursor.to_list()
+        if not found:
+            return None
+        mine = {"store_id": found[0]["store"]["_id"], "user_id": user_id, "state": "works"}
+        helper = await self._database["helpers"].find_one(mine)
+        return {**found[0], "helper": helper} if helper else None
+
+    async def list_helped(self, user_id: UUID) -> list[Record]:
+        """The workspaces in which this user helps, the newest first."""
+        helpers = self._database["helpers"].find({"user_id": user_id, "state": "works"})
+        by_store = {one["store_id"]: one for one in await helpers.to_list()}
+        if not by_store:
+            return []
+        ids = {"_id": {"$in": list(by_store)}}
+        stores = await self._database["stores"].find(ids, {"workspace_id": 1}).to_list()
+        cursor = await self._database["workspaces"].aggregate(
+            [
+                {"$match": {"_id": {"$in": [one["workspace_id"] for one in stores]}}},
+                {"$sort": {"created_at": -1, "_id": 1}},
+                *_WITH_STORE,
+            ]
+        )
+        found = await cursor.to_list()
+        return [{**one, "helper": by_store[one["store"]["_id"]]} for one in found]
+
     def open_store(self, workspace: Record) -> StoreData:
-        """Takes a record from find_workspace, which has already checked the owner."""
+        """Takes a record from find_workspace or find_helped, which have checked the person."""
         return StoreData(self._database, workspace["store"]["_id"])
 
     async def count_attempt(self, key: bytes, expires_at: datetime) -> int:
@@ -1014,11 +1161,25 @@ class UsageData:
     def __init__(self, database: Database) -> None:
         self._database = database
 
+    async def prices(self, now: datetime) -> dict[str, int] | None:
+        return await CreditData(self._database).prices(now)
+
+    async def has_plan(self, account_id: UUID, now: datetime) -> bool:
+        return await CreditData(self._database).runs(account_id, now)
+
     async def limits_of(self, account_id: UUID) -> dict[str, int]:
-        """The numbers that the operator set, for everybody and for this person."""
+        """The numbers for everybody, then of the plan, and then those for this person."""
         everybody = await self._database["settings"].find_one({"_id": "owners"}) or {}
-        user = await self._database["users"].find_one({"_id": account_id}, {"limits": 1}) or {}
-        return {**everybody.get("limits", {}), **user.get("limits", {})}
+        fields = {"limits": 1, "plan": 1}
+        user = await self._database["users"].find_one({"_id": account_id}, fields) or {}
+        plan = user.get("plan")
+        if plan and plan["stopped"]:
+            return dict.fromkeys(plan["limits"], 0)
+        paid = dict(plan["limits"]) if plan else {}
+        if plan and (before := plan.get("before")) and before["until"] > datetime.now(UTC):
+            # A smaller plan takes nothing away that was paid for.
+            paid = {name: max(paid[name], before["limits"][name]) for name in paid}
+        return {**everybody.get("limits", {}), **paid, **user.get("limits", {})}
 
     async def begin(self, account_id: UUID, month: str) -> None:
         """Makes sure that there is a record to change."""
@@ -1100,6 +1261,16 @@ class UsageData:
             "searches": min(taken["searches"], used.get("searches", 0)),
             "pictures": min(taken["pictures"], used.get("images", 0)),
         }
+        about = job.get("input", {})
+        agreed = about.get("pictures")  # only of a new store (009, FR-814)
+        if agreed is not None:  # what was saved counts here, and not each try
+            counts["pictures"] = min(
+                taken["pictures"],
+                await self._database["store_images"].count_documents(
+                    {"store_id": job["store_id"], "job_id": job["_id"]}
+                ),
+            )
+        not_made = (agreed - counts["pictures"]) * about["each"] if agreed else 0
         failed = job["status"] == "failed"
         # Only work that was really done, and then failed because of the request.
         own = failed and any(counts.values()) and job.get("error_code") in OWN_FAILURES
@@ -1115,6 +1286,14 @@ class UsageData:
                 usage = self._database["usage"]
                 before = await usage.find_one(whose, session=session) or {}
                 free = failed and not (own and before.get("failures", 0) >= self.FREE_FAILURES)
+                # Cancelled work costs its price only if something was made already.
+                nothing = job["status"] == "cancelled" and not any(
+                    used.get(name) for name in ("calls", "searches", "images")
+                )
+                if taken.get("purses") and (free or nothing):
+                    await CreditData(self._database).give_back(job, session)
+                elif taken.get("purses") and not_made:
+                    await CreditData(self._database).give_back(job, session, not_made)
                 change = {
                     name: (0 if free else counts[name]) - taken[name] for name in self.COUNTED
                 }
@@ -1140,6 +1319,569 @@ OWN_FAILURES = frozenset(
         "usage_limit",
     }
 )
+
+
+class CostData:
+    """What AI work costs the operator (008, FR-713). It knows no account and no store."""
+
+    LOOK_BACK = timedelta(days=7)
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def write(self, job: Record | None) -> None:
+        """One entry for each finished job, with the prices of now. Safe to repeat."""
+        if job is None or job["status"] not in _OVER:
+            return
+        prices = await CreditData(self._database).price_list(datetime.now(UTC))
+        entry = entry_of(job, job.get("finished_at") or datetime.now(UTC), prices)
+        if "credits" in job.get("reserved", {}):  # what was really charged
+            entry["credits"] = job["reserved"]["credits"] if job["reserved"]["purses"] else 0
+        if provider := await self.provider(datetime.now(UTC)):
+            entry["cost"] = cost_of(entry, provider)
+        try:
+            await self._database["job_costs"].insert_one(entry)
+        except DuplicateKeyError:
+            pass  # written before, and never changed by a later price
+
+    async def write_missing(self, now: datetime) -> int:
+        """For jobs whose program stopped just before writing it down."""
+        query = {"finished_at": {"$gte": now - self.LOOK_BACK}, "status": {"$in": _OVER}}
+        found = await self._database["jobs"].aggregate(
+            [
+                {"$match": query},
+                {
+                    "$lookup": {
+                        "from": "job_costs",
+                        "localField": "_id",
+                        "foreignField": "_id",
+                        "as": "cost",
+                    }
+                },
+                {"$match": {"cost": []}},
+                {"$limit": 500},
+            ]
+        )
+        jobs = await found.to_list()
+        for job in jobs:
+            await self.write(job)
+        return len(jobs)
+
+    async def provider(self, now: datetime) -> Record | None:
+        """What the providers charge now. None until the operator has said it."""
+        return await self._database["provider_costs"].find_one(
+            {"begins": {"$lte": now}}, sort=[("begins", -1), ("_id", -1)]
+        )
+
+    async def set_provider(self, charged: Record, now: datetime) -> None:
+        """Counts from now. Work from before that has no cost yet gets one, and all other stays."""
+        await self._database["provider_costs"].insert_one(
+            {"_id": uuid4(), "begins": now, **charged}
+        )
+        waiting = self._database["job_costs"].find({"cost": {"$exists": False}})
+        async for entry in waiting:
+            await self._database["job_costs"].update_one(
+                {"_id": entry["_id"], "cost": {"$exists": False}},
+                {"$set": {"cost": cost_of(entry, charged)}},
+            )
+
+    async def month(self, month: str) -> list[Record]:
+        """For each kind and each end: how many, and what they used, cost, and bring in."""
+        used = ("credits", "input", "output", "searches", "pictures", "cost")
+        found = await self._database["job_costs"].aggregate(
+            [
+                {"$match": {"month": month}},
+                {
+                    "$group": {
+                        "_id": {
+                            "kind": "$kind",
+                            "ended": "$ended",
+                            "paid": {"$gt": ["$credits", 0]},
+                        },
+                        "count": {"$sum": 1},
+                        "highest": {"$max": "$cost"},
+                        "most_text": {"$max": {"$add": ["$input", "$output"]}},
+                        "without_cost": {"$sum": {"$cond": [{"$gte": ["$cost", 0]}, 0, 1]}},
+                        **{name: {"$sum": f"${name}"} for name in used},
+                    }
+                },
+            ]
+        )
+        return await found.to_list()
+
+    async def agents(self, month: str) -> list[Record]:
+        """What each AI agent used in one month, in all kinds of work together."""
+        used = ("answers", "again", "input", "output", "tenths")
+        found = await self._database["job_costs"].aggregate(
+            [
+                {"$match": {"month": month}},
+                {"$unwind": "$agents"},
+                {
+                    "$group": {
+                        "_id": "$agents.agent",
+                        **{name: {"$sum": f"$agents.{name}"} for name in used},
+                    }
+                },
+            ]
+        )
+        return await found.to_list()
+
+    async def money(self, begins: datetime, ends: datetime) -> dict[str, int]:
+        """What owners paid for plans and credits, in cents of each currency."""
+        paid: dict[str, int] = {}
+        for name in ("plan_payments", "credit_payments"):
+            found = await self._database[name].aggregate(
+                [
+                    {
+                        "$match": {
+                            "state": "confirmed",
+                            "decided_at": {"$gte": begins, "$lt": ends},
+                        }
+                    },
+                    {"$group": {"_id": "$currency", "sum": {"$sum": "$price_minor"}}},
+                ]
+            )
+            for one in await found.to_list():
+                paid[one["_id"]] = paid.get(one["_id"], 0) + one["sum"]
+        return paid
+
+
+class CreditData:
+    """The credits of owners (008). Nothing else writes to `credits` or `credit_changes`.
+
+    An entry of the list is never changed. The key of an entry makes everything safe to repeat, and
+    everybody changes the same record of an account, so nobody can spend the same credits twice.
+    """
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def change[T](
+        self,
+        account_id: UUID,
+        now: datetime,
+        key: str = "",
+        act: Callable[[Ledger], T] | None = None,
+        session: AsyncClientSession | None = None,
+    ) -> T | None:
+        """Does `act`, unless there is an entry with this key already. Then it returns None.
+
+        What has begun or ended until now is always written down first. With a session, it belongs
+        to the transaction of whoever calls.
+        """
+
+        async def work(session: AsyncClientSession) -> T | None:
+            book = await self._open(account_id, now, session)
+            done = None
+            changes = self._database["credit_changes"]
+            if act and await changes.find_one({"key": key}, {"_id": 1}, session=session) is None:
+                done = act(book)
+            if book.entries or book.empty_ended:
+                await self._save_changes(book, session)
+                await self._save_purses(book, session)
+            return done
+
+        if session is not None:
+            return await work(session)
+        return await _together(self._database, work)
+
+    async def _open(self, account_id: UUID, now: datetime, session: AsyncClientSession) -> Ledger:
+        found = await self._database["credits"].find_one({"_id": account_id}, session=session)
+        kept = found or {"purses": [], "turn": 0}
+        book = Ledger(account_id, now, kept["purses"], kept["turn"])
+        book.end_over()
+        months = self._database["credit_months"]
+        due = {"account_id": account_id, "opened": False, "begins": {"$lte": now}}
+        for month in await months.find(due, session=session).sort("begins", 1).to_list():
+            book.add("month", month["amount"], month["ends"], f"month:{month['_id']}")
+            await months.update_one(
+                {"_id": month["_id"]}, {"$set": {"opened": True}}, session=session
+            )
+            book.end_over()  # if nobody has looked for more than a month
+        return book
+
+    async def _save_changes(self, book: Ledger, session: AsyncClientSession) -> None:
+        if book.entries:
+            await self._database["credit_changes"].insert_many(book.entries, session=session)
+
+    async def _save_purses(self, book: Ledger, session: AsyncClientSession) -> None:
+        await self._database["credits"].update_one(
+            {"_id": book.account_id},
+            {"$set": {"purses": book.purses, "turn": book.turn}},
+            upsert=True,
+            session=session,
+        )
+
+    async def read(self, account_id: UUID, now: datetime) -> Ledger:
+        """What is left now. Writes only if something has begun or ended."""
+        if await self._is_due(account_id, now):
+            await self.change(account_id, now)
+        found = await self._database["credits"].find_one({"_id": account_id})
+        return (
+            Ledger(account_id, now, found["purses"], found["turn"])
+            if found
+            else Ledger(account_id, now)
+        )
+
+    async def prices(self, now: datetime) -> dict[str, int] | None:
+        """What each kind of work costs now. None before the day that the operator has chosen."""
+        begins = await self.begins()
+        return None if begins is None or begins > now else await self.price_list(now)
+
+    async def begins(self) -> datetime | None:
+        """The day on which credits begin, if the operator has chosen one."""
+        found = await self._database["settings"].find_one({"_id": "owners"}) or {}
+        day: datetime | None = found.get("credits_from")
+        return day
+
+    @property
+    def database(self) -> Database:
+        return self._database
+
+    async def choose_day(self, day: datetime | None, now: datetime) -> bool:
+        """Sets, moves, or stops the day. False if it has begun: then there is no way back."""
+        begins = await self.begins()
+        if begins is not None and begins <= now:
+            return False
+        set_: Record = {"updated_at": now, **({"credits_from": day} if day else {})}
+        change: Record = {"$set": set_, **({} if day else {"$unset": {"credits_from": 1}})}
+        await self._database["settings"].update_one({"_id": "owners"}, change, upsert=True)
+        return True
+
+    async def owners_since(self, before: datetime, operator: str) -> list[Record]:
+        """Everybody with a store of their own that was made before this moment. Helpers are not in
+        it, and nobody who only has an account, because they have nothing to lose."""
+        made = {"created_at": {"$lt": before}}
+        ids = await self._database["workspaces"].distinct("owner_id", made)
+        query = {"_id": {"$in": ids}, "email": {"$ne": operator}, "waiting": {"$ne": True}}
+        found = self._database["users"].find(query, {"email": 1, "plan": 1})
+        return await found.to_list()
+
+    async def without_plan(self, now: datetime, operator: str) -> int:
+        return sum("plan" not in one for one in await self.owners_since(now, operator))
+
+    async def tell_day(self, account_id: UUID, day: datetime, left: int) -> bool:
+        """True only once for each message about this day."""
+        told = {"credits_told.day": day, "credits_told.left": {"$lte": left}}
+        changed = await self._database["users"].update_one(
+            {"_id": account_id, "$nor": [told]},
+            {"$set": {"credits_told": {"day": day, "left": left}}},
+        )
+        return changed.modified_count == 1
+
+    async def begin_before(self, account_id: UUID, day: datetime, normal: dict[str, int]) -> bool:
+        """The plan of owners who never had one. It has just ended, so the 14 days begin."""
+        everybody = await self._database["settings"].find_one({"_id": "owners"}) or {}
+        plan = {
+            "name": "Before",
+            "limits": {**normal, **everybody.get("limits", {})},
+            "since": day,
+            "paid_until": day,
+            "warned": [14, 7, 1],
+            "stopped": False,
+        }
+        new = {"_id": account_id, "plan": {"$exists": False}}
+        changed = await self._database["users"].update_one(new, {"$set": {"plan": plan}})
+        return changed.modified_count == 1
+
+    async def credit_old_plan(self, account_id: UUID, day: datetime, now: datetime) -> bool:
+        """Somebody paid for a plan before plans had credits.
+
+        For the rest of the paid time it brings those that the same plan has now, or else those of
+        the cheapest plan that is offered.
+        """
+        newest = await self._database["plan_payments"].find_one(
+            {"account_id": account_id, "state": "confirmed"}, sort=[("decided_at", -1)]
+        )
+        offered = self._database["plans"].find({"state": "offered", "credits": {"$gte": 1}})
+        plans = await offered.sort([("price_minor", 1), ("_id", 1)]).to_list()
+        same = [one for one in plans if newest and one["_id"] == newest["plan_id"]]
+        if not plans:
+            return False
+        credits = (same or plans)[0]["credits"]
+
+        async def work(session: AsyncClientSession) -> bool:
+            old = {"_id": account_id, "plan.credits": {"$exists": False}}
+            user = await self._database["users"].find_one_and_update(
+                {**old, "plan.paid_until": {"$gt": now}},
+                {"$set": {"plan.credits": credits}},
+                session=session,
+            )
+            if user is None:
+                return False
+            months = rest_of(account_id, credits, day, user["plan"]["paid_until"])
+            await self._database["credit_months"].insert_many(months, session=session)
+            await self.change(account_id, now, session=session)
+            return True
+
+        return await _together(self._database, work)
+
+    async def price_list(self, now: datetime) -> dict[str, int]:
+        """The prices of now, whether anybody pays them already or not."""
+        newest = await self._database["prices"].find_one(
+            {"begins": {"$lte": now}}, sort=[("begins", -1), ("created_at", -1), ("_id", -1)]
+        )
+        return {**FIRST, **(newest["credits"] if newest else {})}
+
+    async def told_prices(self, now: datetime) -> Record | None:
+        """Prices that were announced, and have not begun. There is at most one such list."""
+        found = await self._database["prices"].find_one({"begins": {"$gt": now}})
+        return found and {"begins": found["begins"], "credits": {**FIRST, **found["credits"]}}
+
+    async def set_prices(self, wanted: dict[str, int], now: datetime) -> None:
+        """Cheaper ones count at once. Dearer ones a week after owners could read them (FR-712).
+
+        A list that was announced is replaced, and never one that has begun.
+        """
+        present, told = await self.price_list(now), await self.told_prices(now)
+        waits = await self.begins() is not None  # before that, nobody knows or pays any price
+        at_once = {k: min(v, present[k]) if waits else v for k, v in wanted.items()}
+        lists = []
+        if at_once != present:
+            lists.append({"_id": uuid4(), "begins": now, "created_at": now, "credits": at_once})
+        if wanted != at_once:
+            known = told and all(
+                wanted[kind] <= max(price, present[kind]) for kind, price in told["credits"].items()
+            )
+            begins = told["begins"] if told and known else now + NOTICE
+            lists.append({"_id": uuid4(), "begins": begins, "created_at": now, "credits": wanted})
+
+        async def work(session: AsyncClientSession) -> None:
+            prices = self._database["prices"]
+            await prices.delete_many({"begins": {"$gt": now}}, session=session)
+            if lists:
+                await prices.insert_many(lists, session=session)
+
+        if told is None or told["credits"] != wanted or at_once != present:
+            await _together(self._database, work)
+
+    async def runs(
+        self, account_id: UUID, now: datetime, session: AsyncClientSession | None = None
+    ) -> bool:
+        """Whether a plan is paid now. Its 14 days afterwards are only for stores online."""
+        user = await self._database["users"].find_one(
+            {"_id": account_id}, {"plan": 1}, session=session
+        )
+        plan = (user or {}).get("plan")
+        return bool(plan and not plan["stopped"] and plan["paid_until"] > now)
+
+    async def hold(self, part: Hold, store_id: UUID, session: AsyncClientSession) -> None:
+        """In the transaction that saves the job. Raises NoPlan or NoCredits."""
+        now, key = datetime.now(UTC), f"hold:{part.job_id}"
+        if not await self.runs(part.account_id, now, session):
+            raise NoPlan
+        if not part.amount:  # free, but only with a plan
+            return
+        about = {"job_id": part.job_id, "on_store": store_id, "work": part.work, "by": part.by}
+        purses = await self.change(
+            part.account_id, now, key, lambda book: book.hold(part.amount, key, **about), session
+        )
+        await self._note_purses(part.job_id, purses or [], session)
+
+    async def give_back(
+        self, job: Record, session: AsyncClientSession, only: int | None = None
+    ) -> None:
+        """All of it, or only a part, into the purses that it came from.
+
+        The job then says what it really cost.
+        """
+        taken, key = job["reserved"], f"back:{job['_id']}"
+        amount = taken["credits"] if only is None else only
+        kept, back = split(taken["purses"], amount)
+        about = {"job_id": job["_id"], "on_store": job["store_id"], "work": job["kind"]}
+        await self.change(
+            taken["account_id"],
+            datetime.now(UTC),
+            key,
+            lambda book: book.back(back, key, **about),
+            session,
+        )
+        await self._note_purses(job["_id"], kept, session)
+        if kept:
+            left = {"$set": {"reserved.credits": taken["credits"] - amount}}
+            await self._database["jobs"].update_one({"_id": job["_id"]}, left, session=session)
+
+    async def _note_purses(
+        self, job_id: UUID, purses: list[Record], session: AsyncClientSession
+    ) -> None:
+        """None in a job with a price means that everything went back."""
+        await self._database["jobs"].update_one(
+            {"_id": job_id}, {"$set": {"reserved.purses": purses}}, session=session
+        )
+
+    async def pack(self) -> Record | None:
+        """The extra credits that are sold: how many, and what they cost."""
+        found = await self._database["settings"].find_one({"_id": "owners"}) or {}
+        pack: Record | None = found.get("pack")
+        return pack
+
+    async def set_pack(self, pack: Record | None) -> None:
+        now: Record = {"updated_at": datetime.now(UTC)}
+        change = {"$set": {**now, "pack": pack}} if pack else {"$set": now, "$unset": {"pack": 1}}
+        await self._database["settings"].update_one({"_id": "owners"}, change, upsert=True)
+
+    async def example(self) -> UUID | None:
+        """The store that shows people what they would pay for."""
+        found = await self._database["settings"].find_one({"_id": "owners"}) or {}
+        store_id: UUID | None = found.get("example")
+        return store_id
+
+    async def set_example(self, store_id: UUID | None) -> None:
+        now: Record = {"updated_at": datetime.now(UTC)}
+        change: Record = (
+            {"$set": {**now, "example": store_id}}
+            if store_id
+            else {"$set": now, "$unset": {"example": 1}}
+        )
+        await self._database["settings"].update_one({"_id": "owners"}, change, upsert=True)
+
+    async def online_stores(self, account_id: UUID) -> list[Record]:
+        """The stores of one account that everybody can open now: `id` and `name`."""
+        spaces = await self._database["workspaces"].find({"owner_id": account_id}).to_list()
+        names = {one["_id"]: one["name"] for one in spaces}
+        query = {"workspace_id": {"$in": list(names)}, **_OPEN}
+        found = await self._database["stores"].find(query).sort("created_at", 1).to_list()
+        return [{"id": one["_id"], "name": names[one["workspace_id"]]} for one in found]
+
+    async def shown_example(self) -> Record | None:
+        """The example with its address and its business idea. None while it cannot be opened."""
+        store_id = await self.example()
+        store = store_id and await self._database["stores"].find_one({"_id": store_id, **_OPEN})
+        if not store:
+            return None
+        space = await self._database["workspaces"].find_one({"_id": store["workspace_id"]}) or {}
+        brief = await self._database["briefs"].find_one({"store_id": store_id}) or {}
+        return {
+            "name": space.get("name", ""),
+            "public_name": store["public_name"],
+            "brief": {
+                name: brief.get(name) or ""
+                for name in ("description", "category", "target_customers")
+            },
+        }
+
+    async def next_month(self, account_id: UUID) -> Record | None:
+        """The credits of a paid plan that come next."""
+        return await self._database["credit_months"].find_one(
+            {"account_id": account_id, "opened": False}, sort=[("begins", 1)]
+        )
+
+    async def listed(self, account_id: UUID, before: int | None, limit: int) -> list[Record]:
+        """The newest changes, with the name of the store, and what became of held ones."""
+        query: Record = {"account_id": account_id}
+        if before is not None:
+            query["turn"] = {"$lt": before}
+        found = self._database["credit_changes"].find(query).sort("turn", -1)
+        entries = await found.limit(limit).to_list()
+        ids = list({one["on_store"] for one in entries if "on_store" in one})
+        spaces = await self._database["stores"].aggregate(
+            [
+                {"$match": {"_id": {"$in": ids}}},
+                {
+                    "$lookup": {
+                        "from": "workspaces",
+                        "localField": "workspace_id",
+                        "foreignField": "_id",
+                        "as": "space",
+                    }
+                },
+                {"$project": {"space.name": 1, "space.owner_id": 1}},
+            ]
+        )
+        names = {
+            one["_id"]: one["space"][0]["name"]
+            for one in await spaces.to_list()
+            if one["space"] and one["space"][0]["owner_id"] == account_id
+        }
+        held = [one["job_id"] for one in entries if one["what"] == "held"]
+        jobs = self._database["jobs"].find({"_id": {"$in": held}}, {"settled": 1, "reserved": 1})
+        states = {
+            one["_id"]: "held"
+            if not one.get("settled")
+            else "charged"
+            if one["reserved"]["purses"]
+            else "back"
+            for one in await jobs.to_list()
+        }
+        for one in entries:
+            one["store"] = names.get(one.get("on_store"))
+            if one["what"] == "held":  # a job goes with its store, and then nothing comes back
+                one["state"] = states.get(one["job_id"], "charged")
+        return entries
+
+    async def everything(self, account_id: UUID, now: datetime) -> Record:
+        """For the person's own download. All changes, the newest first."""
+        book = await self.read(account_id, now)
+        changes: list[Record] = []
+        while more := await self.listed(account_id, changes[-1]["turn"] if changes else None, 500):
+            changes += more
+        months = self._database["credit_months"].find({"account_id": account_id, "opened": False})
+        shown = ("at", "what", "amount", "after", "work", "store", "state", "why")
+        return {
+            "left": book.left,
+            "purses": [
+                {name: one[name] for name in ("kind", "left", "began", "until")}
+                for one in book.purses
+            ],
+            "months": [
+                {name: one[name] for name in ("amount", "begins", "ends")}
+                for one in await months.sort("begins", 1).to_list()
+            ],
+            "changes": [
+                {
+                    **{name: one[name] for name in shown if one.get(name) is not None},
+                    **({"by_a_helper": one["by"] != account_id} if "by" in one else {}),
+                }
+                for one in changes
+            ],
+        }
+
+    async def low(self, account_id: UUID, now: datetime) -> int | None:
+        """What is left, if that is less than 20 percent of a month of the running plan."""
+        user = await self._database["users"].find_one({"_id": account_id}, {"plan": 1}) or {}
+        month = (user.get("plan") or {}).get("credits", 0)
+        if not month or not await self.runs(account_id, now):
+            return None
+        left = (await self.read(account_id, now)).left
+        return left if left * 5 < month else None
+
+    async def _is_due(self, account_id: UUID, now: datetime) -> bool:
+        month = {"account_id": account_id, "opened": False, "begins": {"$lte": now}}
+        over = {"_id": account_id, "purses.until": {"$lte": now}}
+        return bool(
+            await self._database["credits"].find_one(over, {"_id": 1})
+            or await self._database["credit_months"].find_one(month, {"_id": 1})
+        )
+
+    async def due(self, now: datetime) -> list[UUID]:
+        """Accounts where a month has begun or a purse has ended."""
+        months = {"opened": False, "begins": {"$lte": now}}
+        begun = await self._database["credit_months"].distinct("account_id", months)
+        over = await self._database["credits"].distinct("_id", {"purses.until": {"$lte": now}})
+        return list({*begun, *over})
+
+    async def wrong_sums(self) -> list[UUID]:
+        """Accounts whose purses are not what their list says (FR-705). It corrects nothing."""
+        known = await self._database["credits"].distinct("_id")
+        listed = await self._database["credit_changes"].distinct("account_id")
+        return [one for one in {*known, *listed} if not await self._adds_up(one)]
+
+    async def _adds_up(self, account_id: UUID) -> bool:
+        async def work(session: AsyncClientSession) -> bool:
+            record = await self._database["credits"].find_one({"_id": account_id}, session=session)
+            entries = self._database["credit_changes"].find(
+                {"account_id": account_id}, {"amount": 1, "after": 1, "turn": 1}, session=session
+            )
+            left = turn = 0
+            async for one in entries.sort("turn", 1):
+                left, turn = left + one["amount"], turn + 1
+                if (one["after"], one["turn"]) != (left, turn):
+                    return False
+            kept = record or {"purses": [], "turn": 0}
+            return (sum(one["left"] for one in kept["purses"]), kept["turn"]) == (left, turn)
+
+        # In one transaction, so that no change can come between the two.
+        return await _together(self._database, work)
 
 
 class TrustData:
@@ -1336,6 +2078,63 @@ class RuleData:
         )
 
 
+class HelperData:
+    """Invitations to help in a store, before anybody knows which one (006, FR-522)."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def invitation(self, token_hash: bytes, now: datetime) -> Record | None:
+        """One that can still be used, with the name of its store."""
+        query = {"token_hash": token_hash, "state": "invited", "expires_at": {"$gt": now}}
+        found = await self._database["helpers"].find_one(query)
+        store = found and await self._database["stores"].find_one({"_id": found["store_id"]})
+        if not found or not store:
+            return None
+        space = await self._database["workspaces"].find_one({"_id": store["workspace_id"]})
+        if not space:
+            return None
+        return {**found, "workspace_id": space["_id"], "store": space["name"]}
+
+    async def join(self, helper_id: UUID, token_hash: bytes, user_id: UUID) -> bool:
+        """Works once."""
+        changed = await self._database["helpers"].update_one(
+            {"_id": helper_id, "token_hash": token_hash, "state": "invited"},
+            {
+                "$set": {"state": "works", "user_id": user_id, "joined_at": datetime.now(UTC)},
+                "$unset": {"token_hash": "", "expires_at": ""},
+            },
+        )
+        return changed.modified_count == 1
+
+
+class DomainData:
+    """Web addresses that owners have connected (006, FR-520)."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def to_look_at(self) -> list[tuple[UUID, Record]]:
+        found = self._database["stores"].find({"domain.state": {"$exists": True}}, {"domain": 1})
+        return [(one["_id"], one["domain"]) for one in await found.to_list()]
+
+    async def save(self, store_id: UUID, old: Record | None, new: Record | None) -> None:
+        """Only if nobody changed it since. Another store may have proven the same address first."""
+        same: Record = {"_id": store_id, "domain": old}
+        stores = self._database["stores"]
+        try:
+            await stores.update_one(same, {"$set": {"domain": new}})
+        except DuplicateKeyError:
+            taken = {**(new or {}), "state": "waiting", "problem": "taken"}
+            await stores.update_one(same, {"$set": {"domain": taken}})
+
+    async def tell_owner(self, store_id: UUID, kind: str) -> None:
+        owner_id = await OperatorData(self._database).owner_of(store_id)
+        owner = await self._database["users"].find_one({"_id": owner_id}, {"email": 1})
+        if owner:
+            await AccessData(self._database).tell(kind, owner["email"], owner["_id"])
+
+
 class OperatorData:
     """What the operator may see of all accounts and stores: counts, dates, and states.
 
@@ -1384,11 +2183,17 @@ class OperatorData:
             "new_reports": ("reports", {"state": "new"}),
             "requests": ("stores", {"real.state": "asked"}),
             "reviews": ("reviews", {"state": "waiting"}),
+            "product_reviews": ("product_reviews", {"report.state": "waiting"}),
+            "plan_payments": ("plan_payments", {"state": "waiting"}),
+            "checkouts": ("checkouts", {"state": "unclear"}),
         }
-        return {
+        found = {
             name: await self._database[place].count_documents(query)
             for name, (place, query) in count.items()
         }
+        for name, more in (("plan_payments", "credit_payments"), ("checkouts", "credit_checkouts")):
+            found[name] += await self._database[more].count_documents(count[name][1])
+        return found
 
     async def accounts(self, month: str, page: int, text: str = "") -> Record:
         """The newest first."""
@@ -1424,6 +2229,9 @@ class OperatorData:
         return {
             **await self._account(user, month),
             "limits": user.get("limits", {}),
+            "plan": {name: user["plan"][name] for name in ("name", "paid_until", "stopped")}
+            if "plan" in user
+            else None,
             "second_step": (user.get("second_step") or {}).get("on_since"),
             "store_list": [
                 {
@@ -1489,6 +2297,39 @@ class OperatorData:
         await self._database["settings"].update_one(
             {"_id": "owners"}, {"$set": change}, upsert=True
         )
+
+    async def reported_reviews(self) -> list[Record]:
+        """What owners have reported, the oldest first (006, FR-529)."""
+        found = self._database["product_reviews"].find({"report.state": "waiting"})
+        entries = []
+        for one in await found.sort("report.at", 1).limit(200).to_list():
+            store = await self._database["stores"].find_one({"_id": one["store_id"]}) or {}
+            product = await self._database["products"].find_one({"_id": one["product_id"]}) or {}
+            entries.append(
+                {
+                    "id": one["_id"],
+                    "address": store.get("public_name"),
+                    "account_id": await self.owner_of(one["store_id"]),
+                    "product": product.get("name", ""),
+                    "stars": one["stars"],
+                    "text": one["text"],
+                    "reason": one["report"]["reason"],
+                    "at": one["report"]["at"],
+                }
+            )
+        return entries
+
+    async def decide_review(self, review_id: UUID, state: str, why: str) -> UUID | None:
+        """The store, or None if this was decided already. The words of a removed one go too."""
+        fields: Record = {
+            "report.state": state, "report.why": why, "report.decided_at": datetime.now(UTC)
+        }  # fmt: skip
+        if state == "removed":
+            fields |= {"state": "removed", "text": ""}
+        found = await self._database["product_reviews"].find_one_and_update(
+            {"_id": review_id, "report.state": "waiting"}, {"$set": fields}
+        )
+        return found["store_id"] if found else None
 
     async def reports(self) -> list[Record]:
         """New reports, together for each store. Their texts are written for the operator."""
@@ -1677,6 +2518,406 @@ _ORDER_SHOWN = (
 )  # fmt: skip
 
 
+class PaymentData:
+    """Payments of owners to the operator, for one thing that is sold. It holds words, never money.
+
+    Confirming one, and giving what was paid for, are saved together, and happen only once.
+    """
+
+    PAYMENTS: str
+    CHECKOUTS: str
+    AGREED: tuple[str, ...]  # what is written into a payment, so that later changes do not count
+    BUYS: Literal["plan", "credits"]
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def _fulfil(
+        self, paid: Record, now: datetime, until: Until | None, session: AsyncClientSession
+    ) -> Record | None:
+        """Gives what was paid for. Returns more for the payment, or None without an account."""
+        raise NotImplementedError
+
+    async def how_to_pay(self) -> str | None:
+        found = await self._database["settings"].find_one({"_id": "owners"}) or {}
+        text: str | None = found.get("how_to_pay")
+        return text
+
+    async def set_how_to_pay(self, text: str) -> None:
+        now: Record = {"updated_at": datetime.now(UTC)}
+        change = (
+            {"$set": {**now, "how_to_pay": text}}
+            if text
+            else {"$set": now, "$unset": {"how_to_pay": 1}}
+        )
+        await self._database["settings"].update_one({"_id": "owners"}, change, upsert=True)
+
+    async def payments(self, account_id: UUID) -> list[Record]:
+        found = self._database[self.PAYMENTS].find({"account_id": account_id})
+        return await found.sort([("at", -1), ("_id", 1)]).limit(100).to_list()
+
+    async def add_payment(self, payment: Record) -> None:
+        """Raises DuplicateRecord while an earlier one waits."""
+        try:
+            await self._database[self.PAYMENTS].insert_one(payment)
+        except DuplicateKeyError as exc:
+            raise DuplicateRecord(self.PAYMENTS) from exc
+
+    async def waiting_payments(self) -> list[Record]:
+        payments = self._database[self.PAYMENTS]
+        found = await payments.find({"state": "waiting"}).sort("at", 1).limit(200).to_list()
+        shown = ("account_id", *self.AGREED, "reference", "at")
+        entries = []
+        for one in found:
+            user = await self._database["users"].find_one({"_id": one["account_id"]}) or {}
+            same = {"reference": one["reference"], "_id": {"$ne": one["_id"]}}
+            entries.append(
+                {
+                    "id": one["_id"],
+                    "email": user.get("email"),
+                    "used_before": await payments.find_one(same) is not None,
+                    **{name: one[name] for name in shown if name in one},
+                }
+            )
+        return entries
+
+    async def refuse(self, payment_id: UUID, why: str, now: datetime) -> Record | None:
+        return await self._database[self.PAYMENTS].find_one_and_update(
+            {"_id": payment_id, "state": "waiting"},
+            {"$set": {"state": "refused", "why": why, "decided_at": now}},
+        )
+
+    async def confirm(
+        self, payment_id: UUID, now: datetime, until: Until | None = None
+    ) -> Record | None:
+        """The payment and what was bought change together, and only once."""
+
+        async def work(session: AsyncClientSession) -> Record | None:
+            payments = self._database[self.PAYMENTS]
+            waiting = {"_id": payment_id, "state": "waiting"}
+            payment = await payments.find_one(waiting, session=session)
+            given = await self._fulfil(payment, now, until, session) if payment else None
+            if given is None:
+                return None
+            decided = {"state": "confirmed", "decided_at": now, **given}
+            await payments.update_one(waiting, {"$set": decided}, session=session)
+            return payment
+
+        return await _together(self._database, work)
+
+    async def confirm_checkout(
+        self,
+        checkout_id: UUID,
+        states: Sequence[str],
+        found: Record,
+        now: datetime,
+        until: Until | None = None,
+    ) -> Record | None:
+        """The checkout, a confirmed payment, and what was bought change together, and only once.
+
+        `found` is what arrived. None if it was decided before, or the account is gone.
+        """
+
+        async def work(session: AsyncClientSession) -> Record | None:
+            here = {"_id": checkout_id, "state": {"$in": list(states)}}
+            change = {
+                "$set": {**found, "state": "paid", "paid_at": now, "updated_at": now},
+                "$unset": {"look_at": 1},
+            }
+            one = await self._database[self.CHECKOUTS].find_one_and_update(
+                here, change, session=session
+            )
+            if one is None:
+                return None
+            given = await self._fulfil(one, now, until, session)
+            if given is None:
+                await session.abort_transaction()
+                return None
+            payment = {
+                "_id": uuid4(),
+                "account_id": one["account_id"],
+                **{name: one[name] for name in self.AGREED if name in one},
+                "reference": str(found.get("tx") or one.get("tx") or one["payment_id"])[:40],
+                "state": "confirmed",
+                "at": one["created_at"],
+                "decided_at": now,
+                **given,
+                "by": "chainpayments",
+                "checkout_id": checkout_id,
+            }
+            await self._database[self.PAYMENTS].insert_one(payment, session=session)
+            return one
+
+        try:
+            return await _together(self._database, work)
+        except DuplicateKeyError:  # the last guard: this checkout has its payment already
+            return None
+
+
+class PlanData(PaymentData):
+    """The plans of the operator, and the one of each owner (006, FR-533 to FR-535)."""
+
+    PAYMENTS, CHECKOUTS, BUYS = "plan_payments", "checkouts", "plan"
+    AGREED = ("plan_id", "name", "price_minor", "currency", "months", "limits", "credits")
+
+    async def _fulfil(
+        self, paid: Record, now: datetime, until: Until | None, session: AsyncClientSession
+    ) -> Record | None:
+        if until is None:
+            raise ValueError("A plan needs its end.")
+        end = await self._begin(paid, now, until, session)
+        return None if end is None else {"paid_until": end}
+
+    async def plans(self) -> list[Record]:
+        found = self._database["plans"].find().sort([("price_minor", 1), ("_id", 1)])
+        return await found.limit(100).to_list()
+
+    async def add_plan(self, plan: Record) -> None:
+        await self._database["plans"].insert_one(plan)
+
+    async def change_plan(self, plan_id: UUID, plan: Record) -> bool:
+        change: Record = {"$set": {**plan, "updated_at": datetime.now(UTC)}}
+        if "credits" not in plan:
+            change["$unset"] = {"credits": 1}
+        same = {"_id": plan_id, "free": False}
+        return (await self._database["plans"].update_one(same, change)).matched_count == 1
+
+    async def of(self, account_id: UUID) -> Record | None:
+        user = await self._database["users"].find_one({"_id": account_id}, {"plan": 1}) or {}
+        plan: Record | None = user.get("plan")
+        return plan
+
+    async def _begin(
+        self,
+        paid: Record,
+        now: datetime,
+        until: Until,
+        session: AsyncClientSession,
+    ) -> datetime | None:
+        """Writes the plan, and that its stores have to come back. None without an account."""
+        users = self._database["users"]
+        user = await users.find_one({"_id": paid["account_id"]}, session=session)
+        if user is None:
+            return None
+        old: Record | None = user.get("plan")
+        end = until(old, paid["months"])
+        plan: Record = {
+            "name": paid["name"],
+            "limits": paid["limits"],
+            "since": now,
+            "paid_until": end,
+            "warned": [],
+            "stopped": False,
+            "put_back": True,
+        }
+        credits: int = paid.get("credits", 0)
+        if credits:
+            plan["credits"] = credits
+        if old and not old["stopped"] and old["paid_until"] > now:
+            plan["before"] = {"limits": old["limits"], "until": old["paid_until"]}
+        await users.update_one({"_id": user["_id"]}, {"$set": {"plan": plan}}, session=session)
+        if credits:
+            # The same beginning as in `paid_until` of accounts/plans.py.
+            start = old["paid_until"] if old and not old["stopped"] else now
+            before = old.get("credits", 0) if old else 0
+            about = (paid["_id"], user["_id"], credits, paid["months"], start, now, before)
+            await self._database["credit_months"].insert_many(months_of(*about), session=session)
+            await CreditData(self._database).change(user["_id"], now, session=session)
+        return end
+
+    async def to_put_back(self) -> list[tuple[UUID, datetime]]:
+        """Accounts whose plan has begun, and whose stores are not all back yet."""
+        found = self._database["users"].find({"plan.put_back": True}, {"plan.paid_until": 1})
+        return [(one["_id"], one["plan"]["paid_until"]) for one in await found.to_list()]
+
+    async def is_back(self, account_id: UUID, until: datetime) -> None:
+        """Not if something more was paid in the meantime."""
+        same = {"_id": account_id, "plan.paid_until": until}
+        await self._database["users"].update_one(same, {"$unset": {"plan.put_back": 1}})
+
+    async def put_back(self, account_id: UUID, places: int | None) -> None:
+        """Opens what was closed because nobody had paid, and nothing else. Safe to repeat."""
+        limits = await UsageData(self._database).limits_of(account_id)
+        leaving = LeavingData(self._database)
+        for store in await leaving._stores_of(account_id):
+            if "unpaid" in store.get("closed_for", []):
+                share = (account_id, limits.get("online", 1))
+                await leaving.lift_or_wait(store["_id"], "unpaid", places, share)
+
+    async def ending(self, before: datetime) -> list[Record]:
+        query = {"plan.paid_until": {"$lte": before}, "plan.stopped": False}
+        fields = {"plan": 1, "email": 1}
+        return await self._database["users"].find(query, fields).to_list()
+
+    async def _still(self, account_id: UUID, until: datetime, change: Record) -> Record | None:
+        """Changes a plan only if nothing was paid in the meantime."""
+        same = {"_id": account_id, "plan.paid_until": until, "plan.stopped": False}
+        return await self._database["users"].find_one_and_update(same, change)
+
+    async def warn(self, account_id: UUID, until: datetime, days: int, mail: bool) -> bool:
+        change = {"$addToSet": {"plan.warned": days}}
+        user = await self._still(account_id, until, change)
+        if user and mail:
+            kind = "plan_ends" if days else "plan_late"
+            await AccessData(self._database).tell(kind, user["email"], account_id)
+        return user is not None
+
+    async def stop(self, account_id: UUID, until: datetime, mail: bool) -> bool:
+        waiting = {"account_id": account_id, "state": "waiting"}
+        # A page that is only open protects nobody. Money that was seen does.
+        seen = {"account_id": account_id, "state": {"$in": ["seen", "short", "unclear"]}}
+        if await self._database["plan_payments"].find_one(waiting) or await self._database[
+            "checkouts"
+        ].find_one(seen):
+            return False
+        # The stores first. If this is interrupted, the next round does all of it again.
+        leaving = LeavingData(self._database)
+        for store in await leaving._stores_of(account_id):
+            if store["public_access"]:
+                await leaving.close(store["_id"], "unpaid")
+        user = await self._still(account_id, until, {"$set": {"plan.stopped": True}})
+        if user is None:  # paid at this moment, so everything comes back
+            await self.put_back(account_id, None)
+        elif mail:
+            await AccessData(self._database).tell("plan_stopped", user["email"], account_id)
+        return user is not None
+
+
+class PurchaseData(PaymentData):
+    """Extra credits that owners buy (008, FR-709, FR-710). In collections of their own, so that the
+    version before never takes a purchase for a plan."""
+
+    PAYMENTS, CHECKOUTS, BUYS = "credit_payments", "credit_checkouts", "credits"
+    AGREED = ("credits", "price_minor", "currency")
+    MONTHS = 12  # so long they last
+
+    async def _fulfil(
+        self, paid: Record, now: datetime, until: Until | None, session: AsyncClientSession
+    ) -> Record | None:
+        """Also if the plan has ended meanwhile: the money is there, and the credits wait."""
+        account_id, key = paid["account_id"], f"bought:{paid['_id']}"
+        if await self._database["users"].find_one({"_id": account_id}, session=session) is None:
+            return None
+        end = add_months(now, self.MONTHS)
+        await CreditData(self._database).change(
+            account_id,
+            now,
+            key,
+            lambda book: book.add("bought", paid["credits"], end, key),
+            session,
+        )
+        return {}
+
+
+class CheckoutData:
+    """Tries to pay through a payment service (007). The states are in data-model.md."""
+
+    OPEN = ("new", "open")
+    LAST = ("paid", "refused", "failed")
+
+    def __init__(self, database: Database, buys: Literal["plan", "credits"] = "plan") -> None:
+        self._database, self.buys = database, buys
+
+    @property
+    def _all(self) -> AsyncCollection[Record]:
+        return self._database["checkouts" if self.buys == "plan" else "credit_checkouts"]
+
+    async def begin(self, checkout: Record) -> None:
+        """Raises DuplicateRecord while the account has another open page."""
+        try:
+            await self._all.insert_one(checkout)
+        except DuplicateKeyError as exc:
+            raise DuplicateRecord(self._all.name) from exc
+
+    async def find(self, checkout_id: UUID) -> Record | None:
+        return await self._all.find_one({"_id": checkout_id})
+
+    async def by_payment(self, payment_id: str) -> Record | None:
+        return await self._all.find_one({"payment_id": payment_id})
+
+    async def of(self, account_id: UUID) -> list[Record]:
+        """The newest first."""
+        found = self._all.find({"account_id": account_id}).sort([("created_at", -1), ("_id", 1)])
+        return await found.limit(100).to_list()
+
+    async def opened(self, checkout_id: UUID, fields: Record) -> Record | None:
+        change = {"$set": {**fields, "state": "open", "updated_at": datetime.now(UTC)}}
+        return await self._all.find_one_and_update(
+            {"_id": checkout_id, "state": "new"}, change, return_document=ReturnDocument.AFTER
+        )
+
+    async def failed(self, checkout_id: UUID) -> None:
+        change = {"$set": {"state": "failed", "updated_at": datetime.now(UTC)}}
+        await self._all.update_one({"_id": checkout_id, "state": "new"}, change)
+
+    async def leave_open_one(self, account_id: UUID, now: datetime, stuck: datetime) -> None:
+        """For another choice. The old page is still watched, in case somebody pays there."""
+        whose = {"account_id": account_id}
+        left = {"$set": {"state": "ended", "updated_at": now}}
+        await self._all.update_many({**whose, "state": "open"}, left)
+        # One that never got its page, because the program stopped in that moment.
+        lost = {"$set": {"state": "failed", "updated_at": now}}
+        await self._all.update_many({**whose, "state": "new", "created_at": {"$lt": stuck}}, lost)
+
+    async def knock(self, query: Record, now: datetime) -> bool:
+        """Somebody says that there is news. True if it is one of ours."""
+        ours = await self._all.find_one(query, {"_id": 1})
+        waiting = {**query, "state": {"$nin": [*self.LAST, "new"]}}
+        await self._all.update_many(waiting, {"$set": {"look_at": now}})
+        return ours is not None
+
+    async def next_due(self, now: datetime, again_at: datetime) -> Record | None:
+        """Takes one that has to be looked at. It is due again if nobody says how it went."""
+        return await self._all.find_one_and_update(
+            {"look_at": {"$lte": now}, "state": {"$nin": list(self.LAST)}},
+            {"$set": {"look_at": again_at}},
+            sort=[("look_at", 1)],
+            return_document=ReturnDocument.AFTER,
+        )
+
+    async def saw(
+        self, one: Record, fields: Record, next_look: datetime | None, now: datetime
+    ) -> None:
+        """What was found. A knock that came in between is not forgotten."""
+        here = {"_id": one["_id"], "state": {"$nin": list(self.LAST)}}
+        await self._all.update_one(here, {"$set": {**fields, "updated_at": now}})
+        when: Record = {"$set": {"look_at": next_look}} if next_look else {"$unset": {"look_at": 1}}
+        await self._all.update_one({**here, "look_at": one["look_at"]}, when)
+
+    async def refuse(self, checkout_id: UUID, states: Sequence[str], why: str) -> Record | None:
+        change = {
+            "$set": {"state": "refused", "why": why, "updated_at": datetime.now(UTC)},
+            "$unset": {"look_at": 1},
+        }
+        here = {"_id": checkout_id, "state": {"$in": list(states)}}
+        return await self._all.find_one_and_update(here, change)
+
+    async def listed(self) -> list[Record]:
+        """For the operator: the unclear ones first, then the newest."""
+        unclear = await self._all.find({"state": "unclear"}).sort("created_at", 1).to_list()
+        others = self._all.find({"state": {"$ne": "unclear"}}).sort("created_at", -1)
+        found = [*unclear, *await others.limit(50).to_list()]
+        for one in found:
+            user = await self._database["users"].find_one({"_id": one["account_id"]}, {"email": 1})
+            one["email"] = user["email"] if user else None
+        return found
+
+    async def pretend(self, checkout_id: UUID, pressed: str) -> None:
+        """Which button was pressed on the invented page. Nothing real ever has this."""
+        change = {"$set": {"pretend": pressed, "look_at": datetime.now(UTC)}}
+        waiting = {"_id": checkout_id, "state": {"$nin": [*self.LAST, "new"]}, "is_test": True}
+        await self._all.update_one(waiting, change)
+
+    async def event_seen(self, event_id: str) -> bool:
+        return await self._database["payment_events"].find_one({"_id": event_id}) is not None
+
+    async def keep_event(self, event: Record) -> None:
+        try:
+            await self._database["payment_events"].insert_one(event)
+        except DuplicateKeyError:
+            pass  # the same one arrived twice at this moment
+
+
 class SignData:
     """Signs of life of the programs on the server."""
 
@@ -1780,6 +3021,20 @@ class HostedData:
             )
         ]
 
+    async def add_visits(self, store_id: UUID, day: str, sums: Mapping[str, int]) -> None:
+        """Adds to the sums of one day, which delete themselves after 90 days."""
+        ends = datetime.fromisoformat(day).replace(tzinfo=UTC) + timedelta(days=91)
+        for _ in range(2):
+            try:
+                await self._database["visit_days"].update_one(
+                    {"store_id": store_id, "day": day},
+                    {"$inc": dict(sums), "$setOnInsert": {"_id": uuid4(), "delete_at": ends}},
+                    upsert=True,
+                )
+                return
+            except DuplicateKeyError:
+                continue  # another one made the day in this moment
+
     async def find_shown(self, name: str) -> UUID | None:
         """What an address shows, unless it failed its first test there."""
         store = await self._database["stores"].find_one(
@@ -1790,6 +3045,21 @@ class HostedData:
         query = {"_id": store["shown_deployment_id"], "status": {"$in": _HOSTED}}
         found = await self._database["deployments"].find_one(query, {"_id": 1})
         return found["_id"] if found else None
+
+    async def store_at(self, host: str) -> tuple[str, str] | None:
+        """An own web address, with or without "www.", and the old one of its store."""
+        wanted = {"$in": [host, host.removeprefix("www.")]}
+        query = {"domain.address": wanted, "domain.state": "works"}
+        store = await self._database["stores"].find_one(query, {"domain": 1, "public_name": 1})
+        if store is None or "public_name" not in store:
+            return None
+        return store["domain"]["address"], store["public_name"]
+
+    async def own_address(self, name: str) -> str | None:
+        """Where the pages of an old address lead. Nowhere, while the own one has a problem."""
+        query = {"public_name": name, "domain.state": "works", "domain.problem": None}
+        store = await self._database["stores"].find_one(query, {"domain.address": 1})
+        return store["domain"]["address"] if store else None
 
     async def is_closed(self, name: str) -> bool:
         """Whether shoppers must not see the store at this address. While its owner publishes a
@@ -1956,9 +3226,19 @@ class LeavingData:
 
         return sum([await delete(one["_id"]) for one in found])
 
-    async def lift_or_wait(self, store_id: UUID, reason: Reason, places: int | None) -> None:
+    async def lift_or_wait(
+        self,
+        store_id: UUID,
+        reason: Reason,
+        places: int | None,
+        owned: tuple[UUID, int] | None = None,
+    ) -> None:
         """Takes the reason away. Without a free place the owner can put the store back later."""
-        if not await self.lift(store_id, reason, places=places):
+        try:
+            opened = await self.lift(store_id, reason, places=places, owned=owned)
+        except LimitReached:
+            opened = False
+        if not opened:
 
             async def work(session: AsyncClientSession) -> None:
                 await self._close(store_id, "owner", session)
@@ -2124,6 +3404,8 @@ class LeavingData:
         await self._database["deletions"].insert_many(entries, session=session)
 
     async def _forget(self, order_id: UUID, session: AsyncClientSession | None = None) -> None:
+        photos = self._database["request_photos"]
+        await photos.delete_many({"order_id": order_id}, session=session)
         await self._database["orders"].update_one({"_id": order_id}, _NO_SHOPPER, session=session)
 
     async def delete_due(self, now: datetime) -> int:
@@ -2182,7 +3464,21 @@ class LeavingData:
         for name in ("links", "messages"):
             await self._remove(name, {"$or": whose})
         await self._remove("usage", {"account_id": user_id})
+        await self._remove("plan_payments", {"account_id": user_id})
+        await self._remove("checkouts", {"account_id": user_id})
+        # The months first, so that no timer can open one in between and make purses again.
+        for name in ("credit_months", "credit_payments", "credit_checkouts", "credit_changes"):
+            await self._remove(name, {"account_id": user_id})
+        await self._remove("credits", {"_id": user_id})
         await self._remove("sessions", {"user_id": user_id})
+        # In stores of others, what they did stays, without their address.
+        await self._database["helpers"].update_many(
+            {"$or": whose},
+            {
+                "$set": {"state": "removed"},
+                "$unset": {"email": "", "token_hash": "", "expires_at": ""},
+            },
+        )
         await self._remove("users", {"_id": user_id})
 
     async def _delete_store(self, store_id: UUID) -> None:
@@ -2276,6 +3572,10 @@ class RetentionData:
     def __init__(self, database: Database) -> None:
         self._database = database
 
+    @property
+    def costs(self) -> "CostData":
+        return CostData(self._database)
+
     async def settle_finished(self) -> int:
         """Gives back what finished jobs still hold, if a program stopped just before."""
         query = {"settled": False, "status": {"$in": _OVER}}
@@ -2299,9 +3599,13 @@ class RetentionData:
 
     async def forget_shoppers(self, now: datetime) -> int:
         """Removes the shopper's details from old orders. Returns how many it changed."""
-        changed = await self._database["orders"].update_many(
-            {"details_until": {"$lte": now}}, _NO_SHOPPER
-        )
+        old = {"details_until": {"$lte": now}}
+        # First the photos, so that none is left if this stops in the middle.
+        shown = {**old, "requests.photos": {"$gte": 1}}
+        ids = await self._database["orders"].distinct("_id", shown)
+        if ids:
+            await self._database["request_photos"].delete_many({"order_id": {"$in": ids}})
+        changed = await self._database["orders"].update_many(old, _NO_SHOPPER)
         # Who wrote a report is needed only for an answer.
         await self._database["reports"].update_many(
             {"created_at": {"$lte": now - timedelta(days=30)}}, {"$unset": {"email": 1}}

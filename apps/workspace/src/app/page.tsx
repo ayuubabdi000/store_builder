@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import { IdeaBox } from "@/components/IdeaBox";
 import { TopBar } from "@/components/TopBar";
-import { findUser } from "@/lib/session";
+import { findUser, openPrices } from "@/lib/session";
 import { HOW } from "@/lib/texts";
 
 export default async function HomePage() {
@@ -10,7 +10,7 @@ export default async function HomePage() {
   return (
     <>
       <div className="glow hero">
-        <TopBar user={null} />
+        <TopBar user={null} prices={(await openPrices()) ? "Prices" : undefined} />
         <main>
           <h1>Your idea, open for business</h1>
           <p>Describe the store you want. Store Builder helps you make it real.</p>

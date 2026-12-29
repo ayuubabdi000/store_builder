@@ -19,7 +19,11 @@ async def open_coding_model(settings: Settings) -> AsyncIterator[CodingModel]:
     model: KaggleCodingModel | CompatibleCodingModel
     if settings.coding_model_provider == "compatible":
         model = CompatibleCodingModel(
-            url, token, settings.coding_model_name, settings.coding_model_per_minute
+            url,
+            token,
+            settings.coding_model_name,
+            settings.coding_model_per_minute,
+            send_format=settings.coding_model_format == "auto",
         )
     else:
         model = KaggleCodingModel(url, token)

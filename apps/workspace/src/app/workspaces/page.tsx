@@ -27,7 +27,7 @@ export default async function WorkspacesPage() {
       <div className="glow hero compact" id="new">
         <main>
           <h1>What will you sell?</h1>
-          <p>Describe your idea and give it a name. You can change the details later.</p>
+          <p>Describe your idea in your own words. The AI suggests the rest, and you can change it.</p>
           <IdeaBox signedIn />
         </main>
       </div>
@@ -44,6 +44,7 @@ export default async function WorkspacesPage() {
                 </span>
                 <Link href={`/workspaces/${store.id}/${nextPage(store)}`}>{store.name}</Link>
                 <span className="store-state">
+                  {store.helps && <span className="tag">You help here</span>}
                   <span className={progress(store) === "Online" ? "tag good" : "tag"}>{progress(store)}</span>
                   <time className="hint" dateTime={store.created_at}>{date(store.created_at)}</time>
                 </span>

@@ -131,7 +131,9 @@ async def signed_in_user(request: Request, accounts: Accounts) -> User:
 CurrentUser = Annotated[User, Depends(signed_in_user)]
 
 
-async def _begin(request: Request, response: Response, accounts: AccountData, user: User) -> None:
+async def begin_session(
+    request: Request, response: Response, accounts: AccountData, user: User
+) -> None:
     old = _token(request)
     if old:
         await service.end_session(accounts, old)
@@ -175,7 +177,7 @@ async def register(
     else:
         raise service.closed()
     await tell(request, "confirm", user.email, user.id)
-    await _begin(request, response, accounts, user)
+    await begin_session(request, response, accounts, user)
     logger.info("account created", extra={"user_id": user.id})
     return user
 
@@ -196,7 +198,7 @@ async def sign_in(
     if second.is_on(await accounts.about_user(user.id)):
         response.status_code = 202
         return Ticket(ticket=second.make_ticket(request.app.state.settings, user.id))
-    await _begin(request, response, accounts, user)
+    await begin_session(request, response, accounts, user)
     logger.info("signed in", extra={"user_id": user.id})
     return user
 
@@ -214,7 +216,7 @@ async def second_step(
     if not await second.code_fits(accounts, settings, record, body.code):
         raise second.wrong_code(401)
     user = User(id=record["_id"], email=record["email"])
-    await _begin(request, response, accounts, user)
+    await begin_session(request, response, accounts, user)
     logger.info("signed in with a second step", extra={"user_id": user.id})
     return user
 
@@ -357,7 +359,7 @@ async def use(
     elif seen.kind == "new_email":
         await tell(request, "email_changed", used["old_email"], used["user_id"])
     elif seen.kind == "join":
-        await _begin(request, response, accounts, User(id=used["user_id"], email=seen.email))
+        await begin_session(request, response, accounts, User(id=used["user_id"], email=seen.email))
     return seen
 
 

@@ -19,6 +19,7 @@ export type CartLine = {
   label: string;
   image: Product["image"];
   unit_price_minor: number;
+  usual_unit_minor?: number | null; // before it was lowered
   quantity: number;
   line_total_minor: number;
   available: boolean;
@@ -29,6 +30,11 @@ export type Cart = {
   count: number;
   currency: string;
   total_minor: number;
+  goods_minor?: number; // before the discount of the code
+  discount_minor?: number;
+  code?: string | null;
+  code_trouble?: string | null; // why the code does not count
+  code_missing_minor?: number | null;
   can_order: boolean;
   price_check: string;
   /** Only in a store with real orders. */
@@ -46,6 +52,8 @@ export type Order = {
     quantity: number;
     line_total_minor: number;
   }[];
+  code?: string | null;
+  discount_minor?: number;
   total_minor: number;
 };
 export type Problem = { code: string; text: string; fields: Record<string, string> };
@@ -93,6 +101,8 @@ type Shared = {
   add: (product: Product, variantId: string | null, quantity: number) => Promise<boolean>;
   change: (line: CartLine, quantity: number) => Promise<boolean>;
   remove: (line: CartLine) => Promise<boolean>;
+  takeCode: (word: string) => Promise<boolean>;
+  dropCode: () => Promise<boolean>;
   order: (name: string, email: string) => Promise<Answer<Order>>;
 };
 
@@ -151,6 +161,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (line.variant_id) which.set("variant_id", line.variant_id);
       return save("DELETE", `cart/items?${which}`);
     },
+    takeCode: (word) => save("PUT", "cart/code", { word }),
+    dropCode: () => save("DELETE", "cart/code"),
     // The price check says which prices are on the screen. The totals are never sent.
     order: (name, email) =>
       inTurn(async () => {

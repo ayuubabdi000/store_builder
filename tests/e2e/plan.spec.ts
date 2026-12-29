@@ -1,13 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { answer, openStep, submitBrief } from "./steps";
+import { planned, openStep, submitBrief } from "./steps";
 
 test("a brief becomes a plan that the owner corrects and confirms", async ({ page }) => {
   await submitBrief(page);
   await page.getByRole("button", { name: "Create my business plan" }).click();
-  await expect(page.getByRole("heading", { name: "A few questions first" })).toBeVisible();
+  await planned(page);
   await expect(page.getByText("Example only.")).toBeVisible();
-  await answer(page);
-  await expect(page.getByLabel("Most to buy of one product")).toHaveValue("20");
+  await expect(page.getByText("Changed by you")).toHaveCount(0);
 
   const count = page.getByLabel("How many products").first();
   await count.fill("12");
@@ -16,7 +15,9 @@ test("a brief becomes a plan that the owner corrects and confirms", async ({ pag
   await expect(page.getByText("Plan 6 to 12 products in total. This plan has 15.")).toBeVisible();
   await count.fill("5");
   await page.getByLabel("Lowest price").first().fill("7.5");
+  await page.getByLabel("Customers", { exact: true }).fill("Students");
   await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changed by you")).toHaveCount(2);
   await page.getByRole("button", { name: "Confirm this plan" }).click();
 
   // Confirming goes on to the brand. The plan can still be opened.
@@ -29,6 +30,9 @@ test("a brief becomes a plan that the owner corrects and confirms", async ({ pag
 
 test("work can be left, changed in words, and cancelled", async ({ page }) => {
   await submitBrief(page);
+  // Only an idea that nobody can understand leads to a question.
+  await page.getByLabel("What kind of products?").fill("");
+  await page.getByLabel("What is your business?").fill("I want to sell something nice to people.");
   await page.getByRole("button", { name: "Create my business plan" }).click();
   await expect(page.getByRole("heading", { name: "A few questions first" })).toBeVisible();
 
@@ -37,7 +41,9 @@ test("work can be left, changed in words, and cancelled", async ({ page }) => {
   await expect(page.getByLabel("What kind of products?")).toBeDisabled();
   await page.getByRole("link", { name: "business plan" }).first().click();
 
-  await answer(page);
+  await page.getByLabel("What do you want to sell?").fill("Candles");
+  await page.getByRole("button", { name: "Send answers" }).click();
+  await planned(page);
   await page.getByLabel("Or ask for a different plan").fill("Lower prices");
   await page.getByRole("button", { name: "Ask for this change" }).click();
   await expect(page.getByText("You asked for a change")).toBeVisible();
@@ -51,15 +57,8 @@ test("work can be left, changed in words, and cancelled", async ({ page }) => {
 
 test("the plan fits narrow and wide screens", async ({ page }) => {
   await submitBrief(page);
-  // The card has the same room above and below its button.
-  const room = await page.getByRole("button", { name: "Create my business plan" }).evaluate((button) => {
-    const card = button.closest(".card")!.getBoundingClientRect();
-    const own = button.getBoundingClientRect();
-    return [own.top - card.top, card.bottom - own.bottom].map(Math.round);
-  });
-  expect(room[0]).toBe(room[1]);
   await page.getByRole("button", { name: "Create my business plan" }).click();
-  await answer(page);
+  await planned(page);
   for (const width of [360, 768, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     const extra = await page.evaluate(

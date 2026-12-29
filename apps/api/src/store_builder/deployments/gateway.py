@@ -34,8 +34,10 @@ from store_builder.core.database import (
 from store_builder.core.errors import AppError, error_response, install_error_handlers
 from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
 from store_builder.core.logging import configure_logging
+from store_builder.deployments.doors import OwnAddresses
 from store_builder.deployments.server import NOT_STARTED, PROOF, proof
 from store_builder.deployments.smoke import STAMP, stamp
+from store_builder.deployments.visitors import Visitors, is_page, person_of, product_in
 from store_builder.images.sizes import public_photo
 from store_builder.previews.pages import STORE_POLICY, note, one_moment, protected, store_page
 from store_builder.previews.running import Preview
@@ -49,6 +51,7 @@ PAUSE = 2.0  # seconds between looks at what is wanted
 RETRY = 30.0  # seconds before a store is started again
 SIGN = 20.0  # seconds between signs of life
 LONGEST_CLOSED = 5 * 60.0  # seconds until a store that does not open is trouble
+COUNTED = 30.0  # seconds between saving how many people came
 STARTING = 2  # at once, because building takes the most work
 FRAMES = "'none'"
 KEEP = "public, max-age=31536000, immutable"
@@ -133,6 +136,25 @@ class Shops:
         await asyncio.gather(*self._leaving, return_exceptions=True)
 
 
+async def keep_counted(visitors: Visitors, hosted: HostedData, pause: float = COUNTED) -> None:
+    while True:
+        await asyncio.sleep(pause)
+        try:
+            await visitors.save(hosted)
+        except Exception:  # the sums wait for the next time
+            logger.exception("could not save how many people came")
+
+
+def note_page(visitors: Visitors, store_id: UUID, request: Request) -> None:
+    """Only pages that a person opens, and never pictures or programs of a page (006, FR-518)."""
+    path = request.url.path
+    if path.startswith("/_next/") or "." in path.rpartition("/")[2] or not is_page(request.headers):
+        return
+    product = product_in(path)
+    person = person_of(visitor_of(request), request.headers)
+    visitors.note(store_id, person, "looked" if product else "visitors", product)
+
+
 def create_shops(
     settings: Settings | None = None,
     sandboxes: SandboxProvider | None = None,
@@ -155,14 +177,19 @@ def create_shops(
             signs = SignData(client[settings.mongodb_database])
             shops = Shops(app.state.hosted, sandboxes or open_sandboxes(settings), signs)
             app.state.shops = shops
+            app.state.visitors = Visitors()
             keeping = asyncio.create_task(shops.keep_arranged(pause))
+            counting = asyncio.create_task(keep_counted(app.state.visitors, app.state.hosted))
             logger.info("shops started")
             try:
                 yield
             finally:
-                keeping.cancel()
-                with suppress(asyncio.CancelledError):
-                    await keeping
+                for task in (keeping, counting):
+                    task.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await task
+                with suppress(Exception):  # the last sums, if the database is still there
+                    await app.state.visitors.save(app.state.hosted)
                 await shops.close()
         finally:
             await client.close()
@@ -170,6 +197,8 @@ def create_shops(
     app = FastAPI(lifespan=lifespan, openapi_url=None)
     install_error_handlers(app)
     protect_shop_api(app, settings)
+    # The last one that is added is the first one that a visit meets.
+    app.add_middleware(OwnAddresses, settings=settings, hosted=lambda: app.state.hosted)
 
     @app.exception_handler(DatabaseUnavailable)
     async def away(request: Request, _: Exception) -> Response:
@@ -231,9 +260,12 @@ def create_shops(
                     return protected(leading, STORE_POLICY + FRAMES)
         store = app.state.shops.get(deployment_id)
         if store and store.state == "ready":
-            return await store_page(
+            answer = await store_page(
                 store, request, FRAMES, KEEP, lines(privacy=bool(settings.terms_version))
             )
+            if not testing and answer.status_code == 200 and request.method == "GET":
+                note_page(app.state.visitors, store.store_id, request)
+            return answer
         if testing and store and store.state == "failed":
             return note(NOT_STARTED, "It could not be started", "", FRAMES)
         return note(503, "This store is opening", "It takes a moment.", FRAMES, refresh=True)

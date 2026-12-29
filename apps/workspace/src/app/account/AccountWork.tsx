@@ -10,10 +10,10 @@ import { callApi, saveFile, type Account, type ApiError } from "@/lib/api";
 import { explain, fill, textsFor, type Language } from "@/lib/language";
 
 type Part = "email" | "password" | "download" | "delete";
-type Props = { account: Account; language: Language; deleteDay: string | null; secondStep: boolean; safety: ReactNode };
+type Props = { account: Account; language: Language; deleteDay: string | null; secondStep: boolean; creditsOn: boolean; safety: ReactNode };
 
 /** Signing in, taking one's data along, and leaving. */
-export function AccountWork({ account, language, deleteDay, secondStep, safety }: Props) {
+export function AccountWork({ account, language, deleteDay, secondStep, creditsOn, safety }: Props) {
   const router = useRouter();
   const all = textsFor(language);
   const t = all.account;
@@ -79,7 +79,7 @@ export function AccountWork({ account, language, deleteDay, secondStep, safety }
           </span>
         </h2>
         <p><strong className="address">{account.email}</strong></p>
-        {!account.confirmed && <ConfirmAddress language={language} mail={account.mail} />}
+        {!account.confirmed && <ConfirmAddress language={language} mail={account.mail} creditsOn={creditsOn} />}
         {account.mail &&
           part("email", t.changeEmail, (cancel) => (
             <PasswordForm

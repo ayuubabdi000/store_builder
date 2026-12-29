@@ -1,6 +1,7 @@
 """The adapter for services that use OpenAI's request format, without calling a real one."""
 
 import json
+from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -41,7 +42,11 @@ class Clock:
 
 
 def build(
-    answers: list[Any], seen: list[httpx.Request], clock: Clock, per_minute: int = 0
+    answers: list[Any],
+    seen: list[httpx.Request],
+    clock: Clock,
+    per_minute: int = 0,
+    send_format: bool = False,
 ) -> CompatibleCodingModel:
     def handle(request: httpx.Request) -> httpx.Response:
         seen.append(request)
@@ -52,7 +57,7 @@ def build(
         return answer
 
     return CompatibleCodingModel(
-        URL, KEY, NAME, per_minute, httpx.MockTransport(handle), clock, clock.sleep
+        URL, KEY, NAME, per_minute, httpx.MockTransport(handle), clock, clock.sleep, send_format
     )
 
 
@@ -255,3 +260,53 @@ async def test_the_settings_choose_it() -> None:
     )
     async with open_coding_model(settings) as model:
         assert isinstance(model, CompatibleCodingModel) and model.name == "compatible"
+
+
+# The form of an answer
+
+
+async def ask_forms(*answers: httpx.Response, times: int = 1) -> tuple[Any, list[Any]]:
+    """What came back in the end, and which form each request asked for."""
+    seen: list[httpx.Request] = []
+    model = build(list(answers), seen, Clock(), send_format=True)
+    request = replace(REQUEST, send_format=True)
+    result: Any = None
+    try:
+        for _ in range(times):
+            try:
+                result = await model.generate(request)
+            except ModelRefused as error:
+                result = error
+    finally:
+        await model.close()
+    forms = [json.loads(one.content).get("response_format", {}).get("type") for one in seen]
+    return result, forms
+
+
+async def test_a_service_that_knows_the_schema() -> None:
+    reply, forms = await ask_forms(httpx.Response(200, json=GOOD))
+    assert reply.text == '{"a": 1}' and forms == ["json_schema"]
+
+
+async def test_a_service_that_knows_no_form_is_asked_once() -> None:
+    """It gets the same question without a form at once, and later ones never have it."""
+    no, yes = failed(400, "unknown_field"), httpx.Response(200, json=GOOD)
+    reply, forms = await ask_forms(no, no, yes, times=2)
+    assert reply.text == '{"a": 1}'
+    assert forms == ["json_schema", "json_object", None, None]
+
+
+async def test_a_question_that_is_refused_for_itself() -> None:
+    """Then the form was not the reason, so the next question asks for it again."""
+    result, forms = await ask_forms(failed(400, "bad_words"), times=2)
+    assert isinstance(result, ModelRefused) and result.code == "model_refused"
+    assert forms == ["json_schema", "json_object", None] * 2
+
+
+async def test_designs_and_a_setting_that_is_off() -> None:
+    for on, wants in ((True, False), (False, True)):
+        seen: list[httpx.Request] = []
+        model = build([httpx.Response(200, json=GOOD)], seen, Clock(), send_format=on)
+        await model.generate(replace(REQUEST, send_format=wants))
+        await model.close()
+        assert "response_format" not in json.loads(seen[0].content)

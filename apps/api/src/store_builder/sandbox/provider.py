@@ -7,6 +7,7 @@ the same way. Whatever comes out is untrusted, because the store's code may have
 import asyncio
 import json
 import logging
+import os
 from collections import deque
 from collections.abc import AsyncIterator, Mapping
 from contextlib import AbstractAsyncContextManager, asynccontextmanager, suppress
@@ -17,8 +18,9 @@ from store_builder.core.config import Settings
 
 logger = logging.getLogger(__name__)
 Program = Literal["check", "preview", "shop"]  # "shop" is a preview that shoppers see
-# Published stores on one server. Each really uses about half of its memory limit.
-MOST_SHOPS = 6
+# Published stores on one server. Each really uses about half of its memory limit. Read directly,
+# because the runner has no other settings.
+MOST_SHOPS = int(os.environ.get("MOST_SHOPS") or 6)
 MOST_LINE = 16_000_000  # bytes in one message
 FOLDER = "rw,noexec,nosuid,nodev,uid=1000,gid=1000"
 LIMITS = [

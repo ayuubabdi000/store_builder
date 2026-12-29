@@ -1,6 +1,8 @@
 import { Photo } from "@/components/Photo";
-import type { Product } from "@/lib/api";
+import type { ApiError, Product } from "@/lib/api";
 import { money } from "@/lib/money";
+import { date } from "@/lib/texts";
+import { LowerPrice } from "./LowerPrice";
 
 type Props = {
   path: string;
@@ -9,11 +11,13 @@ type Props = {
   busy: boolean;
   edit: () => void;
   remove: () => void;
+  helps: boolean; // for somebody else, so without discounts
+  act: (method: string, path: string, body?: unknown) => Promise<ApiError | null>;
 };
 
 const sources = { found: "Marketplace find", generated: "Sample", manual: "Added by you" };
 
-export function ProductCard({ path, product, replacing, busy, edit, remove }: Props) {
+export function ProductCard({ path, product, replacing, busy, edit, remove, act, helps }: Props) {
   const prices = product.variants.map((variant) => variant.price_minor);
   const lowest = prices.length > 0 ? Math.min(...prices) : product.price_minor;
   const varies = prices.some((price) => price !== lowest);
@@ -52,6 +56,11 @@ export function ProductCard({ path, product, replacing, busy, edit, remove }: Pr
       {product.notes.map((note) => (
         <p key={note} className="problem">{note}</p>
       ))}
+      {product.usual_minor !== null && product.variants.length === 0 && (
+        <p className="hint">Now {money(product.now_minor)} {product.currency}, before {money(product.usual_minor)} {product.currency}</p>
+      )}
+      {product.changed && <p className="hint" suppressHydrationWarning>Changed by {product.changed.who} on {date(product.changed.at)}</p>}
+      {product.approved && !helps && <LowerPrice product={product} busy={busy} act={act} />}
       <div className="actions">
         <button type="button" className="quiet" disabled={busy} onClick={edit}>
           Edit<span className="hidden-label"> {product.name}</span>

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { priceLabel } from "@/lib/catalog";
 import { getProduct, getProducts } from "@/lib/commerce";
 import { config } from "@/lib/config";
+import { Reviews } from "@/lib/Reviews";
 import { t } from "@/lib/text";
 import { ProductDetails } from "@/sections/ProductDetails";
 
@@ -30,5 +31,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const [product, products] = await Promise.all([getProduct((await params).slug), getProducts()]);
   if (!product) notFound();
-  return <ProductDetails product={product} products={products} />;
+  return (
+    <>
+      <ProductDetails product={product} products={products} />
+      <Reviews slug={product.slug} />
+    </>
+  );
 }

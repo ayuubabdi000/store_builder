@@ -5,10 +5,11 @@ Every text from an owner or a shopper is made safe with `e` or in `rows`.
 
 import html
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
+from uuid import UUID
 
 from store_builder.commerce.carts import CartView
 from store_builder.commerce.order_steps import (
@@ -22,9 +23,11 @@ from store_builder.core.database import Language, Record
 from store_builder.shopping.details import COLLECT, FIELDS, Details
 from store_builder.shopping.help import again_form, help_form, how_was_it, requests_box
 from store_builder.shopping.looks import TIMES, money, page, rows
+from store_builder.shopping.reviews import review_box
 from store_builder.shopping.words import WORDS
 
 e = html.escape
+PAPERS = {"paid": "receipt", "back": "money_back"}
 NO_TIMES = {"pay_hours": 0, "return_days": 0}  # not shown on the page with the full sum
 OTHER: dict[Language, tuple[Language, str]] = {"en": ("so", "Soomaali"), "so": ("en", "English")}
 
@@ -106,6 +109,8 @@ def details_form(
     language: Language,
     about: Record,
     known: list[Language],
+    *,
+    remembered: bool = False,
 ) -> str:
     words = WORDS[language]
 
@@ -126,7 +131,9 @@ def details_form(
             most = one.get("highest_minor")
             limit = words["highest"].format(price=money(most, cart.currency)) if most else ""
             pays.append((str(one["id"]), one.get("service") or words["cash"], limit, ""))
-    alert = ""
+    company = details.given.get("company") or "company" in details.problems
+    opened = " open" if company else ""
+    alert = f'<p class="box" role="status">{words["kept"]}</p>' if remembered else ""
     if details.problems:
         alert = f'<p class="problem" role="alert">{words["fix"]}</p>'
     address_wrong, address_text = _problem(details, "address")
@@ -156,7 +163,36 @@ def details_form(
             'type="email" autocomplete="email"',
             254,
         )
+        + _field(
+            details,
+            "code",
+            words["code"],
+            words["code_help"],
+            'autocomplete="off" autocapitalize="characters" spellcheck="false"',
+            40,
+        )
+        + f"<details{opened}>"
+        f"<summary>{words['company']}</summary>"
+        + _field(
+            details,
+            "company",
+            words["company_name"],
+            words["company_help"],
+            'autocomplete="organization"',
+            120,
+        )
+        + _field(details, "tax_number", words["tax_number"], "", 'autocomplete="off"', 40)
+        + "</details>"
+        + '<label class="pick"><input type="checkbox" name="keep" value="yes"'
+        + (" checked" if details.given.get("keep") else "")
+        + f"><span>{words['keep_details']} <small>{words['keep_help']}</small></span></label>"
         + f'<button name="do" value="check">{words["to_check_page"]}</button>'
+        + (
+            '<button class="plain" name="do" value="forget-details" formnovalidate>'
+            f"{words['forget_details']}</button>"
+            if remembered
+            else ""
+        )
         + _in_other(language, known, "change")
         + f"</form>{_about(about, words)}"
     )
@@ -182,6 +218,8 @@ def check_page(
         for one in cart.items
     ]
     cost = delivery["price_minor"]
+    if cart.code and not cart.code_trouble:
+        lines.append(_discount(cart.code, cart.discount_minor, currency, words))
     lines += [
         (_delivery_line(delivery, words), money(cost, currency) if cost else words["free"]),
         (words["total"], total),
@@ -191,7 +229,12 @@ def check_page(
     hidden = "".join(
         f'<input type="hidden" name="{name}" value="{e(details.given[name])}">' for name in FIELDS
     )
+    if details.given.get("keep"):
+        hidden += '<input type="hidden" name="keep" value="yes">'
     alert = f'<p class="problem" role="alert">{words["changed"]}</p>' if changed else ""
+    if cart.code_trouble:
+        said = trouble_words(cart, words)
+        alert += f'<p class="box warn" role="status">{e(said)}</p>'
     pay = details.payment.get("service") or words["cash"]
     return (
         f'{alert}<section class="box">{rows(lines, "sum")}</section>'
@@ -203,6 +246,16 @@ def check_page(
         f'<button class="plain" name="do" value="change">{words["change"]}</button>'
         f"{_in_other(language, known, 'check')}</form>"
     )
+
+
+def _discount(code: str, minor: int, currency: str, words: dict[str, Any]) -> tuple[str, str]:
+    return words["discount"].format(code=code), f"\N{MINUS SIGN}{money(minor, currency)}"
+
+
+def trouble_words(cart: CartView, words: dict[str, Any]) -> str:
+    """Why a code does not count."""
+    missing = money(cart.code_missing_minor or 0, cart.currency)
+    return str(words[cart.code_trouble or "code_unknown"]).format(price=missing)
 
 
 def _delivery_line(delivery: Record, words: dict[str, Any]) -> str:
@@ -404,7 +457,12 @@ class Around:
     link: str = ""  # the last part of the address
     reasons: Sequence[str] = ()  # what the shopper can say is wrong now
     help_given: Mapping[str, str] | None = None  # what could not be sent
+    help_trouble: str = ""  # the word for what is wrong with the photos
+    reviews: Mapping[UUID, Record] = field(default_factory=dict)  # by product
+    review_given: Mapping[str, str] | None = None
+    review_trouble: str = ""
     answer_given: Mapping[str, str] | None = None
+    papers: Sequence[Record] = ()  # receipts, the oldest first
     sells: bool = False  # so that the same can be ordered again
 
 
@@ -427,6 +485,8 @@ def order_page(
         for one in order["items"]
     ]
     cost = order["delivery"]["price_minor"]
+    if used := order.get("discount"):
+        lines.append(_discount(used["word"], used["minor"], currency, words))
     lines += [
         (
             _delivery_line(order["delivery"], words),
@@ -451,6 +511,11 @@ def order_page(
             closed=around.closed, changed=around.pay_changed,
         )  # fmt: skip
     asked = requests_box(order, language, times(order.get("requests", []), "at", now, words))
+    receipts = "".join(
+        f'<a class="go" href="/-/order/{around.link}/receipt/{one["number"]}?lang={language}">'
+        f"{words[PAPERS[one['kind']]].format(number=one['number'])}</a>"
+        for one in around.papers
+    )
     again = ""
     if around.sells and order["step"] in ("delivered", "canceled"):
         again = again_form(around.link, order["number"], language)
@@ -462,10 +527,13 @@ def order_page(
     body = (
         f"{said}{asked}<p>{e(text)}</p>{_money_notes(order, words, currency)}{pay}{keep}"
         f"{_save_link(around.address, words)}"
-        f'<section class="box"><h2>{words["products"]}</h2>{rows(lines, "sum")}{who}</section>'
+        f'<section class="box"><h2>{words["products"]}</h2>{rows(lines, "sum")}{who}'
+        f"{receipts}</section>"
         f'<section class="box"><h2>{words["happened"]}</h2>{_steps(order, now, words)}</section>'
-        f"{help_form(order, around.reasons, language, around.help_given)}"
-        f"{how_was_it(order, language, around.answer_given)}{again}"
+        f"{help_form(order, around.reasons, language, around.help_given, around.help_trouble)}"
+        f"{how_was_it(order, language, around.answer_given)}"
+        f"{review_box(order, around.reviews, language, around.review_given, around.review_trouble)}"
+        f"{again}"
         f"{_contact(order, around.about, words, around.closed)}"
         f"{_cancel(words, language) if order['step'] == 'to_pay' else ''}"
         f"<details{' open' if around.report_open else ''}><summary>{words['report']}</summary>"

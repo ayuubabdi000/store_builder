@@ -817,3 +817,57 @@ dd {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* A lowered price, and the one from before */
+.lowered {
+  font-weight: 700;
+}
+
+.usual {
+  font-weight: 400;
+  text-decoration-thickness: 1px;
+}
+
+.code {
+  max-width: 24rem;
+  margin-bottom: 1rem;
+}
+
+.code label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.code > div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.code input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* What people who bought it wrote */
+.reviews ul {
+  display: grid;
+  gap: 1.5rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reviews li {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.reviews p {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.reviews .reply {
+  padding-left: 1rem;
+  border-left: 3px solid var(--border);
+}

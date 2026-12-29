@@ -24,6 +24,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en" className={`${display.variable} ${text.variable}`} data-theme={theme}>
       <body>
+        {process.env.TEST_COPY === "on" && (
+          <p className="test-copy">
+            <meta name="robots" content="noindex" />
+            <strong>This is the test copy.</strong> Everything here is invented, and may be deleted at any time.
+          </p>
+        )}
         {children}
         <LegalLinks />
       </body>

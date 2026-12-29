@@ -10,6 +10,13 @@ from store_builder.core.database import AccountData, LimitReached, Record, Take
 from store_builder.usage.limits import Allowance, limit_reached, month_of
 from store_builder.workspaces.access import closed_for
 
+NO_NAME = "New store"  # until its brand has one (009, FR-805)
+
+
+class Helps(BaseModel):
+    orders: bool
+    products: bool
+
 
 class WorkspaceView(BaseModel):
     id: UUID
@@ -18,6 +25,7 @@ class WorkspaceView(BaseModel):
     store_status: str
     closed_for: list[str]  # why shoppers cannot open it. Empty for an open store.
     delete_at: datetime | None = None
+    helps: Helps | None = None  # nothing for the owner
 
 
 class WorkspaceListItem(WorkspaceView):
@@ -25,6 +33,7 @@ class WorkspaceListItem(WorkspaceView):
 
 
 def view(record: Record) -> WorkspaceView:
+    helper = record.get("helper")
     return WorkspaceView(
         id=record["_id"],
         name=record["name"],
@@ -32,6 +41,7 @@ def view(record: Record) -> WorkspaceView:
         store_status=record["store"]["status"],
         closed_for=closed_for(record["store"]),
         delete_at=record.get("delete_at"),
+        helps=Helps(orders=helper["orders"], products=helper["products"]) if helper else None,
     )
 
 
@@ -48,7 +58,10 @@ async def create_workspace(
         "public_access": False,
         "created_at": now,
     }
-    brief: Record = {"_id": uuid4(), "store_id": store["_id"], "updated_at": now}
+    # Whoever has a store already sells in the same country, unless they say something else.
+    before = next(iter(await accounts.other_stores(owner_id)), {}).get("brief", {})
+    same = {name: before[name] for name in ("country", "currency") if before.get(name)}
+    brief: Record = {"_id": uuid4(), "store_id": store["_id"], "updated_at": now, **same}
     within = Take(owner_id, month_of(now), {}, allowance.limits) if allowance else None
     try:
         await accounts.create_workspace(workspace, store, brief, within)
@@ -58,10 +71,14 @@ async def create_workspace(
 
 
 async def list_workspaces(accounts: AccountData, owner_id: UUID) -> list[WorkspaceListItem]:
+    """The own ones first, then those of others in which this person helps."""
     return [
         WorkspaceListItem(
             **view(record).model_dump(),
             brief_submitted=bool(record.get("brief", {}).get("submitted_at")),
         )
-        for record in await accounts.list_workspaces(owner_id)
+        for record in [
+            *await accounts.list_workspaces(owner_id),
+            *await accounts.list_helped(owner_id),
+        ]
     ]

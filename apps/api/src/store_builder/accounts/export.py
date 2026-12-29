@@ -120,6 +120,23 @@ async def _store(
         "products": products,
         "orders": orders,
         "change_requests": requests,
+        "receipts": [
+            {name: _plain(value) for name, value in one.items() if name not in _INSIDE}
+            for one in await store.find("receipts", {}, sort=[("number", 1)], limit=100_000)
+        ],
+        "product_reviews": [
+            {name: _plain(value) for name, value in one.items() if name not in _INSIDE}
+            for one in await store.find("product_reviews", {}, sort=[("at", 1)], limit=100_000)
+        ],
+        "helpers": [
+            {name: _plain(value) for name, value in one.items() if name in _HELPER}
+            for one in await store.find("helpers", {}, limit=1000)
+        ],
+        "visitors": [
+            {name: _plain(value) for name, value in one.items() if name not in _INSIDE}
+            for one in await store.find("visit_days", {}, sort=[("day", 1)], limit=100)
+        ],
+        "web_address": _plain((workspace["store"].get("domain") or {}).get("address")),
         "questions_about_rules": [
             {k: _plain(one.get(k)) for k in ("state", "objection", "answer", "at", "decided_at")}
             for one in await store.rules.of_store(store.store_id)
@@ -166,10 +183,12 @@ async def _pictures(archive: zipfile.ZipFile, folder: str, store: StoreData) -> 
     return pictures
 
 
+_INSIDE = ("_id", "store_id", "order_id")
+_HELPER = ("email", "orders", "products", "state", "invited_at", "joined_at")
 # What only a real order has.
 _REAL_ORDER = ("step", "steps", "customer_phone", "customer_address", "language", "delivery",
                "payment", "goods_minor", "pay_until", "ended_at", "requests", "answer",
-               "return_days")  # fmt: skip
+               "return_days", "company", "tax_rate", "discount")  # fmt: skip
 
 
 def _order(order: Record) -> Record:
@@ -236,6 +255,14 @@ def _page(account: Record, stores: list[Record]) -> str:
         f"<p>Account: {e(account['email'])}, since {e(account['created_at'][:10])}</p>",
         "<p>The same data for programs is in <code>data.json</code>.</p>",
     ]
+    if account["credits"]["changes"]:
+        parts.append(f"<h2>Credits</h2><p>{account['credits']['left']} are left.</p><table>")
+        parts.append("<tr><th>Day</th><th>What</th><th>How many</th><th>Left</th></tr>")
+        for one in account["credits"]["changes"]:
+            about = ", ".join(str(one[k]) for k in ("what", "work", "store", "why") if k in one)
+            row = (one["at"][:10], about, str(one["amount"]), str(one["after"]))
+            parts.append("<tr>" + "".join(f"<td>{e(text)}</td>" for text in row) + "</tr>")
+        parts.append("</table>")
     for store in stores:
         parts.append(f"<h2>{e(store['name'])}</h2>")
         if store["address"]:

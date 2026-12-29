@@ -4,15 +4,17 @@ A saved version is never edited. Every change adds a new one, so an approval alw
 exactly what the owner saw.
 """
 
+import asyncio
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 
 from store_builder.agents.brand import FONTS, look_problems
 from store_builder.agents.schemas import BrandProfile, BrandText, Colors, Name, Strict
 from store_builder.auth.routes import CurrentUser
+from store_builder.commerce.brand_pdf import brand_pdf
 from store_builder.core.database import (
     ConditionFailed,
     DuplicateRecord,
@@ -24,6 +26,7 @@ from store_builder.core.events import new_event
 from store_builder.jobs.queue import ClaimedJob, job_running, unfinished_job
 from store_builder.models_gateway.stand_in import NAME as STAND_IN
 from store_builder.workspaces.access import Workspace
+from store_builder.workspaces.service import NO_NAME
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/brand", tags=["brand"])
 MAKES_BRANDS = ("create_store", "create_brand")
@@ -125,6 +128,7 @@ async def save_generated(job: ClaimedJob, brand_id: UUID, profile: BrandProfile)
     revision = latest["revision"] + 1 if latest else 1
     draft = _draft(brand_id, revision, profile, job.services.model.name)
     await job.insert("brand_profiles", draft, first=OLD_DRAFTS)
+    await job.store.rename(profile.name, {NO_NAME, latest["name"] if latest else NO_NAME})
 
 
 def _changed() -> AppError:
@@ -184,7 +188,19 @@ async def edit(body: Edit, workspace: Workspace) -> BrandView:
         await store.insert("brand_profiles", new, first=OLD_DRAFTS)
     except DuplicateRecord:
         raise _changed() from None
+    await store.rename(new["name"], {NO_NAME, old["name"]})
     return await _view(store, new)
+
+
+@router.post("/pdf")
+async def as_pdf(workspace: Workspace) -> Response:
+    """The newest brand, as the page shows it. It is made now, and not kept."""
+    brand = await latest_brand(workspace.store)
+    if brand is None:
+        raise not_found()
+    file = await asyncio.to_thread(brand_pdf, brand)
+    headers = {"Content-Disposition": 'attachment; filename="brand.pdf"'}
+    return Response(file, media_type="application/pdf", headers=headers)
 
 
 @router.post("/approve")

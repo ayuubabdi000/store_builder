@@ -47,12 +47,12 @@ strangers. Real orders are built, with money that goes directly to the owner, bu
 |---|---------|-----|
 | ~~C1~~ | ~~Real payments~~. **Built on 2026-12-27**: shoppers pay the owner directly, by mobile money, bank, or cash, and the owner confirms it. Money back is noted, not sent. Automatic payment with a company is not built. | Switched off until the lawyer has agreed |
 | ~~C2~~ | ~~Shipping: areas, costs, and steps such as "on the way"~~ | **Built on 2026-12-27** |
-| C3 | Taxes for each country | You, with an accountant |
+| C3 | Taxes for each country. **Receipts with one tax rate for each store were built on 2026-12-28.** Open: which rate is right, what must be on a receipt, and how long they must be kept. | You, with an accountant |
 | ~~C4~~ | ~~Stock, so that nobody buys what does not exist~~ | **Built on 2026-12-27** |
 | C5 | Emails to shoppers about their order. **Built on 2026-12-27**, one for each step. | Needs A3 |
 | C5b | **The lawyer's answer to three questions**: Store Builder's part in a sale, the text about returns, and whether showing payment details needs a permission in Somalia | You, with the lawyer |
 | C5c | **One complete order on the real server with a real phone**, before the first real shopper | You, with [quickstart.md](../specs/005-customer-journey/quickstart.md) |
-| C6 | Each owner's own web address, such as `honeywick.com` | I build it |
+| C6 | Each owner's own web address, such as `honeywick.com`. Built on 2026-12-28, **switched off, and not tried on a real server.** | One trial, together with you |
 | ~~C7~~ | ~~Stores in Google.~~ Test stores ask search engines to stay away. The owner of a store with real orders can let them in. | **Built on 2026-12-28** |
 | C7b | **Smaller pictures for phones.** Built on 2026-12-28: the big photo of a product comes after 3.6 seconds instead of 13.4, and after 5.6 in stores from before. | Nothing |
 | C8 | Permission for suppliers' photos and texts. The owner confirms photos, but nobody checks it. | Each owner |
@@ -93,7 +93,7 @@ These are not mistakes. They are how it is built now.
 
 | What | Limit |
 |------|-------|
-| Text that the AI reads and writes | 60,000 units, or 250,000 for a store's design |
+| Text that the AI reads and writes | 47,000 units for a new store's texts, 60,000 for others, or 250,000 for a store's design |
 | Marketplace searches | 30, because each one costs money |
 | Tries when an answer is wrong | 3 |
 | Files that one change of the look may touch | 20 |

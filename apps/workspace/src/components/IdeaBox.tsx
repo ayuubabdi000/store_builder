@@ -1,18 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type Brief, type Workspace } from "@/lib/api";
 import { ideaBeforeSignIn, unsavedBrief } from "@/lib/unsaved";
 
-/** The large box for a store idea. Visitors sign up first, and their idea waits for them. */
+/** One input for a store idea, like in a chat. Visitors sign up first, and their idea waits for them. */
 export function IdeaBox({ signedIn }: { signedIn: boolean }) {
   const router = useRouter();
-  const nameInput = useRef<HTMLInputElement>(null);
   const [idea, setIdea] = useState("");
-  const [problem, setProblem] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -29,13 +27,9 @@ export function IdeaBox({ signedIn }: { signedIn: boolean }) {
       return router.push("/register");
     }
 
-    const name = nameInput.current?.value.trim() ?? "";
     setError(null);
-    setProblem(name ? null : "Give your store a name.");
-    if (!name) return nameInput.current?.focus();
-
     setBusy(true);
-    const created = await callApi<Workspace>("POST", "/workspaces", { name });
+    const created = await callApi<Workspace>("POST", "/workspaces", {});
     if (!created.ok) {
       setBusy(false);
       return setError(created.error);
@@ -49,44 +43,36 @@ export function IdeaBox({ signedIn }: { signedIn: boolean }) {
     router.push(path);
   }
 
+  /** Enter sends, as in a chat. On a phone it makes a new line, because there is no Shift key to hold. */
+  function onKey(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    event.preventDefault();
+    if (idea.trim() && !busy) event.currentTarget.form?.requestSubmit();
+  }
+
   return (
-    <form className="idea" onSubmit={submit} noValidate>
+    <form className="chat" onSubmit={submit} noValidate>
       {error && <Notice error={error} />}
-      <label htmlFor="idea" className="hidden-label">
-        Describe your store idea
-      </label>
-      <textarea
-        id="idea"
-        rows={2}
-        maxLength={2000}
-        value={idea}
-        placeholder="A shop for hand-poured candles made from local beeswax…"
-        onChange={(event) => setIdea(event.target.value)}
-      />
-      <div className="idea-bar">
-        {signedIn ? (
-          <>
-            <label htmlFor="name" className="hidden-label">
-              Store name
-            </label>
-            <input
-              ref={nameInput}
-              id="name"
-              maxLength={80}
-              autoComplete="off"
-              placeholder="Store name"
-              aria-invalid={Boolean(problem)}
-              aria-describedby={problem ? "name-problem" : undefined}
-            />
-          </>
-        ) : (
-          <span className="hint">Create an account to continue</span>
-        )}
-        <button type="submit" disabled={busy}>
-          {signedIn ? (busy ? "Creating…" : "Create store") : "Start building"} <Icon name="next" />
+      <div className="chat-box">
+        <label htmlFor="idea" className="hidden-label">
+          Describe your store idea
+        </label>
+        <textarea
+          id="idea"
+          rows={1}
+          maxLength={2000}
+          value={idea}
+          placeholder="A shop for hand-poured candles made from local beeswax…"
+          onChange={(event) => setIdea(event.target.value)}
+          onKeyDown={onKey}
+        />
+        <button type="submit" disabled={busy} title={signedIn ? "Create store" : "Start building"}>
+          <Icon name="send" />
+          <span className="hidden-label">{signedIn ? (busy ? "Creating…" : "Create store") : "Start building"}</span>
         </button>
       </div>
-      {problem && <p id="name-problem" className="problem">{problem}</p>}
+      {!signedIn && <p>Create an account to continue</p>}
     </form>
   );
 }

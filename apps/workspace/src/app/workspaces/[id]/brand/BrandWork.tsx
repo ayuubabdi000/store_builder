@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ExampleNote } from "@/components/ExampleNote";
 import { Notice } from "@/components/Notice";
+import { Price, usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
 import { failureOf, isUnfinished, type Brand, type Job } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
 import { BrandForm } from "./BrandForm";
+import { DownloadBrand } from "./DownloadBrand";
 
 type Props = {
   path: string;
@@ -23,6 +25,7 @@ export function BrandWork({ path, planConfirmed, firstJob, firstBrand }: Props) 
     firstJob,
     firstBrand,
   );
+  const price = usePrice();
   const [changed, setChanged] = useState(false);
   const [request, setRequest] = useState("");
   const unfinished = Boolean(isUnfinished(job));
@@ -31,7 +34,7 @@ export function BrandWork({ path, planConfirmed, firstJob, firstBrand }: Props) 
 
   async function suggest(event?: FormEvent) {
     event?.preventDefault();
-    const failed = await act("POST", "/jobs", { kind: "create_brand", request: request.trim() });
+    const failed = await act("POST", "/jobs", { kind: "create_brand", request: request.trim() }, price("create_brand"));
     if (!failed) setRequest("");
   }
 
@@ -82,6 +85,8 @@ export function BrandWork({ path, planConfirmed, firstJob, firstBrand }: Props) 
         />
       )}
 
+      {brand && !working && !changed && <DownloadBrand path={path} />}
+
       {!unfinished &&
         (!planConfirmed ? (
           <p>
@@ -92,6 +97,7 @@ export function BrandWork({ path, planConfirmed, firstJob, firstBrand }: Props) 
           <div className="finish">
             <button type="button" disabled={busy} onClick={() => suggest()}>
               {failure ? "Try again" : "Create my brand"}
+              <Price kind="create_brand" />
             </button>
             <p className="hint" role="status">
               {job?.status === "cancelled" && "Cancelled. Your plan is safe."}
@@ -119,6 +125,7 @@ export function BrandWork({ path, planConfirmed, firstJob, firstBrand }: Props) 
               </div>
               <button type="submit" className="quiet" disabled={busy}>
                 Suggest a new brand
+                <Price kind="create_brand" />
               </button>
             </form>
           )

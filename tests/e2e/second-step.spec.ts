@@ -4,6 +4,9 @@ import { expect, test } from "@playwright/test";
 import { check, problems } from "./check";
 import { codeNow, keyOf } from "./operator";
 
+// Other tests in this run note things that they do on purpose.
+test.beforeEach(() => void problems.splice(0));
+
 const PASSWORD = "a long test password";
 
 test("an owner protects an account with a second step, and gets in with a spare code", async ({ page, browser }) => {
@@ -14,7 +17,7 @@ test("an owner protects an account with a second step, and gets in with a spare 
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByLabel("Store name")).toBeVisible();
+  await expect(page.getByLabel("Describe your store idea")).toBeVisible();
 
   await page.goto("/account");
   const card = page.getByRole("region", { name: /^A second step when signing in/ });
@@ -52,7 +55,7 @@ test("an owner protects an account with a second step, and gets in with a spare 
   await expect(other.getByText("That code is not right, or was used already.")).toBeVisible();
   await other.getByLabel("Code").fill(spare[0]!);
   await other.getByLabel("Code").press("Enter");
-  await expect(other.getByLabel("Store name")).toBeVisible();
+  await expect(other.getByLabel("Describe your store idea")).toBeVisible();
 
   // The first device sees the other one, and ends it.
   await page.reload();

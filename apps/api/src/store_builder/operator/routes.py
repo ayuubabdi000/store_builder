@@ -29,6 +29,9 @@ from store_builder.core.errors import AppError, error_response, not_found
 from store_builder.core.events import new_event
 from store_builder.health.status import look
 from store_builder.operator.command import Refused, invite, link
+from store_builder.operator.credits import account_credits, dear_kinds
+from store_builder.operator.credits import router as credit_router
+from store_builder.operator.plans import router as plan_router
 from store_builder.operator.proof import step_of
 from store_builder.sandbox.provider import MOST_SHOPS
 from store_builder.trust import checking
@@ -91,7 +94,8 @@ async def overview(request: Request) -> dict[str, Any]:
     settings: Settings = request.app.state.settings
     now = datetime.now(UTC)
     parts = await look(settings, request.app.state.mongo, now)
-    return {**await data_of(request).numbers(now), "parts": parts}
+    numbers = await data_of(request).numbers(now)
+    return {**numbers, "parts": parts, "dear": await dear_kinds(request)}
 
 
 class Search(Strict):
@@ -117,7 +121,8 @@ async def _account(request: Request, account_id: UUID) -> Record:
 
 @router.get("/accounts/{account_id}")
 async def account(account_id: UUID, request: Request) -> Record:
-    return {**await _account(request, account_id), "normal": NORMAL}
+    found = await _account(request, account_id)
+    return {**found, "normal": NORMAL, "credits": await account_credits(request, account_id)}
 
 
 class Block(Strict):
@@ -224,6 +229,29 @@ async def decide(store_id: UUID, body: Decision, request: Request) -> None:
     await data_of(request).decide(store_id, body.decision, body.note)
     note = request.app.state.access.note
     await note("report_decided", owner, on_store=store_id, reason=f"{body.decision}: {body.note}")
+
+
+class ReviewDecision(Strict):
+    decision: Literal["kept", "removed"]
+    why: Reason  # the owner reads it, and the shopper too if it is removed
+
+
+@router.get("/product-reviews")
+async def reported_reviews(request: Request) -> list[Record]:
+    return await data_of(request).reported_reviews()
+
+
+@router.post("/product-reviews/{review_id}", status_code=204)
+async def decide_reported(review_id: UUID, body: ReviewDecision, request: Request) -> None:
+    store_id = await data_of(request).decide_review(review_id, body.decision, body.why)
+    if store_id is None:
+        raise AppError(
+            409, "decided_already", "This was decided in the meantime.", "Look at the list again."
+        )
+    owner = await data_of(request).owner_of(store_id)
+    note = request.app.state.access.note
+    reason = f"{body.decision}: {body.why}"
+    await note("product_review_decided", owner, on_store=store_id, reason=reason)
 
 
 @router.get("/requests")
@@ -570,3 +598,7 @@ async def add_leak(body: Leak, request: Request) -> None:
 async def add_note(leak_id: UUID, body: Note, request: Request) -> None:
     if not await data_of(request).note_on_leak(leak_id, body.text):
         raise not_found()
+
+
+router.include_router(plan_router)
+router.include_router(credit_router)

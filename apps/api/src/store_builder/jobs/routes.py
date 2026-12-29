@@ -1,11 +1,12 @@
 """Starting jobs and reading their status (FR-011, FR-012)."""
 
 import logging
+from dataclasses import replace
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from store_builder.auth.routes import CurrentUser
@@ -14,11 +15,16 @@ from store_builder.core.errors import AppError, ErrorBody, not_found
 from store_builder.jobs.queue import FAILURES, cancel, enqueue, resume
 from store_builder.jobs.registry import KINDS
 from store_builder.models_gateway.stand_in import NAME as STAND_IN
+from store_builder.usage.limits import NEEDS
 from store_builder.workspaces.access import Workspace
 from store_builder.workspaces.briefs import Text
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/workspaces/{workspace_id}/jobs", tags=["jobs"])
+
+
+# Only for failures that come from the request, after the first ones of a month (FR-704 of 008).
+CHARGED = " It was charged, because too many requests of this month did not work."
 
 
 class NewJob(BaseModel):
@@ -59,6 +65,9 @@ def _view(job: Record) -> JobView:
     if job["status"] == "failed":
         code = job.get("error_code") or "unexpected"
         message, next_action = FAILURES.get(code, FAILURES["unexpected"])
+        held = job.get("reserved", {})
+        if held.get("credits") and job.get("settled"):
+            next_action += CHARGED if held["purses"] else " Your credits are back."
         error = ErrorBody(
             code=code,
             message=message,
@@ -88,7 +97,7 @@ def _view(job: Record) -> JobView:
 
 
 @router.post("", status_code=202)
-async def start(body: NewJob, workspace: Workspace, user: CurrentUser) -> JobView:
+async def start(body: NewJob, workspace: Workspace, user: CurrentUser, request: Request) -> JobView:
     kind = KINDS.get(body.kind)
     if kind is None or not kind.startable:
         raise AppError(
@@ -103,7 +112,12 @@ async def start(body: NewJob, workspace: Workspace, user: CurrentUser) -> JobVie
             422, "request_missing", "Say what you want to change first.", "Describe one change."
         )
     await kind.check(workspace.store)
-    job = await enqueue(workspace.store, body.kind, kind.version, user.id, body.request or None)
+    needs = None
+    if kind.pictures and request.app.state.settings.image_model_provider != "off":
+        needs = replace(NEEDS[body.kind], pictures=await kind.pictures(workspace.store))
+    job = await enqueue(
+        workspace.store, body.kind, kind.version, user.id, body.request or None, needs=needs
+    )
     logger.info(
         "job queued",
         extra={"job_id": job["_id"], "store_id": workspace.store.store_id, "user_id": user.id},

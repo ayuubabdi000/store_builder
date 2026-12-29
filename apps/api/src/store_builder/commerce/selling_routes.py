@@ -11,6 +11,7 @@ from pydantic import BeforeValidator, Field, field_validator
 from store_builder.accounts.password import confirm_password
 from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import Accounts, CurrentUser
+from store_builder.commerce.known import ForSelling, for_selling
 from store_builder.commerce.products import ACTIVE
 from store_builder.commerce.selling import (
     MOST_AREAS,
@@ -20,6 +21,7 @@ from store_builder.commerce.selling import (
     Method,
     Missing,
     Real,
+    Tax,
     clean_returns,
     incomplete,
     is_real,
@@ -52,10 +54,12 @@ class SellingView(Strict):
     returns: str
     return_days: int
     pay_hours: int
+    tax: Tax
     revision: int
     currency: str
     real: Real | None
     missing: list[Missing]
+    suggested: ForSelling  # what the owner has said elsewhere. Nothing of it is saved.
 
 
 class Delivery(Strict):
@@ -72,6 +76,10 @@ class Delivery(Strict):
         if len({one.name.casefold() for one in areas}) != len(areas):
             raise ValueError("Give each area a different name.")
         return areas
+
+
+class TaxOf(Tax):
+    revision: int = Field(ge=0)
 
 
 class Methods(Strict):
@@ -99,7 +107,7 @@ async def _currency(store: StoreData) -> str:
 
 async def _view(store: StoreData, accounts: AccountData, user_id: UUID) -> SellingView:
     selling, about = await ways(store), await store.about()
-    same = ("collect", "returns", "return_days", "pay_hours", "revision")
+    same = ("collect", "returns", "return_days", "pay_hours", "tax", "revision")
     return SellingView(
         methods=[Method(**one) for one in selling["methods"]],
         areas=[Area(**one) for one in selling["areas"]],
@@ -107,6 +115,7 @@ async def _view(store: StoreData, accounts: AccountData, user_id: UUID) -> Selli
         currency=await _currency(store),
         real=Real(**about["real"]) if about.get("real") else None,
         missing=missing_parts(selling, about, await _confirmed(accounts, user_id)),
+        suggested=await for_selling(store, accounts, user_id),
     )
 
 
@@ -174,6 +183,19 @@ async def save_delivery(
         return {**same, "areas": with_ids(body.areas, old["areas"])}
 
     await _save(workspace.store, body.revision, "delivery", user.id, change)
+    return await _view(workspace.store, accounts, user.id)
+
+
+@router.put("/tax")
+async def save_tax(
+    body: TaxOf, workspace: Workspace, user: CurrentUser, accounts: Accounts
+) -> SellingView:
+    """For orders from now on. Those that are there keep their rate."""
+
+    def change(old: Record) -> Record:
+        return {"tax": body.model_dump(exclude={"revision"})}
+
+    await _save(workspace.store, body.revision, "tax", user.id, change)
     return await _view(workspace.store, accounts, user.id)
 
 

@@ -30,6 +30,7 @@ x-settings: &settings
   IMAGE_MODEL_PROVIDER: ${IMAGE_MODEL_PROVIDER:-off}
   DEPLOYMENT_PROVIDER: ${DEPLOYMENT_PROVIDER:-off}
   SHOPS_ORIGIN: https://${SHOPS_DOMAIN:-shops.${DOMAIN}}
+  OWN_ADDRESSES: ${OWN_ADDRESSES:-off}
   SHOPS_ADDRESS: http://store-builder-shops:8003
   SANDBOX_PROVIDER: runner
   SANDBOX_RUNNER: store-builder-runner:8002
@@ -39,6 +40,14 @@ x-settings: &settings
   LANGUAGES: ${LANGUAGES:-en}
   TERMS_VERSION: ${TERMS_VERSION:-}
   REAL_ORDERS: ${REAL_ORDERS:-off}
+  MOST_SHOPS: "6" # stores online at once
+
+# Only for the API and the worker. No other program, and no store, gets the key.
+x-payments: &payments
+  PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-off}
+  CHAINPAYMENTS_ENVIRONMENT: ${CHAINPAYMENTS_ENVIRONMENT:-live}
+  CHAINPAYMENTS_API_KEY: ${CHAINPAYMENTS_API_KEY:-}
+  CHAINPAYMENTS_COINS: ${CHAINPAYMENTS_COINS:-tron/usdt,polygon/usdc}
 
 services:
   store-builder-mongo:
@@ -87,11 +96,12 @@ services:
       - --forwarded-allow-ips=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
       - --no-server-header
     environment:
-      <<: *settings
       ALLOWED_EMAILS: ${ALLOWED_EMAILS:?}
       WATCH_KEY: ${WATCH_KEY:-}
       OPERATOR_ACCOUNT: ${OPERATOR_ACCOUNT:-}
       OPERATOR_SECRET: ${OPERATOR_SECRET:-}
+      <<: [*settings, *payments]
+      CHAINPAYMENTS_WEBHOOK_SECRET: ${CHAINPAYMENTS_WEBHOOK_SECRET:-}
       ACCOUNT_SECRET: ${ACCOUNT_SECRET:-}
       BACKUP_SIGN: /signs/backup
     volumes: [signs:/signs:ro]
@@ -114,9 +124,9 @@ services:
       traefik.http.routers.sb-api.entrypoints: websecure
       traefik.http.routers.sb-api.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
       traefik.http.routers.sb-api.service: sb-api
-      # Only what the photo search and the watcher need is on the public address.
+      # Only what the photo search, the watcher, and the payment service need is on the public address.
       traefik.http.routers.sb-public.rule: >-
-        Host(`api.${DOMAIN}`) && (PathPrefix(`/api/v1/search-photos`) || Path(`/health`) || Path(`/status`))
+        Host(`api.${DOMAIN}`) && (PathPrefix(`/api/v1/search-photos`) || Path(`/health`) || Path(`/status`) || Path(`/hooks/chainpayments`))
       traefik.http.routers.sb-public.entrypoints: websecure
       traefik.http.routers.sb-public.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
       traefik.http.routers.sb-public.service: sb-api
@@ -125,12 +135,14 @@ services:
     <<: *program
     command: [python, -m, store_builder.jobs.worker]
     environment:
-      <<: *settings
-      WORKER_CONCURRENCY: "2"
+      <<: [*settings, *payments]
+      WORKER_CONCURRENCY: "${WORKER_CONCURRENCY:-2}"
       CODING_MODEL_URL: ${CODING_MODEL_URL:?}
       CODING_MODEL_TOKEN: ${CODING_MODEL_TOKEN:?}
       CODING_MODEL_NAME: ${CODING_MODEL_NAME:-}
       CODING_MODEL_PER_MINUTE: ${CODING_MODEL_PER_MINUTE:-0}
+      CODING_MODEL_AT_ONCE: ${CODING_MODEL_AT_ONCE:-1}
+      CODING_MODEL_FORMAT: ${CODING_MODEL_FORMAT:-auto}
       IMAGE_MODEL_URL: ${IMAGE_MODEL_URL:-}
       IMAGE_MODEL_ACCOUNT: ${IMAGE_MODEL_ACCOUNT:-}
       IMAGE_MODEL_TOKEN: ${IMAGE_MODEL_TOKEN:-}
@@ -204,6 +216,8 @@ services:
     build: { <<: *build, target: runner }
     environment:
       SANDBOX_IMAGE: store-builder-sandbox:server
+      MOST_SHOPS: "6" # the same as above
+      MOST_SANDBOXES: "4" # for checks and previews, each with up to 2 GB
       SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-runsc}
     volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
     networks: [sandboxes]
@@ -228,6 +242,7 @@ services:
       args: { API_URL: "http://store-builder-api:8000", PREVIEW_ORIGIN: "https://preview.${DOMAIN}" }
     environment:
       API_URL: http://store-builder-api:8000
+      PREVIEW_ORIGIN: https://preview.${DOMAIN}
       LANGUAGES: ${LANGUAGES:-en} # "en,so" once a Somali speaker has approved the texts
       TERMS_VERSION: ${TERMS_VERSION:-} # once a lawyer has approved the legal texts
       OPERATOR_NAME: ${OPERATOR_NAME:-}
@@ -263,6 +278,11 @@ services:
       traefik.http.routers.sb-plain-shops.entrypoints: web
       traefik.http.routers.sb-plain-shops.middlewares: sb-secure
       traefik.http.routers.sb-plain-shops.service: sb-workspace
+      traefik.http.routers.sb-plain-own.rule: HostRegexp(`${OWN_ADDRESSES_RULE:-^switched-off$$}`)
+      traefik.http.routers.sb-plain-own.priority: "1"
+      traefik.http.routers.sb-plain-own.entrypoints: web
+      traefik.http.routers.sb-plain-own.middlewares: sb-secure
+      traefik.http.routers.sb-plain-own.service: sb-workspace
 
   store-builder-tls:
     <<: *every
@@ -270,6 +290,7 @@ services:
     build: { context: ., dockerfile: tls.Dockerfile }
     environment:
       SHOPS_DOMAIN: ${SHOPS_DOMAIN:-shops.${DOMAIN}}
+      PREVIEW_DOMAIN: preview.${DOMAIN}
       ACME_DIRECTORY: ${ACME_DIRECTORY:-https://acme-v02.api.letsencrypt.org/directory}
     volumes: [certificates:/data]
     networks: [inside, dokploy-network]
@@ -286,6 +307,13 @@ services:
       traefik.tcp.routers.sb-shops.entrypoints: websecure
       traefik.tcp.routers.sb-shops.tls.passthrough: "true"
       traefik.tcp.routers.sb-shops.service: sb-previews
+      # Web addresses that belong to owners. "switched-off" is no address, so this does nothing until
+      # OWN_ADDRESSES_RULE=^.+$ is set. README.md says what to try first.
+      traefik.tcp.routers.sb-own.rule: HostSNIRegexp(`${OWN_ADDRESSES_RULE:-^switched-off$$}`)
+      traefik.tcp.routers.sb-own.priority: "1"
+      traefik.tcp.routers.sb-own.entrypoints: websecure
+      traefik.tcp.routers.sb-own.tls.passthrough: "true"
+      traefik.tcp.routers.sb-own.service: sb-previews
       traefik.tcp.services.sb-previews.loadbalancer.server.port: "443"
       # Says who the visitor is. Without it everybody would share the web server's own address.
       # Newer versions of Traefik have another name for this, but older ones know only this one.

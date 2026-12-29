@@ -15,6 +15,7 @@ const MOST = 10;
 /** How shoppers pay the owner. Every change needs the password. */
 export function Methods({ path, selling }: { path: string; selling: Selling }) {
   const router = useRouter();
+  const { suggested } = selling;
   const next = useRef(0);
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [wrong, setWrong] = useState<Wrong>({});
@@ -23,8 +24,13 @@ export function Methods({ path, selling }: { path: string; selling: Selling }) {
   const form = useRef<HTMLFormElement>(null);
 
   const draft = ({ highest_minor, ...one }: PayMethod): Draft => ({ ...one, key: next.current++, highest: highest_minor === null ? "" : money(highest_minor) });
-  const add = (kind: PayMethod["kind"]) =>
-    setDrafts([...(drafts ?? []), draft({ id: null, kind, service: "", number: "", name: "", highest_minor: null, on: true })]);
+  /** Begins with what the owner has said already: the name typed above, or saved before. */
+  const begin = (kind: PayMethod["kind"], above: Draft[]) => {
+    const number = kind === "mobile" && above.every((one) => one.kind !== "mobile") ? suggested.number : null;
+    const name = kind === "cash" ? null : above.find((one) => one.name.trim())?.name ?? suggested.receiver;
+    return draft({ id: null, kind, service: "", number: number ?? "", name: name ?? "", highest_minor: null, on: true });
+  };
+  const add = (kind: PayMethod["kind"]) => setDrafts([...(drafts ?? []), begin(kind, drafts ?? [])]);
   const change = (key: number, fields: Partial<Draft>) => setDrafts(drafts!.map((one) => (one.key === key ? { ...one, ...fields } : one)));
 
   /** Somebody corrects it, so the message goes. */
@@ -103,7 +109,7 @@ export function Methods({ path, selling }: { path: string; selling: Selling }) {
           ))}
         </ul>}
         <div className="actions">
-          <button type="button" className="quiet" onClick={() => setDrafts(selling.methods.length > 0 ? selling.methods.map(draft) : [draft({ id: null, kind: "mobile", service: "", number: "", name: "", highest_minor: null, on: true })])}>
+          <button type="button" className="quiet" onClick={() => setDrafts(selling.methods.length > 0 ? selling.methods.map(draft) : [begin("mobile", [])])}>
             {selling.methods.length > 0 ? "Change how shoppers pay…" : "Add a way to pay…"}
           </button>
         </div>
@@ -122,7 +128,9 @@ export function Methods({ path, selling }: { path: string; selling: Selling }) {
             ) : (
               <>
                 {field(one, "service", one.kind === "bank" ? "Name of the bank" : "Name of the service", one.kind === "bank" ? "As your customers call it." : "Such as EVC Plus, Zaad, or Sahal.", 60)}
-                {field(one, "number", one.kind === "bank" ? "Account number" : "Number that receives the money", "Check it twice. Shoppers send their money there.", 40)}
+                {field(one, "number", one.kind === "bank" ? "Account number" : "Number that receives the money", one.id === null && one.kind === "mobile" && one.number !== "" && one.number === suggested.number
+                  ? "Filled in from what you told us before. Is it the number that receives the money?"
+                  : "Check it twice. Shoppers send their money there.", 40)}
                 {field(one, "name", "Name of the receiver", "The name that shoppers see when they pay.", 80)}
               </>
             )}

@@ -212,7 +212,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 `MONGODB_DATABASE`, `MONGODB_ADMIN_URI`, `WORKSPACE_ORIGIN`,
 `WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `CODING_MODEL_NAME`, `CODING_MODEL_PER_MINUTE`, `JOB_USAGE_LIMIT`, `DESIGN_USAGE_LIMIT`, `IMAGE_MODEL_PROVIDER`,
 `IMAGE_MODEL_URL`, `IMAGE_MODEL_ACCOUNT`, `IMAGE_MODEL_TOKEN`, `PREVIEW_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `SANDBOX_PROVIDER`, `SANDBOX_IMAGE`,
-`SANDBOX_RUNTIME`, `SANDBOX_RUNNER`, `STOREFRONT_ARCHIVE`, `ALLOWED_EMAILS`, `LANGUAGES`, `TERMS_VERSION`, `REAL_ORDERS`, `OPERATOR_NAME`, `OPERATOR_COUNTRY`, `OPERATOR_EMAIL`, `LEGAL_DRAFTS`, `OPERATOR_ACCOUNT`, `OPERATOR_SECRET`, `OWNER_LIMITS`, `WATCH_KEY`, `BACKUP_SIGN`, `MAIL_PROVIDER`, `MAIL_FOLDER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`,
+`SANDBOX_RUNTIME`, `SANDBOX_RUNNER`, `STOREFRONT_ARCHIVE`, `ALLOWED_EMAILS`, `LANGUAGES`, `TERMS_VERSION`, `REAL_ORDERS`, `OPERATOR_NAME`, `OPERATOR_COUNTRY`, `OPERATOR_EMAIL`, `LEGAL_DRAFTS`, `OPERATOR_ACCOUNT`, `OPERATOR_SECRET`, `OWNER_LIMITS`, `WATCH_KEY`, `PAYMENT_PROVIDER`, `CHAINPAYMENTS_ENVIRONMENT`, `CHAINPAYMENTS_API_KEY`, `CHAINPAYMENTS_WEBHOOK_SECRET`, `CHAINPAYMENTS_COINS`, `TEST_COPY`, `MOST_SHOPS`, `MOST_SANDBOXES`, `BACKUP_SIGN`, `MAIL_PROVIDER`, `MAIL_FOLDER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`,
 `DEPLOYMENT_PROVIDER`, `SHOPS_ORIGIN`, `SHOPS_ADDRESS`, and `API_URL`. The rest are the proposed names for later features.
 
 | Name | Used by | Secret | Purpose |
@@ -239,6 +239,14 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `MARKETPLACE_URL` | Worker | No | Address of the marketplace search service. Uses API.SH's address if not set. |
 | `MARKETPLACE_TOKEN` | Worker | Yes | Your API.SH key |
 | `ACCOUNT_SECRET` | API | Yes | Offers owners a second step when signing in. At least 32 characters, and it must never change. |
+| `OWN_ADDRESSES` | API, worker, stores | No | `on` lets stores have web addresses of their own. `off` until it was tried, see [infra/server/README.md](infra/server/README.md). |
+| `PAYMENT_PROVIDER` | API, worker | No | How owners pay for their plan beside paying by hand: `off`, `chainpayments`, or `pretend` with an invented page. `pretend` is refused in production. See [007](specs/007-chainpayments/spec.md). |
+| `CHAINPAYMENTS_ENVIRONMENT` | API, worker | No | `test` or `live`. The real website needs `live`, and everything else needs `test`. |
+| `CHAINPAYMENTS_API_KEY` | API, worker | Yes | Begins with `test_` or `crypt_`, and must fit the line above |
+| `CHAINPAYMENTS_WEBHOOK_SECRET` | API | Yes | At least 32 characters, the same as in their settings. Without it, the API does not start with `chainpayments`. |
+| `CHAINPAYMENTS_COINS` | API, worker | No | Such as `tron/usdt,polygon/usdc`. Only USDC and USDT on the networks that they document. |
+| `TEST_COPY` | All on the server | No | `on` only on the test copy, whose address begins with `copy.` There, AI, search, pictures, and emails are pretended. |
+| `MOST_SHOPS`, `MOST_SANDBOXES` | API, stores, sandbox runner | No | How many stores can be online at once (6), and how many checks and previews run at once (4). |
 | `PUBLIC_API_URL` | API, worker | No | Public `https` address of the API. Real photo searches need it, because the search service fetches the photo from it. |
 | `MODEL_CONFIG_PATH` | Worker | No | File that sets the model and limits for each agent and image kind |
 | `WORKER_CONCURRENCY` | Worker | No | How many jobs run at once. Uses 2 if not set. |

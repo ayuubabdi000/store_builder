@@ -65,12 +65,9 @@ def test_a_confirmed_plan_gets_products_to_review(shop: Shop) -> None:
         assert product["price_minor"] >= 800 and product["currency"] == "USD"
         assert product["private"]["supplier_name"] and product["private"]["cost_minor"]
         assert (product["private"]["min_quantity"] or 1) <= 20
-    assert [s["name"] for s in shop.job()["steps"]] == [
-        "business",
-        "brand",
-        "product",
-        "review_content",
-    ]
+    names = [s["name"] for s in shop.job()["steps"]]
+    assert set(names) == {"business", "brand", "search", "product", "review_content"}
+    assert names[-2:] == ["product", "review_content"]
     job = shop.records("jobs")[0]
     assert [h["from"] for h in job["handoffs"]].count("product") == 1
     assert 0 < job["usage"]["searches"] <= 30

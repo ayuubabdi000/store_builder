@@ -21,6 +21,7 @@ from store_builder.core.database import DuplicateRecord, Record, StoreData
 from store_builder.core.errors import AppError, not_found
 from store_builder.core.events import new_event, record_event
 from store_builder.workspaces.access import Workspace
+from store_builder.workspaces.names import ChangedBy, changed_by, names_of
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/stock", tags=["stock"])
 
@@ -30,6 +31,7 @@ class StockLine(Strict):
     label: str  # such as "Small". Empty for a product without versions.
     quantity: int | None  # nothing: not counted
     level: Level
+    changed: ChangedBy | None = None  # who did it last, in a store with helpers
 
 
 class StockProduct(Strict):
@@ -50,11 +52,19 @@ class NewNumber(Strict):
 
 
 async def _view(store: StoreData) -> StockList:
-    pieces = await pieces_of(store)
+    pieces, names = await pieces_of(store), await names_of(store)
+    records = await store.find("stock", {"changed": {"$exists": True}}, limit=MOST_RECORDS)
+    who = {(one["product_id"], one["variant_id"]): changed_by(one, names) for one in records}
 
     def line(product: Record, variant_id: UUID | None, label: str) -> StockLine:
         left = pieces.get((product["_id"], variant_id))
-        return StockLine(variant_id=variant_id, label=label, quantity=left, level=level_of(left))
+        return StockLine(
+            variant_id=variant_id,
+            label=label,
+            quantity=left,
+            level=level_of(left),
+            changed=who.get((product["_id"], variant_id)),
+        )
 
     return StockList(
         products=[
@@ -96,6 +106,7 @@ async def write(body: NewNumber, workspace: Workspace, user: CurrentUser) -> Sto
         raise not_found()
     which = {"product_id": body.product_id, "variant_id": body.variant_id}
     now = datetime.now(UTC)
+    changed = {"user_id": user.id, "at": now}
     event = new_event(
         "stock.changed",
         user_id=user.id,
@@ -108,7 +119,10 @@ async def write(body: NewNumber, workspace: Workspace, user: CurrentUser) -> Sto
         saved = await store.find_one("stock", which) is None
         if saved and body.quantity is not None:
             try:
-                new = {"_id": uuid4(), **which, "quantity": body.quantity, "updated_at": now}
+                new = {
+                    "_id": uuid4(), **which, "quantity": body.quantity, "updated_at": now,
+                    "changed": changed,
+                }  # fmt: skip
                 await store.insert("stock", new, event=event)
             except DuplicateRecord:
                 saved = False
@@ -117,7 +131,7 @@ async def write(body: NewNumber, workspace: Workspace, user: CurrentUser) -> Sto
         if saved:
             await record_event(store, event)
     else:
-        fields = {"$set": {"quantity": body.quantity, "updated_at": now}}
+        fields = {"$set": {"quantity": body.quantity, "updated_at": now, "changed": changed}}
         saved = await store.update_one("stock", same, fields, event=event) is not None
     if not saved:
         raise AppError(

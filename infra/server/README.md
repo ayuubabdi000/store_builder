@@ -124,7 +124,8 @@ If your server was installed before stores could be published on it, do this fir
 
 ## Later
 
-- **New version**: press **Deploy** again in Dokploy. The database is updated by itself, and nothing is lost.
+- **New version**: press **Deploy** again in Dokploy. The database is updated by itself, and nothing is lost. To try each version on a copy
+  first, and to be able to go back, do [New versions](#new-versions-the-test-copy-and-going-back) once.
 - **Text model from an online service**: for a service that uses OpenAI's request format, set these lines in
   **Environment**, save, and press **Deploy**. `IMAGE_MODEL_PROVIDER=off` leaves pictures out.
 
@@ -134,8 +135,12 @@ If your server was installed before stores could be published on it, do this fir
   CODING_MODEL_TOKEN=<your key>
   CODING_MODEL_NAME=<the name of the model>
   CODING_MODEL_PER_MINUTE=<requests a minute that your plan allows>
+  CODING_MODEL_AT_ONCE=<requests at the same time, 1 if you do not know>
   IMAGE_MODEL_PROVIDER=off
   ```
+
+  With more than 2 at the same time, set `WORKER_CONCURRENCY` to the same number. Each one needs more memory. If your service has trouble
+  with the form of answers, set `CODING_MODEL_FORMAT=off`.
 
 - **Pictures from Cloudflare**: set these lines, save, and press **Deploy**. Remove any other `IMAGE_MODEL_` line. In
   Cloudflare, open **Workers AI**, then **Use REST API**, to make the token and copy the account ID. Stay on the
@@ -214,6 +219,15 @@ If your server was installed before stores could be published on it, do this fir
 - **Backups**: made every night at 02:30 UTC, tested by restoring them into a separate database, and deleted after 14 days. They
   are on the same server, so they do not help if the whole server is lost. Turn on Hostinger's own VPS backups too, or
   use Dokploy's **Volume Backups** to send the `backups` volume somewhere else.
+- **Web addresses of owners** (such as `honeywick.com`) are built and **switched off**. They need two settings: `OWN_ADDRESSES=on` and
+  `OWN_ADDRESSES_RULE=^.+$`. The second one lets the web server pass on every address that nobody else wants. **Not tried on a real server yet.**
+  The risk: the web server could also take the address of Dokploy itself, and then nothing opens. So try it only like this:
+  1. Make a backup, and keep a second window open that is signed in to the server with SSH.
+  2. In Dokploy, in **Environment**, add both settings, save, and press **Deploy**.
+  3. Within a minute, open the Dokploy page, your workspace, and one published store in a **private window**. All three must open.
+  4. If one of them does not: remove both settings and press **Deploy** again. If Dokploy itself does not open, use the second window:
+     `docker stop $(docker ps -q --filter name=store-builder-tls)` gives Dokploy its address back at once. Then remove the settings.
+  5. If all three open: connect a real address in a store, under "Publish".
 - **Certificates**: the preview of each store and each published store gets its own free certificate, at most 50 a week
   together. New versions need no new one. If that is ever not enough, one certificate for all can replace them.
 - **Visitors' addresses**: the web server names each visitor of a store to the program with the certificates (PROXY protocol), so that
@@ -230,6 +244,107 @@ If your server was installed before stores could be published on it, do this fir
   Put it into your password manager, and **never change it**: a new value ends the second step of everybody, and nobody of them can sign in
   until you remove it on the page of their account. For your own account, there is a command:
   `python -m store_builder.operator.command second-step-off you@example.com "New secret"`.
+
+### What AI work costs you
+
+Open "Earnings" in your overview, and type what your providers charge. It counts from now, and work from before gets its cost then. After
+two weeks, compare a month with the bills of your providers. Nobody but you sees this page.
+
+### Payments with ChainPayments
+
+Owners can pay for their plan with USDC or USDT, and it begins by itself. It is **off**, and **not tried with a real key yet**. Leave it off until
+your lawyer and your accountant have answered, and every step below is done. Paying by hand always stays.
+
+1. Make an account at ChainPayments, and add **your own** wallet for each coin that you offer. Whoever loses its secret words loses the money.
+   Never type these words into any website, and never send them to anybody.
+2. In their **API Keys**, make a key only for this website. It begins with `crypt_`.
+3. In their **Settings**, **Webhooks**, add `https://api.store.garaadcommerce.tech/hooks/chainpayments`, and set a signing secret of at least 32 characters.
+   **Without a signing secret, their messages have no signature, and all of them are refused.**
+4. In Dokploy, in **Environment**, add these lines yourself, save, and press **Deploy**:
+
+   ```text
+   PAYMENT_PROVIDER=chainpayments
+   CHAINPAYMENTS_ENVIRONMENT=live
+   CHAINPAYMENTS_API_KEY=<your key>
+   CHAINPAYMENTS_WEBHOOK_SECRET=<your signing secret>
+   CHAINPAYMENTS_COINS=tron/usdt,polygon/usdc
+   ```
+
+5. In their settings, press **Send test**. It must say that it worked. If it says 401, the two secrets are not the same.
+6. Make one small real payment, as step 3 of `specs/007-chainpayments/quickstart.md` says, before any owner uses it.
+
+- **Unclear payments** (too late, too little, or not as agreed) wait for you in your overview, under "Plans". Look into your wallet first.
+- **"The payment service refuses us"** in your overview: look at your account there. Is a bill late, a wallet missing, or the key ended?
+- **Switching it off**: set `PAYMENT_PROVIDER=off`, and press **Deploy**. Payments that are open then are not watched any more, so look at them first.
+- **A new key or signing secret**: change it there and here, one right after the other. Payments are found also without messages, a few minutes later.
+- **Money back**: send it from your own wallet. Neither ChainPayments nor Store Builder does that.
+
+### New versions, the test copy, and going back
+
+**Not tried on a real server yet.** Until you do these steps, everything goes on as before.
+
+GitHub makes the finished programs once, after all its checks are green. Each version has a number, which is the long number of the change on
+GitHub. The copy and the real website use exactly the same programs, so what you have tried is what people get.
+
+**Once, on GitHub**
+
+1. In the project, open **Settings**, **Secrets and variables**, **Actions**, **Variables**. Add `FINISHED_PROGRAMS` with the value `on`. From then on,
+   everybody can download the finished programs, as they can the project itself. They are searched for passwords first.
+2. After the next change on `main` has green checks, open **Actions**. The run says "The number of this version is …".
+3. Open your GitHub profile, **Packages**. There must be four, from `store-builder-api` to `store-builder-workspace`. If one says **Private**, open it,
+   **Package settings**, **Change visibility**, **Public**. Otherwise the server cannot get it.
+
+**Once, for the copy**
+
+1. In Hostinger, add two entries of type `A` with your server's address: `copy.store` and `*.copy.store`.
+2. On your own computer, in the project folder, with your own email:
+
+   ```powershell
+   python infra/copy/make_settings.py copy.store.garaadcommerce.tech you@example.com
+   ```
+
+3. Open the new file `.env.copy`, and write the number of the version after `VERSION=`.
+4. In Dokploy, make a second **Compose** service named `store-copy`, like in step 4 above, but with the **Compose Path** `./infra/copy/compose.yaml` and
+   everything from `.env.copy` in **Environment**. Put the file into your password manager, and delete it.
+
+The copy has its own database, passwords, and network. It has no key of any service: its AI, product search, pictures, and emails are pretended,
+and cost nothing. **Never give it a backup or a password of the real website.**
+
+**Try a new version on the copy**
+
+1. In the server's terminal, look how much memory is free. "available" must be at least 6 GB. If it is less, do not start the copy.
+
+   ```bash
+   free -h
+   ```
+
+2. In the copy's **Environment**, write the new number after `VERSION=`, save, and press **Deploy**.
+3. In the terminal of the container `store-copy-api`, make an invented owner with a store. It takes some minutes, and does everything that an owner does:
+
+   ```bash
+   python -m store_builder.operator.invented
+   ```
+
+   It must end with "The store is online:" and an address. If it says "Stopped", the version is not good. The copy has one place for a store that is
+   online, so take the old one offline first, or leave the new one out.
+4. Sign in at `https://copy.store.garaadcommerce.tech` with the address and the password that it shows. Open the store, and order something.
+5. Press **Stop** in Dokploy, so that the copy uses no memory.
+
+**Give the real website finished programs (once)**
+
+1. Make a backup, as in step 5 of this guide. It must say "BACKUP OK".
+2. In the real service, set the **Compose Path** to `./infra/server/finished.yaml`, and add `VERSION=` with the number that you have tried.
+3. Save, and press **Deploy**. Then check the website as in step 5. To undo this, set the old path again and press **Deploy**.
+
+After that, a new version is only a new number after `VERSION=`, and **Deploy**. Write the number before into your notes each time.
+
+**Go back**
+
+1. In the real service, write the number of the version before after `VERSION=`, save, and press **Deploy**.
+2. Open the website, one published store, and the newest order.
+
+The database does not go back, so no order is lost. This works because a new version may only add something to the database, and a check on GitHub
+refuses one that does not. You can go back to any version that has a number, but to none from before 2026-12-28.
 
 ### Restore a backup
 

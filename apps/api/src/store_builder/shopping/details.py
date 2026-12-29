@@ -14,11 +14,11 @@ from store_builder.commerce.carts import CartView
 from store_builder.commerce.orders import Buyer
 from store_builder.core.database import Language, Record
 from store_builder.shopping.looks import money
-from store_builder.trust.contact import phone_number
+from store_builder.workspaces.numbers import phone_number
 from store_builder.workspaces.text import clean_line, clean_text
 
 _EMAIL = TypeAdapter(EmailStr)
-FIELDS = ("name", "phone", "way", "address", "email", "pay")
+FIELDS = ("name", "phone", "way", "address", "email", "pay", "company", "tax_number")
 COLLECT = "collect"
 
 
@@ -40,6 +40,7 @@ class Details:
 
     def buyer(self, language: Language, selling: Record) -> Buyer:
         collects = self.delivery["kind"] == COLLECT
+        company = self.given["company"]
         return Buyer(
             name=self.given["name"],
             phone=self.phone,
@@ -50,6 +51,7 @@ class Details:
             language=language,
             pay_hours=selling["pay_hours"],
             return_days=selling["return_days"],
+            company={"name": company, "number": self.given["tax_number"]} if company else None,
         )
 
 
@@ -105,6 +107,12 @@ def read_details(
             wrong["pay"] = words["too_much"].format(price=money(highest, cart.currency))
     else:
         wrong["pay"] = words["bad_pay"]
+    if (
+        len(given["company"]) > 120
+        or len(given["tax_number"]) > 40
+        or (given["tax_number"] and not given["company"])
+    ):
+        wrong["company"] = words["bad_company"]
     if given["email"]:
         try:
             _EMAIL.validate_python(given["email"])

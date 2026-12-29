@@ -38,6 +38,7 @@ export function PlanForm({ plan, busy, brandPage, canAskForChange, save, confirm
   const form = useRef<HTMLFormElement>(null);
   const nextKey = useRef(plan.plan.categories.length);
   const [about, setAbout] = useState({
+    name: plan.identity.name,
     customers: plan.identity.customers,
     market: plan.identity.market,
     language: plan.identity.language,
@@ -141,7 +142,10 @@ export function PlanForm({ plan, busy, brandPage, canAskForChange, save, confirm
     };
     return (
       <div className="field">
-        <label htmlFor={id}>{label}</label>
+        <label htmlFor={id}>
+          {label}
+          {plan.kept.includes(key) && <span className="tag good">Changed by you</span>}
+        </label>
         {options.hint && <p id={`${id}-hint`} className="hint">{options.hint}</p>}
         {options.long ? (
           <textarea rows={3} {...shared} />
@@ -161,6 +165,8 @@ export function PlanForm({ plan, busy, brandPage, canAskForChange, save, confirm
       <form ref={form} className="plan-grid" onSubmit={saveChanges} noValidate>
         <section className="card">
           <h2>Your business</h2>
+          <p className="hint">The AI suggested this from your words. Change what is wrong. What you change stays, also in a new plan.</p>
+          {field("name", "Name of your store", about.name, set("name"), { max: 80, hint: about.name ? undefined : "Empty: your brand gets a name." })}
           {field("customers", "Customers", about.customers, set("customers"), { long: true, max: 300 })}
           {field("positioning", "Why customers choose you", about.positioning, set("positioning"), { long: true, max: 300 })}
           <div className="pair">
@@ -180,7 +186,7 @@ export function PlanForm({ plan, busy, brandPage, canAskForChange, save, confirm
 
         <section className="card groups">
           <div className="field">
-            <h2>Products to find</h2>
+            <h2>Products to find {plan.kept.includes("categories") && <span className="tag good">Changed by you</span>}</h2>
             <p className="hint">Between 6 and 12 products in total. This plan has {total}.</p>
             {problems.categories && <p className="problem" role="alert">{problems.categories}</p>}
           </div>

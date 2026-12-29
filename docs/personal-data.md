@@ -18,11 +18,22 @@ Data Protection Act asks for the list of services.
 | Messages that wait to be sent: address and kind, never the link | Owners | Sending them | 3 days |
 | Messages about an order that wait: only which order and step | Shoppers | Sending them | 3 days |
 | Briefs, plans, brands, products, pictures, wishes for changes | Owners | The store itself | Until the store is deleted |
-| Name, email address, and phone of a store's contact page | Owners | **Public**, so that shoppers know who is behind a store | Until it is changed, or the store is deleted |
+| Name, email address, and phone of a store's contact page | Owners | **Public**, so that shoppers know who is behind a store. If the owner writes nothing, publishing uses the store's name and the account's email address, and the page says so before | Until it is changed, or the store is deleted |
 | Name and email address of a test order | Shoppers | For the owner of that store | 30 days, or earlier if the owner deletes them |
 | Name, phone number, address, and email address (if given) of a real order | Shoppers | So that the owner can deliver and call | 30 days after the order has ended, or earlier if the owner deletes them then. 180 days at most if it never ends. |
 | How somebody paid, the payment number, and notes in an order | Shoppers | So that the owner finds the payment | The same. The sums stay, without a name. |
 | Whom shoppers pay: service, number, and name | Owners | **Shown to everybody who has ordered** | Until the store is deleted, also in its orders |
+| Receipts: what was bought, the sums, and the tax. **No private name, number, or address.** A company's name and tax number, if the shopper typed them. | Shoppers from companies | Books of the owner | Until the store is deleted. **Open:** how long they must be kept |
+| Which order used a code. With "once for each phone number", also a fingerprint of the number. | Shoppers | So that nobody uses a code twice | 30 days after the code has ended, or until the order is canceled |
+| What an owner paid for Store Builder: plan or extra credits, price, payment number, days | Owners | So that the operator can confirm it | Until the account is deleted. The operator's record keeps the price and the day. |
+| Credits: how many are left, and every change with its day, kind of work, store, who began it, and the reason of a gift | Owners | To show what was charged, and why | Until the account is deleted. What work cost the operator is kept without any account or store. |
+| Payments through ChainPayments: plan or credits, price, coin, network, state, what arrived, and the number on the network. **ChainPayments gets only a random number and the price**, and sees the wallet that pays. What is on such a network is public, for ever. | Owners | So that a plan begins once it is paid | Until the account is deleted. Their messages: 90 days, without amounts. |
+| Photos of something damaged, without hidden details | Shoppers | So that the owner can help | With the shopper's other details, 30 days after the end |
+| Reviews: stars, words, month, and the owner's answer. **Public, and without a name.** Inside, which order it belongs to. | Shoppers | So that others can decide | Until the shopper removes it, or the store is deleted |
+| Name, number, address, and choices for the next order, **only in the shopper's browser**, and only after a tick | Shoppers | Not typing them again | 180 days, or until the shopper forgets them |
+| Helpers of a store: email address, what they may do, and since when | Helpers | So that owners can share the work | Until the store is deleted. After helpers delete their own account: without their address. |
+| How many people came to a store on each day, and which products were opened. **Only sums.** To count somebody once a day, a fingerprint is in the memory of the program until midnight, and is never saved. | Nobody in particular | Numbers for the owner | 90 days |
+| Web address of a store, and the proof for it | Owners | **Public** | Until it is disconnected |
 | Requests for help, and answers to "How was it?" | Shoppers | So that the owner can help | The words 30 days after the end, like the other details. The reason stays. |
 | A list of orders in the browser of the shopper, only there | Shoppers | Finding them again without an account | 180 days, or until the shopper empties it |
 | Carts, without a name | Shoppers | The cart | 7 days |

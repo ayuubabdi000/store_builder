@@ -32,7 +32,7 @@ function story(real: RealPart) {
     else if (one.step === "to_deliver") {
       what = before === "to_pay" || before === "to_check" || before === "canceled" ? "You received the money" : "Put back: to deliver";
     } else if (one.step === "canceled" && one.by === "time") what = "Ended by itself, because nobody paid";
-    const who = { shopper: "By the shopper", owner: "By you", time: "By itself" }[one.by];
+    const who = { shopper: "By the shopper", owner: one.who && one.who !== "you" ? `By ${one.who}` : "By you", time: "By itself" }[one.by];
     return { ...one, what, who };
   });
 }
@@ -61,6 +61,17 @@ export function RealOrder({ path, order, real }: { path: string; order: OneOrder
                 <span className="hint">The shopper wrote this on <When at={one.at} />.</span>
               </p>
               {one.text && <p className="address lines">“{one.text}”</p>}
+              {one.photos.length > 0 && (
+                <ul className="photos">
+                  {one.photos.map((id, index) => (
+                    <li key={id}>
+                      <a href={`/api/v1${path}/orders/${order.number}/photos/${id}`} target="_blank" rel="noreferrer">
+                        <img src={`/api/v1${path}/orders/${order.number}/photos/${id}`} alt={`Photo ${index + 1} from the shopper`} loading="lazy" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <HelpAnswer path={path} order={order} request={one} currency={order.currency} owed={real.to_return_minor > 0} />
             </section>
           ))}
@@ -104,6 +115,9 @@ export function RealOrder({ path, order, real }: { path: string; order: OneOrder
                     <td>{money(item.line_total_minor)}</td>
                   </tr>
                 ))}
+                {order.code && (
+                  <tr><th scope="row" colSpan={2}>Discount with {order.code}</th><td>−{money(order.discount_minor)}</td></tr>
+                )}
                 <tr>
                   <th scope="row" colSpan={2}>{delivery.kind === "area" ? `Delivery to ${delivery.name}` : "Collecting"}</th>
                   <td>{delivery.price_minor ? money(delivery.price_minor) : "Free"}</td>
