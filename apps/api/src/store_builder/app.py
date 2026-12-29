@@ -32,6 +32,7 @@ from store_builder.core.database import (
     AccountData,
     CheckoutData,
     CostData,
+    CreditData,
     DomainData,
     HelperData,
     HostedData,
@@ -49,6 +50,7 @@ from store_builder.core.database import (
 from store_builder.core.errors import AppError, error_response, install_error_handlers
 from store_builder.core.limits import Counter, limit_visits
 from store_builder.core.logging import configure_logging
+from store_builder.credits.routes import router as credit_router
 from store_builder.deployments.domain_routes import router as domain_router
 from store_builder.deployments.domains import RealNames
 from store_builder.deployments.routes import router as deployment_router
@@ -107,6 +109,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.operator = OperatorData(client[settings.mongodb_database])
             app.state.plans = PlanData(client[settings.mongodb_database])
             app.state.checkouts = CheckoutData(client[settings.mongodb_database])
+            app.state.credits = CreditData(client[settings.mongodb_database])
             app.state.costs = CostData(client[settings.mongodb_database])
             app.state.payments = open_payments(settings, app.state.checkouts)
             app.state.sign_up = SignUpData(client[settings.mongodb_database])
@@ -168,6 +171,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for router in (
         auth_router,
         account_router,
+        credit_router,
         workspace_router,
         step_router,
         brief_router,

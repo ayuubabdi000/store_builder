@@ -18,7 +18,15 @@ from fastapi.responses import JSONResponse
 from store_builder.accounts.plans import NOTES, state_of
 from store_builder.auth.routes import CurrentUser
 from store_builder.core.config import Settings, get_settings
-from store_builder.core.database import Client, PlanData, SignData, SignUpData, connect, is_ready
+from store_builder.core.database import (
+    Client,
+    CreditData,
+    PlanData,
+    SignData,
+    SignUpData,
+    connect,
+    is_ready,
+)
 from store_builder.usage.limits import COUNTED, NEAR, use_of
 from store_builder.workspaces.access import allowance
 
@@ -160,7 +168,8 @@ async def notes(user: CurrentUser, request: Request) -> dict[str, object]:
         trouble = ["worker"]
     else:
         trouble = [name for name in worker[2] if name in FOR_OWNERS]
-    use = await use_of(request.app.state.usage, await allowance(request, user))
+    share = await allowance(request, user)
+    use = await use_of(request.app.state.usage, share)
     near = [
         {"what": name, "used": one["used"], "limit": one["limit"]}
         for name, one in use.items()
@@ -172,7 +181,10 @@ async def notes(user: CurrentUser, request: Request) -> dict[str, object]:
     # A free plan of a few days does not begin with a note.
     shown = plan and ends and (state_of(plan, now) != "runs" or plan["warned"])
     note = {"state": state_of(plan, now), "until": plan["paid_until"]} if plan and shown else None
-    return {"trouble": trouble, "near": near, "plan": note}
+    credits = CreditData(request.app.state.mongo[settings.mongodb_database])
+    left = await credits.low(user.id, now) if share and share.prices is not None else None
+    few = None if left is None else {"left": left}
+    return {"trouble": trouble, "near": near, "plan": note, "credits": few}
 
 
 def in_words(parts: list[str]) -> str:

@@ -50,6 +50,8 @@ ALLOWED: Mapping[str, frozenset[Part]] = {
     "GET /stock": PRODUCTS,
     "PUT /stock": PRODUCTS,
     "GET /reviews": PRODUCTS,
+    # What work costs. How much the owner has left is not in it.
+    "GET /prices": PRODUCTS,
     # The state of work on products, which the page shows
     "GET /jobs": PRODUCTS,
     "GET /jobs/{job_id}": PRODUCTS,
