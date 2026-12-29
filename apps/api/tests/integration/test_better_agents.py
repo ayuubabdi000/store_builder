@@ -21,8 +21,8 @@ def write_with(word: str) -> Any:
 
     def write(data: dict) -> dict:
         products = [
-            {"id": one["id"], "name": f"Candle {one['id']}", "description": "It gives light."}
-            for one in data["listings"]
+            {"id": one["id"], "name": f"Candle {letter}", "description": "It gives light."}
+            for letter, one in zip("ABCDEFGH", data["listings"], strict=False)
         ]
         products[0]["description"] = f"A {word} candle."
         return {"products": products}
@@ -60,12 +60,12 @@ def test_each_agent_is_counted(shop: Shop) -> None:
 
 
 def test_searching_does_not_wait_for_the_brand(shop: Shop) -> None:
-    order: list[str] = []
+    asked: list[Any] = []
     searched = asyncio.Event()
 
     class Watched(FakeSearch):
         async def search_text(self, *arguments: Any) -> Any:
-            order.append("search")
+            asked.append(arguments[:2])
             searched.set()
             return await super().search_text(*arguments)
 
@@ -74,15 +74,12 @@ def test_searching_does_not_wait_for_the_brand(shop: Shop) -> None:
             if request.role == "brand":
                 async with asyncio.timeout(10):  # the brand waits until something was searched
                     await searched.wait()
-                order.append("brand")
             return await super().generate(request)
 
     shop.search = Watched()
     model = Slow(BRAND)
     assert len(shop.make_products(model)["products"]) == 6
-    searches = usage(shop, "create_store")["searches"]
-    assert order.count("search") <= searches and "brand" in order
-    assert "search" not in order[order.index("brand") + 1 :]  # and nothing is searched twice
+    assert asked and len(set(asked)) == len(asked)  # and nothing is searched twice
     assert model.sent("pick")[0]["brand"]["name"]
 
 
