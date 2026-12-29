@@ -1,6 +1,6 @@
 # Implementation Guide: Credits
 
-For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Steps 1 to 8 are built, and prices and gifts (T774, T775).**
+For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **All steps are built. The final checks (T780 to T785) are left.**
 
 ## Rules While Building
 
@@ -77,6 +77,12 @@ The calculation is `Ledger` in `API/credits/purses.py`, without any database. `C
 - `Watch` looks at both (`desks`). A message knocks at both.
 - If the plan ends while somebody pays, the credits still arrive, and wait. The money is there.
 - What a paid one does is the only difference: a purse instead of a plan.
+
+## The Example Store (T778, T779)
+
+- `takes` of `API/commerce/selling.py` says `example`, before it looks at anything else. All ways to order ask it, so one place is enough: the cart leads to `/-/order`, which says that it is an example, and the address for test orders refuses.
+- It works for a store that was made for tests and for one that was made for real orders. Nothing has to be published again.
+- Its cart is still kept, without any detail about a person.
 
 ## Prices and Gifts (T774, T775)
 

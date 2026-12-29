@@ -1,6 +1,6 @@
 # Tracker: Credits
 
-**Last changed**: 2026-12-28 | **State**: 🔨 measuring, purses, prices on buttons, fair charging, "nothing without a plan", buying more, your prices and gifts, and the day for owners from before are built. All of it is switched off, and not on the real server yet.
+**Last changed**: 2026-12-28 | **State**: 🔨 measuring, purses, prices on buttons, fair charging, "nothing without a plan", buying more, your prices and gifts, the day for owners from before, open prices, and the example store are built. Only the final checks are left. All of it is switched off, and not on the real server yet.
 
 ⬜ not begun | 🔨 in work | ✅ done and tested | 🙋 needs you | ⏸ stopped
 
@@ -18,7 +18,7 @@
 | Buying more | ✅ | 3 of 3 | By hand and with a coin. **Never tried with real money** (T747 to T750 of 007). |
 | You set prices and give credits | ✅ | 2 of 2 | With a warning when work costs more than 30 percent of what it brings in |
 | Owners from before | ✅ | 2 of 2 | You choose the day on your page "Plans", at least 30 days ahead |
-| Prices and an example for everybody | ⬜ | 0 of 2 | The example takes one of your 6 places |
+| Prices and an example for everybody | ✅ | 2 of 2 | The example takes one of your 6 places |
 | Final checks | ⬜ | 0 of 6 | |
 
 ## Proven or Not
@@ -43,6 +43,7 @@
 
 | Day | What |
 |-----|------|
+| 2026-12-28 | The open page "Prices" and the example store built. |
 | 2026-12-28 | The day on which credits begin built: announcing, three messages, and fair rules for owners from before. |
 | 2026-12-28 | Your prices, gifts with a reason, and the warning built. |
 | 2026-12-28 | Buying more credits built, for both ways to pay. |

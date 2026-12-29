@@ -4,7 +4,7 @@
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/
 
-**State**: setup, measuring, purses, months, prices on buttons, charging, "nothing without a plan", buying more, your prices and gifts, and the day for owners from before are built (T752 to T756, the first part of T757, and T759 to T777). It is all switched off until you choose the day on your page "Plans".
+**State**: setup, measuring, purses, months, prices on buttons, charging, "nothing without a plan", buying more, your prices and gifts, the day for owners from before, open prices, and the example store are built (T752 to T756, the first part of T757, and T759 to T779). Only the final checks are left. It is all switched off until you choose the day on your page "Plans".
 
 **Tests**: written first, as in all phases before.
 
@@ -92,8 +92,8 @@
 
 **Goal**: people see what they buy.
 
-- [ ] T778 [US7] Build `GET /prices` and the page `PAGES/prices/`, open to everybody · FR-716
-- [ ] T779 [US7] Let one store of the operator be the example, whose ordering page says so and saves nothing, in `API/commerce/selling.py` and `API/shopping/pages.py`, with tests. **It takes one of the 6 places.** · FR-716
+- [x] T778 [US7] Build `GET /prices` and the page `PAGES/prices/`, open to everybody · FR-716
+- [x] T779 [US7] Let one store of the operator be the example, whose ordering page says so and saves nothing, in `takes` of `API/commerce/selling.py` and `API/shopping/pages.py`, with tests. **It takes one of the 6 places.** · FR-716
 
 ## Phase 10: Final Checks
 
