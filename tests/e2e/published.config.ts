@@ -14,7 +14,7 @@ const [api, ...others] = programs.map((one) => ({ ...one, env: { ...one.env, ...
 
 export default defineConfig({
   ...base,
-  testMatch: ["example.spec.ts", "visitors.spec.ts", "receipts.spec.ts", "discounts.spec.ts", "shopping.spec.ts", "selling.spec.ts", "buying.spec.ts", "help.spec.ts", "speed.spec.ts", "order.spec.ts", "accessibility.spec.ts", "menu.spec.ts", "closing.spec.ts", "account.spec.ts", "plan.spec.ts", "trust.spec.ts", "operator.spec.ts", "sign-up.spec.ts"],
+  testMatch: ["one-text.spec.ts", "example.spec.ts", "visitors.spec.ts", "receipts.spec.ts", "discounts.spec.ts", "shopping.spec.ts", "selling.spec.ts", "buying.spec.ts", "help.spec.ts", "speed.spec.ts", "order.spec.ts", "accessibility.spec.ts", "menu.spec.ts", "closing.spec.ts", "account.spec.ts", "plan.spec.ts", "trust.spec.ts", "operator.spec.ts", "sign-up.spec.ts"],
   testIgnore: [],
   webServer: [
     api!,
