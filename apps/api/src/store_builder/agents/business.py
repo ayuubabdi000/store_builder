@@ -136,6 +136,8 @@ class Reply(BaseModel):
     def split(cls, value: Any) -> Any:
         if not isinstance(value, dict):
             return value
+        if isinstance(value.get("draft"), dict):  # some models put the plan into a box of its own
+            value = {**{k: v for k, v in value.items() if k != "draft"}, **value["draft"]}
         questions = value.get("questions") or []
         apart = ("questions", "concerns")
         plan = {k: v for k, v in value.items() if k not in apart}
@@ -144,6 +146,20 @@ class Reply(BaseModel):
         if draft is not None:
             questions = []  # with a plan, everything else is only a suggestion (009, FR-804)
         return {"questions": questions, "concerns": concerns, "draft": draft}
+
+
+class _Shape(Draft):
+    """How the instructions describe an answer: the plan and the questions side by side."""
+
+    questions: list[Phrase] = Field(default_factory=list)
+    concerns: list[Name] = Field(default_factory=list)
+
+
+def answer_form(may_ask: bool) -> dict[str, Any]:
+    form = _Shape.model_json_schema()
+    if may_ask:  # then an answer can be one question, and nothing else
+        form.pop("required", None)
+    return form
 
 
 def fit_counts(counts: list[int]) -> list[int]:
@@ -241,6 +257,7 @@ async def run_business(
         },
         Reply,
         find_problems,
+        form=answer_form(may_ask),
     )
     await _ask_a_person(job.store, reply.concerns, rules_on)
     if may_ask and reply.questions:

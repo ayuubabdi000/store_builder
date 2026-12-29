@@ -49,12 +49,14 @@ async def ask_model[T: BaseModel](
     remember: int = 12_000,
     give_up: str = "model_output_invalid",
     repair: Callable[[T], T] | None = None,
+    form: dict[str, Any] | None = None,
 ) -> T:
     """`data` is untrusted, so it travels apart from the instructions.
 
     `repair` may correct the last answer when the model cannot. It has to pass the same checks.
     `remember` is how many letters of a wrong answer the model sees again, and `give_up` is the
-    failure when the last answer is wrong too.
+    failure when the last answer is wrong too. `form` is the schema that the service gets, if the
+    instructions describe another shape than `output` has.
     """
     base: list[Message] = [
         {"role": "system", "content": instructions},
@@ -66,7 +68,9 @@ async def ask_model[T: BaseModel](
         reply: ModelReply | None = None
         try:
             again = attempt > 1
-            reply = await _generate(job, agent, messages, output, max_tokens, seconds, again)
+            reply = await _generate(
+                job, agent, messages, form or output.model_json_schema(), max_tokens, seconds, again
+            )
         except ModelUnavailable as exc:
             failure = "model_unavailable"
             if isinstance(exc, EmptyAnswer):
@@ -109,7 +113,7 @@ async def _generate(
     job: ClaimedJob,
     agent: Agent,
     messages: list[Message],
-    output: type[BaseModel],
+    form: dict[str, Any],
     limit: int,
     seconds: float,
     again: bool,
@@ -126,7 +130,7 @@ async def _generate(
         job_id=str(job.id),
         role=agent,
         messages=messages,
-        output_schema=output.model_json_schema(),
+        output_schema=form,
         max_tokens=min(limit, left),
         timeout_seconds=seconds,
         send_format=agent not in DESIGNERS,  # their answers are whole files, and work as they are
