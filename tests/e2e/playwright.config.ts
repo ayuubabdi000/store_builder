@@ -30,7 +30,7 @@ export const settings = {
 
 export default defineConfig({
   testDir: ".",
-  testIgnore: ["visitors.spec.ts", "receipts.spec.ts", "discounts.spec.ts", "shopping.spec.ts", "selling.spec.ts", "buying.spec.ts", "help.spec.ts", "speed.spec.ts", "order.spec.ts", "accessibility.spec.ts", "menu.spec.ts", "closing.spec.ts", "account.spec.ts", "plan.spec.ts", "trust.spec.ts", "operator.spec.ts", "sign-up.spec.ts"], // they need published.config.ts
+  testIgnore: ["example.spec.ts", "visitors.spec.ts", "receipts.spec.ts", "discounts.spec.ts", "shopping.spec.ts", "selling.spec.ts", "buying.spec.ts", "help.spec.ts", "speed.spec.ts", "order.spec.ts", "accessibility.spec.ts", "menu.spec.ts", "closing.spec.ts", "account.spec.ts", "plan.spec.ts", "trust.spec.ts", "operator.spec.ts", "sign-up.spec.ts"], // they need published.config.ts
   timeout: 45_000,
   workers: 1,
   // On GitHub, a failure is also written beside the run, where it can be read without the log.

@@ -243,6 +243,17 @@ test("the operator announces the day, and owners read what changes", async ({ pa
   await expect(day.getByText("Credits begin on")).toBeVisible();
   await check(boss, "operator-day");
 
+
+  // Now everybody can read all prices, without an account.
+  const somebody = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
+  await somebody.goto("/");
+  await somebody.getByRole("link", { name: "Prices" }).click();
+  await expect(somebody.getByRole("heading", { level: 1, name: "Prices" })).toBeVisible();
+  await expect(somebody.getByText("Starter: $9.99 for 1 month")).toBeVisible();
+  await expect(somebody.getByRole("row", { name: "Changing the look 12" })).toBeVisible();
+  await expect(somebody.getByText("There is no free trial.")).toBeVisible();
+  await check(somebody, "open-prices");
+
   await page.reload();
   await expect(page.getByText("AI work and publishing need a plan.")).toBeVisible();
   await page.getByRole("link", { name: "See what changes" }).click();
@@ -257,5 +268,6 @@ test("the operator announces the day, and owners read what changes", async ({ pa
   await expect(day.getByText("No day is chosen, so everything stays as it is.")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: /^Waxa isbeddelaya/ })).toBeHidden();
-  expect(problems).toEqual([]);
+  expect((await somebody.goto("/prices"))?.status()).toBe(404);
+  expect(problems.filter((one) => !one.includes("404"))).toEqual([]);
 });
