@@ -20,7 +20,6 @@ from tests.shop import API
 PLAN = f"{API}/account/plan"
 LIMITS = {"stores": 5, "online": 2, "ai": 50, "searches": 200, "pictures": 100}
 PAID = {"name": "Small", "price_minor": 999, "currency": "USD", "months": 1, **LIMITS}
-FREE = {"name": "Try it", "free_days": 30, **LIMITS, "ai": 5}
 
 
 def at(day: str) -> datetime:
@@ -114,7 +113,7 @@ def test_which_note(left: float, length: int, warned: list[int], due: int | None
 def test_without_plans_nothing_changes(app: FastAPI, owner: Owner) -> None:
     before = limits(app, owner)
     assert go_round(app, owner, datetime.now(UTC) + timedelta(days=999)) == {
-        "begun": 0, "told": 0, "stopped": 0,
+        "told": 0, "stopped": 0,
     }  # fmt: skip
     assert limits(app, owner) == before
     found = seen(owner)
@@ -135,12 +134,7 @@ def test_writing_plans(inside: Owner, owner: Owner) -> None:
     assert seen(owner)["offers"] == []  # nobody knows yet whom to pay
     plan = offer(inside, name="Big", price_minor=2999)
     assert [one["name"] for one in seen(owner)["offers"]] == ["Small", "Big"]
-    # Only one free plan at a time, and it is never shown as something to buy.
-    assert inside.post(f"{OP}/plans", FREE).status_code == 201
-    assert code(inside.post(f"{OP}/plans", FREE)) == "one_free_plan"
-    assert len(seen(owner)["offers"]) == 2
     path = f"{OP}/plans/{plan['id']}"
-    assert inside.client.put(path, json=FREE).status_code == 404
     ended = inside.client.put(path, json={**PAID, "name": "Big", "state": "ended"})
     assert ended.status_code == 200
     assert code(send(owner, plan)) == "plan_ended"
@@ -194,14 +188,6 @@ def test_what_was_agreed_stays(app: FastAPI, inside: Owner, owner: Owner) -> Non
     assert own.status_code == 200 and limits(app, owner)["ai"] == 77
 
 
-def test_trying_it_once(app: FastAPI, inside: Owner, owner: Owner) -> None:
-    assert inside.post(f"{OP}/plans", FREE).status_code == 201
-    assert go_round(app, owner)["begun"] == 1  # and not the operator
-    assert (seen(owner)["name"], limits(app, owner)["ai"]) == ("Try it", 5)
-    assert go_round(app, owner)["begun"] == 0
-    assert seen(inside)["state"] == "none"
-
-
 def test_the_end_and_the_way_back(app: FastAPI, inside: Owner, owner: Owner) -> None:
     app.state.settings.mail_provider = "pretend"
     plan = offer(inside)
@@ -217,7 +203,7 @@ def test_the_end_and_the_way_back(app: FastAPI, inside: Owner, owner: Owner) -> 
     ends(owner, 13)
     assert [go_round(app, owner)["told"], go_round(app, owner)["told"]] == [1, 0]
     ends(owner, -13)
-    assert go_round(app, owner) == {"begun": 0, "told": 1, "stopped": 0}
+    assert go_round(app, owner) == {"told": 1, "stopped": 0}
     assert seen(owner)["state"] == "late" and owner.record(shop).get("closed_for", []) == []
     assert owner.client.get(f"{API}/notes").json()["plan"]["state"] == "late"
 

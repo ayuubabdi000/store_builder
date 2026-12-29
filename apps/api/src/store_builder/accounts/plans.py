@@ -75,6 +75,7 @@ class Offer(Strict):
     currency: str
     months: int
     limits: dict[str, int]
+    credits: int | None = None  # for each month
 
 
 class Payment(Strict):
@@ -117,6 +118,7 @@ class PlanView(Strict):
     how_to_pay: str | None
     reason: str
     payments: list[Payment]  # the newest first
+    credits_on: bool = False  # then AI work and publishing need a plan, and AI work costs credits
     coins: list[Coin] = Field(default_factory=list)  # to pay with at once
     checkout: CheckoutView | None = None
 
@@ -159,6 +161,7 @@ async def view(request: Request, account_id: UUID) -> PlanView:
         offers = [one for one in offers if coins and one["currency"] == "USD"]
     end = plan["paid_until"] if plan else None
     return PlanView(
+        credits_on=await request.app.state.credits.prices(now) is not None,
         state=state_of(plan, now),
         name=plan["name"] if plan else None,
         paid_until=end,
@@ -244,11 +247,10 @@ async def bring_back(data: PlanData, settings: Settings) -> int:
 
 
 async def look(data: PlanData, settings: Settings, now: datetime) -> dict[str, int]:
-    """Gives the free plan, sends notes, and takes stores offline 14 days after the end."""
+    """Sends notes, and takes stores offline 14 days after the end."""
     mail = settings.mail_provider != "off"
     boss = settings.operator_account.strip().lower()
     await bring_back(data, settings)  # if the program stopped before it had done so
-    begun = await data.begin_free(boss, now)
     told = stopped = 0
     for user in await data.ending(now + timedelta(days=max(NOTES))):
         plan = user["plan"]
@@ -259,7 +261,7 @@ async def look(data: PlanData, settings: Settings, now: datetime) -> dict[str, i
             stopped += await data.stop(user["_id"], plan["paid_until"], mail)
         elif (days := note_due(plan, now)) is not None:
             told += await data.warn(user["_id"], plan["paid_until"], days, mail)
-    return {"begun": begun, "told": told, "stopped": stopped}
+    return {"told": told, "stopped": stopped}
 
 
 async def look_after_plans(data: PlanData, settings: Settings, pause: float = PAUSE) -> None:

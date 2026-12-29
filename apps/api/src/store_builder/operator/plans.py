@@ -11,7 +11,7 @@ from store_builder.accounts.activation import confirm_by_hand, confirm_checkout
 from store_builder.accounts.plans import data_of, reason_of
 from store_builder.agents.schemas import Strict
 from store_builder.core.config import Settings
-from store_builder.core.database import AccessData, CheckoutData, DuplicateRecord, PlanData, Record
+from store_builder.core.database import AccessData, CheckoutData, PlanData, Record
 from store_builder.core.errors import AppError, not_found
 from store_builder.usage.limits import NORMAL
 
@@ -27,27 +27,19 @@ class PlanBody(Strict):
     ai: Whole
     searches: Whole
     pictures: Whole
-    # Either a price, or free for some days.
-    price_minor: Annotated[int, Field(ge=1, le=100_000_000)] | None = None
-    currency: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")] | None = None
-    months: Annotated[int, Field(ge=1, le=12)] | None = None
-    free_days: Annotated[int, Field(ge=1, le=365)] | None = None
-
-    @model_validator(mode="after")
-    def one_kind(self) -> Self:
-        paid = [self.price_minor, self.currency, self.months]
-        if self.free_days is None and None in paid:
-            raise ValueError("Say what it costs, in which currency, and for how many months.")
-        if self.free_days is not None and paid != [None] * 3:
-            raise ValueError("A free plan has no price.")
-        return self
+    credits: Annotated[int, Field(ge=1, le=100_000)] | None = None  # for each month (008)
+    # There is no free plan (FR-707 of 008).
+    price_minor: Annotated[int, Field(ge=1, le=100_000_000)]
+    currency: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
+    months: Annotated[int, Field(ge=1, le=12)]
 
     def record(self) -> Record:
-        given: dict[str, Any] = {"name": self.name, "state": self.state}
+        given: dict[str, Any] = self.model_dump(
+            include={"name", "state", "price_minor", "currency", "months"}
+        )
         given["limits"] = {name: getattr(self, name) for name in NORMAL}
-        given["free"] = self.free_days is not None
-        kind = ("free_days",) if given["free"] else ("price_minor", "currency", "months")
-        return given | {name: getattr(self, name) for name in kind}
+        given["free"] = False  # the version before asks for it
+        return given | ({"credits": self.credits} if self.credits else {})
 
 
 class HowToPay(Strict):
@@ -69,14 +61,9 @@ async def _all(data: PlanData) -> Record:
     plans = [
         {"id": one["_id"], **{k: v for k, v in one.items() if k != "_id"}}
         for one in await data.plans()
+        if not one["free"]
     ]
     return {"plans": plans, "how_to_pay": await data.how_to_pay(), "normal": NORMAL}
-
-
-def _one_free() -> AppError:
-    return AppError(
-        409, "one_free_plan", "There is a free plan already.", "End it first, or change it."
-    )
 
 
 @router.get("/plans")
@@ -87,11 +74,8 @@ async def plans(request: Request) -> Record:
 @router.post("/plans", status_code=201)
 async def add_plan(body: PlanBody, request: Request) -> Record:
     now = datetime.now(UTC)
-    try:
-        record = {"_id": uuid4(), **body.record(), "created_at": now, "updated_at": now}
-        await data_of(request).add_plan(record)
-    except DuplicateRecord:
-        raise _one_free() from None
+    record = {"_id": uuid4(), **body.record(), "created_at": now, "updated_at": now}
+    await data_of(request).add_plan(record)
     await request.app.state.access.note("plan_written", reason=body.name)
     return await _all(data_of(request))
 
@@ -99,11 +83,8 @@ async def add_plan(body: PlanBody, request: Request) -> Record:
 @router.put("/plans/{plan_id}")
 async def change_plan(plan_id: UUID, body: PlanBody, request: Request) -> Record:
     """Counts from the next payment. What somebody has paid for stays as it was agreed."""
-    try:
-        if not await data_of(request).change_plan(plan_id, body.record()):
-            raise not_found()  # also for a free plan that would get a price, or the other way
-    except DuplicateRecord:
-        raise _one_free() from None
+    if not await data_of(request).change_plan(plan_id, body.record()):
+        raise not_found()
     await request.app.state.access.note("plan_changed", reason=body.name)
     return await _all(data_of(request))
 
