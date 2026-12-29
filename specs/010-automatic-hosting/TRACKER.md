@@ -6,7 +6,7 @@
 |------|-------|-------|
 | Specification, plan, tasks | ✅ | |
 | The book and the limits | 🔨 server tests green | 10 of 10 |
-| Places, and a second server by hand | 🔨 publishing, closing, and opening use places; a second server comes next | 3 of 8 |
+| Places, and a second server by hand | 🔨 publishing, closing, and opening use places; the secure door to a second server is built, and nothing uses it yet | 5 of 8 |
 | Your page "Servers" | ⬜ | 0 of 3 |
 | Buying a server | ⬜ | 0 of 10 |
 | When something breaks | ⬜ | 0 of 4 |
