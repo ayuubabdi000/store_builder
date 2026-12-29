@@ -267,6 +267,9 @@ def main() -> None:
                 said = score.failed or "; ".join(score.problems) or "good"
                 print(f"{number}: {score.plan_seconds:.0f} + {score.rest_seconds:.0f} s, {said}",
                       flush=True)  # fmt: skip
+                if how == "real" and number == 1 and score.failed:
+                    print("The first text failed, so no more tokens are used.", flush=True)
+                    break
     print(f"written: {file.relative_to(ROOT)}")
 
 
