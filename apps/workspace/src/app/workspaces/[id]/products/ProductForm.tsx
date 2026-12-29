@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Photo } from "@/components/Photo";
+import { SupplierFacts } from "@/components/SupplierFacts";
 import type { ApiError, Availability, Product } from "@/lib/api";
 import { minor, money } from "@/lib/money";
 
@@ -393,6 +394,9 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
                   <dt>Smallest order</dt>
                   <dd>{found.min_quantity ?? "Not listed"}</dd>
                 </dl>
+                {found.reason && <p>Why this one: {found.reason}</p>}
+                <SupplierFacts facts={found.facts} />
+                <p className="hint">The marketplace says this about the supplier. We have not checked it.</p>
                 {found.url && <a href={found.url} target="_blank" rel="noreferrer">See the supplier’s listing</a>}
               </>
             )}

@@ -404,7 +404,21 @@ export type Product = ProductContent & {
   private: ((Supplier | object) & { photo_url: string | null; photo_rights_confirmed: boolean }) | null;
 };
 
+/** What the marketplace says. Nothing (null) means "not known", and never "no". */
+export type SupplierFacts = {
+  verified: boolean | null;
+  ready_to_ship: boolean | null;
+  years: number | null;
+  score: number | null; // stars in hundredths
+  count: number | null;
+  response: number | null; // percent
+  on_time: number | null;
+  delivery: string | null;
+};
+
 export type Supplier = {
+  facts: SupplierFacts;
+  reason: string | null; // why it was chosen, if the owner did not choose it
   marketplace: string;
   url: string | null;
   supplier_name: string | null;
@@ -436,6 +450,7 @@ export type SearchResult = {
   suggested_price_minor: number | null;
   min_quantity: number | null;
   supplier_name: string | null;
+  facts: SupplierFacts;
   url: string | null;
   photo_url: string | null;
   added: boolean;
@@ -450,6 +465,7 @@ export type ProductSearch = {
     by_photo: boolean;
     is_example: boolean;
     currency: string;
+    not_searched: ("alibaba" | "1688")[]; // it does not say what was asked for
     results: SearchResult[];
   } | null;
 };

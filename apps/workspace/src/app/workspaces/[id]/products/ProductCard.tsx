@@ -60,6 +60,7 @@ export function ProductCard({ path, product, replacing, busy, edit, remove, act,
         <p className="hint">Now {money(product.now_minor)} {product.currency}, before {money(product.usual_minor)} {product.currency}</p>
       )}
       {product.changed && <p className="hint" suppressHydrationWarning>Changed by {product.changed.who} on {date(product.changed.at)}</p>}
+      {!product.approved && product.private && "reason" in product.private && product.private.reason && <p className="hint">Why this one: {product.private.reason}</p>}
       {product.approved && !helps && <LowerPrice product={product} busy={busy} act={act} />}
       <div className="actions">
         <button type="button" className="quiet" disabled={busy} onClick={edit}>
