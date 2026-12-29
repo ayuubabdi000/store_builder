@@ -48,11 +48,11 @@ test("one text, a few buttons, and the store has a link", async ({ page, browser
   await expect(page.getByRole("button", { name: /^Create my store/ })).toContainText(/\d\d credits/);
   await check(page, "one-text-ready");
   await press(/^Create my store/);
-  await follow(page.getByRole("main").getByRole("link", { name: "Publish" }), BUILDING);
-  await expect(page.getByText(/^Shoppers will see who is behind this store:/)).toBeVisible();
+  await expect(page.getByRole("main").getByRole("button", { name: /^Publish/ })).toBeVisible({ timeout: BUILDING });
+  await expect(page.getByText(/Shoppers then also see who is behind it:/)).toBeVisible();
   await check(page, "one-text-publish");
-  await press("Publish this version");
-  await press("Yes, make it public");
+  // One press, and the link appears on the same page.
+  await press(/^Publish/);
   const link = page.getByRole("link", { name: "Open my store" });
   await expect(link).toBeVisible({ timeout: BUILDING });
   await expect(page.getByRole("button", { name: "Copy the link" })).toBeVisible();

@@ -84,7 +84,8 @@ test("without a plan, everything by hand works, and the rest leads to the plans"
   credits("off");
   await approveAll(page, "Bee & Co", "#1f5c4a", "Morning candle");
   await page.getByRole("button", { name: "Create my store" }).click();
-  await page.getByRole("main").getByRole("link", { name: "Publish" }).click({ timeout: 150_000 });
+  await expect(page.getByRole("main").getByRole("button", { name: "Publish" })).toBeVisible({ timeout: 150_000 });
+  await page.goto(`${page.url().replace(/\/preview$/, "")}/deploy`);
   await sayWho(page);
   credits("day");
   await page.reload();
