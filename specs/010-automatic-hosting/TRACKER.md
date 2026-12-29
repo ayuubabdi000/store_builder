@@ -7,7 +7,7 @@
 | Specification, plan, tasks | ✅ | |
 | The book and the limits | 🔨 server tests green | 10 of 10 |
 | Places, and a second server by hand | ✅ server tests green; not tried with a real second server yet (T870) | 8 of 8 |
-| Your page "Servers" | 🔨 its tests are written, and expected to fail until it is built | 1 of 3 |
+| Your page "Servers" | 🔨 the server side is built, server tests green; the page itself is missing | 2 of 3 |
 | Buying a server | ⬜ | 0 of 10 |
 | When something breaks | ⬜ | 0 of 4 |
 | Ending and coming back | ⬜ | 0 of 5 |

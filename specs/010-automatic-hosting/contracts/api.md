@@ -4,7 +4,7 @@
 
 | Call | Does |
 |------|------|
-| `GET /servers` | `servers` (the main one first; places, use, state, trouble, cost, paid time), `money` (`came_in`, `spent`, `given_back`, `reserved`, `free`), `costs` (`each_month`, `this_month`), `orders` (the newest first), `waiting` (who paid first), limits, and entries. Never which stores are on a server, and no secret. |
+| `GET /servers` | `servers` (the main one first; places, use, state, trouble, cost, paid time), `money` (`came_in`, `spent`, `given_back`, `reserved`, `free`), `costs` (`each_month`, `this_month`), `orders` (those that are not over, then the newest 50), `waiting` (who paid first), limits, and entries. Never which stores are on a server, and no secret. |
 | `PUT /servers/limits` | `share`, `tax`, `highest_price`, `highest_month`, `allowed`, `most_places`, `grace_days` |
 | `PUT /servers/switch` | `{"on": true}`. Refused while a limit is missing. |
 | `POST /servers/orders/{id}/approve` | `{"needed": 5397}`: exactly the amount that was read. 409 if it changed or the money is not there. |

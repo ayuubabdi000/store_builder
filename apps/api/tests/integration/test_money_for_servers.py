@@ -29,7 +29,8 @@ def test_a_confirmed_payment(inside: Owner, owner: Owner) -> None:
     assert servers(inside)["money"]["free"] == 0  # the owner only said that they have paid
     assert decide(inside).status_code == 204
     seen = servers(inside)
-    assert seen["money"] == {"free": 499, "reserved": 0}  # half of 9.99, rounded down
+    # Half of 9.99, rounded down.
+    assert seen["money"]["free"] == seen["money"]["came_in"] == 499
     [entry] = seen["entries"]
     assert (entry["what"], entry["amount"], entry["why"]) == ("in", 499, "50 percent of a plan")
     # A name, an address, or an account is nowhere in the book.

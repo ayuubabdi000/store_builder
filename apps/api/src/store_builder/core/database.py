@@ -2859,6 +2859,47 @@ class HostingData:
         found = await self._database["hosting_money"].find_one({"_id": "money"}, session=session)
         return found or {"free": 0, "reserved": 0, "turn": 0}
 
+    async def sums(self, month: datetime) -> Record:
+        """All entries together, and what was spent since `month` began. Read at one moment, so
+        that the numbers always fit together."""
+
+        async def work(session: AsyncClientSession) -> Record:
+            now = await self.money(session)
+            here = {"$cond": [{"$gte": ["$at", month]}, "$amount", 0]}
+            groups: list[Record] = [
+                {"$group": {"_id": "$what", "all": {"$sum": "$amount"}, "month": {"$sum": here}}}
+            ]
+            cursor = await self._database["server_money"].aggregate(groups, session=session)
+            found = {one["_id"]: one for one in await cursor.to_list()}
+            total = {what: one["all"] for what, one in found.items()}
+            return {
+                "came_in": total.get("in", 0) + total.get("by_hand", 0),
+                "spent": total.get("spent", 0),
+                "given_back": total.get("back", 0),
+                "reserved": now["reserved"],
+                "free": now["free"],
+                "this_month": found["spent"]["month"] if "spent" in found else 0,
+            }
+
+        return await _together(self._database, work)
+
+    async def orders(self) -> list[Record]:
+        """Those that are not over come first, so that none is forgotten. Then the newest."""
+        orders, still = self._database["server_orders"], {"open": {"$exists": True}}
+        first = await orders.find(still).sort("created_at", -1).to_list()
+        others = orders.find({"open": {"$exists": False}}).sort("created_at", -1)
+        return [*first, *await others.limit(50).to_list()]
+
+    async def waiting(self) -> list[Record]:
+        """Owners who wait for room, in their turn: who has paid, and then who came first."""
+        found = self._database["waiting_owners"].find().sort([("paid", -1), ("at", 1)])
+        waiting = []
+        for one in await found.limit(200).to_list():
+            user = await self._database["users"].find_one({"_id": one["_id"]}, {"email": 1})
+            if user:
+                waiting.append({**one, "email": user["email"]})
+        return waiting
+
     async def entries(self, before: int | None = None, limit: int = 50) -> list[Record]:
         """The newest first."""
         query: Record = {} if before is None else {"turn": {"$lt": before}}
@@ -3113,6 +3154,31 @@ class ServerData:
         """Only a new server. One that is in use has other reasons to change."""
         here = {"_id": server_id, "state": {"$in": self.NEW}}
         await self._database["servers"].update_one(here, {"$set": {"state": state, **fields}})
+
+    async def listed(self) -> list[Record]:
+        """Every server with its newest look, the main one first."""
+        servers = await self._database["servers"].find().sort("created_at", 1).to_list()
+        servers.sort(key=lambda one: one["_id"] != MAIN)
+        for one in servers:
+            look = await self._database["server_looks"].find_one(
+                {"server_id": one["_id"]}, sort=[("at", -1)]
+            )
+            one["look"] = look or {}
+        return servers
+
+    async def turn(
+        self, server_id: UUID | str, state: Literal["ready", "draining"]
+    ) -> Literal["changed", "same", "refused", "missing"]:
+        """Whether new stores may come. Only for a server that has passed its test."""
+        servers = self._database["servers"]
+        old = "draining" if state == "ready" else "ready"
+        change = {"$set": {"state": state}}
+        if (await servers.update_one({"_id": server_id, "state": old}, change)).matched_count:
+            return "changed"
+        found = await servers.find_one({"_id": server_id}, {"state": 1})
+        if found is None:
+            return "missing"
+        return "same" if found["state"] == state else "refused"
 
     async def there(self) -> list[Record]:
         return await self._database["servers"].find({"state": {"$in": self.THERE}}).to_list()

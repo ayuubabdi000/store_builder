@@ -130,7 +130,6 @@ NOW_THERE = [
     ("PUT", "/switch", {"on": True}),
 ]  # fmt: skip
 LATER = [("POST", "/money", MONEY), ("POST", "/main/drain", {}), ("POST", "/main/use", {})]
-not_yet = pytest.mark.xfail(reason="T841 is not built yet", strict=True)
 
 
 @pytest.fixture
@@ -169,7 +168,6 @@ async def servers_and_money(db: Any) -> tuple[list[Any], ...]:
     return tuple([await db[name].find().to_list() for name in names])
 
 
-@not_yet
 def test_servers_say_nothing_about_stores_and_no_secret(
     app: FastAPI, boss: Owner, owner: Owner, store: Store
 ) -> None:

@@ -47,7 +47,7 @@ def test_nothing_is_decided_by_itself(inside: Owner) -> None:
     seen = servers(inside)
     assert seen["on"] is False and seen["missing"] == list(NEEDED)
     assert seen["limits"] == {**dict.fromkeys(ALL), "grace_days": 14}  # BD-EXP-001
-    assert seen["money"] == {"free": 0, "reserved": 0} and seen["entries"] == []
+    assert set(seen["money"].values()) == {0} and seen["entries"] == []
 
 
 @pytest.mark.parametrize("name", NEEDED)

@@ -2,10 +2,11 @@
 
 from datetime import UTC, datetime
 from ipaddress import AddressValueError, IPv4Address
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
+from uuid import UUID
 
 from fastapi import APIRouter, Query, Request
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from store_builder.agents.schemas import Strict
 from store_builder.core.database import HostingData, Record, ServerData
@@ -18,7 +19,12 @@ from store_builder.sandbox.door import DoorClosed, secrets_of
 router = APIRouter(prefix="/servers", tags=["operator"])  # inside of the operator's own
 Cents = Annotated[int, Field(ge=1, le=10_000_000)]
 MOST = 50  # places on one server, while the operator has not set a limit
-SHOWN = ("turn", "at", "what", "amount", "free_after", "reserved_after", "why")
+SHOWN = ("turn", "at", "what", "amount", "free_after", "reserved_after", "why", "by")
+SERVER = ("name", "state", "trouble", "used", "most", "monthly", "paid_until", "seen_at")
+LOOK = ("memory", "disk", "load")
+ORDER = ("kind", "state", "price", "needed", "total", "why", "created_at", "approved_by",
+         "approved_at")  # fmt: skip
+ServerId = Literal["main"] | UUID
 
 
 class Allowed(Strict):
@@ -51,6 +57,12 @@ class Switch(Strict):
     on: bool
 
 
+class Entry(Strict):
+    id: UUID  # made by the page, so that pressing twice is one entry
+    amount: Cents
+    why: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+
+
 class ByHand(Strict):
     """A server that the operator has bought."""
 
@@ -71,17 +83,40 @@ def data_of(request: Request) -> HostingData:
     return found
 
 
+def servers_of(request: Request) -> ServerData:
+    found: ServerData = request.app.state.servers
+    return found
+
+
 async def _view(request: Request, before: int | None = None) -> Record:
     data = data_of(request)
-    limits, money = await data.limits(), await data.money()
-    entries = await data.entries(before)
+    month = datetime.now(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    limits, money = await data.limits(), await data.sums(month)
+    entries, listed = await data.entries(before), await servers_of(request).listed()
+    # Each server that was not ended is still paid for, also one that is broken.
+    each_month = sum(one.get("monthly", 0) for one in listed if one["state"] != "ended")
+    this_month = money.pop("this_month")
     return {
         "provider": request.app.state.settings.hosting_provider,
         "on": bool(limits.get("on")),
         "missing": missing(limits),
         "limits": {name: limits.get(name) for name in Limits.model_fields}
         | {"grace_days": grace_days(limits)},
-        "money": {"free": money["free"], "reserved": money["reserved"]},
+        "servers": [
+            {"id": one["_id"]}
+            | {name: one.get(name) for name in SERVER}
+            | {name: one["look"].get(name) for name in LOOK}
+            for one in listed
+        ],
+        "money": money,
+        "costs": {"each_month": each_month, "this_month": this_month},
+        "orders": [
+            {"id": one["_id"]} | {name: one.get(name) for name in ORDER}
+            for one in await data.orders()
+        ],
+        "waiting": [
+            {name: one[name] for name in ("email", "at", "paid")} for one in await data.waiting()
+        ],
         "entries": [{name: one[name] for name in SHOWN if name in one} for one in entries],
     }
 
@@ -151,9 +186,8 @@ async def add(body: ByHand, request: Request) -> Record:
     limits = await data_of(request).limits()
     memory_mb = body.memory_gb * GB
     most = places_of(memory_mb, limits.get("most_places") or MOST)
-    servers: ServerData = request.app.state.servers
     address = f"{body.address}:{PORT}"
-    added = await servers.add(body.name, address, memory_mb, most, datetime.now(UTC))
+    added = await servers_of(request).add(body.name, address, memory_mb, most, datetime.now(UTC))
     if added is None:
         raise AppError(
             409, "server_in_use", "This server was added before.", "There is nothing more to do."
@@ -163,3 +197,44 @@ async def add(body: ByHand, request: Request) -> Record:
     script = script_for(secret=secret, main=main, version=settings.hosting_version, most=most)
     await request.app.state.access.note("server_added", reason=body.name)
     return {"id": added["_id"], "state": added["state"], "places": most, "script": script}
+
+
+@router.post("/money")
+async def add_money(body: Entry, request: Request) -> Record:
+    """The entry itself is the record of who, when, and why (FR-925)."""
+    key = f"by_hand:{body.id}"
+    await data_of(request).change(
+        datetime.now(UTC),
+        key,
+        lambda book: book.earn(body.amount, key, by_hand=True, by="operator", why=body.why),
+    )
+    return await _view(request)
+
+
+async def _turn(
+    request: Request, server_id: ServerId, state: Literal["ready", "draining"], note: str
+) -> Record:
+    done = await servers_of(request).turn(server_id, state)
+    if done == "missing":
+        raise AppError(404, "server_not_found", "There is no such server.", "Open the page again.")
+    if done == "refused":
+        raise AppError(
+            409,
+            "not_possible_now",
+            "This server is not in use, so this cannot be changed.",
+            "A new server is used by itself as soon as its test page works.",
+        )
+    if done == "changed":
+        await request.app.state.access.note(note, reason=str(server_id))
+    return await _view(request)
+
+
+@router.post("/{server_id}/drain")
+async def drain(server_id: ServerId, request: Request) -> Record:
+    """No new stores. Those that are there stay."""
+    return await _turn(request, server_id, "draining", "server_drained")
+
+
+@router.post("/{server_id}/use")
+async def use(server_id: ServerId, request: Request) -> Record:
+    return await _turn(request, server_id, "ready", "server_used")

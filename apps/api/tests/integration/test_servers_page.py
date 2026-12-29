@@ -14,8 +14,6 @@ from tests.filled import Owner
 from tests.integration.test_operator import OP, boss, code, inside, owner, secret
 from tests.integration.test_places import add, look
 
-# Written before the page (T840). T841 builds it, and takes this line away.
-pytestmark = pytest.mark.xfail(reason="T841 is not built yet", strict=True)
 NOW = datetime.now(UTC).replace(microsecond=0)
 THIS_MONTH = NOW.replace(day=1, hour=0, minute=0, second=0)
 
@@ -41,6 +39,7 @@ async def two_servers(db: Database) -> UUID:
     second = await add(db, most=3, trouble="memory", **more)
     seen = {"$set": {"seen_at": NOW}}
     await db["servers"].update_one({"_id": second}, seen)
+    await db["server_looks"].delete_many({})  # add() leaves one of the year 2027
     await look(db, second, NOW - timedelta(minutes=1), memory=20)
     await look(db, second, NOW, memory=85, disk=31, load=12)
     for server, state in (("main", "used"), (second, "used"), (second, "kept")):
@@ -190,6 +189,21 @@ def test_orders_and_what_failed(inside: Owner) -> None:
     assert seen[0]["total"] is None and seen[0]["approved_by"] is None
     # What only the program needs for repeating safely is no concern of the page.
     assert not {"known", "claimed_until", "tries", "open"} & set(seen[0])
+
+
+def test_an_order_that_is_not_over_is_never_lost(inside: Owner) -> None:
+    """However many newer ones there are."""
+    inside.call(many_orders, inside.db)
+    seen = page(inside)["orders"]
+    assert seen[0]["state"] == "unclear" and len(seen) == 51
+
+
+async def many_orders(db: Database) -> None:
+    await orders(db)
+    [old] = await db["server_orders"].find({"state": "done"}).to_list()
+    newer = [{**old, "_id": uuid4(), "hostname": f"sb-newer{n}", "created_at": NOW + timedelta(n)}
+             for n in range(60)]  # fmt: skip
+    await db["server_orders"].insert_many(newer)
 
 
 def test_who_waits_and_who_is_first(inside: Owner, owner: Owner) -> None:
