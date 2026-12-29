@@ -7,7 +7,6 @@ deletes nothing, and stops nobody from finishing orders, downloading, or leaving
 """
 
 import asyncio
-import calendar
 import logging
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -21,6 +20,7 @@ from store_builder.auth.routes import CurrentUser
 from store_builder.commerce.order_steps import clean_reference
 from store_builder.core.config import Settings
 from store_builder.core.database import CheckoutData, DuplicateRecord, PlanData, Record
+from store_builder.core.days import add_months
 from store_builder.core.errors import AppError
 from store_builder.sandbox.provider import MOST_SHOPS
 from store_builder.usage.limits import is_operator
@@ -36,13 +36,6 @@ State = Literal["none", "runs", "late", "stopped"]
 def data_of(request: Request) -> PlanData:
     found: PlanData = request.app.state.plans
     return found
-
-
-def add_months(start: datetime, months: int) -> datetime:
-    """The same day of a later month, or its last day."""
-    year, month = divmod(start.year * 12 + start.month - 1 + months, 12)
-    last = calendar.monthrange(year, month + 1)[1]
-    return start.replace(year=year, month=month + 1, day=min(start.day, last))
 
 
 def paid_until(plan: Record | None, months: int, now: datetime) -> datetime:
@@ -212,6 +205,8 @@ async def pay(body: NewPayment, user: CurrentUser, request: Request) -> PlanView
             fields={"reference": "That does not look like the number of a payment."},
         )
     agreed = {one: plan[one] for one in ("name", "price_minor", "currency", "months", "limits")}
+    if "credits" in plan:
+        agreed["credits"] = plan["credits"]
     payment = {
         "_id": uuid4(),
         "account_id": user.id,

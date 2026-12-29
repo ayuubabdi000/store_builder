@@ -92,9 +92,11 @@ async def begin(
     now = datetime.now(UTC)
     same = {"plan_id": plan["_id"], "price_minor": plan["price_minor"], "months": plan["months"]}
     same |= {"chain": coin[0], "token": coin[1], "limits": plan["limits"]}
+    if "credits" in plan:
+        same["credits"] = plan["credits"]
     for one in await data.of(account_id):
         still = one["state"] == "open" and one["expires_at"] > now
-        if still and all(one[name] == value for name, value in same.items()):
+        if still and all(one.get(name) == value for name, value in same.items()):
             return one  # pressed twice, or in two windows
     await data.leave_open_one(account_id, now, now - STUCK)
     checkout: Record = {
