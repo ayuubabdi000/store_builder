@@ -14,9 +14,9 @@ Base address `https://developers.hostinger.com`, header `Authorization: Bearer <
 | `set_up(id, …)` | `POST /api/vps/v1/virtual-machines/{id}/setup` | Only in the state `initial` |
 | `renew(subscription)` | `POST /api/billing/v1/subscriptions/{id}/renew` | **Never** |
 | `stop_renewing(subscription)` | `DELETE /api/billing/v1/subscriptions/{id}/auto-renewal/disable` | Yes |
-| `add_script(name, text)` | `POST /api/vps/v1/post-install-scripts` | After looking for the name |
+| `add_script(name, text)` | `GET` (every page), then `POST /api/vps/v1/post-install-scripts` | Yes: it looks for the name first |
 | `drop_script(id)` | `DELETE /api/vps/v1/post-install-scripts/{id}` | Yes |
-| `close_doors(id)` | `POST /api/vps/v1/firewall`, `…/rules`, `…/activate/{id}` | After looking for the name |
+| `close_doors(id, main)` | `GET` (every page) and `POST /api/vps/v1/firewall`, `…/rules`, `…/activate/{id}` | Yes: it looks for the name first. The rule comes before `activate`, because a later one would need another step. |
 
 ## Answers of `buy`
 
@@ -29,5 +29,20 @@ Base address `https://developers.hostinger.com`, header `Authorization: Bearer <
 | 500, no answer, or an answer that we do not understand | **Not known** | Look, never send again |
 
 `order.status` other than `completed`, `pending`, `processing`, `payment_initiated`, `awaiting_payment` counts as refused.
+
+## What we send
+
+- `item_id`, and in `setup`: template, place, host name, script, **`enable_backups: false`** (weekly backups are on if nothing is said, and a store's server keeps nothing), and `install_monarx: false`.
+- No password (Hostinger then makes one that nobody sees), no coupon, and no `payment_method_id` (the owner's usual one is used).
+
+## Mistakes, for the caller
+
+| Ours | Means |
+|------|-------|
+| `ProviderAway(after)` | Nothing was done. It may be asked again after so many seconds (60 if a 429 names none, at most 300). |
+| `ProviderRefused` | A clear no |
+| `Unclear` | Only from `buy` and `renew`: money may have been spent. Look, never send again. |
+
+A server that cannot be read makes the whole list `ProviderAway`. Left out, it would look as if it had not been bought.
 
 Never written down: the token, the billing address in an answer, and the script's text.

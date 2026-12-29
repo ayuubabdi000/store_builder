@@ -83,3 +83,4 @@
 2. Which exact names and prices the owner's account sees.
 3. How long a real server takes until it is ready.
 4. Whether 6 real stores fit on 8 GB when all are busy.
+5. How much memory an offer has. The description calls `metadata` in the price list "flexible", and promises nothing about it. So a size is `None` until a real answer has shown it, and an offer without a known size is never bought by the program.
