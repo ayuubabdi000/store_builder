@@ -57,6 +57,14 @@ EXAMPLES = {
         "found_at": NOW,
         "created_at": NOW,
     },
+    "sourcing": {"revision": 1, "updated_at": NOW, "kilo_minor": 800, "kilo_currency": "USD"},
+    "product_costs": {
+        "product_id": uuid4(),
+        "updated_at": NOW,
+        "own_minor": 73_913,
+        "own_currency": "USD",
+    },
+    "source_changes": {"product_id": uuid4(), "at": NOW, "what": "gone", "open": True},
     "product_candidates": {
         "job_id": uuid4(),
         "marketplace": "1688",

@@ -80,6 +80,9 @@ STORE_COLLECTIONS = frozenset(
         "helpers",
         "request_photos",
         "product_reviews",
+        "sourcing",
+        "product_costs",
+        "source_changes",
     }
 )
 
@@ -4127,6 +4130,30 @@ class SignData:
     async def read(self) -> list[tuple[str, datetime, list[str]]]:
         found = await self._database["signs"].find().to_list()
         return [(one["_id"], one["at"], one.get("trouble", [])) for one in found]
+
+
+class AnswerData:
+    """Answers of the search service that are used again for a day, and how many calls were paid for
+    (011, FR-1019, FR-1020). It knows no owner and no store."""
+
+    MOST = 200
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def kept(self, name: bytes, now: datetime) -> list[Record] | None:
+        """None if nobody has asked today. An empty list is an answer, too."""
+        query = {"_id": name, "delete_at": {"$gt": now}}
+        found = await self._database["search_answers"].find_one(query)
+        return found["found"] if found else None
+
+    async def keep(self, name: bytes, found: list[Record], until: datetime) -> None:
+        change = {"$set": {"found": found[: self.MOST], "delete_at": until}}
+        await self._database["search_answers"].update_one({"_id": name}, change, upsert=True)
+
+    async def count(self, what: Literal["searches", "looks"], now: datetime) -> None:
+        month = {"_id": f"{now:%Y-%m}"}
+        await self._database["search_use"].update_one(month, {"$inc": {what: 1}}, upsert=True)
 
 
 class PhotoLinkData:
