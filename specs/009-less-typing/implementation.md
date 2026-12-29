@@ -22,6 +22,14 @@ For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md
 - The server sends suggestions apart from saved values, so that a page can say "suggested". Nothing is saved by reading.
 - The name for receiving money is a person's name. Copy it only from another way to pay, and never from the brand.
 
+**How it was built**
+
+- `commerce/known.py` reads what the owner has said, in this store and in the owner's other stores. It only reads.
+- A bank's account number is never offered as a phone, or as a number for mobile money.
+- A phone is offered for the contact only if it begins with the number of a country. That number is never guessed.
+- A new store of the same owner begins with the same country and currency.
+- Helpers cannot open these pages, so they see none of it.
+
 ## Publishing (T795 to T797)
 
 - Ask `credits.begins()`, and nothing else, whether the confirmation is still needed.

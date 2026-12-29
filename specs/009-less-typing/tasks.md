@@ -30,9 +30,9 @@
 
 **Goal**: each detail once. **Independent Test**: the list of `spec.md`, page by page.
 
-- [ ] T792 [P] [US2] Write tests that known details arrive, that changed ones stay, and that no number or person's name is ever made up, in `TESTS/integration/test_nothing_twice.py` · FR-805 to FR-807
+- [x] T792 [P] [US2] Write tests that known details arrive, that changed ones stay, and that no number or person's name is ever made up, in `TESTS/integration/test_nothing_twice.py` · FR-805 to FR-807
 - [x] T793 [US2] Give the store in the list the name of its brand, in `API/commerce/brand.py` · FR-805
-- [ ] T794 [US2] Suggest the phone, who gets the money, and the first delivery area in `API/commerce/selling_routes.py` and `PAGES/workspaces/[id]/selling/` · FR-805, FR-807
+- [x] T794 [US2] Suggest the phone, who gets the money, and the first delivery area in `API/commerce/selling_routes.py` and `PAGES/workspaces/[id]/selling/` · FR-805, FR-807
 
 ## Phase 4: Publishing Gives the Link, User Story 3 (P1)
 
