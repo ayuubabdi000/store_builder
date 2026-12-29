@@ -7,13 +7,19 @@ from uuid import UUID
 
 from fastapi import APIRouter, Request
 
+from store_builder.accounts.plans import state_of
 from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import Accounts, CurrentUser
 from store_builder.core.config import Settings
-from store_builder.core.database import CreditData, NoRoom, PlaceData
+from store_builder.core.database import CreditData, NoRoom, PlaceData, PlanData
 from store_builder.core.errors import AppError, not_found
 from store_builder.deployments.providers import api_address
-from store_builder.deployments.service import DEPLOYMENTS, approve_and_queue, passed_checks
+from store_builder.deployments.service import (
+    DEPLOYMENTS,
+    approve_and_queue,
+    not_checked,
+    passed_checks,
+)
 from store_builder.jobs.queue import FAILURES
 from store_builder.sandbox.provider import MOST_SHOPS
 from store_builder.trust.checking import need_allowed_store
@@ -60,6 +66,7 @@ class DeploymentsView(Strict):
     closed_for: list[str]  # why shoppers cannot open it now
     delete_at: datetime | None
     blocked: str | None  # why the operator closed it
+    waits: bool = False  # goes online by itself as soon as there is a place
 
 
 class Started(Strict):
@@ -124,8 +131,19 @@ async def deploy(
         try:
             await places.take(store_id, MOST_SHOPS, datetime.now(UTC), kept=True)
         except NoRoom:
-            message, next_action = FAILURES["server_full"]
-            raise AppError(409, "server_full", message, next_action, work_saved=True) from None
+            if settings.hosting_provider == "off":
+                message, next_action = FAILURES["server_full"]
+                raise AppError(409, "server_full", message, next_action, work_saved=True) from None
+            await write_contact(workspace, accounts, user, request)
+            await _wait(workspace, wanted, user.id, request)
+            raise AppError(
+                409,
+                "waiting_for_server",
+                "All places are taken, so your store waits for one.",
+                "It goes online by itself as soon as there is a place. You do not have to do "
+                "anything.",
+                work_saved=True,
+            ) from None
     try:
         await write_contact(workspace, accounts, user, request)
         job = await approve_and_queue(
@@ -140,6 +158,36 @@ async def deploy(
         extra={"job_id": job["_id"], "store_id": workspace.store.store_id, "user_id": user.id},
     )
     return Started(job_id=job["_id"])
+
+
+async def _wait(workspace: Workspace, version_id: UUID, user_id: UUID, request: Request) -> None:
+    """Only what could be published now, and only for owners who have paid for a place."""
+    store = workspace.store
+    version = await store.find_one("store_versions", {"_id": version_id})
+    if version is None:
+        raise not_found()
+    if not await passed_checks(store, version):
+        raise not_checked()
+    plans: PlanData = request.app.state.plans
+    now = datetime.now(UTC)
+    if state_of(await plans.of(user_id), now) not in ("runs", "late"):
+        raise AppError(
+            409,
+            "no_room",
+            "All places are taken, so your store cannot go online now.",
+            "Under “Your plan” you see what is possible. Your store is safe.",
+            work_saved=True,
+        )
+    await request.app.state.places.wait_to_publish(user_id, store.store_id, version_id, now)
+
+
+@router.delete("/deployments/waiting")
+async def do_not_publish(
+    workspace: Workspace, user: CurrentUser, request: Request
+) -> DeploymentsView:
+    """The store does not go online by itself any more. Its owner stays in line for a place."""
+    await request.app.state.places.do_not_publish(user.id, workspace.store.store_id)
+    return await deployments(workspace, request)
 
 
 @router.get("/deployments")
@@ -184,4 +232,5 @@ async def deployments(workspace: Workspace, request: Request) -> DeploymentsView
         closed_for=closed_for(workspace.record["store"]),
         delete_at=workspace.record.get("delete_at"),
         blocked=(workspace.record["store"].get("blocked") or {}).get("reason"),
+        waits=await request.app.state.places.waits_for(store.store_id),
     )

@@ -36,6 +36,7 @@ from store_builder.credits.keeping import keep_credits
 from store_builder.credits.start import look_after_start
 from store_builder.deployments.domains import RealNames, keep_looking
 from store_builder.deployments.providers import open_publisher
+from store_builder.deployments.waiting import keep_publishing
 from store_builder.health.outside import Outside
 from store_builder.health.signs import keep_signs
 from store_builder.hosting.adding import Adder, keep_adding
@@ -254,6 +255,8 @@ async def main() -> None:
                     beside.append(asyncio.create_task(keep_watching(watcher)))
                     telling = keep_telling(PlaceData(database), mail is not None)
                     beside.append(asyncio.create_task(telling))
+                    waiting = keep_publishing(PlaceData(database), settings)
+                    beside.append(asyncio.create_task(waiting))
                     adder = Adder(ServerData(database), way_in(settings))
                     beside.append(asyncio.create_task(keep_adding(adder)))
                 payments = open_payments(settings, database)

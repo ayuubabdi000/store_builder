@@ -136,7 +136,7 @@ export const en = {
       none: "Every store needs a place on a server, and all of them are taken. A payment would not change that now, so please do not pay. You can go on preparing your store until there is room.",
       building: "Every store needs a place on a server, and all of them are taken. With a plan you can prepare your store, but you cannot publish it before a place is free.",
       firstTitle: "You are at the front of the waiting list",
-      first: "Your plan has begun, but all places for stores were taken when your payment arrived. You can prepare your store, and try to publish it at any time.",
+      first: "Your plan has begun, but all places for stores were taken when your payment arrived. Prepare your store and press “Publish”. It then goes online by itself as soon as there is a place.",
       ask: "Tell me when there is room",
       asked: "You are on the list. Look at this page again: it says when there is room.",
       askedMail: "You are on the list. We send you one email when there is room.",

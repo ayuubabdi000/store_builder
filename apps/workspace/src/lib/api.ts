@@ -658,6 +658,7 @@ export type Deployments = {
   closed_for: Workspace["closed_for"];
   delete_at: string | null;
   blocked: string | null; // why the operator closed it
+  waits: boolean; // goes online by itself as soon as there is a place
   deployments: {
     id: string;
     version: number;

@@ -63,6 +63,16 @@ async def passed_checks(store: StoreData, version: Record) -> list[str]:
     return [check["name"] for check in checks]
 
 
+def not_checked() -> AppError:
+    return AppError(
+        409,
+        "not_checked",
+        "This version did not pass its checks, so it cannot be published.",
+        "Choose another version.",
+        work_saved=True,
+    )
+
+
 async def approve_and_queue(
     store: StoreData, version_id: UUID, user_id: UUID, provider: str, api_url: str
 ) -> Record:
@@ -71,13 +81,7 @@ async def approve_and_queue(
     if version is None:
         raise not_found()
     if not await passed_checks(store, version):
-        raise AppError(
-            409,
-            "not_checked",
-            "This version did not pass its checks, so it cannot be published.",
-            "Choose another version.",
-            work_saved=True,
-        )
+        raise not_checked()
     live = await store.find_one(DEPLOYMENTS, {"status": "live"})
     if live and live["version_id"] == version_id:
         raise AppError(

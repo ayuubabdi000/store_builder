@@ -176,7 +176,7 @@ export const so: Texts = {
       none: "Dukaan kastaa wuxuu u baahan yahay boos ku yaal server, boosaska oo dhanna waa la qaatay. Hadda lacag bixintu waxba kama beddelayso, markaa fadlan ha bixin. Waad sii diyaarin kartaa dukaankaaga ilaa boos la helo.",
       building: "Dukaan kastaa wuxuu u baahan yahay boos ku yaal server, boosaska oo dhanna waa la qaatay. Qorshe haddii aad haysato waad diyaarin kartaa dukaankaaga, laakiin ma daabici kartid ilaa boos bannaanaado.",
       firstTitle: "Waxaad ku jirtaa safka hore ee liiska sugitaanka",
-      first: "Qorshahaagu wuu bilaabmay, laakiin boosaska dukaamada oo dhan waa la qaatay markii lacagtaadu timid. Dukaankaaga waad diyaarin kartaa, mar kastana waad isku dayi kartaa inaad daabacdo.",
+      first: "Qorshahaagu wuu bilaabmay, laakiin boosaska dukaamada oo dhan waa la qaatay markii lacagtaadu timid. Dukaankaaga diyaari, kaddibna riix “Publish”. Markaa iskiis ayuu online u noqonayaa marka boos la helo.",
       ask: "Ii sheeg marka boos la helo",
       asked: "Liiska ayaad ku jirtaa. Boggan mar kale eeg: wuxuu sheegayaa marka boos la helo.",
       askedMail: "Liiska ayaad ku jirtaa. Hal iimayl ayaan kuu soo diri doonnaa marka boos la helo.",

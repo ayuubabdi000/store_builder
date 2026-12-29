@@ -31,7 +31,7 @@ export default async function DeployPage({ params }: { params: Promise<{ id: str
       <h1>Publish</h1>
       <p>Put your store at an address that anyone can open.</p>
       <RuleNotes path={path} first={questions} />
-      {plan && deployments.available && !deployments.delete_at && <RoomNote plan={plan} mail={account.mail} language="en" publishing />}
+      {plan && deployments.available && !deployments.delete_at && !deployments.waits && <RoomNote plan={plan} mail={account.mail} language="en" publishing />}
       {deployments.delete_at ? null : versions[0] ? (
         <DeployWork
           key={deployments.closed_for.join()}
