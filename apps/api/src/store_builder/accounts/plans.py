@@ -22,6 +22,7 @@ from store_builder.core.config import Settings
 from store_builder.core.database import CheckoutData, DuplicateRecord, PlanData, Record
 from store_builder.core.days import add_months
 from store_builder.core.errors import AppError
+from store_builder.hosting.room import Room, Rooms
 from store_builder.sandbox.provider import MOST_SHOPS
 from store_builder.usage.limits import is_operator
 
@@ -124,6 +125,9 @@ class PlanView(Strict):
     credits_from: datetime | None = None  # a day that was announced, and has not come
     coins: list[Coin] = Field(default_factory=list)  # to pay with at once
     checkout: CheckoutView | None = None
+    room: Literal["free", "upfront", "none"] = "free"  # for a store of theirs
+    months_needed: int | None = None  # at least, if a server would have to be bought
+    waits: Literal["told", "paid"] | None = None
 
 
 class NewPayment(Strict):
@@ -152,6 +156,25 @@ def newest_checkout(found: list[Record], now: datetime) -> CheckoutView | None:
     return CheckoutView(**given)
 
 
+async def room_for(request: Request, account_id: UUID) -> Room:
+    state, now = request.app.state, datetime.now(UTC)
+    has_plan = state_of(await data_of(request).of(account_id), now) in ("runs", "late")
+    rooms = Rooms(state.places, state.hosting, state.orders, state.settings)
+    return await rooms.for_owner(account_id, has_plan=has_plan, now=now)
+
+
+async def need_room(request: Request, account_id: UUID, plan: Record) -> None:
+    """Looked at again when somebody pays, because the page may be old (FR-908)."""
+    if not (await room_for(request, account_id)).allows(plan):
+        raise AppError(
+            409,
+            "no_room",
+            "There is no room for another store any more, so please do not pay now.",
+            "Load the page again. It says what is possible, and can tell you when there is room.",
+            work_saved=True,
+        )
+
+
 async def view(request: Request, account_id: UUID) -> PlanView:
     data, settings = data_of(request), request.app.state.settings
     now = datetime.now(UTC)
@@ -162,6 +185,9 @@ async def view(request: Request, account_id: UUID) -> PlanView:
     offers = [one for one in await data.plans() if one["state"] == "offered" and not one["free"]]
     if not how:  # then only what can be paid at once
         offers = [one for one in offers if coins and one["currency"] == "USD"]
+    room = await room_for(request, account_id)
+    offers = [one for one in offers if room.allows(one)]
+    upfront = room.room == "upfront" and bool(offers)
     end = plan["paid_until"] if plan else None
     begins: datetime | None = await request.app.state.credits.begins()
     return PlanView(
@@ -177,6 +203,10 @@ async def view(request: Request, account_id: UUID) -> PlanView:
         payments=[Payment(**_only(Payment, one)) for one in await data.payments(account_id)],
         coins=[Coin(chain=chain, token=token) for chain, token in coins],
         checkout=newest_checkout(await checkouts.of(account_id), now),
+        # Without a plan that covers it, a server that could be bought helps nobody.
+        room="none" if room.room == "upfront" and not upfront else room.room,
+        months_needed=min(one["months"] for one in offers) if upfront else None,
+        waits=await request.app.state.places.waits(account_id),
     )
 
 
@@ -227,6 +257,7 @@ async def pay(body: NewPayment, user: CurrentUser, request: Request) -> PlanView
             "The price has changed in the meantime.",
             "Load the page again, and look at it before you pay.",
         )
+    await need_room(request, user.id, plan)
     agreed = {one: plan[one] for one in ("name", "price_minor", "currency", "months", "limits")}
     if "credits" in plan:
         agreed["credits"] = plan["credits"]
@@ -247,6 +278,24 @@ async def pay(body: NewPayment, user: CurrentUser, request: Request) -> PlanView
     return await view(request, user.id)
 
 
+@router.post("/wait")
+async def wait(user: CurrentUser, request: Request) -> PlanView:
+    """The owner wants to be told when there is room."""
+    if (await room_for(request, user.id)).room == "free":
+        raise AppError(
+            409, "room_free", "There is room for your store.", "Choose a plan, or publish."
+        )
+    await request.app.state.places.ask_to_know(user.id, datetime.now(UTC))
+    return await view(request, user.id)
+
+
+@router.delete("/wait")
+async def do_not_wait(user: CurrentUser, request: Request) -> PlanView:
+    """Whoever has paid stays first in line."""
+    await request.app.state.places.do_not_tell(user.id)
+    return await view(request, user.id)
+
+
 # The timer
 
 
@@ -256,6 +305,8 @@ async def bring_back(data: PlanData, settings: Settings) -> int:
     waiting = await data.to_put_back()
     for account_id, until in waiting:
         await data.put_back(account_id, places)
+        if places is not None and settings.hosting_provider != "off":
+            await data.wait_if_full(account_id, places, datetime.now(UTC))
         await data.is_back(account_id, until)
     return len(waiting)
 

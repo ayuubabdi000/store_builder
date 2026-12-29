@@ -993,3 +993,5 @@ Also new: the problems `payment_seen` and `payments_away` in `apps/workspace/src
 | 826 | What Store Builder costs | Inta Store Builder ku kacdo | |
 | 827 | You need a confirmed address for real orders, and to get back in if you forget your password. | Ciwaan la xaqiijiyay waxaad u baahan tahay dalabyada dhabta ah, iyo inaad dib u soo gasho haddii aad furaha sirta ah hilmaanto. | |
 | 828 | {work}, plus the price of each picture that is made | {work}, oo lagu daray qiimaha sawir kasta oo la sameeyo | |
+| 829 | There is room for your store | Boos ayaa u bannaan dukaankaaga | |
+| 830 | Hello,<br>you wanted to know when there is room for another store. There is some now: {home}/account/plan<br>We keep no place for you, so somebody else may be faster. This message comes once.<br> | Salaan,<br>waxaad rabtay inaad ogaato marka uu boos u bannaanaado dukaan kale. Hadda waa la helayaa: {home}/account/plan<br>Boos kuma hayno, markaa qof kale ayaa kaa hormari kara. Farriintani hal mar ayay timaaddaa.<br> | |

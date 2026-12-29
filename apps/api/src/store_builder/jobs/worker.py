@@ -42,6 +42,7 @@ from store_builder.hosting.adding import Adder, keep_adding
 from store_builder.hosting.offers import keep_offers
 from store_builder.hosting.orders import Buyer, keep_buying, may_buy
 from store_builder.hosting.providers import open_provider
+from store_builder.hosting.room import keep_telling
 from store_builder.hosting.watching import Watcher, keep_watching, way_in
 from store_builder.jobs.kinds import JobKind, Waiting
 from store_builder.jobs.queue import ClaimedJob, ClaimLost, JobFailed, claim_next
@@ -251,6 +252,8 @@ async def main() -> None:
                         since=datetime.now(UTC),
                     )
                     beside.append(asyncio.create_task(keep_watching(watcher)))
+                    telling = keep_telling(PlaceData(database), mail is not None)
+                    beside.append(asyncio.create_task(telling))
                     adder = Adder(ServerData(database), way_in(settings))
                     beside.append(asyncio.create_task(keep_adding(adder)))
                 payments = open_payments(settings, database)

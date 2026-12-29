@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Request
 from pydantic import Field
 
-from store_builder.accounts.plans import PlanView, data_of, view
+from store_builder.accounts.plans import PlanView, data_of, need_room, view
 from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import Accounts, CurrentUser
 from store_builder.auth.service import limit_attempts
@@ -99,6 +99,7 @@ async def start(
             "The price has changed in the meantime.",
             "Load the page again, and look at it before you pay.",
         )
+    await need_room(request, user.id, plan)
     agreed = {"plan_id": plan["_id"]}
     agreed |= {
         name: plan[name] for name in ("price_minor", "months", "limits", "credits") if name in plan

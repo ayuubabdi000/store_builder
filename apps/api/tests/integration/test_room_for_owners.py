@@ -11,9 +11,6 @@ import pytest
 from fastapi import FastAPI
 from pydantic import SecretStr
 
-# T850 builds it, and takes this line away. Then a missing part is an error again.
-pytest.importorskip("store_builder.hosting.room", reason="T850 is not built yet")
-
 from store_builder.core.database import (
     Database,
     HostingData,

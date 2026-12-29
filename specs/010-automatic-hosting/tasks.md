@@ -59,7 +59,7 @@ description: "Tasks for automatic hosting"
 - [x] T847 [P] [US2] Write tests for a purchase from beginning to end, and ten owners at once, in `TESTS/integration/test_server_orders.py` · FR-911, FR-914, FR-916
 - [x] T848 [US2] Build the steps of an order in `API/hosting/orders.py` (`Buyer.look_for_need`, `.go_on`, `keep_buying`) with DM `server_orders.state`, `.item_id`, `.data_center_id`, `.price`, `.needed`, `.hostname`, `.known`, `.subscription_id`, `.provider_id`, `.total`, `.tries`, `.approved_by`, in the worker · FR-911, FR-912, FR-914 · *After* T839, T846, T847
 - [x] T849 [P] [US2] Write tests for what owners are offered: room, 3 to 6 months, nothing possible, and the check after paying, in `TESTS/integration/test_room_for_owners.py` · FR-908, FR-909
-- [ ] T850 [US2] Offer only what is possible, and keep DM `waiting_owners`, in `API/accounts/plans.py`, `API/payments/routes.py`, and `API/hosting/room.py`, with the message `room` in `API/mail/texts.py` and `tell_who_waits` in the worker. Take the line `importorskip` out of `TESTS/integration/test_room_for_owners.py` · FR-908, FR-909 · *After* T833, T846, T849
+- [x] T850 [US2] Offer only what is possible, and keep DM `waiting_owners`, in `API/accounts/plans.py`, `API/payments/routes.py`, and `API/hosting/room.py`, with the message `room` in `API/mail/texts.py` and `tell_who_waits` in the worker. · FR-908, FR-909 · *After* T833, T846, T849
 - [ ] T851 [US2] Show room, months, and the waiting list in `PAGES/account/plan/` and `PAGES/workspaces/[id]/deploy/` · FR-908 · *After* T850
 
 ## Phase 6: Something Breaks, User Story 3 (P1)
@@ -67,7 +67,7 @@ description: "Tasks for automatic hosting"
 - [ ] T852 [P] [US3] Write tests for a lost answer, 202, a refusal, a higher price, a stop after **each** step, and a setup that fails, in `TESTS/integration/test_server_orders.py` · FR-912, FR-915, SC-901
 - [ ] T853 [US3] Look instead of repeating, set up a server that was only paid, free the money after a refusal, and ask the owner, in `API/hosting/orders.py` · FR-912, FR-915 · *After* T848, T852 · *Then*: in no test are there two servers for one order
 - [ ] T854 [US3] Build "approve", "nothing was bought", and "this is the server" in `API/operator/servers.py` and `PAGES/operator/servers/` · FR-929, FR-925 · *After* T842, T853
-- [ ] T855 [US3] Say honestly on `PAGES/workspaces/[id]/deploy/` that a store waits for a server, with the answers `no_room` and `waiting_for_server` when publishing, and put it online by itself as soon as there is a place · FR-917, SC-903 · *After* T850
+- [ ] T855 [US3] Say honestly on `PAGES/workspaces/[id]/deploy/` that a store waits for a server, with the answers `no_room` and `waiting_for_server` when publishing, and put it online by itself as soon as there is a place. Whoever has a plan and finds no place when publishing goes on the list as `paid`, too · FR-917, SC-903 · *After* T850
 
 ## Phase 7: Hosting Ends and Comes Back, User Story 5 (P2)
 

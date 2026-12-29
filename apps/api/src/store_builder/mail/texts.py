@@ -34,6 +34,7 @@ KINDS = (
     "credits_30",
     "credits_7",
     "credits_1",
+    "room",
 )
 # kind: (subject, text). {link} is a one-time link, and {home} the address of Store Builder.
 TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
@@ -121,6 +122,12 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "because somebody asked for it. Signing in needs only your password again.\n\nPlease "
             "switch it on again: {home}/account\n\nIf you did not ask for it, set a new password "
             "now: {home}/forgot\n",
+        ),
+        "room": (
+            "There is room for your store",
+            "Hello,\n\nyou wanted to know when there is room for another store. There is some "
+            "now: {home}/account/plan\n\nWe keep no place for you, so somebody else may be "
+            "faster. This message comes once.\n",
         ),
         "plan_ends": (
             "Your plan ends soon",
@@ -287,6 +294,12 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "qof ayaa codsaday. Gelitaanku wuxuu u baahan yahay oo keliya furahaaga sirta ah.\n\n"
             "Fadlan mar kale shid: {home}/account\n\nHaddii aanad codsan, hadda samee furaha sirta "
             "ah oo cusub: {home}/forgot\n",
+        ),
+        "room": (
+            "Boos ayaa u bannaan dukaankaaga",
+            "Salaan,\n\nwaxaad rabtay inaad ogaato marka uu boos u bannaanaado dukaan kale. "
+            "Hadda waa la helayaa: {home}/account/plan\n\nBoos kuma hayno, markaa qof kale ayaa "
+            "kaa hormari kara. Farriintani hal mar ayay timaaddaa.\n",
         ),
         "plan_ends": (
             "Qorshahaagu dhowaan ayuu dhammaanayaa",
