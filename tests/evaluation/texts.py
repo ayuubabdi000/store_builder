@@ -245,7 +245,10 @@ def main() -> None:
     chosen: Callable[[Settings], Any] = open_coding_model if how == "real" else pretend
     mine = Settings() if how == "real" else settings
     service = mine.coding_model_name or mine.coding_model_provider
-    scores = []
+    scores: list[Score] = []
+    folder = ROOT / "docs" / "scores"
+    folder.mkdir(exist_ok=True)
+    file = folder / f"{how}-{datetime.now(UTC):%Y-%m-%d-%H%M}.md"
     with (
         open_checkpoints(APP_URI, NAME) as checkpoints,
         TestClient(create_app(settings), headers={"Origin": ORIGIN}) as client,
@@ -254,16 +257,16 @@ def main() -> None:
         with client.portal.wrap_async_context_manager(chosen(mine)) as model:
             for number, text in enumerate(texts, start=1):
                 client.cookies.clear()
-                shop = Shop(client.app, client, checkpoints, f"score-{time.time_ns()}@example.com")
-                score = one(shop, model, text)
+                try:
+                    email = f"score-{time.time_ns()}@example.com"
+                    score = one(Shop(client.app, client, checkpoints, email), model, text)
+                except Exception as problem:  # the others are still worth their tokens
+                    score = Score(text, failed=f"{type(problem).__name__}: {problem}"[:300])
                 scores.append(score)
+                file.write_text(sheet(scores, service), encoding="utf-8")  # after each one
                 said = score.failed or "; ".join(score.problems) or "good"
                 print(f"{number}: {score.plan_seconds:.0f} + {score.rest_seconds:.0f} s, {said}",
                       flush=True)  # fmt: skip
-    folder = ROOT / "docs" / "scores"
-    folder.mkdir(exist_ok=True)
-    file = folder / f"{how}-{datetime.now(UTC):%Y-%m-%d-%H%M}.md"
-    file.write_text(sheet(scores, service), encoding="utf-8")
     print(f"written: {file.relative_to(ROOT)}")
 
 
