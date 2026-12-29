@@ -44,10 +44,10 @@ Money is in whole US cents. Migration `0039_hosting.py` only adds.
 | `what` | `in`, `reserved`, `freed`, `spent`, `back`, `by_hand` |
 | `amount` | above 0 |
 | `turn` | 1, 2, 3 … without a gap, **unique** |
-| `free_after`, `reserved_after` | `free_after` can be below 0 only through `back` |
+| `free_after`, `reserved_after` | `free_after` can be below 0 only through `back`, or `spent` when a bill was higher than what was reserved. Then nothing can be reserved. |
 | `order_id`, `server_id`, `payment_id`, `by`, `why`, `at` | what belongs to it |
 
-One record `settings/hosting_money` holds `free`, `reserved`, `turn`. Every change goes through it, so two requests can never use the same money.
+`hosting_money`, `hosting_limits`, and `hosting_offers` have one record each. They are apart from `settings`, whose strict rules stay as they are. `hosting_money` holds `free`, `reserved`, `turn`. Every change goes through it, so two requests can never use the same money.
 
 ## `server_orders`
 
@@ -74,11 +74,11 @@ found ─▶ waits (for the owner) ─▶ reserved ─▶ sending ─▶ paying 
 
 `_id` is the account. `at`, `paid` (then first in line), `told_at`.
 
-## `settings/hosting_offers`
+## `hosting_offers`
 
 `at`, and `offers`: `item_id`, `name`, `price`, `first_price`, `months`, `memory_mb`, `disk_mb`, `cpus`; with `data_centers` and `templates`. Written only by the worker. Older than 24 hours counts as missing.
 
-## `settings/hosting`
+## `hosting_limits`
 
 `on`, `share` (1 to 100), `tax` (0 to 50), `highest_price`, `highest_month`, `allowed` (list of `item_id`, `data_center_id`, `template_id`), `most_places`, `grace_days` (0 to 60; missing means 14).
 

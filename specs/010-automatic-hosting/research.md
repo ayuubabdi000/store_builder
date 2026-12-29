@@ -65,7 +65,7 @@
 
 ### R13. Prices for the pages
 - **Problem found while checking**: only the worker has the key, and the pages need prices, sizes, and places to show.
-- **Decision**: The worker saves the provider's offers every hour in `settings/hosting_offers`. Pages read only that. If they are older than 24 hours, no months upfront are offered. Before an order, the price is read fresh.
+- **Decision**: The worker saves the provider's offers every hour in `hosting_offers`. Pages read only that. If they are older than 24 hours, no months upfront are offered. Before an order, the price is read fresh.
 
 ### R14. Changing the secret between servers
 - **Decision**: `HOSTING_SECRET` can hold two values. The first is for new connections, and the second is still tried until every server has the new one.

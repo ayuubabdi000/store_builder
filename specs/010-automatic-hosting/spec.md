@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-28
 
-**Status**: Draft. The owner answered three questions on 2026-12-28. One share is still to be chosen, and until then nothing can be bought.
+**Status**: Building since 2026-12-29 under the owner's [decision register](decisions.md). BD-FIN-001 is pending, and until it is decided nothing can be bought.
 
 **Input**: "Automated Infrastructure Provisioning and Billing": an owner pays, Store Builder verifies the payment, checks capacity, buys and sets up a server only when collected money covers it, puts the store there, and manages hosting until it ends.
 

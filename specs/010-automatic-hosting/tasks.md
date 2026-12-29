@@ -6,7 +6,7 @@ description: "Tasks for automatic hosting"
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/](contracts/)
 
-**State**: planned. Nothing is built. **Code begins after the owner's approval** (constitution, VI).
+**State**: building since 2026-12-29, under [decisions.md](decisions.md).
 
 **Tests**: written first. **Nothing here may buy anything or reach Hostinger**, except T870 and T871 together with the owner.
 
@@ -14,19 +14,19 @@ description: "Tasks for automatic hosting"
 
 ## Phase 1: Setup
 
-- [ ] T822 Write the migration `apps/api/migrations/0039_hosting.py` with all collections, rules, and indexes of DM, among them `servers.provider_id`, `servers.subscription_id`, `servers.address`, `servers.memory_mb`, `servers.disk_mb`, `servers.cpus`, `servers.paid_until`, `servers.monthly`, `server_looks.memory`, `server_looks.disk`, `server_orders.kind`, `server_orders.state`, `server_money.key`, `server_money.turn`, and the server `main` with its present places · FR-902, FR-907 · *Then*: it runs twice, and the version before still works (`test_going_back.py`)
-- [ ] T823 Add the settings `HOSTING_PROVIDER`, `HOSTINGER_TOKEN`, `HOSTING_SECRET`, `HOSTING_ADDRESS`, `HOSTING_VERSION` in `API/core/config.py`, with "off" as normal · NFR-901, NFR-905 · *Then*: a missing or short secret stops the program with a clear message
-- [ ] T824 [P] Add examples of the new collections to `TESTS/filled.py`, and the new secrets to `TESTS/security/test_secret_leaks.py` · NFR-901 · *After* T822, T823
+- [ ] T822 Write the migration `apps/api/migrations/0039_hosting.py` with all collections, rules, and indexes of DM, among them `servers.provider_id`, `servers.subscription_id`, `servers.address`, `servers.memory_mb`, `servers.disk_mb`, `servers.cpus`, `servers.paid_until`, `servers.monthly`, `server_looks.memory`, `server_looks.disk`, `server_orders.kind`, `server_orders.state`, `server_money.key`, `server_money.turn`, and the server `main` with its present places · FR-902, FR-907 · *Then*: it runs twice, and the version before still works (`test_going_back.py`) · *Open*: the server `main` with its present places comes with T833 and T834, when the program begins to use them
+- [x] T823 Add the settings `HOSTING_PROVIDER`, `HOSTINGER_TOKEN`, `HOSTING_SECRET`, `HOSTING_ADDRESS`, `HOSTING_VERSION` in `API/core/config.py`, with "off" as normal · NFR-901, NFR-905 · *Then*: a missing or short secret stops the program with a clear message
+- [x] T824 [P] Add examples of the new collections to `TESTS/filled.py`, and the new secrets to `TESTS/security/test_secret_leaks.py` · NFR-901 · *After* T822, T823
 
 ## Phase 2: Foundation, the Book and the Limits
 
-- [ ] T825 [P] Write tests for the book: every entry twice, 1,000 random orders with a fixed seed, never below 0 except through "back", rounding down of the share, in `TESTS/unit/test_server_money.py` · FR-902, FR-904, SC-901
-- [ ] T826 Build the calculation in `API/hosting/money.py` with DM `server_money.what`, `server_money.amount`, `server_money.turn`, `server_money.free_after` · FR-902, FR-904 · *After* T825
-- [ ] T827 Build `HostingData` in `API/core/database.py` for DM `server_money.key` and `settings/hosting_money` · FR-902, FR-911 · *After* T822, T826 · *Then*: 20 at the same moment reserve the money once
-- [ ] T828 [P] Write tests that only proven or confirmed plan payments in dollars reach the book, once, and never credits, in `TESTS/integration/test_money_for_servers.py` · FR-901, FR-903
-- [ ] T829 Write the entry in the same transaction as `PlanData.confirm` and `confirm_checkout`, in `API/core/database.py` · FR-901, FR-904 · *After* T827, T828 · *Then*: without a chosen share, no entry is made, and paying works as before
-- [ ] T830 [P] Write tests for the limits, each missing one, and the switch, in `TESTS/integration/test_hosting_limits.py` · FR-928, FR-930
-- [ ] T831 Build limits and switch (DM `settings/hosting.share`, `.tax`, `.highest_price`, `.highest_month`, `.allowed`, `.most_places`, `.grace_days`, `.on`) in `API/operator/servers.py` · FR-928, FR-930 · *After* T827, T830
+- [x] T825 [P] Write tests for the book: every entry twice, 1,000 random orders with a fixed seed, never below 0 except through "back", rounding down of the share, in `TESTS/unit/test_server_money.py` · FR-902, FR-904, SC-901
+- [x] T826 Build the calculation in `API/hosting/money.py` with DM `server_money.what`, `server_money.amount`, `server_money.turn`, `server_money.free_after` · FR-902, FR-904 · *After* T825
+- [x] T827 Build `HostingData` in `API/core/database.py` for DM `server_money.key` and `hosting_money` · FR-902, FR-911 · *After* T822, T826 · *Then*: 20 at the same moment reserve the money once
+- [x] T828 [P] Write tests that only proven or confirmed plan payments in dollars reach the book, once, and never credits, in `TESTS/integration/test_money_for_servers.py` · FR-901, FR-903
+- [x] T829 Write the entry in the same transaction as `PlanData.confirm` and `confirm_checkout`, in `API/core/database.py` · FR-901, FR-904 · *After* T827, T828 · *Then*: without a chosen share, no entry is made, and paying works as before
+- [x] T830 [P] Write tests for the limits, each missing one, and the switch, in `TESTS/integration/test_hosting_limits.py` · FR-928, FR-930
+- [x] T831 Build limits and switch (DM `hosting_limits.share`, `.tax`, `.highest_price`, `.highest_month`, `.allowed`, `.most_places`, `.grace_days`, `.on`) in `API/operator/servers.py` · FR-928, FR-930 · *After* T827, T830
 
 ## Phase 3: There Is Room, User Story 1 (P1)
 
@@ -54,7 +54,7 @@ description: "Tasks for automatic hosting"
 - [ ] T843 [P] [US2] Write tests for the adapter against answers written as in the official description: each answer in `contracts/hostinger.md`, 429, and that no other call exists, in `TESTS/unit/test_hostinger.py` · FR-912, NFR-901, NFR-904
 - [ ] T844 [US2] Build `API/hosting/base.py`, `API/hosting/hostinger.py`, and `API/hosting/pretend.py` with mistakes on demand · FR-912, NFR-904 · *After* T823, T843 · *Then*: tests cannot reach the real address
 - [ ] T845 [P] [US2] Write tests for the six conditions, each broken alone, and for a yes with and without money, in `TESTS/integration/test_hosting_limits.py` · FR-913, FR-929
-- [ ] T872 [US2] Save the provider's offers every hour in DM `settings/hosting_offers`, in `API/hosting/offers.py` and the worker · FR-908, FR-910 · *After* T844 · *Then*: no page needs the token, and old prices are not used
+- [ ] T872 [US2] Save the provider's offers every hour in DM `hosting_offers`, in `API/hosting/offers.py` and the worker · FR-908, FR-910 · *After* T844 · *Then*: no page needs the token, and old prices are not used
 - [ ] T846 [US2] Build `API/hosting/approval.py` and the cost of 3 months with taxes · FR-910, FR-913, FR-929 · *After* T831, T845, T872
 - [ ] T847 [P] [US2] Write tests for a purchase from beginning to end, and ten owners at once, in `TESTS/integration/test_server_orders.py` · FR-911, FR-914, FR-916
 - [ ] T848 [US2] Build the steps of an order in `API/hosting/orders.py` with DM `server_orders.state`, `.item_id`, `.data_center_id`, `.price`, `.needed`, `.hostname`, `.known`, `.subscription_id`, `.provider_id`, `.total`, `.tries`, `.approved_by`, in the worker · FR-911, FR-912, FR-914 · *After* T839, T846, T847
@@ -72,7 +72,7 @@ description: "Tasks for automatic hosting"
 ## Phase 7: Hosting Ends and Comes Back, User Story 5 (P2)
 
 - [ ] T856 [P] [US5] Write tests for exactly 14 days, another number of days, notes before and during, unpaid days, a free place, nothing deleted, and coming back to another server, in `TESTS/integration/test_hosting_ends.py` · FR-919, FR-920, FR-931
-- [ ] T857 [US5] Use `settings/hosting.grace_days`, add notes for the time after the end, and free places, in `API/accounts/plans.py` and `API/mail/texts.py` · FR-919, FR-920, BD-EXP-001 · *After* T834, T856
+- [ ] T857 [US5] Use `hosting_limits.grace_days`, add notes for the time after the end, and free places, in `API/accounts/plans.py` and `API/mail/texts.py` · FR-919, FR-920, BD-EXP-001 · *After* T834, T856
 - [ ] T858 [P] [US5] Write tests for renewing: with money, without, a lost answer, automatic renewal off, **and a stuck purchase beside it**, in `TESTS/integration/test_server_renewal.py` · FR-921, FR-932
 - [ ] T859 [US5] Renew with reserved money, and warn 7 days before, in `API/hosting/orders.py` and `API/hosting/watching.py` · FR-921, FR-932 · *After* T853, T858
 - [ ] T860 [US5] Take a refund out of the book in `API/operator/servers.py`, and show unpaid days · FR-927, FR-931 · *After* T841

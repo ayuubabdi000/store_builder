@@ -1,11 +1,11 @@
 # Tracker: Automatic Hosting
 
-**Last changed**: 2026-12-28 | **State**: 📋 specification, plan, and 51 tasks are written and checked. **Nothing is built, and nothing can be bought.**
+**Last changed**: 2026-12-29 | **State**: 🔨 the book and the limits are built. **Nothing can be bought.**
 
 | Part | State | Tasks |
 |------|-------|-------|
-| Specification, plan, tasks | 🙋 your approval | |
-| The book and the limits | ⬜ | 0 of 10 |
+| Specification, plan, tasks | ✅ | |
+| The book and the limits | 🔨 server tests green; the server `main` comes with the next part | 9 of 10 |
 | Places, and a second server by hand | ⬜ | 0 of 8 |
 | Your page "Servers" | ⬜ | 0 of 3 |
 | Buying a server | ⬜ | 0 of 10 |
@@ -15,6 +15,8 @@
 | Final checks | ⬜ | 0 of 8 |
 
 ## Decided by You
+
+In full in [decisions.md](decisions.md).
 
 | What | Answer |
 |------|--------|
@@ -26,6 +28,5 @@
 
 | What | When |
 |------|------|
-| Approve the specification, plan, and tasks | Now |
 | The share, your tax percentage, the highest price of one server and for one month, allowed sizes and places | Before the first purchase |
 | Finished programs on GitHub, a Hostinger token in Dokploy, and one real purchase together | At the end |
