@@ -4,15 +4,15 @@
 
 | Call | Does |
 |------|------|
-| `GET /servers` | Servers with places and use, open and past orders, the book, limits, waiting owners |
+| `GET /servers` | `servers` (the main one first; places, use, state, trouble, cost, paid time), `money` (`came_in`, `spent`, `given_back`, `reserved`, `free`), `costs` (`each_month`, `this_month`), `orders` (the newest first), `waiting` (who paid first), limits, and entries. Never which stores are on a server, and no secret. |
 | `PUT /servers/limits` | `share`, `tax`, `highest_price`, `highest_month`, `allowed`, `most_places`, `grace_days` |
 | `PUT /servers/switch` | `{"on": true}`. Refused while a limit is missing. |
 | `POST /servers/orders/{id}/approve` | `{"needed": 5397}`: exactly the amount that was read. 409 if it changed or the money is not there. |
 | `POST /servers/orders/{id}/end` | Ends an order that waits, or an unclear one: "nothing was bought" |
 | `POST /servers/orders/{id}/found` | `{"provider_id": 17923}`: "this is the server" |
 | `POST /servers` | `{"name", "address", "memory_gb"}`: adds one that you bought by hand. Answers with `id`, `state`, `places`, and the `script` to run on it. The same address again gives the script again, until the server is ready. 409 `hosting_settings_missing`, `main_server`, `server_in_use`. |
-| `POST /servers/{id}/drain`, `/use` | No new stores, or again |
-| `POST /servers/money` | An entry by hand, with a reason |
+| `POST /servers/{id}/drain`, `/use` | No new stores, or again. 409 `not_possible_now` for a server that is not `ready` or `draining`, so no button skips the test. 404 `server_not_found`. |
+| `POST /servers/money` | `{"id", "amount", "why"}`: an entry by hand, with a reason. The same `id` counts once. |
 
 ## For owners
 

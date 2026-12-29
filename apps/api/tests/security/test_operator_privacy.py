@@ -12,10 +12,13 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from store_builder.operator.proof import code_at, new_secret
+from store_builder.sandbox.door import secret_of
 from tests.filled import Owner, Store, fill, new_owner
+from tests.integration.test_places import add
 from tests.shop import API
 
 OP = f"{API}/operator"
+ROOT = "an-invented-root-secret-" + "a" * 20  # between our servers (010)
 # What the examples of each collection say, and the name of the business.
 PRIVATE = ("secret plan", "Zebrashop", "Hat", "Asha", "asha@", "Make the header compact")
 
@@ -47,7 +50,7 @@ def everything(app: FastAPI, boss: Owner, owner: Owner, store: Store) -> str:
     """All that the operator can read without a reason."""
     texts = []
     parts = {"account_id": owner.id, "store_id": store.id, "image_id": uuid4(),
-             "report_id": uuid4(), "leak_id": uuid4()}  # fmt: skip
+             "report_id": uuid4(), "leak_id": uuid4(), "server_id": uuid4()}  # fmt: skip
     for path, methods in app.openapi()["paths"].items():
         if path.startswith(OP) and "get" in methods and "/private" not in path:
             texts.append(boss.client.get(path.format(**parts)).text)
@@ -116,3 +119,78 @@ def test_the_secret_is_only_in_the_settings(app: FastAPI, boss: Owner) -> None:
         return json.dumps(found, default=repr)
 
     assert secret not in boss.call(saved)
+
+
+# The page "Servers" (010, FR-924, FR-925)
+
+BY_HAND = {"name": "Second", "address": "203.0.113.20", "memory_gb": 8}
+MONEY = {"id": str(uuid4()), "amount": 100, "why": "Paid by hand."}
+NOW_THERE = [
+    ("GET", "", None), ("POST", "", BY_HAND), ("PUT", "/limits", {"share": 50}),
+    ("PUT", "/switch", {"on": True}),
+]  # fmt: skip
+LATER = [("POST", "/money", MONEY), ("POST", "/main/drain", {}), ("POST", "/main/use", {})]
+not_yet = pytest.mark.xfail(reason="T841 is not built yet", strict=True)
+
+
+@pytest.fixture
+def without_proof(app: FastAPI, client: TestClient) -> Owner:
+    """The right account, but only its password."""
+    app.state.settings.operator_account = "boss@example.com"
+    app.state.settings.operator_secret = SecretStr(new_secret())
+    return new_owner(app, client, "boss@example.com")
+
+
+@pytest.mark.parametrize(("method", "path", "body"), [*NOW_THERE, *LATER])
+def test_servers_do_not_exist_for_others(
+    client: TestClient, without_proof: Owner, owner: Owner, method: str, path: str, body: Any
+) -> None:
+    unknown = owner.client.get(f"{API}/there-is-nothing")
+    for who in (owner.client, client):  # another owner, and somebody who is not signed in
+        answer = who.request(method, f"{OP}/servers{path}", json=body)
+        assert (answer.status_code, answer.content) == (404, unknown.content)
+    assert owner.call(servers_and_money, owner.db) == ([], [], [])
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [*NOW_THERE, *LATER],
+)
+def test_servers_need_the_second_proof(
+    without_proof: Owner, method: str, path: str, body: Any
+) -> None:
+    answer = without_proof.client.request(method, f"{OP}/servers{path}", json=body)
+    assert answer.status_code == 403 and answer.json()["error"]["code"] == "proof_needed"
+    assert without_proof.call(servers_and_money, without_proof.db) == ([], [], [])
+
+
+async def servers_and_money(db: Any) -> tuple[list[Any], ...]:
+    names = ("servers", "server_money", "hosting_limits")
+    return tuple([await db[name].find().to_list() for name in names])
+
+
+@not_yet
+def test_servers_say_nothing_about_stores_and_no_secret(
+    app: FastAPI, boss: Owner, owner: Owner, store: Store
+) -> None:
+    server = boss.call(a_store_on_a_server, boss.db, store.id, owner.id)
+    settings = app.state.settings
+    settings.hosting_secret = settings.hostinger_token = SecretStr(ROOT)
+    try:
+        text = boss.client.get(f"{OP}/servers").text
+    finally:
+        settings.hosting_secret = settings.hostinger_token = SecretStr("")
+    assert "Second" in text and "amina@example.com" in text  # who waits
+    # How many stores are there, but not which ones.
+    for word in (*PRIVATE, str(store.id), store.address, "public-1234abcd"):
+        assert word not in text, word
+    for word in (ROOT, secret_of(ROOT, str(server)), "RUNNER_SECRET", "script"):
+        assert word not in text
+
+
+async def a_store_on_a_server(db: Any, store_id: Any, account_id: Any) -> Any:
+    server, now = await add(db, name="Second", used=1), datetime.now(UTC)
+    place = {"_id": store_id, "server_id": server, "state": "used", "at": now}
+    await db["places"].insert_one(place)
+    await db["waiting_owners"].insert_one({"_id": account_id, "at": now, "paid": False})
+    return server
