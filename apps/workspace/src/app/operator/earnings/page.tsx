@@ -25,11 +25,22 @@ type Earnings = {
   on: boolean; // whether owners pay credits now
   provider: Provider | null;
   kinds: Kind[];
+  agents: { agent: string; answers: number; again: number; text: number; seconds: number }[];
   cost: number;
   brings: number;
   without_cost: number;
   money: { currency: string; minor: number }[];
   left: number;
+};
+
+const AGENTS: Record<string, string> = {
+  business: "Plan",
+  brand: "Brand",
+  product: "Products",
+  supervisor: "Review of products",
+  store_builder: "Arranging the store",
+  design: "Design",
+  code: "Building the design",
 };
 
 const count = (value: number) => value.toLocaleString("en");
@@ -48,7 +59,7 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
     askOperator<Prices>("/prices"),
   ]);
   if ("needs" in found || "needs" in prices) return <ProofPage />;
-  const { provider, kinds, money, ...all } = found.data;
+  const { provider, kinds, agents, money, ...all } = found.data;
   const name = new Date(`${all.month}-01T00:00:00Z`).toLocaleDateString("en", { month: "long", year: "numeric", timeZone: "UTC" });
   const failed = kinds.reduce((sum, one) => sum + one.failed_cost, 0);
   return (
@@ -101,6 +112,26 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
         ))}
         <p className="hint">Answers that never arrived are missing here, because nobody told us what they used. Compare with your provider’s bill.</p>
       </section>
+
+      {agents.length > 0 && (
+        <section className="card" aria-labelledby="agents">
+          <h2 id="agents">Each AI agent</h2>
+          <p>Which one uses the most text, in tokens. Pictures and searches are not in here.</p>
+          {agents.map((one) => (
+            <details key={one.agent}>
+              <summary>{AGENTS[one.agent] ?? one.agent}: {count(one.text)} tokens</summary>
+              <table className="bill">
+                <tbody>
+                  <tr><th scope="row">Answers</th><td>{count(one.answers)}</td></tr>
+                  <tr><th scope="row">Text for one answer</th><td>{count(Math.round(one.text / one.answers))}</td></tr>
+                  <tr><th scope="row">Time for one answer</th><td>{one.seconds} seconds</td></tr>
+                  <tr><th scope="row">Asked again<span className="hint">Because the answer before was wrong. Few is good.</span></th><td>{count(one.again)}</td></tr>
+                </tbody>
+              </table>
+            </details>
+          ))}
+        </section>
+      )}
 
       <section className="card" aria-labelledby="prices">
         <h2 id="prices">Your prices, in credits</h2>

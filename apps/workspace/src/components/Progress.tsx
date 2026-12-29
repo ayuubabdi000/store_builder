@@ -35,7 +35,7 @@ const STORE_DESIGN = ["design_change", "write_change", "check_change"];
 
 /** The usual order, to show what follows. Kinds with a single step are left out. */
 const ORDER: Record<string, string[]> = {
-  create_store: ["business", "brand", "product", "review_content"],
+  create_store: ["business", "brand", "search", "product", "review_content"],
   create_products: ["product", "review_content"],
   build_store: ["make_pictures", "arrange_store", ...STORE_DESIGN, "save_store"],
   update_store: ["arrange_store", "check_store", "save_store"],
