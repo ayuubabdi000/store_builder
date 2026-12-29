@@ -14,6 +14,7 @@
 | Publishing gives the link | 🔨 last tests | 3 of 3 | 7 |
 | Pictures in the first preview | 🔨 last tests | 4 of 4 | 5 |
 | Brand as a PDF, and for every AI | 🔨 last tests | 4 of 4 | 3 |
+| Better agents (seven weak points) | 🔨 last tests | 7 of 8 | |
 | Borders | 🔨 last tests | 2 of 2 | 2 |
 | Final checks | ⬜ | 0 of 6 | |
 
@@ -29,6 +30,7 @@
 
 | Day | What |
 |-----|------|
+| 2026-12-28 | The agents were compared with LangChain's guide. Seven weak points are fixed. Scoring them with the real AI waits for your yes. |
 | 2026-12-28 | The two borders were the two inputs in the first box. Now it is one input, like in a chat. |
 | 2026-12-28 | Pictures are made with the store, and only made ones are paid. The brand comes before the products, every AI gets all of it, and it can be downloaded as a PDF. |
 | 2026-12-28 | Publishing gives the link: no form, and no confirmed address from the day of credits. |

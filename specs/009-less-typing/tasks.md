@@ -76,6 +76,19 @@
 - [ ] T812 Ask a lawyer whether a store's name and an email address are enough. **Needs the owner.**
 - [ ] T813 Run all tests, write the results into `TRACKER.md`, and say plainly what is not proven
 
+## Phase 9: Better Agents
+
+What was weak was found on 2026-12-28 by reading the code beside LangChain's own guide. The owner wants all seven fixed.
+
+- [x] T814 Count answers, tokens, time, and answers asked for again, for each agent, in `API/jobs/queue.py`, `apps/api/migrations/0038_agents.py`, and on the page "Earnings"
+- [x] T815 Search the marketplaces while the brand is made, in `API/agents/graph.py` and `API/agents/product.py`
+- [x] T816 Let the review read descriptions and the tone, and send unclear texts back once, in `API/agents/review.py`
+- [x] T817 Check single products and samples for words that the brand avoids, and name a word that stays, in `API/agents/product.py`
+- [x] T818 Ask services for the exact form of an answer, and stop if they refuse, in `API/models_gateway/compatible.py`
+- [x] T819 Allow more than one request at the same time, with `CODING_MODEL_AT_ONCE`
+- [x] T820 Write the scoring with 10 invented texts in `tests/evaluation/texts.py`. It tries itself with the pretended AI.
+- [ ] T821 Score with the real AI, once before and once after each doubtful change. **Needs the owner's yes** (the same as T811).
+
 ## Order
 
 ```text
@@ -84,4 +97,4 @@
 
 US4 and US5 do not need each other. Borders can come at any time, once there is a picture.
 
-**28 tasks**, of which 3 need the owner (T806, T811, T812).
+**36 tasks**, of which 4 need the owner (T806, T811, T812, T821).

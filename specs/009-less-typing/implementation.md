@@ -73,3 +73,13 @@ For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md
 - `for_agents` in `agents/brand.py` is what every later AI gets. A new part of the brand is added there once.
 - The words to avoid are only told to the AI. The program does not refuse a text with one, because a listing may need it.
 - The longest possible brand has two pages.
+
+## Better Agents (T814 to T821)
+
+- `usage.agents` of a job has the numbers of each agent. `job_costs.agents` keeps them, without an account or a store.
+- The step `search` returns the categories that need no other search. A category whose search failed is tried again by the Product Agent.
+- A word that the brand avoids is told to the AI **once**. After that it may stay, because a listing may need it, and the owner reads a note.
+- The review asks about texts only the first time in each job. A picky model could otherwise go on until both returns are used up.
+- The form of an answer is never sent for Design and Code. They were scored without it, and their answers are whole files.
+- `CODING_MODEL_FORMAT=off` turns the form off without a new version.
+- **Nothing here is proven to make texts better.** Only T821 can show that.
