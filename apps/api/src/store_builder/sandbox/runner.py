@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, get_args
 
 from store_builder.core.logging import configure_logging, hide
-from store_builder.sandbox.door import DoorClosed, standing_guard
+from store_builder.sandbox.door import DoorClosed, keep_awake, standing_guard
 from store_builder.sandbox.provider import (
     MOST_LINE,
     MOST_SHOPS,
@@ -127,8 +127,13 @@ class Runner:
 
 async def listen(runner: Runner, secret: str, host: str, port: int) -> asyncio.Server:
     """The door of another server. Nothing is read before the other side has proven itself."""
+
+    async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        keep_awake(writer.get_extra_info("socket"))
+        await runner.serve(reader, writer)
+
     return await asyncio.start_server(
-        runner.serve,
+        serve,
         host,
         port,
         limit=2 * MOST_LINE,

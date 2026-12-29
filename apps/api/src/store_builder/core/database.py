@@ -3256,23 +3256,29 @@ class PublicData:
 
 @dataclass(frozen=True)
 class Hosted:
-    """One version that should be running on this server."""
+    """One version that should be running, and where."""
 
     deployment_id: UUID
     version_id: UUID
     public_id: str
     live: bool  # shoppers see it. Otherwise it is being tested.
     store: StoreData
+    server_id: UUID | str = MAIN
+    address: str | None = None  # of another server
 
 
 class HostedData:
-    """Stores that are published on this server, across all owners. Used only to show them."""
+    """Stores that are published on our servers, across all owners. Used only to show them."""
 
     def __init__(self, database: Database) -> None:
         self._database = database
 
     async def wanted(self) -> list[Hosted]:
-        """Every version of an open store that is published, and those that a job is testing."""
+        """Every version of an open store that is published, and those that a job is testing.
+
+        Each on the server where its store has a place, so a new version is tested beside the old
+        one. A store from before there were places has none yet, and is on the main server.
+        """
         cursor = await self._database["deployments"].aggregate(
             [
                 {"$match": {"status": {"$in": _HOSTED}, "provider": "server"}},
@@ -3293,6 +3299,11 @@ class HostedData:
                 ),
             ]
         )
+        found = await cursor.to_list()
+        places = await self._database["places"].find({}, {"server_id": 1}).to_list()
+        where = {one["_id"]: one["server_id"] for one in places}
+        servers = await self._database["servers"].find({}, {"address": 1}).to_list()
+        addresses = {one["_id"]: one.get("address") for one in servers}
         return [
             Hosted(
                 one["_id"],
@@ -3300,8 +3311,10 @@ class HostedData:
                 store["public_id"],
                 one["status"] == "live",
                 StoreData(self._database, store["_id"]),
+                where.get(store["_id"], MAIN),
+                addresses.get(where.get(store["_id"], MAIN)),
             )
-            for one in await cursor.to_list()
+            for one in found
             for store in one["store_id"]
             if (
                 not store.get("closed_for")

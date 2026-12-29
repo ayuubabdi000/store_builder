@@ -37,9 +37,9 @@ description: "Tasks for automatic hosting"
 - [x] T834 [US1] Use places instead of `MOST_SHOPS` in `API/deployments/routes.py`, `API/deployments/service.py`, `API/accounts/closing.py`, `API/accounts/plans.py`, `API/trust/contact.py`, `API/operator/routes.py`, `API/operator/command.py` · FR-907, NFR-905 · *After* T833 · *Then*: all present tests of publishing are green, unchanged · *Done differently*: the place is taken in `LeavingData.lift` and as part `Room` of publishing, so most of these files stay as they are. One test filled the server through a replaced function, and now fills it with stores.
 - [x] T835 [P] [US1] Write tests for the secure door: wrong secret, no secret, false server, an old and a new secret, `check` refused, "look", in `TESTS/integration/test_other_server.py` · FR-918, NFR-902, NFR-903
 - [x] T836 [US1] Build the door and "look" in `API/sandbox/runner.py` and `API/sandbox/provider.py` · FR-905, FR-918, FR-933, NFR-903 · *After* T835
-- [ ] T837 [US1] Open each store on the server of its place in `API/deployments/gateway.py` · FR-917, FR-918 · *After* T833, T836 · *Then*: a new version is tested on the same server as the old one
+- [x] T837 [US1] Open each store on the server of its place in `API/deployments/gateway.py` · FR-917, FR-918 · *After* T833, T836 · *Then*: a new version is tested on the same server as the old one
 - [ ] T838 [US1] Look at every server and save DM `server_looks`, `servers.seen_at`, `servers.trouble` in `API/hosting/watching.py`, started in `API/jobs/worker.py` · FR-905, FR-906 · *After* T836
-- [ ] T839 [US1] Add a server by hand: script in `API/hosting/script.py`, call in `API/operator/servers.py`, test page before `servers.state` becomes `ready` · FR-914, FR-916, FR-926 · *After* T831, T836, T838
+- [ ] T839 [US1] Add a server by hand: script in `API/hosting/script.py`, call in `API/operator/servers.py`, test page before `servers.state` becomes `ready`, and `HOSTING_SECRET` for the program `shops` in `infra/server/compose.yaml` · FR-914, FR-916, FR-926 · *After* T831, T836, T838
 
 **After this phase, a second server is useful without any purchase (MVP).**
 

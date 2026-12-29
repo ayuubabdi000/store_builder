@@ -3,6 +3,7 @@ FR-933, NFR-903). Everything runs on this computer."""
 
 import asyncio
 import json
+import socket
 import ssl
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -12,7 +13,14 @@ from typing import Any
 import pytest
 
 from store_builder.sandbox import runner as runner_program
-from store_builder.sandbox.door import DoorClosed, going_in, secret_of, secrets_of, standing_guard
+from store_builder.sandbox.door import (
+    DoorClosed,
+    going_in,
+    keep_awake,
+    secret_of,
+    secrets_of,
+    standing_guard,
+)
 from store_builder.sandbox.provider import (
     MOST_LINE,
     Box,
@@ -76,6 +84,16 @@ async def test_who_knows_the_secret_gets_in() -> None:
         assert echo.opened == ["shop"]
         async with asyncio.timeout(5):
             await echo.left.wait()  # leaving removes the store there
+
+
+async def test_a_side_that_loses_its_power_is_noticed() -> None:
+    """Without a word from it. So a store never stays open for a server that is gone."""
+    with socket.create_server(("127.0.0.1", 0)) as there:
+        ours = socket.create_connection(there.getsockname())
+    with ours:
+        keep_awake(ours)
+        assert ours.getsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE)
+        assert ours.getsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE) == 30
 
 
 async def test_a_large_message() -> None:

@@ -17,7 +17,7 @@ from uuid import uuid4
 from pydantic import BaseModel, Field, ValidationError
 
 from store_builder.core.config import Settings
-from store_builder.sandbox.door import going_in
+from store_builder.sandbox.door import going_in, keep_awake
 
 logger = logging.getLogger(__name__)
 Program = Literal["check", "preview", "shop"]  # "shop" is a preview that shoppers see
@@ -223,7 +223,9 @@ class RemoteSandbox:
             if not self._doors:
                 return await asyncio.open_connection(self._host, self._port, limit=2 * MOST_LINE)
             async with asyncio.timeout(PATIENCE):
-                return await self._through_the_door()
+                reader, writer = await self._through_the_door()
+            keep_awake(writer.get_extra_info("socket"))
+            return reader, writer
         except OSError as problem:  # also if it takes too long
             raise SandboxUnavailable("the sandbox runner does not answer") from problem
 

@@ -10,7 +10,8 @@ import hmac
 import logging
 import re
 import time
-from collections.abc import AsyncIterator
+from collections import Counter as Count
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
@@ -38,10 +39,19 @@ from store_builder.deployments.doors import OwnAddresses
 from store_builder.deployments.server import NOT_STARTED, PROOF, proof
 from store_builder.deployments.smoke import STAMP, stamp
 from store_builder.deployments.visitors import Visitors, is_page, person_of, product_in
+from store_builder.hosting.capacity import MAIN
 from store_builder.images.sizes import public_photo
 from store_builder.previews.pages import STORE_POLICY, note, one_moment, protected, store_page
 from store_builder.previews.running import Preview
-from store_builder.sandbox.provider import SandboxProvider, open_sandboxes
+from store_builder.sandbox.door import DoorClosed, secrets_of
+from store_builder.sandbox.provider import (
+    Box,
+    Program,
+    RemoteSandbox,
+    SandboxProvider,
+    SandboxUnavailable,
+    open_sandboxes,
+)
 from store_builder.shopping.pages import shopping_routes
 from store_builder.trust.line import lines
 from store_builder.trust.pages import trust_routes
@@ -52,19 +62,47 @@ RETRY = 30.0  # seconds before a store is started again
 SIGN = 20.0  # seconds between signs of life
 LONGEST_CLOSED = 5 * 60.0  # seconds until a store that does not open is trouble
 COUNTED = 30.0  # seconds between saving how many people came
-STARTING = 2  # at once, because building takes the most work
+STARTING = 2  # at once on each server, because building takes the most work
 FRAMES = "'none'"
 KEEP = "public, max-age=31536000, immutable"
 PHOTO = re.compile(r"/images/([0-9a-f-]{36})")
 
 
+class NoWay:
+    """A server that cannot be reached with our settings. Its stores wait, and run nowhere else."""
+
+    def __init__(self, reason: str) -> None:
+        self._reason = reason
+
+    @asynccontextmanager
+    async def open(self, program: Program) -> AsyncIterator[Box]:
+        raise SandboxUnavailable(self._reason)
+        yield
+
+
+def way_to(settings: Settings, one: Hosted) -> SandboxProvider:
+    if not one.address:
+        return NoWay("the server of this store has no address")
+    try:
+        secrets = secrets_of(settings.hosting_secret.get_secret_value(), str(one.server_id))
+        return RemoteSandbox(one.address, secrets)
+    except (DoorClosed, ValueError) as problem:
+        return NoWay(str(problem))
+
+
 class Shops:
-    """Runs exactly the stores that the database asks for."""
+    """Runs exactly the stores that the database asks for, each on the server of its place."""
 
     def __init__(
-        self, hosted: HostedData, sandboxes: SandboxProvider, signs: SignData | None = None
+        self,
+        hosted: HostedData,
+        sandboxes: SandboxProvider,  # on the main server
+        signs: SignData | None = None,
+        door: Callable[[Hosted], SandboxProvider] | None = None,  # to any other one
     ) -> None:
         self._hosted, self._sandboxes, self._signs = hosted, sandboxes, signs
+        self._door = door or (lambda _: NoWay("only the main server is known"))
+        self._where: dict[UUID, UUID | str] = {}  # the server that each one was started on
         self._closed_since: dict[UUID, float] = {}  # published stores that are not open
         self._signed = 0.0
         self._running: dict[UUID, Preview] = {}
@@ -77,10 +115,15 @@ class Shops:
     async def arrange(self) -> None:
         wanted = await self._hosted.wanted()
         self._note_closed(wanted)
-        for gone in self._running.keys() - {one.deployment_id for one in wanted}:
+        # Also one whose store has got another place. From now on shoppers reach only the new one.
+        right = {(one.deployment_id, one.server_id) for one in wanted}
+        for gone in [key for key in self._running if (key, self._where[key]) not in right]:
             self._leave(self._running.pop(gone))
-            del self._started[gone]
-        starting = sum(one.state == "starting" for one in self._running.values())
+            del self._started[gone], self._where[gone]
+        # One server that is slow does not hold up the stores of the others.
+        starting = Count(
+            self._where[key] for key, one in self._running.items() if one.state == "starting"
+        )
         for one in sorted(wanted, key=lambda one: not one.live):  # published stores first
             found = self._running.get(one.deployment_id)
             if found and found.state in ("starting", "ready"):
@@ -89,13 +132,15 @@ class Shops:
                 continue  # its publish job is told, and gives up
             if found and time.monotonic() - self._started[one.deployment_id] < RETRY:
                 continue
-            if starting >= STARTING:
-                return
-            starting += 1
+            if starting[one.server_id] >= STARTING:
+                continue
+            starting[one.server_id] += 1
             self._started[one.deployment_id] = time.monotonic()
             mark = stamp(one.public_id, str(one.version_id))
+            self._where[one.deployment_id] = one.server_id
+            there = self._sandboxes if one.server_id == MAIN else self._door(one)
             self._running[one.deployment_id] = Preview(
-                self._sandboxes, one.store, one.version_id, "shop", {f"public/{STAMP}": mark}
+                there, one.store, one.version_id, "shop", {f"public/{STAMP}": mark}
             )
 
     def _note_closed(self, wanted: list[Hosted]) -> None:
@@ -175,7 +220,8 @@ def create_shops(
             app.state.trust = TrustData(client[settings.mongodb_database])
             app.state.accounts = AccountData(client[settings.mongodb_database])
             signs = SignData(client[settings.mongodb_database])
-            shops = Shops(app.state.hosted, sandboxes or open_sandboxes(settings), signs)
+            here = sandboxes or open_sandboxes(settings)
+            shops = Shops(app.state.hosted, here, signs, lambda one: way_to(settings, one))
             app.state.shops = shops
             app.state.visitors = Visitors()
             keeping = asyncio.create_task(shops.keep_arranged(pause))
