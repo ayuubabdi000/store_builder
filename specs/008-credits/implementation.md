@@ -1,6 +1,6 @@
 # Implementation Guide: Credits
 
-For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Steps 1 to 5 are built.**
+For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Steps 1 to 6 are built.**
 
 ## Rules While Building
 
@@ -65,6 +65,8 @@ The calculation is `Ledger` in `API/credits/purses.py`, without any database. `C
 
 - Refuse in `enqueue`, and not only in the routes. It is the only door to the AI, and must stay the only one.
 - The test goes through `registry.KINDS`. A new kind without a price then fails at once.
+- Products by hand needed a business plan until now, and only the AI makes one. From the day on they need only the currency of the brief (`currency_by_hand`), or a new account could not prepare anything.
+- Putting a store back online after the owner took it offline needs a running plan too. Free work (`update_store`, `publish_store`) holds a price of 0, which asks only for the plan.
 - "Running" means that `paid_until` is in the future. The 14 days afterwards keep stores online, and nothing else.
 - Publishing again within these 14 days is refused as well, because it would be a way to a new online store. Changes of products by hand reach shoppers as before.
 

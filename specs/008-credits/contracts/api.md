@@ -15,7 +15,7 @@ All below `/api/v1`, with the present sign-in, origin check, and form of errors.
 | `GET /account/credits` | What is left, of the month and others, with their ends, when new ones come, and the newest 100 changes. `?before=` the number of a change for older ones. Purchases come with T772. |
 | `POST /account/credits/payments` | Buys by hand: `{"credits", "price_minor", "currency", "reference"}` |
 | `POST /account/credits/checkouts` | Buys with a coin: `{"credits", "price_minor", "chain", "token"}`. Both only with a running plan: otherwise 409 `no_plan`. |
-| `GET /workspaces/{id}/prices` | `on`, the credits for each work, and `left` for the owner. Before the day: `on` is false, and nothing else. **Helpers get no `left`.** |
+| `GET /workspaces/{id}/prices` | `on`, the credits for each work, and `left` for the owner. `runs`: whether a plan is paid. Before the day: `on` is false, and nothing else. **Helpers get no `left`.** |
 
 ## Beginning AI Work
 

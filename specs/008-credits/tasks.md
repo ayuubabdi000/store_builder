@@ -4,7 +4,7 @@
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/
 
-**State**: setup, measuring, purses, months, prices on buttons, and charging are built (T752 to T756, the first part of T757, and T759 to T767). It is all switched off: there is no day yet, and no plan has credits.
+**State**: setup, measuring, purses, months, prices on buttons, charging, and the rule "nothing without a plan" are built (T752 to T756, the first part of T757, and T759 to T770). It is all switched off: there is no day yet.
 
 **Tests**: written first, as in all phases before.
 
@@ -56,9 +56,9 @@
 
 **Independent Test**: a new account, and every kind of AI work.
 
-- [ ] T768 [P] [US2] Write tests for every kind of work and publishing without, with, and after a plan, for everything that must go on, for helpers, and for the operator, in `TESTS/integration/test_without_a_plan.py` · FR-706, FR-707, SC-705
-- [ ] T769 [US2] Refuse AI work and publishing without a running plan in `API/usage/limits.py` and `API/jobs/queue.py`, and stop AI on the last day · FR-706
-- [ ] T770 [US2] Lead every AI button and "Publish" to the plans, and take the free plan out of `API/operator/plans.py` and `PAGES/operator/plans/` · FR-707
+- [x] T768 [P] [US2] Write tests for every kind of work and publishing without, with, and after a plan, for everything that must go on, for helpers, and for the operator, in `TESTS/integration/test_without_a_plan.py` · FR-706, FR-707, SC-705
+- [x] T769 [US2] Refuse AI work and publishing without a running plan in `API/usage/limits.py` and `API/jobs/queue.py`, and stop AI on the last day · FR-706
+- [x] T770 [US2] Lead every AI button and "Publish" to the plans, and take the free plan out of `API/operator/plans.py` and `PAGES/operator/plans/` · FR-707
 
 **After this phase, the feature can be shown (MVP).** It is still switched off.
 
