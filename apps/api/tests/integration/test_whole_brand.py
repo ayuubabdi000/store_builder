@@ -9,7 +9,7 @@ from store_builder.models_gateway.stand_in import _arrange
 from tests.fakes.coding_model import BRAND, FakeModel, plan
 from tests.integration.test_provisioning import build
 from tests.integration.test_storefront_api import approve
-from tests.shop import Shop
+from tests.shop import BRIEF, Shop
 
 LOOK = BRAND["look"]
 WHOLE = {
@@ -32,6 +32,7 @@ def is_whole(brand: Any) -> None:
 
 def confirmed(shop: Shop) -> None:
     """A plan that waits for the owner, and then their yes."""
+    shop.client.put(f"{shop.path}/brief", json={**BRIEF, "currency": "USD"})
     shop.submit()
     shop.start()
     assert shop.work(FakeModel(plan()))["waiting_for"] == "confirm_business"
