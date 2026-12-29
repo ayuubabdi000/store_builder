@@ -183,11 +183,12 @@ export type Account = {
 
 /** What an owner pays the people who run Store Builder. They pay them directly. */
 export type Plan = {
+  credits_on: boolean; // then AI work and publishing need a plan, and AI work costs credits
   state: "none" | "runs" | "late" | "stopped";
   name: string | null;
   paid_until: string | null;
   offline_at: string | null;
-  offers: { id: string; name: string; price_minor: number; currency: string; months: number; limits: Record<"stores" | "online" | "ai" | "searches" | "pictures", number> }[];
+  offers: { id: string; name: string; price_minor: number; currency: string; months: number; credits: number | null; limits: Record<"stores" | "online" | "ai" | "searches" | "pictures", number> }[];
   how_to_pay: string | null;
   reason: string;
   payments: { name: string; price_minor: number; currency: string; reference: string; state: "waiting" | "confirmed" | "refused"; at: string; why: string | null }[];
@@ -255,8 +256,8 @@ export const isUnfinished = (job: Job | undefined): job is Job =>
 export const failureOf = (job: Job | undefined, kinds: string[]): ApiError | null =>
   job?.status === "failed" && kinds.includes(job.kind) ? job.error : null;
 
-/** What AI work costs in one store. `left` is only for its owner. */
-export type StorePrices = { on: boolean; prices: Record<string, number>; left: number | null };
+/** What AI work costs in one store. `left` is only for its owner. `runs`: whether a plan is paid. */
+export type StorePrices = { on: boolean; prices: Record<string, number>; left: number | null; runs: boolean };
 
 export type Purse = { kind: "month" | "bought" | "given"; left: number; until: string };
 export type CreditChange = {

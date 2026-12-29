@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { check, problems } from "./check";
 import { settings } from "./playwright.config";
-import { answer, openStep, submitBrief } from "./steps";
+import { answer, approveAll, openStep, sayWho, submitBrief } from "./steps";
 
 const credits = (...what: string[]) =>
   execFileSync("uv", ["run", "--directory", "../../apps/api", "python", "-m", "tests.credits_on", ...what], {
@@ -73,5 +73,46 @@ test("an owner sees each price before pressing, and every change afterwards", as
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Dhibcahaaga" })).toBeVisible();
   await check(page, "credits-list-so");
+  expect(problems).toEqual([]);
+});
+
+test("without a plan, everything by hand works, and the rest leads to the plans", async ({ page }) => {
+  test.setTimeout(420_000);
+  page.setDefaultTimeout(15_000);
+  // A store from before, which is ready to be published.
+  credits("off");
+  await approveAll(page, "Bee & Co", "#1f5c4a", "Morning candle");
+  await page.getByRole("button", { name: "Create my store" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Publish" }).click({ timeout: 150_000 });
+  await sayWho(page);
+  credits("day");
+  await page.reload();
+  const publish = page.getByRole("button", { name: "Publish this version" });
+  await expect(publish).toContainText("needs a plan");
+  await check(page, "no-plan-publish");
+  await publish.click();
+  await page.getByRole("button", { name: "Yes, make it public" }).click();
+  await expect(page.getByText("This needs a plan that is paid.")).toBeVisible();
+  await page.getByRole("link", { name: "See the plans" }).click();
+  await expect(page.getByText("You have no plan. You can prepare your store and add products by hand.")).toBeVisible();
+  await check(page, "no-plan");
+
+  // Somebody new.
+  await page.context().clearCookies();
+  await submitBrief(page);
+  const plan = page.getByRole("button", { name: "Create my business plan" });
+  await expect(plan).toContainText("15 credits, needs a plan");
+  await plan.click();
+  await expect(page.getByRole("link", { name: "See the plans" })).toBeVisible();
+  await check(page, "no-plan-button");
+  await openStep(page, "Products");
+  await expect(page.getByText("to let the AI find products. You can add your own now.")).toBeVisible();
+  await page.getByRole("button", { name: "Add a product" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("My own candle");
+  await page.getByLabel("Description").fill("Made at home.");
+  await page.getByLabel("Price (USD)").fill("12");
+  await page.getByRole("button", { name: "Save product" }).click();
+  await expect(page.locator(".product", { hasText: "My own candle" })).toBeVisible();
+  await check(page, "no-plan-products");
   expect(problems).toEqual([]);
 });

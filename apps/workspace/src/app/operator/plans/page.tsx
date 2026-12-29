@@ -11,11 +11,10 @@ type OnePlan = {
   id: string;
   name: string;
   state: "offered" | "ended";
-  free: boolean;
-  free_days?: number;
-  price_minor?: number;
-  currency?: string;
-  months?: number;
+  price_minor: number;
+  currency: string;
+  months: number;
+  credits?: number; // for each month
   limits: Limits;
 };
 type Plans = { plans: OnePlan[]; how_to_pay: string | null; normal: Limits };
@@ -42,18 +41,15 @@ const limitFields = (limits: Limits): Field[] => [
 ];
 const paidFields = (one?: OnePlan): Field[] => [
   { name: "name", label: "Name", value: one?.name },
-  { name: "price_minor", label: "Price", type: "money", hint: "Like 9.99", value: one?.price_minor === undefined ? undefined : money(one.price_minor) },
+  { name: "price_minor", label: "Price", type: "money", hint: "Like 9.99", value: one && money(one.price_minor) },
   { name: "currency", label: "Currency", hint: "Three large letters, like USD", least: 3, value: one?.currency },
   { name: "months", label: "For how many months?", hint: "1 to 12", type: "number", value: one?.months },
-];
-const freeFields = (one?: OnePlan): Field[] => [
-  { name: "name", label: "Name", value: one?.name },
-  { name: "free_days", label: "Free for how many days?", hint: "1 to 365", type: "number", value: one?.free_days },
+  { name: "credits", label: "Credits a month", hint: "They count from the day on which credits begin. Until then, the limits below count.", type: "number", value: one?.credits, optional: true },
 ];
 
 function whole(one: OnePlan) {
-  const { name, limits, free, free_days, price_minor, currency, months } = one;
-  return { name, ...limits, ...(free ? { free_days } : { price_minor, currency, months }) };
+  const { name, limits, price_minor, currency, months, credits } = one;
+  return { name, ...limits, price_minor, currency, months, ...(credits && { credits }) };
 }
 
 /** What Store Builder costs, whom owners pay, and who has paid. */
@@ -65,7 +61,6 @@ export default async function PlansPage() {
   ]);
   if ("needs" in found || "needs" in payments || "needs" in checkouts) return <ProofPage />;
   const { plans, how_to_pay, normal } = found.data;
-  const free = plans.find((one) => one.free && one.state === "offered");
   return (
     <Overview here="Plans" title="Plans">
       <section className="card" aria-labelledby="payments">
@@ -101,10 +96,10 @@ export default async function PlansPage() {
         {plans.map((one) => (
           <details key={one.id}>
             <summary>
-              {one.name}: {one.free ? `free for ${one.free_days} days` : `${priced(one.price_minor!, one.currency!)} for ${one.months} ${one.months === 1 ? "month" : "months"}`}
+              {one.name}: {priced(one.price_minor, one.currency)} for {one.months} {one.months === 1 ? "month" : "months"}{one.credits ? `, ${one.credits} credits a month` : ""}
               {one.state === "ended" && " (not offered any more)"}
             </summary>
-            <OperatorForm method="PUT" path={`/plans/${one.id}`} more={{ state: one.state }} fields={[...(one.free ? freeFields(one) : paidFields(one)), ...limitFields(one.limits)]} button="Save this plan" />
+            <OperatorForm method="PUT" path={`/plans/${one.id}`} more={{ state: one.state }} fields={[...paidFields(one), ...limitFields(one.limits)]} button="Save this plan" />
             <OperatorForm
               method="PUT"
               path={`/plans/${one.id}`}
@@ -117,20 +112,10 @@ export default async function PlansPage() {
       </section>
 
       <section className="card" aria-labelledby="new">
-        <h2 id="new">A new plan with a price</h2>
+        <h2 id="new">A new plan</h2>
         <OperatorForm path="/plans" fields={[...paidFields(), ...limitFields(normal)]} button="Offer this plan" />
       </section>
 
-      {!free && (
-        <section className="card" aria-labelledby="free">
-          <h2 id="free">A free plan for trying</h2>
-          <p className="notice">
-            <strong>With this, Store Builder begins to cost something.</strong> Within an hour everybody without a plan gets it, once, also the
-            owners of today. When it ends and nobody pays, their stores go offline 14 days later.
-          </p>
-          <OperatorForm path="/plans" fields={[...freeFields(), ...limitFields(normal)]} button="Begin with the free plan" sure="Give everybody without a plan this one, once?" />
-        </section>
-      )}
       <p className="hint">Today is {date(new Date().toISOString())}. The days are counted from the hour in which a plan begins.</p>
     </Overview>
   );

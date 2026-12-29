@@ -23,7 +23,7 @@ export default async function PlanPage() {
     <Frame user={user} stores={stores} language={language} title="Your plan">
       <main className="page products-page slim" lang={language}>
         <h1>{words.title}</h1>
-        <p>{fill(words[plan.state], values)}</p>
+        <p>{fill(plan.credits_on && (plan.state === "none" || plan.state === "late") ? words.withCredits[plan.state] : words[plan.state], values)}</p>
         {plan.checkout && <CheckoutCard key={plan.checkout.id} checkout={plan.checkout} language={language} />}
         <PlanWork plan={plan} language={language} />
         {plan.payments.length > 0 && (

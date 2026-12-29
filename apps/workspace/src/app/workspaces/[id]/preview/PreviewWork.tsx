@@ -71,6 +71,7 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
               onClick={() => act("POST", "/jobs", { kind: UPDATE })}
             >
               Update my store
+              <Price kind={UPDATE} />
             </button>
           </section>
         )}

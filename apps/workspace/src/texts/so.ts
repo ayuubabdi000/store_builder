@@ -161,6 +161,11 @@ export const so: Texts = {
     runs: "“{name}” waa la bixiyay ilaa {date}. Wax si toos ah lagaama qaado.",
     late: "“{name}” wuxuu dhammaaday {date}. Wax walba way shaqeynayaan ilaa {offline}. Kaddib dukaamadaadu way xirmayaan ilaa aad qorshe doorato.",
     stopped: "“{name}” wuxuu dhammaaday {date}, markaa dukaamadaadu way xiran yihiin. Waxba lama tirtirin. Weli waad dhammaystiri kartaa dalabyada furan, soo dejisan kartaa xogtaada, oo bixi kartaa.",
+    withCredits: {
+      none: "Qorshe ma lihid. Waad diyaarin kartaa dukaankaaga, alaabtana gacanta ayaad ku geli kartaa. Shaqada AI iyo daabacaadda waxay u baahan yihiin qorshe.",
+      late: "“{name}” wuxuu dhammaaday {date}. Shaqada AI iyo daabacaadda waxay u baahan yihiin qorshe cusub. Dukaamadaadu waxay online ahaanayaan ilaa {offline}.",
+      a: "{credits} dhibcood bishii oo loogu talagalay shaqada AI. {stores} dukaan, {online} ka mid ah online.",
+    },
     choose: "Dooro qorshe",
     noOffers: "Hadda ma jiro qorshe la doorto.",
     forMonths: "{price} muddo {months} bilood ah",

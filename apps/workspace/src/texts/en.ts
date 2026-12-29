@@ -123,6 +123,11 @@ export const en = {
     runs: "“{name}” is paid until {date}. Nothing is taken from you automatically.",
     late: "“{name}” ended on {date}. Everything still works until {offline}. Then your stores go offline until you choose a plan.",
     stopped: "“{name}” ended on {date}, so your stores are offline. Nothing is deleted. You can still finish open orders, download your data, and leave.",
+    withCredits: {
+      none: "You have no plan. You can prepare your store and add products by hand. AI work and publishing need a plan.",
+      late: "“{name}” ended on {date}. AI work and publishing need a new plan. Your stores stay online until {offline}.",
+      a: "{credits} credits a month for AI work. {stores} stores, {online} of them online.",
+    },
     choose: "Choose a plan",
     noOffers: "There is no plan to choose now.",
     forMonths: "{price} for {months} months",

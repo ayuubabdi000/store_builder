@@ -13,7 +13,7 @@ test("an owner pays with a coin, and only a proven payment begins the plan", asy
   boss.setDefaultTimeout(15_000);
   await asOperator(boss);
   await boss.goto("/operator/plans");
-  const made = boss.getByRole("region", { name: "A new plan with a price" });
+  const made = boss.getByRole("region", { name: "A new plan" });
   await made.getByLabel("Name").fill("Small");
   await made.getByLabel("Price").fill("9.99");
   await made.getByLabel("Currency").fill("USD");

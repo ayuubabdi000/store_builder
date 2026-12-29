@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ExampleNote } from "@/components/ExampleNote";
 import { Notice } from "@/components/Notice";
-import { Price, usePrice } from "@/components/Prices";
+import { Price, useCreditsOn, usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
 import { failureOf, isUnfinished, type Catalog, type Job, type Product } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
@@ -27,6 +27,7 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog }: Props) {
     firstCatalog,
   );
   const price = usePrice();
+  const byHand = useCreditsOn() || catalog.plan_confirmed;
   const [editing, setEditing] = useState<string | null>(null); // a product's ID, or "new"
   const [show, setShow] = useState("");
   const [request, setRequest] = useState("");
@@ -104,13 +105,13 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog }: Props) {
       {!catalog.plan_confirmed && (
         <p>
           <Link href={`${path}/generate`}>Confirm your business plan</Link>
-          {products.length > 0 ? " to change your products." : " first."}
+          {byHand ? " to let the AI find products. You can add your own now." : products.length > 0 ? " to change your products." : " first."}
         </p>
       )}
 
-      {catalog.plan_confirmed && !making && products.length === 0 && (
+      {byHand && !making && products.length === 0 && (
         <div className="finish">
-          {!helps && (
+          {!helps && catalog.plan_confirmed && (
             <>
               <button type="button" disabled={busy || unfinished} onClick={() => suggest()}>
                 {failure ? "Try again" : "Find my products"}

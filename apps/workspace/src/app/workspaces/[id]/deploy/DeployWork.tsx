@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { ConfirmAddress } from "@/components/ConfirmAddress";
 import { Notice } from "@/components/Notice";
+import { Price } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
 import { failureOf, isUnfinished, type Account, type Deployments, type Job, type StoreVersion } from "@/lib/api";
 import { CHECKS, day } from "@/lib/texts";
@@ -98,6 +99,7 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
                 <div className="actions">
                   <button type="button" disabled={busy} onClick={() => move("/online")}>
                     Put it back online
+                    <Price kind="publish_store" />
                   </button>
                   <Link className="pill light" href={`${path}/orders`}>See the orders</Link>
                 </div>
@@ -224,6 +226,7 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
                 ) : (
                   <button type="button" disabled={Boolean(isUnfinished(job))} onClick={() => setAsking(true)}>
                     {failure ? "Try again" : "Publish this version"}
+                    <Price kind="publish_store" />
                   </button>
                 )}
                 {isUnfinished(job) && (
