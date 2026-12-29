@@ -55,6 +55,7 @@ def test_each_server_with_its_places_and_use(inside: Owner) -> None:
     assert (main["id"], main["state"], main["used"], main["most"]) == ("main", "ready", 1, 6)
     assert main["trouble"] is None and main["monthly"] is None and main["memory"] is None
     assert (other["id"], other["name"]) == (str(second), "Second")
+    assert (main["address"], other["address"]) == (None, "203.0.113.20:8443")
     assert (other["used"], other["most"], other["trouble"]) == (2, 3, "memory")
     # The newest look, and never an older one.
     assert (other["memory"], other["disk"], other["load"]) == (85, 31, 12)

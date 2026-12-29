@@ -20,7 +20,7 @@ router = APIRouter(prefix="/servers", tags=["operator"])  # inside of the operat
 Cents = Annotated[int, Field(ge=1, le=10_000_000)]
 MOST = 50  # places on one server, while the operator has not set a limit
 SHOWN = ("turn", "at", "what", "amount", "free_after", "reserved_after", "why", "by")
-SERVER = ("name", "state", "trouble", "used", "most", "monthly", "paid_until", "seen_at")
+SERVER = ("name", "address", "state", "trouble", "used", "most", "monthly", "paid_until", "seen_at")
 LOOK = ("memory", "disk", "load")
 ORDER = ("kind", "state", "price", "needed", "total", "why", "created_at", "approved_by",
          "approved_at")  # fmt: skip

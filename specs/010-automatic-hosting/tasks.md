@@ -47,7 +47,7 @@ description: "Tasks for automatic hosting"
 
 - [x] T840 [P] [US4] Write tests for the page's numbers, and for others who ask, in `TESTS/integration/test_servers_page.py` and `TESTS/security/test_operator_privacy.py` · FR-924, FR-925
 - [x] T841 [US4] Build `GET /operator/servers`, drain, use, and entries by hand in `API/operator/servers.py`, and take the marks "T841 is not built yet" off the tests of T840 · FR-924 to FR-926 · *After* T831, T833, T840
-- [ ] T842 [US4] Build the page in `PAGES/operator/servers/` · FR-924, FR-928 · *After* T841
+- [x] T842 [US4] Build the page in `PAGES/operator/servers/` · FR-924, FR-928 · *After* T841
 
 ## Phase 5: A Server Is Bought, User Story 2 (P1)
 

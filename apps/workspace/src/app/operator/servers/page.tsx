@@ -1,0 +1,233 @@
+import { randomUUID } from "node:crypto";
+import Link from "next/link";
+import { priced } from "@/lib/money";
+import { askOperator } from "@/lib/operator";
+import type { Limits } from "@/lib/servers";
+import { date, day } from "@/lib/texts";
+import { OperatorForm } from "../OperatorForm";
+import { Overview, ProofPage } from "../Overview";
+import { AddServer } from "./AddServer";
+import { LimitsForm } from "./LimitsForm";
+
+type Server = {
+  id: string;
+  name: string | null;
+  address: string | null;
+  state: "setting_up" | "testing" | "ready" | "draining" | "lost" | "broken" | "ended";
+  trouble: string | null;
+  used: number;
+  most: number;
+  monthly: number | null;
+  paid_until: string | null;
+  seen_at: string | null;
+} & Record<"memory" | "disk" | "load", number | null>;
+type Order = {
+  id: string;
+  kind: "buy" | "renew";
+  state: string;
+  price: number;
+  needed: number;
+  total: number | null;
+  why: string | null;
+  created_at: string;
+  approved_by: string | null;
+  approved_at: string | null;
+};
+type Entry = { turn: number; at: string; what: string; amount: number; free_after: number; why?: string; by?: string };
+type Servers = {
+  provider: "off" | "pretend" | "hostinger";
+  on: boolean;
+  missing: string[];
+  limits: Limits;
+  servers: Server[];
+  money: Record<"came_in" | "spent" | "given_back" | "reserved" | "free", number>;
+  costs: Record<"each_month" | "this_month", number>;
+  orders: Order[];
+  waiting: { email: string; at: string; paid: boolean }[];
+  entries: Entry[];
+};
+
+const STATES: Record<Server["state"], string> = {
+  setting_up: "waits for its script",
+  testing: "is being tested",
+  ready: "in use",
+  draining: "gets no new stores",
+  lost: "lost",
+  broken: "did not pass its test",
+  ended: "ended",
+};
+const TROUBLES: Record<string, string> = {
+  memory: "Its memory is more than 80 percent full, so it gets no new stores.",
+  disk: "Its disk is more than 80 percent full, so it gets no new stores.",
+  silent: "It has not answered for more than 5 minutes, so it gets no new stores. Look at it with your provider.",
+  size: "It has less memory than you typed. Add the same address again with the right number.",
+  test: "The invented store did not work there. Add the same address again, and run its script once more.",
+};
+const DECISIONS: Record<string, string> = {
+  share: "the share of plan payments",
+  tax: "the tax",
+  highest_price: "the most for one server",
+  highest_month: "the most for one month",
+  allowed: "which servers may be bought",
+  most_places: "how many stores on one server",
+};
+const ORDERS: Record<string, string> = {
+  waits: "waits for you",
+  reserved: "the money is reserved",
+  sending: "is being sent",
+  paying: "the payment is on its way",
+  bought: "bought",
+  setting_up: "is being set up",
+  testing: "is being tested",
+  unclear: "not clear, needs you",
+  needs_owner: "needs you",
+  done: "done",
+  refused: "refused",
+  ended: "ended",
+};
+const ENTRIES: Record<string, string> = {
+  in: "From a plan payment",
+  by_hand: "Added by you",
+  reserved: "Reserved",
+  freed: "Not reserved any more",
+  spent: "Spent",
+  back: "Given back to an owner",
+};
+const dollars = (cents: number) => priced(cents, "USD");
+const words = (all: string[]) => new Intl.ListFormat("en").format(all);
+
+function OneServer({ one }: { one: Server }) {
+  const name = one.id === "main" ? "Main server" : (one.name ?? "Server without a name");
+  const use = (["memory", "disk", "load"] as const).filter((key) => one[key] !== null);
+  const label = { memory: "Memory", disk: "Disk", load: "Processor" };
+  return (
+    <li>
+      <strong>{name}: {STATES[one.state]}</strong>
+      <span>{one.used} of {one.most} places for stores are taken</span>
+      {one.trouble && <span className="notice">{TROUBLES[one.trouble] ?? one.trouble}</span>}
+      <span>{use.length > 0 ? use.map((key) => `${label[key]} ${one[key]}%`).join(" · ") : "How full it is, is not known yet."}</span>
+      <span className="hint">
+        {one.id === "main" ? "Store Builder itself runs here too" : one.address}
+        {one.monthly !== null && ` · ${dollars(one.monthly)} a month`}
+        {one.paid_until && ` · paid until ${date(one.paid_until)}`}
+        {one.seen_at && ` · last answer ${day(one.seen_at)}`}
+      </span>
+      {one.state === "ready" && <OperatorForm path={`/servers/${one.id}/drain`} button="No new stores here" sure={`${name}: no new store can go there from now on. Stores that are there stay. Is that right?`} quiet />}
+      {one.state === "draining" && <OperatorForm path={`/servers/${one.id}/use`} button="Allow new stores again" />}
+    </li>
+  );
+}
+
+/** Servers, the book of money for them, and the operator's limits (010). */
+export default async function ServersPage({ searchParams }: { searchParams: Promise<{ before?: string | string[] }> }) {
+  const wanted = (await searchParams).before;
+  const before = typeof wanted === "string" && /^[1-9]\d{0,8}$/.test(wanted) ? wanted : "";
+  const found = await askOperator<Servers>(`/servers${before && `?before=${before}`}`);
+  if ("needs" in found) return <ProofPage />;
+  const { provider, on, missing, limits, servers, money, costs, orders, waiting, entries } = found.data;
+  const last = entries.at(-1);
+  return (
+    <Overview here="Servers" title="Servers">
+      {provider === "pretend" && <p className="notice"><strong>This is a trial.</strong> The provider is invented, and nothing is really bought.</p>}
+      <section className="card" aria-labelledby="servers">
+        <h2 id="servers">Your servers</h2>
+        {servers.length === 0 && <p>Your main server appears here once publishing is switched on.</p>}
+        <ul className="plain-list">{servers.map((one) => <OneServer key={one.id} one={one} />)}</ul>
+      </section>
+
+      {waiting.length > 0 && (
+        <section className="card" aria-labelledby="waiting">
+          <h2 id="waiting">Owners who wait for room</h2>
+          <ul className="plain-list">
+            {waiting.map((one) => (
+              <li key={one.email}><strong>{one.email}</strong><span>{one.paid ? "Has paid" : "Has not paid yet"}, waits since {day(one.at)}</span></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="card" aria-labelledby="money">
+        <h2 id="money">Money for servers</h2>
+        <p>These are notes, and no real money is kept here. You pay the provider yourself.</p>
+        <ul className="numbers">
+          <li><strong>{dollars(money.free)}</strong> Free</li>
+          <li><strong>{dollars(money.reserved)}</strong> Reserved</li>
+          <li><strong>{dollars(money.came_in)}</strong> Came in</li>
+          <li><strong>{dollars(money.spent)}</strong> Spent</li>
+          <li><strong>{dollars(money.given_back)}</strong> Given back</li>
+        </ul>
+        {money.free < 0 && <p className="notice"><strong>There is less than nothing.</strong> No server can be bought until this is balanced again.</p>}
+        <p>
+          Your servers cost {dollars(costs.each_month)} a month, as far as their price is known. Spent in this month: {dollars(costs.this_month)}
+          {limits.highest_month !== null && ` of at most ${dollars(limits.highest_month)}`}.
+        </p>
+        <details open={before !== ""}>
+          <summary>Every change</summary>
+          {entries.length === 0 && <p>None yet.</p>}
+          <ul className="plain-list">
+            {entries.map((one) => (
+              <li key={one.turn}>
+                <strong>{ENTRIES[one.what] ?? one.what}: {dollars(one.amount)}</strong>
+                {one.why && <span>{one.why}</span>}
+                <span className="hint">{day(one.at)} · {dollars(one.free_after)} free afterwards</span>
+              </li>
+            ))}
+          </ul>
+          {last && last.turn > 1 && <Link className="pill light" href={`/operator/servers?before=${last.turn}`} prefetch={false}>Older ones</Link>}
+        </details>
+        <details>
+          <summary>Add an amount by hand</summary>
+          <p>For example, if you want to pay for a server from your own pocket. It cannot be deleted afterwards.</p>
+          <OperatorForm
+            path="/servers/money"
+            more={{ id: randomUUID() }} // the same until the page loads again, so sending twice counts once
+            fields={[{ name: "amount", label: "Amount in dollars", type: "money", hint: "Like 25 or 24.99" }, { name: "why", label: "Why?", least: 1 }]}
+            button="Add it"
+          />
+        </details>
+      </section>
+
+      <section className="card" aria-labelledby="orders">
+        <h2 id="orders">Orders</h2>
+        {orders.length === 0 && <p>None.</p>}
+        <ul className="plain-list">
+          {orders.map((one) => (
+            <li key={one.id}>
+              <strong>{one.kind === "buy" ? "New server" : "Renewal"}: {ORDERS[one.state] ?? one.state}</strong>
+              <span>{one.total === null ? `At most ${dollars(one.needed)}` : `Paid ${dollars(one.total)}, agreed ${dollars(one.needed)}`}</span>
+              {one.why && <span>{one.why}</span>}
+              <span className="hint">{day(one.created_at)}{one.approved_at && ` · allowed by you on ${day(one.approved_at)}`}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card" aria-labelledby="buying">
+        <h2 id="buying">Buying servers by itself</h2>
+        <p><strong>{on ? "Switched on." : "Switched off. Nothing is bought."}</strong></p>
+        {provider === "off" && <p>No provider is connected, so it cannot be switched on yet.</p>}
+        {missing.length > 0 && <p className="notice"><strong>Not decided yet:</strong> {words(missing.map((name) => DECISIONS[name] ?? name))}.</p>}
+        {on && <OperatorForm method="PUT" path="/servers/switch" more={{ on: false }} button="Switch it off now" />}
+        {!on && provider !== "off" && missing.length === 0 && (
+          <OperatorForm
+            method="PUT"
+            path="/servers/switch"
+            more={{ on: true }}
+            button="Switch it on"
+            sure={`Store Builder may then buy servers without asking you each time: at most ${dollars(limits.highest_price ?? 0)} for one, and ${dollars(limits.highest_month ?? 0)} in a month, and only with money that is free here. Switch it on?`}
+          />
+        )}
+        <h3>Your limits</h3>
+        <p>You decide each of them. Nothing outside of them is bought without your yes. An empty field means “not decided”.</p>
+        <LimitsForm limits={limits} on={on} />
+        <p className="hint">After a plan ends, its stores stay online for {limits.grace_days} more days.</p>
+      </section>
+
+      <section className="card" aria-labelledby="add">
+        <h2 id="add">Add a server that you bought</h2>
+        <p>You get a script that sets it up. Stores go there only after it has passed a test.</p>
+        <AddServer />
+      </section>
+    </Overview>
+  );
+}
