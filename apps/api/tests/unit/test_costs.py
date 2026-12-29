@@ -77,6 +77,7 @@ def test_prices() -> None:
         ("edit_store", "failed", {"calls": 2}, {"pictures": 0}, 0),
         ("edit_store", "cancelled", {"calls": 1}, {"pictures": 0}, 12),
         ("create_image", "cancelled", {"images": 1}, {"pictures": 1}, 1),
+        ("search_products", "cancelled", {"searches": 1}, {"pictures": 0}, 10),
         ("edit_store", "cancelled", {}, {"pictures": 0}, 0),
         ("edit_store", "succeeded", {"calls": 2}, None, 0),  # the operator's own work
         ("publish_store", "succeeded", {}, {"pictures": 0}, 0),

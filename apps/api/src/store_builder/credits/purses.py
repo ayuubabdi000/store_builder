@@ -23,6 +23,10 @@ class NoCredits(Exception):
         self.price, self.left = price, left
 
 
+class NoPlan(Exception):
+    """No plan runs, so credits cannot be used. Bought ones wait."""
+
+
 @dataclass
 class Ledger:
     """Each change of the purses writes one entry. Nothing else may change them."""

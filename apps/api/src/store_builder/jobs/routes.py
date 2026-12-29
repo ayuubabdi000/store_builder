@@ -21,6 +21,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/workspaces/{workspace_id}/jobs", tags=["jobs"])
 
 
+# Only for failures that come from the request, after the first ones of a month (FR-704 of 008).
+CHARGED = " It was charged, because too many requests of this month did not work."
+
+
 class NewJob(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -59,6 +63,9 @@ def _view(job: Record) -> JobView:
     if job["status"] == "failed":
         code = job.get("error_code") or "unexpected"
         message, next_action = FAILURES.get(code, FAILURES["unexpected"])
+        held = job.get("reserved", {})
+        if held.get("credits") and job.get("settled"):
+            next_action += CHARGED if held["purses"] else " Your credits are back."
         error = ErrorBody(
             code=code,
             message=message,

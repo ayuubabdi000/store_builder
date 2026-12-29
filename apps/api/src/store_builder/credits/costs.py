@@ -36,12 +36,14 @@ def entry_of(job: Mapping[str, Any], ended_at: datetime) -> dict[str, Any]:
 def _brings(job: Mapping[str, Any]) -> int:
     """Nobody pays for failed work, for cancelled work that asked no AI, or for the operator's.
 
-    The few failures that count after the first ten of a month are left out, until credits are
-    really held (T764).
+    Before credits begin, this is what the work would bring in. Afterwards the job knows what was
+    really charged.
     """
     used, reserved = job.get("usage", {}), job.get("reserved")
     if reserved is None or job["status"] == "failed" or job["kind"] not in FIRST:
         return 0
-    if job["status"] == "cancelled" and not (used.get("calls") or used.get("images")):
+    if job["status"] == "cancelled" and not any(
+        used.get(name) for name in ("calls", "searches", "images")
+    ):
         return 0
     return price_of(job["kind"], reserved["pictures"])

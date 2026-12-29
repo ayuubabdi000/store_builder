@@ -1,6 +1,6 @@
 """The ownership check every workspace route uses (NFR-002)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Annotated
 from uuid import UUID
 
@@ -84,11 +84,18 @@ async def lasting_workspace(
     if request.method != "GET":
         if "deletion" in closed_for(found.record["store"]):
             raise being_deleted()
-        found.store.allowance = await allowance(request, await _pays(found, request, user))
+        share = await allowance(request, await payer(found, request, user))
+        found.store.allowance = share and replace(share, agreed=_agreed(request))
     return found
 
 
-async def _pays(found: OwnedWorkspace, request: Request, user: User) -> User:
+def _agreed(request: Request) -> int | None:
+    """The price that was on the button. It comes the same way for all kinds of work."""
+    said = request.headers.get("x-credits", "")
+    return int(said) if said.isascii() and said.isdigit() and len(said) < 10 else None
+
+
+async def payer(found: OwnedWorkspace, request: Request, user: User) -> User:
     """Whose limits count. The work of helpers belongs to the owner."""
     if found.helper is None:
         return user
