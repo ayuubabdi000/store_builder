@@ -113,7 +113,7 @@ apps/workspace/src/
 | Few people buy without trying | Prices and an example are open to everybody. You see how many accounts never buy. |
 | Owners from before are angry | 30 days, clear words, and nothing deleted |
 | One forgotten way to the AI stays free | `enqueue` is the only door, and a test goes through all kinds of work |
-| Credits are lost when something stops | One transaction, a unique key for each change, and a check of all sums each night |
+| Credits are lost when something stops | One transaction, a unique key for each change, and a check of all sums each hour |
 | Six places on the server | Not solved here |
 
 ## Complexity Tracking

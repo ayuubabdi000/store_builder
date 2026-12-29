@@ -8,7 +8,7 @@ Migration `apps/api/migrations/0036_credits.py`. It only adds (`test_going_back.
 |-------|------|
 | `_id` | The account |
 | `purses` | Up to 100: `id`, `kind` (`month`, `bought`, `given`), `left` (whole, 0 or more), `until`, `began` |
-| `turn` | Goes up with each change, so that two changes at the same moment cannot both succeed |
+| `turn` | The number of the newest entry of the list. Everybody changes this one record, so two changes at the same moment cannot both succeed. |
 
 **What is left** is the sum of all purses that have not ended. Empty and ended ones are removed after their last change is written down.
 
@@ -19,6 +19,7 @@ Migration `apps/api/migrations/0036_credits.py`. It only adds (`test_going_back.
 | `_id` | UUID |
 | `key` | Text, unique. The same thing can never be written twice, such as `month:<payment>:0`, `hold:<job>`, `back:<job>`, `bought:<payment>` |
 | `account_id`, `at` | |
+| `turn` | 1, 2, 3 for each account, without a gap. Unique, so the list has one order, and a missing entry is noticed. |
 | `what` | `month`, `bought`, `given`, `removed`, `held`, `back`, `ended` |
 | `amount` | Whole, not 0. Less than 0 for `held`, `removed`, and `ended` |
 | `after` | What was left afterwards, 0 or more |
@@ -38,7 +39,8 @@ Written in the same transaction that begins the plan, one for each month:
 
 | Case | First one begins | It ends |
 |------|------------------|---------|
-| No plan, or it has ended | Now | After a month |
+| No plan, or its stores are offline already | Now | After a month |
+| Paid late, in the 14 days after the end | Now | A month after the old end, because the plan goes on from there too (006) |
 | Paid early, with as many credits or fewer | At the end of the paid time | A month later |
 | Paid early, with more credits | Now | A month after the end of the paid time |
 
@@ -82,7 +84,7 @@ Like `plan_payments` and `checkouts` in 006 and 007, with the same states, index
 work begins   -> monthly ones first, the one that ends the soonest -> "held"
 it succeeds   -> nothing more
 it fails      -> "back", into the same purses
-its purse has ended meanwhile -> "back" into a new one for 7 days
+its purse has ended meanwhile -> "back" into a new one for 7 days, at most one new purse a day
 a purse ends  -> "ended", with what was left
 the plan ends -> bought and given ones wait: they are counted, but cannot be used
 ```

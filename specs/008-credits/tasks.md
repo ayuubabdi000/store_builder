@@ -4,7 +4,7 @@
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/
 
-**State**: setup and measuring are built (T752 to T756, and the first part of T757). Credits themselves are not begun.
+**State**: setup, measuring, purses, and months are built (T752 to T756, the first part of T757, and T759 to T762). Nobody can have or use credits yet, because no plan has any.
 
 **Tests**: written first, as in all phases before.
 
@@ -33,10 +33,10 @@
 
 **Needed by all that follow.**
 
-- [ ] T759 [P] Write tests for the order of purses, ends, coming back into an ended one, the same key twice, 20 at the same moment, a stop after each step, and 1,000 mixed changes, in `TESTS/integration/test_purses.py` · FR-703 to FR-705, FR-708, FR-709
-- [ ] T760 Build purses, the list, and the check of all sums in `API/credits/purses.py` and `CreditData` of `API/core/database.py` · FR-703, FR-705
-- [ ] T761 [P] Write tests for months: one, several, early, a bigger and a smaller plan, a late payment, and a clock at the end of a month, in `TESTS/integration/test_credit_months.py` · FR-708
-- [ ] T762 Write months where a plan begins, in `API/credits/months.py` and `PlanData._begin`, and open them in the timer · FR-708
+- [x] T759 [P] Write tests for the order of purses, ends, coming back into an ended one, the same key twice, 20 at the same moment, a stop after each step, and 1,000 mixed changes, in `TESTS/integration/test_purses.py` · FR-703 to FR-705, FR-708, FR-709
+- [x] T760 Build purses, the list, and the check of all sums in `API/credits/purses.py` and `CreditData` of `API/core/database.py` · FR-703, FR-705
+- [x] T761 [P] Write tests for months: one, several, early, a bigger and a smaller plan, a late payment, and a clock at the end of a month, in `TESTS/integration/test_credit_months.py` · FR-708
+- [x] T762 Write months where a plan begins, in `API/credits/months.py` and `PlanData._begin`, and open them in the timer · FR-708
 
 ## Phase 4: Knowing the Price, and Paying Fairly, User Stories 1 and 3 (P1)
 

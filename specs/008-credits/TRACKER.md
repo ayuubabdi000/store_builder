@@ -1,6 +1,6 @@
 # Tracker: Credits
 
-**Last changed**: 2026-12-28 | **State**: 🔨 measuring is built, and not on the real server yet. Credits themselves are not begun.
+**Last changed**: 2026-12-28 | **State**: 🔨 measuring, purses, and months are built, and not on the real server yet. Nobody can have credits yet.
 
 ⬜ not begun | 🔨 in work | ✅ done and tested | 🙋 needs you | ⏸ stopped
 
@@ -12,7 +12,7 @@
 | Plan and tasks | ✅ | | Approved on 2026-12-28, with the 4 small prices |
 | Setup | ✅ | 2 of 2 | Database, and the first price list |
 | Knowing what it costs | 🙋 your prices | 3 of 5 | Page "Earnings". The limits for designs wait for real numbers. |
-| Purses and the list | ⬜ | 0 of 4 | No credit is lost or spent twice |
+| Purses and the list | ✅ | 4 of 4 | No credit is lost or spent twice |
 | Prices on buttons, and fair charging | ⬜ | 0 of 5 | |
 | Nothing without a plan | ⬜ | 0 of 3 | |
 | Buying more | ⬜ | 0 of 3 | |
@@ -43,5 +43,6 @@
 
 | Day | What |
 |-----|------|
+| 2026-12-28 | Purses, the list, months, and the hourly check of all sums built. |
 | 2026-12-28 | Plan approved. Measuring built: every finished job writes down what it cost. |
 | 2026-12-28 | Specification written and approved, without a free plan. Plan and 34 tasks written. |

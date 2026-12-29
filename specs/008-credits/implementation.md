@@ -1,6 +1,6 @@
 # Implementation Guide: Credits
 
-For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Step 1 is built.**
+For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Steps 1 to 3 are built.**
 
 ## Rules While Building
 
@@ -26,13 +26,17 @@ One function changes them, inside the transaction of whoever calls it:
 2. Take away what has ended, and write `ended` for each.
 3. Change the purses, or stop with `NoCredits`.
 4. Write the entry with its `key`, and `after`.
-5. Save with `turn` as it was read. If it is another one now, the database repeats the whole transaction.
+5. Save. If somebody else has changed the record meanwhile, the database repeats the whole transaction.
+
+The calculation is `Ledger` in `API/credits/purses.py`, without any database. `CreditData.change` reads it, lets it work, and saves it.
+
+**It does not ask whether a plan runs.** Bought credits wait without one, so T764 and T769 must ask that in the same transaction, before holding.
 
 **The key is what makes everything safe to repeat.** If it is there already, the change was made, and that is no error.
 
 - Holding takes from several purses if needed, and writes one entry. Which purses is written into the job.
 - Bought ones count for "what is left" only while a plan runs. Show the waiting ones apart, or owners will ask where they are.
-- Each night, compare each record with the sum of its list. A difference is an alarm for you, and is never corrected by itself.
+- Each hour, compare each record with the sum of its list. A difference is an alarm for you, and is never corrected by itself.
 
 ## Step 3: Months (T761, T762)
 
