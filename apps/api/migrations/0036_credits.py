@@ -51,6 +51,7 @@ NEW = {
             "_id": ID,
             "key": _text(1, 200),
             "account_id": ID,
+            "turn": {**INT, "minimum": 1},  # 1, 2, 3 for each account, without a gap
             "at": DATE,
             "what": {"enum": ["month", "bought", "given", "removed", "held", "back", "ended"]},
             "amount": {**INT, "not": {"enum": [0]}},
@@ -185,7 +186,7 @@ async def up(database: Database) -> None:
 
     # The same change can never be written twice. Everything that repeats is safe through this.
     await database["credit_changes"].create_index("key", unique=True)
-    await database["credit_changes"].create_index([("account_id", 1), ("at", -1)])
+    await database["credit_changes"].create_index([("account_id", 1), ("turn", -1)], unique=True)
     await database["credit_changes"].create_index(
         "job_id", partialFilterExpression={"job_id": {"$exists": True}}
     )

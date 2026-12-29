@@ -24,6 +24,8 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import BulkWriteError, ConnectionFailure, DuplicateKeyError, OperationFailure
 
 from store_builder.credits.costs import cost_of, entry_of
+from store_builder.credits.months import months_of
+from store_builder.credits.purses import Ledger
 
 logger = logging.getLogger(__name__)
 Record = dict[str, Any]
@@ -1331,6 +1333,122 @@ class CostData:
         return paid
 
 
+class CreditData:
+    """The credits of owners (008). Nothing else writes to `credits` or `credit_changes`.
+
+    An entry of the list is never changed. The key of an entry makes everything safe to repeat, and
+    everybody changes the same record of an account, so nobody can spend the same credits twice.
+    """
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def change[T](
+        self,
+        account_id: UUID,
+        now: datetime,
+        key: str = "",
+        act: Callable[[Ledger], T] | None = None,
+        session: AsyncClientSession | None = None,
+    ) -> T | None:
+        """Does `act`, unless there is an entry with this key already. Then it returns None.
+
+        What has begun or ended until now is always written down first. With a session, it belongs
+        to the transaction of whoever calls.
+        """
+
+        async def work(session: AsyncClientSession) -> T | None:
+            book = await self._open(account_id, now, session)
+            done = None
+            changes = self._database["credit_changes"]
+            if act and await changes.find_one({"key": key}, {"_id": 1}, session=session) is None:
+                done = act(book)
+            if book.entries or book.empty_ended:
+                await self._save_changes(book, session)
+                await self._save_purses(book, session)
+            return done
+
+        if session is not None:
+            return await work(session)
+        return await _together(self._database, work)
+
+    async def _open(self, account_id: UUID, now: datetime, session: AsyncClientSession) -> Ledger:
+        found = await self._database["credits"].find_one({"_id": account_id}, session=session)
+        kept = found or {"purses": [], "turn": 0}
+        book = Ledger(account_id, now, kept["purses"], kept["turn"])
+        book.end_over()
+        months = self._database["credit_months"]
+        due = {"account_id": account_id, "opened": False, "begins": {"$lte": now}}
+        for month in await months.find(due, session=session).sort("begins", 1).to_list():
+            book.add("month", month["amount"], month["ends"], f"month:{month['_id']}")
+            await months.update_one(
+                {"_id": month["_id"]}, {"$set": {"opened": True}}, session=session
+            )
+            book.end_over()  # if nobody has looked for more than a month
+        return book
+
+    async def _save_changes(self, book: Ledger, session: AsyncClientSession) -> None:
+        if book.entries:
+            await self._database["credit_changes"].insert_many(book.entries, session=session)
+
+    async def _save_purses(self, book: Ledger, session: AsyncClientSession) -> None:
+        await self._database["credits"].update_one(
+            {"_id": book.account_id},
+            {"$set": {"purses": book.purses, "turn": book.turn}},
+            upsert=True,
+            session=session,
+        )
+
+    async def read(self, account_id: UUID, now: datetime) -> Ledger:
+        """What is left now. Writes only if something has begun or ended."""
+        if await self._is_due(account_id, now):
+            await self.change(account_id, now)
+        found = await self._database["credits"].find_one({"_id": account_id})
+        return (
+            Ledger(account_id, now, found["purses"], found["turn"])
+            if found
+            else Ledger(account_id, now)
+        )
+
+    async def _is_due(self, account_id: UUID, now: datetime) -> bool:
+        month = {"account_id": account_id, "opened": False, "begins": {"$lte": now}}
+        over = {"_id": account_id, "purses.until": {"$lte": now}}
+        return bool(
+            await self._database["credits"].find_one(over, {"_id": 1})
+            or await self._database["credit_months"].find_one(month, {"_id": 1})
+        )
+
+    async def due(self, now: datetime) -> list[UUID]:
+        """Accounts where a month has begun or a purse has ended."""
+        months = {"opened": False, "begins": {"$lte": now}}
+        begun = await self._database["credit_months"].distinct("account_id", months)
+        over = await self._database["credits"].distinct("_id", {"purses.until": {"$lte": now}})
+        return list({*begun, *over})
+
+    async def wrong_sums(self) -> list[UUID]:
+        """Accounts whose purses are not what their list says (FR-705). It corrects nothing."""
+        known = await self._database["credits"].distinct("_id")
+        listed = await self._database["credit_changes"].distinct("account_id")
+        return [one for one in {*known, *listed} if not await self._adds_up(one)]
+
+    async def _adds_up(self, account_id: UUID) -> bool:
+        async def work(session: AsyncClientSession) -> bool:
+            record = await self._database["credits"].find_one({"_id": account_id}, session=session)
+            entries = self._database["credit_changes"].find(
+                {"account_id": account_id}, {"amount": 1, "after": 1, "turn": 1}, session=session
+            )
+            left = turn = 0
+            async for one in entries.sort("turn", 1):
+                left, turn = left + one["amount"], turn + 1
+                if (one["after"], one["turn"]) != (left, turn):
+                    return False
+            kept = record or {"purses": [], "turn": 0}
+            return (sum(one["left"] for one in kept["purses"]), kept["turn"]) == (left, turn)
+
+        # In one transaction, so that no change can come between the two.
+        return await _together(self._database, work)
+
+
 class TrustData:
     """Who is behind a store, and what people report about it."""
 
@@ -2097,6 +2215,7 @@ class PlanData:
             payment = {
                 "_id": uuid4(),
                 **{name: one[name] for name in agreed},
+                **({"credits": one["credits"]} if "credits" in one else {}),
                 "reference": str(found.get("tx") or one.get("tx") or one["payment_id"])[:40],
                 "state": "confirmed",
                 "at": one["created_at"],
@@ -2136,9 +2255,19 @@ class PlanData:
             "stopped": False,
             "put_back": True,
         }
+        credits: int = paid.get("credits", 0)
+        if credits:
+            plan["credits"] = credits
         if old and not old["stopped"] and old["paid_until"] > now:
             plan["before"] = {"limits": old["limits"], "until": old["paid_until"]}
         await users.update_one({"_id": user["_id"]}, {"$set": {"plan": plan}}, session=session)
+        if credits:
+            # The same beginning as in `paid_until` of accounts/plans.py.
+            start = old["paid_until"] if old and not old["stopped"] else now
+            before = old.get("credits", 0) if old else 0
+            about = (paid["_id"], user["_id"], credits, paid["months"], start, now, before)
+            await self._database["credit_months"].insert_many(months_of(*about), session=session)
+            await CreditData(self._database).change(user["_id"], now, session=session)
         return end
 
     async def to_put_back(self) -> list[tuple[UUID, datetime]]:
