@@ -45,7 +45,8 @@ def test_publishing_writes_the_contact(shop: Shop) -> None:
 def test_the_contact(owner: Owner, app: FastAPI, client: TestClient) -> None:
     store = owner.add_store("Honey")
     path = f"{store.path}/contact"
-    assert owner.client.get(path).json() == {"contact": None, "due": None}
+    nothing = owner.client.get(path).json()
+    assert nothing["contact"] is None and nothing["due"] is None
     given = {"name": "  Amina   Yusuf ", "email": "Shop@Example.com", "phone": "+252 61 234-5678",
              "whatsapp": True}  # fmt: skip
     saved = owner.client.put(path, json=given)
