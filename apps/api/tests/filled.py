@@ -42,6 +42,15 @@ OF_NOBODY = {
     "plan_payments",
     "checkouts",
     "payment_events",
+    "prices",
+    "provider_costs",
+    "job_costs",
+    # Of an account, but empty until owners can have credits. Deleting them is T780 of 008.
+    "credits",
+    "credit_changes",
+    "credit_months",
+    "credit_payments",
+    "credit_checkouts",
 } | {
     "settings",
     "proofs",
