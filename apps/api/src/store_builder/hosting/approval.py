@@ -4,7 +4,7 @@ That a server is needed says nothing here. This only decides. OrderData in core/
 it, reserves the money, and writes the order down, all or nothing.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
@@ -69,6 +69,25 @@ def server_cost(offer: Offer, tax: int) -> int:
     """As many periods as cover three months."""
     periods = -(-MONTHS // offer.months)
     return with_tax(_first(offer) + (periods - 1) * offer.price, tax)
+
+
+def best_offer(limits: Mapping[str, Any], offers: Iterable[Offer]) -> tuple[Wanted, Offer] | None:
+    """Of the operator's list, the lowest later price for one store and one month.
+
+    A size that is not known, or that has no place, is never chosen.
+    """
+    known = {one.item_id: one for one in offers}
+    found = []
+    for entry in limits["allowed"]:
+        offer = known.get(entry["item_id"])
+        if offer is None or offer.memory_mb is None:
+            continue
+        if places := places_of(offer.memory_mb, limits["most_places"]):
+            found.append((offer.price / offer.months / places, Wanted(**entry), offer))
+    if not found:
+        return None
+    _, wanted, offer = min(found, key=lambda one: one[0])
+    return wanted, offer
 
 
 def forbidden(limits: Mapping[str, Any]) -> Refusal | None:

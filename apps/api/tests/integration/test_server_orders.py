@@ -8,16 +8,12 @@ import asyncio
 from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 from pydantic import SecretStr
-
-# T848 builds it, and takes this line away. Then a missing part is an error again.
-pytest.importorskip("store_builder.hosting.orders", reason="T848 is not built yet")
-
-from store_builder.hosting.orders import Buyer, keep_buying
 
 from store_builder.core.config import Settings
 from store_builder.core.database import (
@@ -28,9 +24,12 @@ from store_builder.core.database import (
     PlaceData,
     ServerData,
 )
+from store_builder.hosting import orders as orders_program
 from store_builder.hosting.adding import Adder
 from store_builder.hosting.base import Done, Offer, Purchase
+from store_builder.hosting.hostinger import Hostinger
 from store_builder.hosting.offers import save_offers
+from store_builder.hosting.orders import Buyer, keep_buying, may_buy
 from store_builder.hosting.pretend import MONTH, Pretend
 from store_builder.hosting.watching import Watcher
 from store_builder.sandbox.door import secret_of
@@ -62,7 +61,7 @@ class World:
         self.hosting, self.orders = HostingData(db), OrderData(db)
         self.places, self.servers = PlaceData(db), ServerData(db)
         base = Settings(_env_file=None, mongodb_uri=SecretStr("mongodb://127.0.0.1/"))
-        settings = base.model_copy(
+        self.settings = base.model_copy(
             update={
                 "hosting_provider": "pretend",
                 "hosting_secret": SecretStr(ROOT),
@@ -71,7 +70,7 @@ class World:
             }
         )
         self.buyer = Buyer(
-            self.orders, self.servers, self.places, self.hosting, self.provider, settings
+            self.orders, self.servers, self.places, self.hosting, self.provider, self.settings
         )
 
         def way(server: Any) -> Any:
@@ -380,6 +379,150 @@ async def test_two_workers_at_the_same_time(app_db: Database) -> None:
     assert await app_db["servers"].count_documents({"_id": {"$ne": "main"}}) == 1
 
 
+# What must not go wrong with real money
+
+
+async def test_a_purchase_is_saved_before_anything_else_is_asked(app_db: Database) -> None:
+    """Every question after the purchase fails, and still we know that we have paid."""
+
+    class Away(Pretend):
+        async def buy(self, wanted: Purchase) -> Done:
+            done = await super().buy(wanted)
+            for what in ("servers", "server", "subscriptions", "stop_renewing", "close_doors"):
+                self.mistakes[what] = ["never_arrived"] * 3
+            return done
+
+    world = World(app_db, Away())
+    await world.begin()
+    await world.round()
+    order = await world.order()
+    assert (order["state"], order["total"]) == ("bought", CHARGED) and await world.server()
+    assert await world.money() == (0, NEED - CHARGED)
+    await world.until("done", most=40)
+    assert world.provider.charged == [CHARGED]
+
+
+async def test_a_new_server_without_an_address_yet(app_db: Database) -> None:
+    class Slow(Pretend):
+        async def buy(self, wanted: Purchase) -> Done:
+            done = await super().buy(wanted)
+            assert done.machine
+            return replace(done, machine=replace(done.machine, address=None))
+
+    world = World(app_db, Slow())
+    await world.begin()
+    await world.round()
+    server = await world.server()
+    assert server and "address" not in server
+    await world.until("done")
+    server = await world.server()
+    assert server and server["address"].startswith("203.0.113.")
+
+
+async def test_places_that_are_free_again_count(app_db: Database) -> None:
+    """A store that was closed, and one that did not start, still have a place in the list."""
+    world = World(app_db)
+    await world.begin(waiting=2)
+    await world.places.begin(2, world.now)
+    ended = {"_id": uuid4(), "server_id": "main", "state": "kept", "at": NOW}
+    await app_db["places"].insert_many(
+        [
+            {"_id": uuid4(), "server_id": "main", "state": "used", "at": NOW},
+            {**ended, "kept_until": NOW - MINUTE},
+        ]
+    )
+    await app_db["servers"].update_one({"_id": "main"}, {"$set": {"used": 2}})
+    await nothing_is_bought(world)
+
+
+@pytest.mark.parametrize("name", ["hosting_secret", "hosting_address", "hosting_version"])
+async def test_without_a_setting_no_money_is_reserved(app_db: Database, name: str) -> None:
+    """Otherwise a server would be bought that nobody can set up."""
+    world = World(app_db)
+    await world.begin()
+    empty: Any = SecretStr("") if name == "hosting_secret" else ""
+    world.buyer = Buyer(
+        world.orders, world.servers, world.places, world.hosting, world.provider,
+        world.settings.model_copy(update={name: empty}),
+    )  # fmt: skip
+    await nothing_is_bought(world)
+
+
+async def test_a_price_that_rose_is_not_paid(app_db: Database) -> None:
+    """The saved price is up to an hour old. The one that counts is asked for just before."""
+    world = World(app_db)
+    await world.begin(money=NEED + 1_000)
+    world.provider.price += 1
+    await world.round()
+    order = await world.order()
+    assert order["state"] == "ended" and await world.money() == (NEED + 1_000, 0)
+    assert world.provider.charged == []
+    # The new price is known now. So the next order is for it, and not for the old one again.
+    order = await world.until("done")
+    assert (order["price"], len(await world.all_orders())) == (1_800, 2)
+
+
+@pytest.mark.parametrize(
+    ("mistake", "state"), [("answer_lost", "unclear"), ("never_arrived", "unclear"),
+                           ("paying", "paying"), ("refused", "refused")],
+)  # fmt: skip
+async def test_no_answer_ever_leads_to_a_second_order(
+    app_db: Database, mistake: Any, state: str
+) -> None:
+    """What becomes of them is built with T853. Until then they wait, and nothing is sent."""
+    world = World(app_db)
+    await world.begin()
+    world.provider.mistakes["buy"] = [mistake]
+    asked = 0
+    real = world.provider.buy
+
+    async def counted(wanted: Purchase) -> Done:
+        nonlocal asked
+        asked += 1
+        return await real(wanted)
+
+    world.provider.buy = counted  # type: ignore[method-assign]
+    await world.round()
+    order = await world.order()
+    assert order["state"] == state and asked == 1
+    assert await world.money() == ((NEED, 0) if state == "refused" else (0, NEED))
+    if state != "refused":
+        for _ in range(10):
+            await world.round()
+        assert asked == 1 and len(await world.all_orders()) == 1
+
+
+async def test_a_worker_that_stops_while_sending(app_db: Database) -> None:
+    """Perhaps it was sent. So nobody sends it again, also not much later."""
+
+    class Stops(Pretend):
+        async def buy(self, wanted: Purchase) -> Done:
+            raise asyncio.CancelledError
+
+    world = World(app_db, Stops())
+    await world.begin()
+    with pytest.raises(asyncio.CancelledError):
+        await world.round()
+    assert (await world.order())["state"] == "sending"
+    calm = World(app_db)
+    calm.now = world.now + timedelta(hours=2)
+    await save_offers(calm.provider, calm.hosting, calm.now)
+    for _ in range(3):
+        await calm.round()
+    assert calm.provider.charged == [] and await calm.money() == (0, NEED)
+
+
+async def test_too_many_requests(app_db: Database) -> None:
+    """The one answer after which the same order may be sent again. But not at once."""
+    world = World(app_db)
+    await world.begin()
+    world.provider.mistakes["buy"] = ["busy"]
+    await world.round()
+    assert (await world.order())["state"] == "reserved" and world.provider.charged == []
+    order = await world.until("done")
+    assert order["tries"] == 2 and world.provider.charged == [CHARGED]
+
+
 # The operator's word
 
 
@@ -428,6 +571,17 @@ async def test_what_waits_for_a_yes_is_not_sent(app_db: Database) -> None:
 
 
 # The loop of the worker
+
+
+async def test_nothing_real_is_bought_yet() -> None:
+    """The real provider is connected for reading only, until T853, T854, and T871."""
+    real = Hostinger("an-invented-token")
+    assert may_buy(Pretend()) and not may_buy(real)
+    await real.close()
+    worker = Path(orders_program.__file__).parents[1] / "jobs" / "worker.py"
+    text = worker.read_text(encoding="utf-8")
+    assert text.count("keep_buying(") == 1
+    assert "if provider and may_buy(provider):" in text.partition("keep_buying(")[0]
 
 
 async def test_it_goes_on_after_an_error() -> None:

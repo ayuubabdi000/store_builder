@@ -89,7 +89,7 @@ MONEY: dict[str, Ask] = {
 REST: dict[str, Ask] = {
     "stop_renewing": lambda one: one.stop_renewing(SUB),
     "add_script": lambda one: one.add_script("sb-0123456789ab", "#!/bin/bash"),
-    "drop_script": lambda one: one.drop_script(325),
+    "drop_script": lambda one: one.drop_script("sb-0123456789ab"),
     "close_doors": lambda one: one.close_doors(17923, MAIN),
     "set_up": lambda one: one.set_up(17923, WANTED),
 }
@@ -398,10 +398,15 @@ async def test_a_script_that_is_too_long() -> None:
 
 
 async def test_dropping_a_script_is_safe_to_repeat() -> None:
-    one, fake = service({"message": "Request accepted"}, httpx.Response(404))
-    await one.drop_script(325)
-    await one.drop_script(325)
-    assert set(fake.calls) == {("DELETE", f"{VPS}/post-install-scripts/325")}
+    """By its name, whatever is in it. Somebody else may have been faster by a moment."""
+    other = {**SCRIPT, "name": "other", "id": 1}
+    changed = {**SCRIPT, "content": "another version"}
+    gone = httpx.Response(404)
+    one, fake = service(paged(other, changed), {"message": "x"}, paged(SCRIPT), gone, paged(other))
+    for _ in range(3):
+        await one.drop_script("sb-0123456789ab")
+    delete = ("DELETE", f"{VPS}/post-install-scripts/325")
+    assert [call for call in fake.calls if call[0] == "DELETE"] == [delete, delete]
 
 
 # The firewall
@@ -463,7 +468,8 @@ async def everything() -> list[httpx.Request]:
     one, fake = service(
         [CATALOG], [CENTER], [TEMPLATE], [MACHINE], MACHINE, [SUBSCRIPTION],
         {"order": ORDER, "virtual_machine": MACHINE}, ORDER,
-        {**SUBSCRIPTION, "is_auto_renewed": False}, paged(), SCRIPT, {"message": "x"},
+        {**SUBSCRIPTION, "is_auto_renewed": False}, paged(), SCRIPT,
+        paged(SCRIPT), {"message": "x"},
         paged(), {**FIREWALL, "rules": []}, RULE, ACTION, {**MACHINE, "state": "initial"}, MACHINE,
     )  # fmt: skip
     for ask in (*READS.values(), *MONEY.values(), *REST.values()):

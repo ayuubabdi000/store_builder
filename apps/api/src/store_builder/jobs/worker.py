@@ -21,6 +21,7 @@ from store_builder.core.database import (
     HostingData,
     JobQueueData,
     LeavingData,
+    OrderData,
     PlaceData,
     PlanData,
     RetentionData,
@@ -39,6 +40,7 @@ from store_builder.health.outside import Outside
 from store_builder.health.signs import keep_signs
 from store_builder.hosting.adding import Adder, keep_adding
 from store_builder.hosting.offers import keep_offers
+from store_builder.hosting.orders import Buyer, keep_buying, may_buy
 from store_builder.hosting.providers import open_provider
 from store_builder.hosting.watching import Watcher, keep_watching, way_in
 from store_builder.jobs.kinds import JobKind, Waiting
@@ -265,6 +267,16 @@ async def main() -> None:
                 if provider:
                     saving = keep_offers(provider, HostingData(database), outside)
                     beside.append(asyncio.create_task(saving))
+                if provider and may_buy(provider):
+                    buyer = Buyer(
+                        OrderData(database),
+                        ServerData(database),
+                        PlaceData(database),
+                        HostingData(database),
+                        provider,
+                        settings,
+                    )
+                    beside.append(asyncio.create_task(keep_buying(buyer)))
                 if mail:
                     access = AccessData(database)
                     sender = outside.watch("mail", mail)

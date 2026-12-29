@@ -116,5 +116,8 @@ A server is **needed** when more owners have paid and wait than there are free p
 | → `testing` → `done` | follows the server, which is tested as one added by hand | drops the script |
 
 - The server has the ID of its order. So the secret in the script is known before the server is there.
+- A lost or unclear answer is `unclear`, a payment on its way is `paying`, and one that was found while `sending` stays so. Nobody sends any of them again. What becomes of them is T853.
+- Just before sending, the price is asked for once more. If the cost would be above `needed`, the order is `ended`, its money is free, and the new prices are saved for the next one.
+- The places are counted anew before a need is seen, so a closed store never costs a server.
 - Switched off before sending: the order is `ended`, and its money is free. After buying, the server is still finished, because it is paid.
 - What is left of `needed` stays `held` for the next months of this server.

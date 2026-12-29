@@ -191,9 +191,9 @@ class Pretend:
             raise self._no_answer("add_script")
         return number
 
-    async def drop_script(self, script_id: int) -> None:
+    async def drop_script(self, name: str) -> None:
         mistake = self._fail("drop_script")
-        self.scripts.pop(script_id, None)
+        self.scripts = {key: one for key, one in self.scripts.items() if one[0] != name}
         if mistake:
             raise self._no_answer("drop_script")
 

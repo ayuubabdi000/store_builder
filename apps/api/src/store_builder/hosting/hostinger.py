@@ -136,9 +136,10 @@ class Hostinger:
             return number
         return await self._ask("POST", path, _number, {"name": name, "content": text})
 
-    async def drop_script(self, script_id: int) -> None:
-        path = f"{VPS}/post-install-scripts/{script_id:d}"
-        await self._ask("DELETE", path, lambda _: None, gone_is_fine=True)
+    async def drop_script(self, name: str) -> None:
+        path = f"{VPS}/post-install-scripts"
+        for number, _ in await self._named(path, name, _script):
+            await self._ask("DELETE", f"{path}/{number:d}", lambda _: None, gone_is_fine=True)
 
     async def close_doors(self, server_id: int, main: str) -> None:
         """Lets only the main server in, and only to the Runner. All servers share one firewall."""

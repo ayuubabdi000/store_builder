@@ -57,7 +57,7 @@ description: "Tasks for automatic hosting"
 - [x] T872 [US2] Save the provider's offers every hour in DM `hosting_offers`, in `API/hosting/offers.py` and the worker · FR-908, FR-910 · *After* T844 · *Then*: no page needs the token, and old prices are not used
 - [x] T846 [US2] Build `API/hosting/approval.py`, `OrderData.begin` and `.approve` in `API/core/database.py`, and the cost of 3 months with taxes · FR-910, FR-913, FR-929 · *After* T831, T845, T872
 - [x] T847 [P] [US2] Write tests for a purchase from beginning to end, and ten owners at once, in `TESTS/integration/test_server_orders.py` · FR-911, FR-914, FR-916
-- [ ] T848 [US2] Build the steps of an order in `API/hosting/orders.py` (`Buyer.look_for_need`, `.go_on`, `keep_buying`), take the line `importorskip` out of `TESTS/integration/test_server_orders.py`, with DM `server_orders.state`, `.item_id`, `.data_center_id`, `.price`, `.needed`, `.hostname`, `.known`, `.subscription_id`, `.provider_id`, `.total`, `.tries`, `.approved_by`, in the worker · FR-911, FR-912, FR-914 · *After* T839, T846, T847
+- [x] T848 [US2] Build the steps of an order in `API/hosting/orders.py` (`Buyer.look_for_need`, `.go_on`, `keep_buying`) with DM `server_orders.state`, `.item_id`, `.data_center_id`, `.price`, `.needed`, `.hostname`, `.known`, `.subscription_id`, `.provider_id`, `.total`, `.tries`, `.approved_by`, in the worker · FR-911, FR-912, FR-914 · *After* T839, T846, T847
 - [ ] T849 [P] [US2] Write tests for what owners are offered: room, 3 to 6 months, nothing possible, and the check after paying, in `TESTS/integration/test_room_for_owners.py` · FR-908, FR-909
 - [ ] T850 [US2] Offer only what is possible, and keep DM `waiting_owners`, in `API/accounts/plans.py` and `API/hosting/routes.py` · FR-908, FR-909 · *After* T833, T846, T849
 - [ ] T851 [US2] Show room, months, and the waiting list in `PAGES/account/plan/` and `PAGES/workspaces/[id]/deploy/` · FR-908 · *After* T850
@@ -92,7 +92,7 @@ description: "Tasks for automatic hosting"
 - [ ] T868 Write the steps for the token, limits, first server by hand, first purchase, and switching off, in `infra/server/README.md`, with the names of all settings
 - [ ] T869 Write `specs/010-automatic-hosting/TRACKER.md`, and say plainly what is not proven
 - [ ] T870 **Needs the owner**: finished programs on GitHub, and one server added by hand · R7, R8
-- [ ] T871 **Needs the owner**: the share, taxes, and limits, the token in Dokploy, and one real purchase and renewal together · SC-902, SC-905, R6
+- [ ] T871 **Needs the owner**: the share, taxes, and limits, the token in Dokploy, and one real purchase and renewal together. Until then, `may_buy` in `API/hosting/orders.py` allows only the pretended provider · SC-902, SC-905, R6
 
 ## Order
 

@@ -35,8 +35,8 @@ async def test_the_whole_way() -> None:
     assert (machine.state, machine.hostname, machine.memory_mb) == ("running", "sb-1", 8_192)
     await one.close_doors(machine.id, MAIN)
     await one.stop_renewing(done.subscription_id)
-    await one.drop_script(wanted.script_id)
-    await one.drop_script(wanted.script_id)
+    await one.drop_script("sb-1")
+    await one.drop_script("sb-1")
     [before] = await one.subscriptions()
     assert not before.renews_itself and one.closed == {machine.id: MAIN} and not one.scripts
     assert (await one.renew(done.subscription_id)).total == 2_177  # the later price is higher

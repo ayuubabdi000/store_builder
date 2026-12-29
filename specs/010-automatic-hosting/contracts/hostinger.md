@@ -16,7 +16,7 @@ Base address `https://developers.hostinger.com`, header `Authorization: Bearer <
 | `renew(subscription)` | `POST /api/billing/v1/subscriptions/{id}/renew` | **Never** |
 | `stop_renewing(subscription)` | `DELETE /api/billing/v1/subscriptions/{id}/auto-renewal/disable` | Yes |
 | `add_script(name, text)` | `GET` (every page), then `POST /api/vps/v1/post-install-scripts` | Yes: it looks for the name first |
-| `drop_script(id)` | `DELETE /api/vps/v1/post-install-scripts/{id}` | Yes |
+| `drop_script(name)` | `GET` (every page), then `DELETE /api/vps/v1/post-install-scripts/{id}` | Yes |
 | `close_doors(id, main)` | `GET` (every page) and `POST /api/vps/v1/firewall`, `…/rules`, `…/activate/{id}` | Yes: it looks for the name first. The rule comes before `activate`, because a later one would need another step. |
 
 ## Answers of `buy`
