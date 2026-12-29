@@ -72,25 +72,25 @@ description: "Tasks for automatic hosting"
 ## Phase 7: Hosting Ends and Comes Back, User Story 5 (P2)
 
 - [x] T856 [P] [US5] Write tests for exactly 14 days, another number of days, notes before and during, unpaid days, a free place, nothing deleted, and coming back to another server, in `TESTS/integration/test_hosting_ends.py` · FR-919, FR-920, FR-931
-- [ ] T857 [US5] Use `hosting_limits.grace_days`, add the message `plan_offline` 7 days and 1 day before a store goes offline, and let stores that find no room come back by themselves, in `API/accounts/plans.py`, `API/core/database.py`, and `API/mail/texts.py`, with room for the new notes in `users.plan.warned` (new migration, because its rule in `0034` allows only 14, 7, 1, 0), and the field for the days on `PAGES/operator/servers/`. Take the marks `t857` off · FR-919, FR-920, BD-EXP-001 · *After* T834, T856
-- [ ] T858 [P] [US5] Write tests for renewing: with money, without, a lost answer, automatic renewal off, **and a stuck purchase beside it**, in `TESTS/integration/test_server_renewal.py` · FR-921, FR-932
-- [ ] T859 [US5] Renew with reserved money, and warn 7 days before, in `API/hosting/orders.py` and `API/hosting/watching.py` · FR-921, FR-932 · *After* T853, T858
-- [ ] T860 [US5] Take a refund out of the book in `API/operator/servers.py`, and show unpaid days (`unpaid`: `email`, `days`; the count stops when the stores go offline). Take the marks `t860` off · FR-927, FR-931 · *After* T841
+- [x] T857 [US5] Use `hosting_limits.grace_days`, add the message `plan_offline` 7 days and 1 day before a store goes offline, and let stores that find no room come back by themselves, in `API/accounts/plans.py`, `API/core/database.py`, and `API/mail/texts.py`, with room for the new notes in `users.plan.warned` (new migration, because its rule in `0034` allows only 14, 7, 1, 0), and the field for the days on `PAGES/operator/servers/`. Take the marks `t857` off · FR-919, FR-920, BD-EXP-001 · *After* T834, T856 · *Changed*: the notes after the end are in a field of their own, `users.plan.late`, so that the version before never meets a number that it does not know
+- [x] T858 [P] [US5] Write tests for renewing: with money, without, a lost answer, automatic renewal off, **and a stuck purchase beside it**, in `TESTS/integration/test_server_renewal.py` · FR-921, FR-932
+- [x] T859 [US5] Renew with reserved money, and warn 7 days before, in `API/hosting/orders.py` and `API/hosting/watching.py` · FR-921, FR-932 · *After* T853, T858 · *Changed*: in a file of its own, `API/hosting/renewing.py`. The operator is warned 10 days before the end, so that 3 days are left before the renewal
+- [x] T860 [US5] Take a refund out of the book in `API/operator/servers.py`, and show unpaid days (`unpaid`: `email`, `days`; the count stops when the stores go offline). Take the marks `t860` off · FR-927, FR-931 · *After* T841
 
 ## Phase 8: A Server Is Lost, User Story 6 (P2)
 
-- [ ] T861 [P] [US6] Write tests for a server that stops, too little room, one that comes back, and a broken connection, in `TESTS/integration/test_lost_server.py` · FR-922, FR-923
-- [ ] T862 [US6] Move stores after 15 minutes, and never show two, in `API/hosting/watching.py` and `API/deployments/gateway.py` · FR-922, FR-923, SC-904 · *After* T838, T861
-- [ ] T863 [US6] Add lost servers and unclear orders to the alarms in `API/health/status.py` · FR-922, FR-924 · *After* T862
+- [x] T861 [P] [US6] Write tests for a server that stops, too little room, one that comes back, and a broken connection, in `TESTS/integration/test_lost_server.py` · FR-922, FR-923
+- [x] T862 [US6] Move stores after 15 minutes, and never show two, in `API/hosting/watching.py` and `API/deployments/gateway.py` · FR-922, FR-923, SC-904 · *After* T838, T861 · *Changed*: `gateway.py` already leaves a server as soon as the place has changed, so only the place is moved, in `PlaceData.leave_lost`
+- [x] T863 [US6] Add lost servers and unclear orders to the alarms in `API/health/status.py` · FR-922, FR-924 · *After* T862
 
 ## Phase 9: Final Checks
 
-- [ ] T864 Pass the settings on in `infra/server/compose.yaml`, the token **only** to the worker, and make `infra/copy/compose.yaml` again · NFR-901
-- [ ] T865 Remove each guard once, and see that a test fails · SC-901
-- [ ] T866 Run all server tests, types, and style · NFR-905
-- [ ] T867 Bring `docs/personal-data.md` and the privacy draft up to date · NFR-902
-- [ ] T868 Write the steps for the token, limits, first server by hand, first purchase, and switching off, in `infra/server/README.md`, with the names of all settings
-- [ ] T869 Write `specs/010-automatic-hosting/TRACKER.md`, and say plainly what is not proven
+- [x] T864 Pass the settings on in `infra/server/compose.yaml`, the token **only** to the worker, and make `infra/copy/compose.yaml` again · NFR-901
+- [x] T865 Remove each guard once, and see that a test fails · SC-901 · *Found*: four safeguards of renewals had no test that noticed. They have one now.
+- [x] T866 Run all server tests, types, and style · NFR-905 · *Done*: every server test passed on 2026-12-29, 13 of them only when they were repeated: 5 needed a correction of the test, and 8 had met an overloaded test database
+- [x] T867 Bring `docs/personal-data.md` and the privacy draft up to date · NFR-902
+- [x] T868 Write the steps for the token, limits, first server by hand, first purchase, and switching off, in `infra/server/README.md`, with the names of all settings
+- [x] T869 Write `specs/010-automatic-hosting/TRACKER.md`, and say plainly what is not proven
 - [ ] T870 **Needs the owner**: finished programs on GitHub, and one server added by hand · R7, R8
 - [ ] T871 **Needs the owner**: the share, taxes, and limits, the token in Dokploy, and one real purchase and renewal together. Until then, `may_buy` in `API/hosting/orders.py` allows only the pretended provider · SC-902, SC-905, R6
 

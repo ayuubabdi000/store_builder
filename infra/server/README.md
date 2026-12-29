@@ -279,6 +279,59 @@ your lawyer and your accountant have answered, and every step below is done. Pay
 - **A new key or signing secret**: change it there and here, one right after the other. Payments are found also without messages, a few minutes later.
 - **Money back**: send it from your own wallet. Neither ChainPayments nor Store Builder does that.
 
+### More servers for more stores
+
+One server has room for six stores that are online. More servers are **off**, and **not tried with a real server or a real purchase yet**.
+Other servers only show stores. The database, all keys, and the backups stay on this one, so **losing this one still loses everything
+that has no backup elsewhere**.
+
+All settings, in Dokploy under **Environment**. Type them yourself:
+
+| Setting | What it is | Who gets it |
+|---------|------------|-------------|
+| `HOSTING_SECRET` | At least 32 characters. Every other server gets a secret of its own that is made from it. | API, worker, and the program that shows stores |
+| `HOSTING_ADDRESS` | The IP address of **this** server. Other servers answer only this one. | API and worker |
+| `HOSTING_VERSION` | The number of the finished programs for new servers. Not needed if `VERSION` is set. | API and worker |
+| `HOSTING_PROVIDER` | `off`, or `hostinger`. Only needed for buying. | The same as the secret |
+| `HOSTINGER_TOKEN` | Your key at Hostinger. **It can spend your money.** Only needed for buying. | **Only the worker** |
+
+**A server that you buy yourself** (try this first)
+
+1. Do "Once, on GitHub" in the next section, because other servers get finished programs.
+2. Make the secret, put it into your password manager, and set the first three lines of the table. Save, and press **Deploy**.
+
+   ```bash
+   python3 -c "import secrets; print(secrets.token_hex(32))"
+   ```
+
+3. Buy an **empty** VPS with Ubuntu or Debian and at least 4 GB of memory. 8 GB has room for six stores.
+4. In your overview, open **Servers**, **Add a server that you bought**, and type its name, address, and memory. You get a script with a secret.
+   **Never send it to anybody.**
+5. Open the terminal of the **new** server as root, paste the whole script, and press Enter. Wait for "Done". It closes every other way in, also SSH.
+   Never do this on this server.
+6. Within some minutes the page says "in use". Before that, an invented store was tested there.
+
+**Buying by itself**
+
+Do this only after the part above has worked, and **do the first purchase together with whoever builds Store Builder**. Until then the program refuses to buy
+anything real, whatever is set here.
+
+1. In your overview, under **Servers**, decide every limit: the share of plan payments, the tax, the most for one server and for one month, which
+   servers are allowed, and how many stores fit on one. Nothing is decided for you, and without all of them nothing is bought.
+2. In Hostinger, look at your payment method, and turn on messages about payments. Hostinger charges it directly. **The money in Store Builder is only a
+   note**, so your payment method must really have it.
+3. In Hostinger, make an API token with an end date. Set `HOSTING_PROVIDER=hostinger` and `HOSTINGER_TOKEN`, save, and press **Deploy**.
+4. Under **Servers**, press **Switch it on**. From then on, a server is bought only if owners who have paid find no place, and the money for three months is there.
+
+- **Renewals**: a server that you bought yourself is yours to renew. For one that Store Builder bought, it switches off Hostinger's own renewal, and renews it 7 days before the end, with money that is there. If
+  something is missing, you get an alarm 10 days before the end. **While buying is switched off, nothing is renewed either.** Then renew them at Hostinger yourself.
+- **"Not clear, needs you"**: an answer of Hostinger was lost. Look into your account there first, and then say on the page what you found. Never order again before that.
+- **A server is lost**: after 5 minutes you get an alarm, and after 15 its stores move to free places. If there are none, they wait, and their owners read it.
+- **Switching it off at once**: under **Servers**, press **Switch it off now**. An order that was sent already is still looked after. If the key may be known to somebody,
+  also delete the token in Hostinger.
+- **A new secret between servers**: set `HOSTING_SECRET` to the new one, a comma, and the old one. Deploy, make the script of each server again, and run it there. Then
+  remove the comma and the old one.
+
 ### New versions, the test copy, and going back
 
 **Not tried on a real server yet.** Until you do these steps, everything goes on as before.

@@ -87,7 +87,21 @@ found ─▶ waits (for the owner) ─▶ reserved ─▶ sending ─▶ paying 
 ## Existing Collections
 
 - `plan_payments`: unchanged. The entry in the book is made in the same transaction as `confirmed`.
-- `users.plan.warned`: gets notes `-7` and `-13` for the time after the end.
+- `users.plan.late`: which notes were sent after the end, 7 days and 1 day before the stores go offline. `users.plan.unpaid`: how many full days nobody had paid for, written when the stores go offline. Both begin anew with each payment (migration `0041`).
+
+## Renewals
+
+- 7 days before the end, with the same conditions as a purchase, and one open renewal for each server (`renew:<server>`), beside any purchase. First the money is used that was reserved for later months when the server was bought.
+- **The only proof is that the end has moved by at least a day** (`server_orders.ends_at` is the end before). A renewal is never sent again by itself. After 30 minutes without proof it is `unclear`.
+- Not renewed: a server without stores that nobody waits for, and one that is `lost`. Whatever stands in the way gives an alarm 10 days before the end.
+- A server that was bought by hand has no subscription here, so its owner renews it.
+
+## A lost server
+
+- Silent for 5 minutes: no new stores, and an alarm. For 15 minutes: `lost`, and its stores get places elsewhere, those whose plan began first come first. Again every minute, until all have one.
+- A store has one place, and all visits go through the main server, so nobody ever sees two of it.
+- It is `ready` again as soon as it answers. What has moved stays where it is.
+- The main server is never left, because Store Builder itself runs there.
 
 ## The right to buy
 

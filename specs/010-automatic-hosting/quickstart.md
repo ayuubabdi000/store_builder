@@ -11,5 +11,8 @@
 | `tests/unit/test_hostinger.py` | The adapter against answers written as in the official description, without a network |
 | `tests/integration/test_other_server.py` | A real Runner behind the secure door, a wrong secret, and a server that disappears |
 | `tests/integration/test_hosting_ends.py` | 14 days, notes, places, coming back |
+| `tests/integration/test_server_renewal.py` | With money, without, a lost answer, a dearer price, and beside a purchase that is stuck |
+| `tests/integration/test_refunds.py` | A payment that was given back leaves the book once |
+| `tests/integration/test_lost_server.py` | A server that is gone, too little room, one that comes back, and a real connection |
 
-With real money, only together with the owner: [the first purchase](../../infra/server/README.md) *(section written in T868)*.
+With real money, only together with the owner: [the first purchase](../../infra/server/README.md).
