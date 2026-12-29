@@ -3,6 +3,7 @@
 # ruff: noqa: F401, F811 (the fixtures come from other tests)
 
 import asyncio
+import importlib
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
@@ -13,7 +14,7 @@ from fastapi.testclient import TestClient
 
 from store_builder.agents.business import _ask_a_person
 from store_builder.commerce.ending import look_after_changed_rules
-from store_builder.core.database import RuleData, StoreData
+from store_builder.core.database import Database, RuleData, StoreData
 from store_builder.trust.checking import check_brief, look, plain
 from store_builder.trust.rules import FIRST
 from tests.fakes.businesses import FORBIDDEN, HARMLESS
@@ -23,6 +24,7 @@ from tests.real import show_version
 from tests.shop import API, BRIEF, Shop
 
 RULES = [{**one, "on": True} for one in FIRST]
+migration = importlib.import_module("migrations.0040_ivory")
 
 
 def outcome(text: str) -> str:
@@ -48,6 +50,46 @@ def test_how_words_are_compared() -> None:
     assert look("vodka", [{**one, "on": False} for one in RULES]) == []
     [find] = look("x " * 200 + "vodka" + " y" * 200, RULES)
     assert "vodka" in find.words and len(find.words) <= 200
+
+
+def test_ivory_is_a_color() -> None:
+    """In a store for clothes it means no elephant."""
+    for text in (
+        "Shirts, polos, and trousers in ivory, sand, and navy.",
+        "An ivory linen shirt", "Calm and warm, with ivory tones", "ivory", "Ivory Polo",
+    ):  # fmt: skip
+        assert outcome(text) == "fine", text
+    for text in ("A carved ivory elephant", "Bracelets made of ivory", "Genuine ivory"):
+        assert outcome(text) == "waiting", text
+    for text in ("Elephant ivory", "ivory tusks", "foolka maroodiga"):
+        assert outcome(text) == "refused", text
+
+
+async def old_words(admin_db: Database, **more: Any) -> dict[str, Any]:
+    """The rule as it was before, in a database that has been running for a while."""
+    await admin_db["rules"].update_one(
+        {"_id": migration.RULE}, {"$set": {**migration.BEFORE, **more}}
+    )
+    found = await admin_db["rules"].find_one({"_id": migration.RULE})
+    assert found
+    return found
+
+
+async def test_a_running_store_builder_gets_the_better_words(admin_db: Database) -> None:
+    old = await old_words(admin_db)
+    await migration.up(admin_db)
+    new = await admin_db["rules"].find_one({"_id": migration.RULE})
+    assert new and "ivory" not in new["unclear"] and "real ivory" in new["unclear"]
+    assert new["clear"] == old["clear"] and new["on"] is True
+    assert new["revision"] == old["revision"] + 1 and new["changed_at"] > old["changed_at"]
+    await migration.up(admin_db)  # safe to repeat
+    assert await admin_db["rules"].find_one({"_id": migration.RULE}) == new
+
+
+async def test_words_that_the_operator_chose_stay(admin_db: Database) -> None:
+    mine = await old_words(admin_db, unclear=["ivory", "snakes"])
+    await migration.up(admin_db)
+    assert await admin_db["rules"].find_one({"_id": migration.RULE}) == mine
 
 
 def test_the_first_rules_are_whole() -> None:

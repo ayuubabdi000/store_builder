@@ -81,8 +81,12 @@ FIRST = [
         "Xayawaanka duurjoogta ah ee sharcigu ilaaliyo, iyo waxa laga sameeyo.",
         "elephant ivory, ivory tusk, ivory tusks, rhino horn, cheetah cub, cheetah cubs, "
         "live cheetah, live cheetahs, foolka maroodiga",
-        "ivory, cheetah, cheetahs, exotic animals, wild animals, haramcad",
-        "ivory white, ivory color, ivory colour, ivory candle, ivory candles, cheetah print",
+        # "Ivory" alone is not in here. In shops it is nearly always a color of clothes and walls.
+        "real ivory, genuine ivory, carved ivory, antique ivory, made of ivory, made from ivory, "
+        "ivory carving, ivory carvings, ivory jewelry, ivory jewellery, ivory statue, "
+        "ivory statues, ivory figurine, ivory figurines, "
+        "cheetah, cheetahs, exotic animals, wild animals, haramcad",
+        "cheetah print",
     ),
     _rule(
         "Adult content", "Waxyaabaha dadka waaweyn",
