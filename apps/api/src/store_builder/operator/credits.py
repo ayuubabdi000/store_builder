@@ -7,8 +7,9 @@ from fastapi import APIRouter, Query, Request
 from pydantic import Field
 
 from store_builder.agents.schemas import Strict
-from store_builder.core.database import CostData, Record
+from store_builder.core.database import CostData, CreditData, Record
 from store_builder.credits.costs import CREDIT, MILLION
+from store_builder.credits.offer import Pack
 from store_builder.credits.prices import FIRST, FREE
 from store_builder.usage.limits import month_of, next_month
 
@@ -47,6 +48,25 @@ async def set_provider_costs(body: ProviderCosts, request: Request) -> Record | 
     await data_of(request).set_provider(body.model_dump(), datetime.now(UTC))
     await request.app.state.access.note("provider_costs_changed")
     return await _charged(request)
+
+
+class Selling(Strict):
+    pack: Pack | None  # None: no extra credits are sold
+
+
+@router.get("/credits")
+async def selling(request: Request) -> Record:
+    credits: CreditData = request.app.state.credits
+    return {"pack": await credits.pack()}
+
+
+@router.put("/credits")
+async def set_selling(body: Selling, request: Request) -> Record:
+    """Counts for the next purchase. A page for paying that is open keeps what was agreed."""
+    credits: CreditData = request.app.state.credits
+    await credits.set_pack(body.pack.model_dump() if body.pack else None)
+    await request.app.state.access.note("credit_pack_changed")
+    return await selling(request)
 
 
 @router.get("/earnings")

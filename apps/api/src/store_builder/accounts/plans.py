@@ -86,6 +86,7 @@ class Payment(Strict):
     state: Literal["waiting", "confirmed", "refused"]
     at: datetime
     why: str | None = None
+    credits: int | None = None
 
 
 class Coin(Strict):
@@ -107,6 +108,7 @@ class CheckoutView(Strict):
     due: str
     received: str | None = None
     why: str | None = None  # only the operator's own words
+    credits: int | None = None
 
 
 class PlanView(Strict):
@@ -134,7 +136,7 @@ def _only(model: type[Strict], record: Record) -> Record:
     return {name: record[name] for name in model.model_fields if name in record}
 
 
-def _checkout(found: list[Record], now: datetime) -> CheckoutView | None:
+def newest_checkout(found: list[Record], now: datetime) -> CheckoutView | None:
     """The newest that somebody should know of. A paid one is a payment, and shown there."""
     shown = [one for one in found if "due" in one and one["state"] != "failed"]
     if not shown or shown[0]["state"] == "paid":
@@ -171,7 +173,31 @@ async def view(request: Request, account_id: UUID) -> PlanView:
         reason=reason_of(account_id),
         payments=[Payment(**_only(Payment, one)) for one in await data.payments(account_id)],
         coins=[Coin(chain=chain, token=token) for chain, token in coins],
-        checkout=_checkout(await checkouts.of(account_id), now),
+        checkout=newest_checkout(await checkouts.of(account_id), now),
+    )
+
+
+def reference_of(text: str) -> str:
+    """The number of a payment, as the owner typed it."""
+    reference = clean_reference(text)
+    if reference is None:
+        raise AppError(
+            422,
+            "invalid_input",
+            "Some details need fixing.",
+            "The number of a payment has 4 to 40 letters and digits.",
+            fields={"reference": "That does not look like the number of a payment."},
+        )
+    return reference
+
+
+def payment_waiting() -> AppError:
+    return AppError(
+        409,
+        "payment_waiting",
+        "Your last payment is still being checked.",
+        "Wait for the answer. Your stores stay online until then.",
+        work_saved=True,
     )
 
 
@@ -198,15 +224,6 @@ async def pay(body: NewPayment, user: CurrentUser, request: Request) -> PlanView
             "The price has changed in the meantime.",
             "Load the page again, and look at it before you pay.",
         )
-    reference = clean_reference(body.reference)
-    if reference is None:
-        raise AppError(
-            422,
-            "invalid_input",
-            "Some details need fixing.",
-            "The number of a payment has 4 to 40 letters and digits.",
-            fields={"reference": "That does not look like the number of a payment."},
-        )
     agreed = {one: plan[one] for one in ("name", "price_minor", "currency", "months", "limits")}
     if "credits" in plan:
         agreed["credits"] = plan["credits"]
@@ -215,20 +232,14 @@ async def pay(body: NewPayment, user: CurrentUser, request: Request) -> PlanView
         "account_id": user.id,
         "plan_id": plan["_id"],
         **agreed,
-        "reference": reference,
+        "reference": reference_of(body.reference),
         "state": "waiting",
         "at": datetime.now(UTC),
     }
     try:
         await data.add_payment(payment)
     except DuplicateRecord:
-        raise AppError(
-            409,
-            "payment_waiting",
-            "Your last payment is still being checked.",
-            "Wait for the answer. Your stores stay online until then.",
-            work_saved=True,
-        ) from None
+        raise payment_waiting() from None
     logger.info("plan payment sent", extra={"user_id": user.id})
     return await view(request, user.id)
 

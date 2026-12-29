@@ -9,9 +9,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from store_builder.core.database import AccessData, CheckoutData, PlanData, SignData
+from store_builder.core.database import AccessData, CheckoutData, SignData
 from store_builder.payments.chainpayments import ChainPayments
-from store_builder.payments.watching import Watch
+from store_builder.payments.watching import Watch, desks
 from tests.fakes.chainpayments import KEY, SECRET, FakeChainPayments, sign
 from tests.filled import Owner
 from tests.integration.test_plans import PAID, PLAN
@@ -65,8 +65,7 @@ class Paying:
 
     def watch(self) -> Watch:
         db, state = self.owner.db, self.app.state
-        given = (CheckoutData(db), PlanData(db), AccessData(db), SignData(db))
-        return Watch(state.payments, *given, state.settings)
+        return Watch(state.payments, desks(db), AccessData(db), SignData(db), state.settings)
 
     def work(self, later: timedelta = timedelta(0)) -> int:
         """The worker, until nothing is due any more. Returns how many it looked at."""

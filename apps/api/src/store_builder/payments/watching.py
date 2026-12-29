@@ -1,16 +1,27 @@
-"""Asks the payment service about open payments, and begins the plan when one is proven (007).
+"""Asks the payment service about open payments, and gives what was bought when one is proven (007).
 
 A message only makes this look sooner. So a lost, repeated, or false one changes nothing.
 """
 
 import asyncio
 import logging
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from store_builder.accounts.activation import confirm_checkout
 from store_builder.accounts.plans import bring_back
 from store_builder.core.config import Settings
-from store_builder.core.database import AccessData, CheckoutData, PlanData, Record, SignData
+from store_builder.core.database import (
+    AccessData,
+    CheckoutData,
+    Database,
+    PaymentData,
+    PlanData,
+    PurchaseData,
+    Record,
+    SignData,
+)
 from store_builder.payments.base import (
     PaymentMissing,
     PaymentsAway,
@@ -34,46 +45,64 @@ FROM = ("open", "seen", "short", "ended", "unclear")  # from here a payment can 
 SIGN = "payments"
 
 
+@dataclass(frozen=True)
+class Desk:
+    """One thing that is sold: the pages for paying, and what a proven payment gives."""
+
+    checkouts: CheckoutData
+    payments: PaymentData
+
+
+def desks(database: Database) -> list[Desk]:
+    return [
+        Desk(CheckoutData(database), PlanData(database)),
+        Desk(CheckoutData(database, "credits"), PurchaseData(database)),
+    ]
+
+
 class Watch:
     def __init__(
         self,
         service: PaymentService,
-        checkouts: CheckoutData,
-        plans: PlanData,
+        desks: Sequence[Desk],
         access: AccessData,
         signs: SignData,
         settings: Settings,
     ) -> None:
-        self._service, self._checkouts, self._plans = service, checkouts, plans
+        self._service, self._desks = service, desks
         self._access, self._signs, self._settings = access, signs, settings
 
     async def look(self, now: datetime | None = None) -> bool:
         """Looks at one that is due. False if there is none."""
         now = now or datetime.now(UTC)
-        one = await self._checkouts.next_due(now, now + TAKEN)
-        if one is None:
-            return False
+        for desk in self._desks:
+            if one := await desk.checkouts.next_due(now, now + TAKEN):
+                await self._look_at(desk, one, now)
+                return True
+        return False
+
+    async def _look_at(self, desk: Desk, one: Record, now: datetime) -> None:
         about = {"checkout_id": one["_id"], "payment": one["payment_id"]}
         try:
             seen = await self._service.read(one["payment_id"])
         except PaymentMissing:
-            await self._missing(one, now)
-            return True
+            await self._missing(desk, one, now)
+            return
         except PaymentsAway as problem:
             logger.warning("payment service away", extra={**about, "reason": str(problem)})
             wait = max(timedelta(seconds=problem.after), TAKEN)
-            await self._checkouts.saw(one, {}, now + wait, now)
-            return True
+            await desk.checkouts.saw(one, {}, now + wait, now)
+            return
         except PaymentsRefused as problem:
             logger.error("payment service refused", extra={**about, "reason": str(problem)})
-            await self._checkouts.saw(one, {}, now + LATER, now)
+            await desk.checkouts.saw(one, {}, now + LATER, now)
             await self._signs.leave(SIGN, now, [SIGN])
-            return True
+            return
         await self._signs.leave(SIGN, now, [])
         verdict = compare(one, seen)
         if verdict.state == "paid":
-            await self._paid(one, arrived(seen), now)
-            return True
+            await self._paid(desk, one, arrived(seen), now)
+            return
         state = verdict.state or one["state"]
         # A page that was left for another choice stays left, but it is watched.
         if state == "open" and one["state"] != "open":
@@ -89,23 +118,22 @@ class Watch:
             next_look = None
         if state != one["state"]:
             logger.info("payment", extra={**about, "state": state, "reason": verdict.why})
-        await self._checkouts.saw(one, fields, next_look, now)
-        return True
+        await desk.checkouts.saw(one, fields, next_look, now)
 
-    async def _missing(self, one: Record, now: datetime) -> None:
+    async def _missing(self, desk: Desk, one: Record, now: datetime) -> None:
         if now - one["created_at"] < MISSING:
-            return await self._checkouts.saw(one, {}, now + LATER, now)
+            return await desk.checkouts.saw(one, {}, now + LATER, now)
         money = one["state"] in ("seen", "short", "unclear")
         fields = {"state": "unclear", "why": "gone"} if money else {"state": "ended"}
-        await self._checkouts.saw(one, fields, None, now)
+        await desk.checkouts.saw(one, fields, None, now)
 
-    async def _paid(self, one: Record, found: Record, now: datetime) -> None:
-        done = await confirm_checkout(self._plans, self._settings, one["_id"], FROM, found, now)
+    async def _paid(self, desk: Desk, one: Record, found: Record, now: datetime) -> None:
+        done = await confirm_checkout(desk.payments, self._settings, one["_id"], FROM, found, now)
         if done is None:
             return  # somebody else was faster, or the account is gone
         user = await self._access.user({"_id": one["account_id"]})
         if user and self._settings.mail_provider != "off":
-            await self._access.tell("plan_confirmed", user["email"], user["_id"])
+            await self._access.tell(f"{desk.payments.BUYS}_confirmed", user["email"], user["_id"])
 
     async def run(self, pause: float = PAUSE) -> None:
         """Runs in the worker until it is cancelled."""
@@ -113,7 +141,9 @@ class Watch:
             try:
                 while await self.look():
                     pass
-                await bring_back(self._plans, self._settings)
+                for desk in self._desks:
+                    if isinstance(desk.payments, PlanData):
+                        await bring_back(desk.payments, self._settings)
             except Exception:  # the one that was taken is due again in a minute
                 logger.exception("could not look at payments")
             await asyncio.sleep(pause)

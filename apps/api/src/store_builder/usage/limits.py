@@ -150,7 +150,7 @@ def no_credits(found: NoCredits, *, helper: bool) -> AppError:
         message = f"This costs {found.price} credits, and you have {found.left}."
         action = (
             f"{found.price - found.left} more are needed. “Your credits” in your account says when "
-            "new ones come."
+            "new ones come, and how to get more."
         )
     return AppError(409, "no_credits", message, action, work_saved=True)
 

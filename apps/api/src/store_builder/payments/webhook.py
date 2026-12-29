@@ -67,10 +67,12 @@ async def message(request: Request) -> Response:
     if not _short(event_id, 300) or not _short(payment_id, 100):
         return Response(status_code=400)
     checkouts: CheckoutData = request.app.state.checkouts
+    for_credits: CheckoutData = request.app.state.credit_checkouts
     if await checkouts.event_seen(event_id):
         return Response(status_code=200)
     now = datetime.now(UTC)
-    if await checkouts.knock({"payment_id": payment_id}, now):
+    ours = [await one.knock({"payment_id": payment_id}, now) for one in (checkouts, for_credits)]
+    if any(ours):
         # Kept only afterwards. If this stops in between, it comes again, and that does no harm.
         kept = {"_id": event_id, "payment_id": payment_id, "event": name[:60], "at": now}
         await checkouts.keep_event(kept)

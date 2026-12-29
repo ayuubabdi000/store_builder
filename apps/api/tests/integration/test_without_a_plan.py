@@ -189,8 +189,11 @@ def test_everything_else_goes_on(app: FastAPI, shop: Shop) -> None:
     changed = client.patch(f"{shop.path}/products/{product['id']}", json=by_hand)
     assert changed.is_success, changed.text
     assert shop.post("products", OWN).status_code == 201
-    for path in ("orders", "overview?zone=UTC", "customers", "stock",
-                 "receipts?month=2026-12&zone=UTC", "versions", "brand", "images", "selling", "deployments", "jobs", "prices"):  # fmt: skip
+    pages = (
+        "orders", "overview?zone=UTC", "customers", "stock", "receipts?month=2026-12&zone=UTC",
+        "versions", "brand", "images", "selling", "deployments", "jobs", "prices",
+    )  # fmt: skip
+    for path in pages:
         assert client.get(f"{shop.path}/{path}").status_code == 200, path
     for path in ("account", "account/plan", "account/credits", "notes"):
         assert client.get(f"{API}/{path}").status_code == 200, path

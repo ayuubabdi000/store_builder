@@ -29,6 +29,8 @@ KINDS = (
     "plan_stopped",
     "plan_confirmed",
     "plan_refused",
+    "credits_confirmed",
+    "credits_refused",
 )
 # kind: (subject, text). {link} is a one-time link, and {home} the address of Store Builder.
 TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
@@ -143,6 +145,16 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "We could not find your payment",
             "Hello,\n\nyour payment for Store Builder was not confirmed. The reason, and how to "
             "try again, is on this page: {home}/account/plan\n",
+        ),
+        "credits_confirmed": (
+            "Your credits have arrived",
+            "Hello,\n\nthank you. Your payment has arrived, and your new credits are there. Until "
+            "when they last is on this page: {home}/account/credits\n",
+        ),
+        "credits_refused": (
+            "We could not find your payment",
+            "Hello,\n\nyour payment for more credits was not confirmed. The reason, and how to try "
+            "again, is on this page: {home}/account/credits\n",
         ),
         "domain_lost": (
             "Your web address no longer leads to your store",
@@ -277,6 +289,16 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Ma helin lacag bixintaada",
             "Salaan,\n\nlacag bixintaadii Store Builder lama xaqiijin. Sababta, iyo sida aad mar "
             "kale isugu dayi karto, waxay ku yaalliin boggan: {home}/account/plan\n",
+        ),
+        "credits_confirmed": (
+            "Dhibcahaagii way yimaadeen",
+            "Salaan,\n\nmahadsanid. Lacag bixintaadu way timid, dhibcahaaga cusubna way joogaan. "
+            "Ilaa goorma ay soconayaan waxay ku taallaa boggan: {home}/account/credits\n",
+        ),
+        "credits_refused": (
+            "Ma helin lacag bixintaada",
+            "Salaan,\n\nlacag bixintaadii dhibco dheeraad ah lama xaqiijin. Sababta, iyo sida aad "
+            "mar kale isugu dayi karto, waxay ku yaalliin boggan: {home}/account/credits\n",
         ),
         "domain_lost": (
             "Ciwaankaaga webka mar dambe kuma hagayo dukaankaaga",

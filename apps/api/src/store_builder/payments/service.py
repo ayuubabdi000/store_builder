@@ -85,15 +85,16 @@ async def begin(
     service: PaymentService,
     settings: Settings,
     account_id: UUID,
-    plan: Record,
+    agreed: Record,
+    about: Record,
     coin: Coin,
 ) -> Record:
-    """Raises PaymentsAway or PaymentsRefused. Then the owner can simply try again."""
+    """Raises PaymentsAway or PaymentsRefused. Then the owner can simply try again.
+
+    `agreed` is what the owner gets for which price. The same again leads to the same page.
+    """
     now = datetime.now(UTC)
-    same = {"plan_id": plan["_id"], "price_minor": plan["price_minor"], "months": plan["months"]}
-    same |= {"chain": coin[0], "token": coin[1], "limits": plan["limits"]}
-    if "credits" in plan:
-        same["credits"] = plan["credits"]
+    same = {**agreed, "chain": coin[0], "token": coin[1]}
     for one in await data.of(account_id):
         still = one["state"] == "open" and one["expires_at"] > now
         if still and all(one.get(name) == value for name, value in same.items()):
@@ -103,8 +104,7 @@ async def begin(
         "_id": uuid4(),
         "account_id": account_id,
         **same,
-        "name": plan["name"],
-        "currency": plan["currency"],
+        **about,
         "is_test": service.is_test,
         "state": "new",
         "created_at": now,
@@ -113,10 +113,10 @@ async def begin(
     await data.begin(checkout)  # DuplicateRecord: another window is faster in this moment
     order = Order(
         reference=str(checkout["_id"]),
-        amount=price(plan["price_minor"]),
+        amount=price(agreed["price_minor"]),
         coin=coin,
         message_url=_public(settings) + MESSAGES,
-        back_url=f"{settings.workspace_origin}/account/plan",
+        back_url=f"{settings.workspace_origin}/account/{data.buys}",
     )
     try:
         made = await service.create(order)

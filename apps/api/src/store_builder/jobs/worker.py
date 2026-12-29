@@ -14,7 +14,6 @@ from store_builder.commerce.retention import forget_old_shoppers
 from store_builder.core.config import get_settings
 from store_builder.core.database import (
     AccessData,
-    CheckoutData,
     CreditData,
     DatabaseUnavailable,
     DomainData,
@@ -44,7 +43,7 @@ from store_builder.marketplace.providers import open_marketplace
 from store_builder.models_gateway.images import open_image_model
 from store_builder.models_gateway.providers import open_coding_model
 from store_builder.payments.providers import open_payments
-from store_builder.payments.watching import Watch
+from store_builder.payments.watching import Watch, desks
 from store_builder.sandbox.provider import open_sandboxes
 
 logger = logging.getLogger(__name__)
@@ -231,12 +230,11 @@ async def main() -> None:
                 if settings.own_addresses == "on":
                     looking = keep_looking(DomainData(database), settings, RealNames())
                     beside.append(asyncio.create_task(looking))
-                payments = open_payments(settings, CheckoutData(database))
+                payments = open_payments(settings, database)
                 if payments:
                     watch = Watch(
                         payments,
-                        CheckoutData(database),
-                        PlanData(database),
+                        desks(database),
                         AccessData(database),
                         SignData(database),
                         settings,

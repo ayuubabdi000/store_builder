@@ -5,9 +5,13 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request
 
+from store_builder.accounts.plans import CheckoutView, Coin
+from store_builder.accounts.plans import Payment as PaymentView
 from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import CurrentUser
+from store_builder.auth.service import User
 from store_builder.core.database import CreditData, Record
+from store_builder.credits.offer import Buying, Pack, buying
 from store_builder.credits.prices import FREE
 from store_builder.workspaces.access import Workspace, allowance, payer
 
@@ -49,6 +53,12 @@ class CreditsView(Strict):
     next: NextMonth | None
     changes: list[ChangeView]  # the newest first
     more: bool
+    offer: Pack | None
+    how_to_pay: str | None
+    reason: str
+    coins: list[Coin]
+    payments: list[PaymentView]
+    checkout: CheckoutView | None
 
 
 class PricesView(Strict):
@@ -69,6 +79,10 @@ async def mine(
     request: Request,
     before: Annotated[int | None, Query(ge=1, le=2**31)] = None,
 ) -> CreditsView:
+    return await view(request, user, before)
+
+
+async def view(request: Request, user: User, before: int | None = None) -> CreditsView:
     data, now = data_of(request), datetime.now(UTC)
     book = await data.read(user.id, now)
     found = await data.listed(user.id, before, PAGE + 1)
@@ -80,9 +94,12 @@ async def mine(
     others = [one for one in book.purses if one["kind"] != "month" and one["left"]]
     coming = await data.next_month(user.id)
     share = await allowance(request, user)
+    on, runs = share is not None and share.prices is not None, await data.runs(user.id, now)
+    more = await buying(request, user.id, now, open_=on and runs)
     return CreditsView(
-        on=share is not None and share.prices is not None,
-        runs=await data.runs(user.id, now),
+        **{name: getattr(more, name) for name in Buying.model_fields},
+        on=on,
+        runs=runs,
         left=book.left,
         month=month,
         others=[

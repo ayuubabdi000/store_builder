@@ -23,6 +23,7 @@ from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import BulkWriteError, ConnectionFailure, DuplicateKeyError, OperationFailure
 
+from store_builder.core.days import add_months
 from store_builder.credits.costs import cost_of, entry_of
 from store_builder.credits.months import months_of
 from store_builder.credits.prices import FIRST
@@ -32,6 +33,8 @@ logger = logging.getLogger(__name__)
 Record = dict[str, Any]
 Client = AsyncMongoClient[Record]
 Database = AsyncDatabase[Record]
+# The end of a plan, from the present one and the months that are paid.
+Until = Callable[[Record | None, int], datetime]
 
 # Add a collection here when a migration creates one that belongs to a store.
 STORE_COLLECTIONS = frozenset(
@@ -1495,6 +1498,17 @@ class CreditData:
             {"_id": job_id}, {"$set": {"reserved.purses": purses}}, session=session
         )
 
+    async def pack(self) -> Record | None:
+        """The extra credits that are sold: how many, and what they cost."""
+        found = await self._database["settings"].find_one({"_id": "owners"}) or {}
+        pack: Record | None = found.get("pack")
+        return pack
+
+    async def set_pack(self, pack: Record | None) -> None:
+        now: Record = {"updated_at": datetime.now(UTC)}
+        change = {"$set": {**now, "pack": pack}} if pack else {"$set": now, "$unset": {"pack": 1}}
+        await self._database["settings"].update_one({"_id": "owners"}, change, upsert=True)
+
     async def next_month(self, account_id: UUID) -> Record | None:
         """The credits of a paid plan that come next."""
         return await self._database["credit_months"].find_one(
@@ -1895,10 +1909,13 @@ class OperatorData:
             "plan_payments": ("plan_payments", {"state": "waiting"}),
             "checkouts": ("checkouts", {"state": "unclear"}),
         }
-        return {
+        found = {
             name: await self._database[place].count_documents(query)
             for name, (place, query) in count.items()
         }
+        for name, more in (("plan_payments", "credit_payments"), ("checkouts", "credit_checkouts")):
+            found[name] += await self._database[more].count_documents(count[name][1])
+        return found
 
     async def accounts(self, month: str, page: int, text: str = "") -> Record:
         """The newest first."""
@@ -2223,25 +2240,25 @@ _ORDER_SHOWN = (
 )  # fmt: skip
 
 
-class PlanData:
-    """What owners pay the operator for (006, FR-533 to FR-535). It holds words, never money."""
+class PaymentData:
+    """Payments of owners to the operator, for one thing that is sold. It holds words, never money.
+
+    Confirming one, and giving what was paid for, are saved together, and happen only once.
+    """
+
+    PAYMENTS: str
+    CHECKOUTS: str
+    AGREED: tuple[str, ...]  # what is written into a payment, so that later changes do not count
+    BUYS: Literal["plan", "credits"]
 
     def __init__(self, database: Database) -> None:
         self._database = database
 
-    async def plans(self) -> list[Record]:
-        found = self._database["plans"].find().sort([("price_minor", 1), ("_id", 1)])
-        return await found.limit(100).to_list()
-
-    async def add_plan(self, plan: Record) -> None:
-        await self._database["plans"].insert_one(plan)
-
-    async def change_plan(self, plan_id: UUID, plan: Record) -> bool:
-        change: Record = {"$set": {**plan, "updated_at": datetime.now(UTC)}}
-        if "credits" not in plan:
-            change["$unset"] = {"credits": 1}
-        same = {"_id": plan_id, "free": False}
-        return (await self._database["plans"].update_one(same, change)).matched_count == 1
+    async def _fulfil(
+        self, paid: Record, now: datetime, until: Until | None, session: AsyncClientSession
+    ) -> Record | None:
+        """Gives what was paid for. Returns more for the payment, or None without an account."""
+        raise NotImplementedError
 
     async def how_to_pay(self) -> str | None:
         found = await self._database["settings"].find_one({"_id": "owners"}) or {}
@@ -2257,26 +2274,21 @@ class PlanData:
         )
         await self._database["settings"].update_one({"_id": "owners"}, change, upsert=True)
 
-    async def of(self, account_id: UUID) -> Record | None:
-        user = await self._database["users"].find_one({"_id": account_id}, {"plan": 1}) or {}
-        plan: Record | None = user.get("plan")
-        return plan
-
     async def payments(self, account_id: UUID) -> list[Record]:
-        found = self._database["plan_payments"].find({"account_id": account_id})
+        found = self._database[self.PAYMENTS].find({"account_id": account_id})
         return await found.sort([("at", -1), ("_id", 1)]).limit(100).to_list()
 
     async def add_payment(self, payment: Record) -> None:
         """Raises DuplicateRecord while an earlier one waits."""
         try:
-            await self._database["plan_payments"].insert_one(payment)
+            await self._database[self.PAYMENTS].insert_one(payment)
         except DuplicateKeyError as exc:
-            raise DuplicateRecord("plan_payments") from exc
+            raise DuplicateRecord(self.PAYMENTS) from exc
 
     async def waiting_payments(self) -> list[Record]:
-        payments = self._database["plan_payments"]
+        payments = self._database[self.PAYMENTS]
         found = await payments.find({"state": "waiting"}).sort("at", 1).limit(200).to_list()
-        shown = ("account_id", "name", "price_minor", "currency", "months", "reference", "at")
+        shown = ("account_id", *self.AGREED, "reference", "at")
         entries = []
         for one in found:
             user = await self._database["users"].find_one({"_id": one["account_id"]}) or {}
@@ -2286,30 +2298,30 @@ class PlanData:
                     "id": one["_id"],
                     "email": user.get("email"),
                     "used_before": await payments.find_one(same) is not None,
-                    **{name: one[name] for name in shown},
+                    **{name: one[name] for name in shown if name in one},
                 }
             )
         return entries
 
     async def refuse(self, payment_id: UUID, why: str, now: datetime) -> Record | None:
-        return await self._database["plan_payments"].find_one_and_update(
+        return await self._database[self.PAYMENTS].find_one_and_update(
             {"_id": payment_id, "state": "waiting"},
             {"$set": {"state": "refused", "why": why, "decided_at": now}},
         )
 
     async def confirm(
-        self, payment_id: UUID, now: datetime, until: Callable[[Record | None, int], datetime]
+        self, payment_id: UUID, now: datetime, until: Until | None = None
     ) -> Record | None:
-        """The payment and the plan of its owner change together, and only once."""
+        """The payment and what was bought change together, and only once."""
 
         async def work(session: AsyncClientSession) -> Record | None:
-            payments = self._database["plan_payments"]
+            payments = self._database[self.PAYMENTS]
             waiting = {"_id": payment_id, "state": "waiting"}
             payment = await payments.find_one(waiting, session=session)
-            end = payment and await self._begin(payment, now, until, session)
-            if payment is None or end is None:
+            given = await self._fulfil(payment, now, until, session) if payment else None
+            if given is None:
                 return None
-            decided = {"state": "confirmed", "decided_at": now, "paid_until": end}
+            decided = {"state": "confirmed", "decided_at": now, **given}
             await payments.update_one(waiting, {"$set": decided}, session=session)
             return payment
 
@@ -2321,9 +2333,9 @@ class PlanData:
         states: Sequence[str],
         found: Record,
         now: datetime,
-        until: Callable[[Record | None, int], datetime],
+        until: Until | None = None,
     ) -> Record | None:
-        """The checkout, a confirmed payment, and the plan change together, and only once.
+        """The checkout, a confirmed payment, and what was bought change together, and only once.
 
         `found` is what arrived. None if it was decided before, or the account is gone.
         """
@@ -2334,36 +2346,28 @@ class PlanData:
                 "$set": {**found, "state": "paid", "paid_at": now, "updated_at": now},
                 "$unset": {"look_at": 1},
             }
-            one = await self._database["checkouts"].find_one_and_update(
+            one = await self._database[self.CHECKOUTS].find_one_and_update(
                 here, change, session=session
             )
-            end = one and await self._begin(one, now, until, session)
-            if one is None or end is None:
-                if one:
-                    await session.abort_transaction()
+            if one is None:
                 return None
-            agreed = (
-                "account_id",
-                "plan_id",
-                "name",
-                "price_minor",
-                "currency",
-                "months",
-                "limits",
-            )
+            given = await self._fulfil(one, now, until, session)
+            if given is None:
+                await session.abort_transaction()
+                return None
             payment = {
                 "_id": uuid4(),
-                **{name: one[name] for name in agreed},
-                **({"credits": one["credits"]} if "credits" in one else {}),
+                "account_id": one["account_id"],
+                **{name: one[name] for name in self.AGREED if name in one},
                 "reference": str(found.get("tx") or one.get("tx") or one["payment_id"])[:40],
                 "state": "confirmed",
                 "at": one["created_at"],
                 "decided_at": now,
-                "paid_until": end,
+                **given,
                 "by": "chainpayments",
                 "checkout_id": checkout_id,
             }
-            await self._database["plan_payments"].insert_one(payment, session=session)
+            await self._database[self.PAYMENTS].insert_one(payment, session=session)
             return one
 
         try:
@@ -2371,11 +2375,45 @@ class PlanData:
         except DuplicateKeyError:  # the last guard: this checkout has its payment already
             return None
 
+
+class PlanData(PaymentData):
+    """The plans of the operator, and the one of each owner (006, FR-533 to FR-535)."""
+
+    PAYMENTS, CHECKOUTS, BUYS = "plan_payments", "checkouts", "plan"
+    AGREED = ("plan_id", "name", "price_minor", "currency", "months", "limits", "credits")
+
+    async def _fulfil(
+        self, paid: Record, now: datetime, until: Until | None, session: AsyncClientSession
+    ) -> Record | None:
+        if until is None:
+            raise ValueError("A plan needs its end.")
+        end = await self._begin(paid, now, until, session)
+        return None if end is None else {"paid_until": end}
+
+    async def plans(self) -> list[Record]:
+        found = self._database["plans"].find().sort([("price_minor", 1), ("_id", 1)])
+        return await found.limit(100).to_list()
+
+    async def add_plan(self, plan: Record) -> None:
+        await self._database["plans"].insert_one(plan)
+
+    async def change_plan(self, plan_id: UUID, plan: Record) -> bool:
+        change: Record = {"$set": {**plan, "updated_at": datetime.now(UTC)}}
+        if "credits" not in plan:
+            change["$unset"] = {"credits": 1}
+        same = {"_id": plan_id, "free": False}
+        return (await self._database["plans"].update_one(same, change)).matched_count == 1
+
+    async def of(self, account_id: UUID) -> Record | None:
+        user = await self._database["users"].find_one({"_id": account_id}, {"plan": 1}) or {}
+        plan: Record | None = user.get("plan")
+        return plan
+
     async def _begin(
         self,
         paid: Record,
         now: datetime,
-        until: Callable[[Record | None, int], datetime],
+        until: Until,
         session: AsyncClientSession,
     ) -> datetime | None:
         """Writes the plan, and that its stores have to come back. None without an account."""
@@ -2467,25 +2505,51 @@ class PlanData:
         return user is not None
 
 
+class PurchaseData(PaymentData):
+    """Extra credits that owners buy (008, FR-709, FR-710). In collections of their own, so that the
+    version before never takes a purchase for a plan."""
+
+    PAYMENTS, CHECKOUTS, BUYS = "credit_payments", "credit_checkouts", "credits"
+    AGREED = ("credits", "price_minor", "currency")
+    MONTHS = 12  # so long they last
+
+    async def _fulfil(
+        self, paid: Record, now: datetime, until: Until | None, session: AsyncClientSession
+    ) -> Record | None:
+        """Also if the plan has ended meanwhile: the money is there, and the credits wait."""
+        account_id, key = paid["account_id"], f"bought:{paid['_id']}"
+        if await self._database["users"].find_one({"_id": account_id}, session=session) is None:
+            return None
+        end = add_months(now, self.MONTHS)
+        await CreditData(self._database).change(
+            account_id,
+            now,
+            key,
+            lambda book: book.add("bought", paid["credits"], end, key),
+            session,
+        )
+        return {}
+
+
 class CheckoutData:
-    """Tries to pay for a plan through a payment service (007). The states are in data-model.md."""
+    """Tries to pay through a payment service (007). The states are in data-model.md."""
 
     OPEN = ("new", "open")
     LAST = ("paid", "refused", "failed")
 
-    def __init__(self, database: Database) -> None:
-        self._database = database
+    def __init__(self, database: Database, buys: Literal["plan", "credits"] = "plan") -> None:
+        self._database, self.buys = database, buys
 
     @property
     def _all(self) -> AsyncCollection[Record]:
-        return self._database["checkouts"]
+        return self._database["checkouts" if self.buys == "plan" else "credit_checkouts"]
 
     async def begin(self, checkout: Record) -> None:
         """Raises DuplicateRecord while the account has another open page."""
         try:
             await self._all.insert_one(checkout)
         except DuplicateKeyError as exc:
-            raise DuplicateRecord("checkouts") from exc
+            raise DuplicateRecord(self._all.name) from exc
 
     async def find(self, checkout_id: UUID) -> Record | None:
         return await self._all.find_one({"_id": checkout_id})

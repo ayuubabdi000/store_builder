@@ -11,8 +11,9 @@ from store_builder.accounts.activation import confirm_by_hand, confirm_checkout
 from store_builder.accounts.plans import data_of, reason_of
 from store_builder.agents.schemas import Strict
 from store_builder.core.config import Settings
-from store_builder.core.database import AccessData, CheckoutData, PlanData, Record
+from store_builder.core.database import AccessData, CheckoutData, PaymentData, PlanData, Record
 from store_builder.core.errors import AppError, not_found
+from store_builder.credits.offer import name_of
 from store_builder.usage.limits import NORMAL
 
 router = APIRouter(tags=["operator"])  # inside of the operator's own, behind its gate
@@ -97,26 +98,38 @@ async def how_to_pay(body: HowToPay, request: Request) -> Record:
     return await _all(data_of(request))
 
 
+def _sold(request: Request) -> tuple[PaymentData, ...]:
+    """Plans and extra credits. The number of a payment belongs to only one of them."""
+    return data_of(request), request.app.state.purchases
+
+
+def _marked(one: Record, buys: str) -> Record:
+    named = one.get("name") or name_of(one["credits"])
+    return {**one, "buys": buys, "name": named, "months": one.get("months")}
+
+
 @router.get("/plan-payments")
 async def payments(request: Request) -> list[Record]:
     """Those that wait, the oldest first."""
-    return [
-        {**one, "should_say": reason_of(one["account_id"])}
-        for one in await data_of(request).waiting_payments()
+    found = [
+        {**_marked(one, data.BUYS), "should_say": reason_of(one["account_id"])}
+        for data in _sold(request)
+        for one in await data.waiting_payments()
     ]
+    return sorted(found, key=lambda one: one["at"])
 
 
 @router.post("/plan-payments/{payment_id}", status_code=204)
 async def decide_payment(payment_id: UUID, body: PaymentDecision, request: Request) -> None:
-    data, settings = data_of(request), request.app.state.settings
-    now = datetime.now(UTC)
-    if body.decision == "refused":
-        payment = await data.refuse(payment_id, body.why, now)
-    else:
-        payment = await confirm_by_hand(data, settings, payment_id, now)
-    if payment is None:
-        raise _decided_already()
-    await _tell(request, payment, body.decision, body.why)
+    settings, now = request.app.state.settings, datetime.now(UTC)
+    for data in _sold(request):
+        if body.decision == "refused":
+            payment = await data.refuse(payment_id, body.why, now)
+        else:
+            payment = await confirm_by_hand(data, settings, payment_id, now)
+        if payment is not None:
+            return await _tell(request, _marked(payment, data.BUYS), body.decision, body.why)
+    raise _decided_already()
 
 
 def _decided_already() -> AppError:
@@ -134,10 +147,10 @@ async def _tell(
     access: AccessData = request.app.state.access
     money = f"{payment['price_minor'] / 100:.2f} {payment['currency']}"
     reason = f"{payment['name']}, {money}. {why}".strip()
-    await access.note(f"plan_payment_{decision}", account_id, reason=reason)
+    await access.note(f"{payment['buys']}_payment_{decision}", account_id, reason=reason)
     found = await access.user({"_id": account_id})
     if found and settings.mail_provider != "off":
-        await access.tell(f"plan_{decision}", found["email"], account_id)
+        await access.tell(f"{payment['buys']}_{decision}", found["email"], account_id)
 
 
 # Payments through the payment service (007). Only the unclear ones need a decision.
@@ -150,29 +163,40 @@ class CheckoutDecision(Strict):
     why: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
 
 
+def _pages(request: Request) -> tuple[tuple[CheckoutData, PaymentData], ...]:
+    state = request.app.state
+    return (state.checkouts, state.plans), (state.credit_checkouts, state.purchases)
+
+
 @router.get("/checkouts")
 async def checkouts(request: Request) -> list[Record]:
-    found: CheckoutData = request.app.state.checkouts
+    """The unclear ones first, then the newest."""
     about = ("account_id", "email", "name", "price_minor", "currency", "chain", "token", "is_test")
     came = ("state", "due", "received", "tx", "why", "created_at", "expires_at", "payment_id")
+    found = [
+        _marked(one, pages.buys) for pages, _ in _pages(request) for one in await pages.listed()
+    ]
+    found.sort(key=lambda one: one["created_at"], reverse=True)
+    found.sort(key=lambda one: one["state"] != "unclear")
     return [
-        {"id": one["_id"], **{name: one.get(name) for name in (*about, *came)}}
-        for one in await found.listed()
+        {"id": one["_id"], **{name: one.get(name) for name in ("buys", *about, *came)}}
+        for one in found
     ]
 
 
 @router.post("/checkouts/{checkout_id}", status_code=204)
 async def decide_checkout(checkout_id: UUID, body: CheckoutDecision, request: Request) -> None:
     """For money that arrived late, or not as agreed. The operator looks into the wallet first."""
-    data, settings = data_of(request), request.app.state.settings
-    found: CheckoutData = request.app.state.checkouts
-    if body.decision == "refused":
-        done = await found.refuse(checkout_id, UNDECIDED, body.why)
-    else:
-        given = {"why": body.why}
-        done = await confirm_checkout(
-            data, settings, checkout_id, UNDECIDED, given, datetime.now(UTC)
-        )
-    if done is None:
-        raise _decided_already()
-    await _tell(request, done, "confirmed" if body.decision == "paid" else "refused", body.why)
+    settings, now = request.app.state.settings, datetime.now(UTC)
+    for pages, data in _pages(request):
+        if body.decision == "refused":
+            done = await pages.refuse(checkout_id, UNDECIDED, body.why)
+        else:
+            given = {"why": body.why}
+            done = await confirm_checkout(data, settings, checkout_id, UNDECIDED, given, now)
+        if done is not None:
+            decision: Literal["confirmed", "refused"] = (
+                "confirmed" if body.decision == "paid" else "refused"
+            )
+            return await _tell(request, _marked(done, data.BUYS), decision, body.why)
+    raise _decided_already()
