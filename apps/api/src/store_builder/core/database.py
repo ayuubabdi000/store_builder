@@ -23,6 +23,8 @@ from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import BulkWriteError, ConnectionFailure, DuplicateKeyError, OperationFailure
 
+from store_builder.credits.costs import cost_of, entry_of
+
 logger = logging.getLogger(__name__)
 Record = dict[str, Any]
 Client = AsyncMongoClient[Record]
@@ -482,6 +484,10 @@ class StoreData:
         job = await self.find_one("jobs", {"_id": job_id, "settled": False})
         if job:
             await UsageData(self._database).settle(job)
+        try:
+            await CostData(self._database).write(await self.find_one("jobs", {"_id": job_id}))
+        except Exception:  # the work is done, and the worker writes it within an hour
+            logger.exception("could not write down what work cost", extra={"job_id": job_id})
 
     async def forget_progress(self, job_id: UUID) -> None:
         """Deletes the workflow checkpoints of this store's job, once it has finished."""
@@ -1222,6 +1228,107 @@ OWN_FAILURES = frozenset(
         "usage_limit",
     }
 )
+
+
+class CostData:
+    """What AI work costs the operator (008, FR-713). It knows no account and no store."""
+
+    LOOK_BACK = timedelta(days=7)
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def write(self, job: Record | None) -> None:
+        """One entry for each finished job, with the prices of now. Safe to repeat."""
+        if job is None or job["status"] not in _OVER:
+            return
+        entry = entry_of(job, job.get("finished_at") or datetime.now(UTC))
+        if provider := await self.provider(datetime.now(UTC)):
+            entry["cost"] = cost_of(entry, provider)
+        try:
+            await self._database["job_costs"].insert_one(entry)
+        except DuplicateKeyError:
+            pass  # written before, and never changed by a later price
+
+    async def write_missing(self, now: datetime) -> int:
+        """For jobs whose program stopped just before writing it down."""
+        query = {"finished_at": {"$gte": now - self.LOOK_BACK}, "status": {"$in": _OVER}}
+        found = await self._database["jobs"].aggregate(
+            [
+                {"$match": query},
+                {
+                    "$lookup": {
+                        "from": "job_costs",
+                        "localField": "_id",
+                        "foreignField": "_id",
+                        "as": "cost",
+                    }
+                },
+                {"$match": {"cost": []}},
+                {"$limit": 500},
+            ]
+        )
+        jobs = await found.to_list()
+        for job in jobs:
+            await self.write(job)
+        return len(jobs)
+
+    async def provider(self, now: datetime) -> Record | None:
+        """What the providers charge now. None until the operator has said it."""
+        return await self._database["provider_costs"].find_one(
+            {"begins": {"$lte": now}}, sort=[("begins", -1), ("_id", -1)]
+        )
+
+    async def set_provider(self, charged: Record, now: datetime) -> None:
+        """Counts from now. Work from before that has no cost yet gets one, and all other stays."""
+        await self._database["provider_costs"].insert_one(
+            {"_id": uuid4(), "begins": now, **charged}
+        )
+        waiting = self._database["job_costs"].find({"cost": {"$exists": False}})
+        async for entry in waiting:
+            await self._database["job_costs"].update_one(
+                {"_id": entry["_id"], "cost": {"$exists": False}},
+                {"$set": {"cost": cost_of(entry, charged)}},
+            )
+
+    async def month(self, month: str) -> list[Record]:
+        """For each kind and each end: how many, and what they used, cost, and bring in."""
+        used = ("credits", "input", "output", "searches", "pictures", "cost")
+        found = await self._database["job_costs"].aggregate(
+            [
+                {"$match": {"month": month}},
+                {
+                    "$group": {
+                        "_id": {"kind": "$kind", "ended": "$ended"},
+                        "count": {"$sum": 1},
+                        "highest": {"$max": "$cost"},
+                        "most_text": {"$max": {"$add": ["$input", "$output"]}},
+                        "without_cost": {"$sum": {"$cond": [{"$gte": ["$cost", 0]}, 0, 1]}},
+                        **{name: {"$sum": f"${name}"} for name in used},
+                    }
+                },
+            ]
+        )
+        return await found.to_list()
+
+    async def money(self, begins: datetime, ends: datetime) -> dict[str, int]:
+        """What owners paid for plans and credits, in cents of each currency."""
+        paid: dict[str, int] = {}
+        for name in ("plan_payments", "credit_payments"):
+            found = await self._database[name].aggregate(
+                [
+                    {
+                        "$match": {
+                            "state": "confirmed",
+                            "decided_at": {"$gte": begins, "$lt": ends},
+                        }
+                    },
+                    {"$group": {"_id": "$currency", "sum": {"$sum": "$price_minor"}}},
+                ]
+            )
+            for one in await found.to_list():
+                paid[one["_id"]] = paid.get(one["_id"], 0) + one["sum"]
+        return paid
 
 
 class TrustData:
@@ -2867,6 +2974,10 @@ class RetentionData:
 
     def __init__(self, database: Database) -> None:
         self._database = database
+
+    @property
+    def costs(self) -> "CostData":
+        return CostData(self._database)
 
     async def settle_finished(self) -> int:
         """Gives back what finished jobs still hold, if a program stopped just before."""

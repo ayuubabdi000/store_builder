@@ -21,6 +21,7 @@ async def forget_old_shoppers(data: RetentionData, pause: float = PAUSE) -> None
             if forgotten := await data.forget_shoppers(datetime.now(UTC)):
                 logger.info("old shopper details deleted", extra={"orders": forgotten})
             await data.settle_finished()
+            await data.costs.write_missing(datetime.now(UTC))
         except Exception:  # tried again an hour later
             logger.exception("could not delete old shopper details")
         await asyncio.sleep(pause)
