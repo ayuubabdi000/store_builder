@@ -112,8 +112,7 @@ async def _generate(
     seconds: float,
 ) -> ModelReply:
     services = job.services
-    design = agent in DESIGNERS
-    left = (services.design_usage_limit if design else services.usage_limit) - sum(
+    left = services.most_text(job.kind, design=agent in DESIGNERS) - sum(
         job.usage.get(name, 0) for name in ("input_tokens", "output_tokens")
     )
     # About four characters to a token. The service reports the exact number afterwards.

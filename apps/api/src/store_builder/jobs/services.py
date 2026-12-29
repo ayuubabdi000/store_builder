@@ -14,6 +14,16 @@ from store_builder.models_gateway.coding import CodingModel
 from store_builder.models_gateway.images import ImageModel
 from store_builder.sandbox.provider import SandboxProvider
 
+# The most text, in tokens, that one job of a kind may use (008, FR-714). It is 3 times what a whole
+# new store was measured to use: 15,585. Work on a design is not here, because one design was never
+# measured alone, and a guess could stop good ones. For it, only the setting counts until then.
+WORDS = 47_000
+MOST_TEXT = dict.fromkeys(
+    ("create_store", "create_brand", "create_products", "create_samples", "search_products",
+     "add_product"),
+    WORDS,
+)  # fmt: skip
+
 
 @dataclass(frozen=True)
 class Services:
@@ -34,3 +44,8 @@ class Services:
     # The model service handles one request at a time.
     model_turn: asyncio.Lock = field(default_factory=asyncio.Lock)
     image_turn: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+    def most_text(self, kind: str, *, design: bool) -> int:
+        """The setting, or less if this kind of work never needs so much."""
+        setting = self.design_usage_limit if design else self.usage_limit
+        return min(setting, MOST_TEXT.get(kind, setting))

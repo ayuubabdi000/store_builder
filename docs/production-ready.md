@@ -93,7 +93,7 @@ These are not mistakes. They are how it is built now.
 
 | What | Limit |
 |------|-------|
-| Text that the AI reads and writes | 60,000 units, or 250,000 for a store's design |
+| Text that the AI reads and writes | 47,000 units for a new store's texts, 60,000 for others, or 250,000 for a store's design |
 | Marketplace searches | 30, because each one costs money |
 | Tries when an answer is wrong | 3 |
 | Files that one change of the look may touch | 20 |
