@@ -54,7 +54,7 @@ They go into `STORE_COLLECTIONS`, the owner's download, and deleting (FR-1021).
 | `what` | `dearer`, `loss`, `gone`, `changed` |
 | `because` | for `loss`: `supplier` or `money` |
 | `before_minor`, `after_minor`, `currency` | for `dearer` |
-| `seen_at`, `told_at` | At most one that is not seen for each product and `what` |
+| `open`, `seen_at`, `told_at` | `open` until it is seen. At most one open one for each product and `what` |
 
 ## New collections of Store Builder
 

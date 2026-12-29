@@ -14,7 +14,7 @@ description: "Tasks for better sourcing"
 
 ## Phase 1: Setup
 
-- [ ] T873 Write the migration `apps/api/migrations/0042_sourcing.py` with all fields, collections, and indexes of DM, add the three store collections to `STORE_COLLECTIONS` in `API/core/database.py`, and add examples to `TESTS/security/test_store_isolation.py` and `TESTS/filled.py` · FR-1021, FR-1024 · *Then*: it runs twice, the version before still works, and the store's data is downloaded and deleted
+- [x] T873 Write the migration `apps/api/migrations/0042_sourcing.py` with all fields, collections, and indexes of DM, add the three store collections to `STORE_COLLECTIONS` in `API/core/database.py`, and add examples to `TESTS/security/test_store_isolation.py` and `TESTS/filled.py` · FR-1021, FR-1024 · *Then*: it runs twice, the version before still works, and the store's data is downloaded and deleted
 - [ ] T874 **Needs the owner's yes**: ask API.SH 6 times (one search and one product on each marketplace, one removed product on each), and compare with research R1 and R6, without saving names of suppliers · *Then*: each promised field is confirmed, or becomes "not known". Can wait until before T897.
 
 ## Phase 2: First, the gap (useful alone)
@@ -28,15 +28,15 @@ description: "Tasks for better sourcing"
 
 **Goal**: good suppliers come first, and the owner reads who they are. **Independent test**: a strong and a weak supplier at the same price.
 
-- [ ] T877 [P] [US1] Write tests for reading facts, among them missing and senseless ones, the filters, and 400 against 404, in `TESTS/unit/test_marketplace.py` · FR-1001, FR-1004
-- [ ] T878 [US1] Read the facts of DM `product_sources.facts` (`facts.verified`, `facts.ready_to_ship`, `facts.years`, `facts.score`, `facts.count`, `facts.response`, `facts.on_time`, `facts.delivery`, `facts.at`) in `API/marketplace/base.py`, `apish.py`, and `fake.py`, and tell a removed product apart from nothing found · FR-1001 · *After* T877
-- [ ] T879 [P] [US1] Write tests for the order: the same every time, few against many reviews, unknown in the middle, paid places, in `TESTS/unit/test_ranking.py` · FR-1002, FR-1003
-- [ ] T880 [US1] Build `API/sourcing/ranking.py` with the points of research R3 and the sentence for the owner · FR-1002, FR-1003, FR-1005 · *After* T878, T879
-- [ ] T881 [US1] Use the order in `API/marketplace/finding.py`, `API/marketplace/routes.py`, and `API/agents/product.py`, and save DM `product_sources.facts` and `product_sources.reason` · FR-1002, FR-1005 · *After* T873, T880 · *Then*: a test shows that no fact about a supplier is in any prompt
-- [ ] T882 [US1] Add `only_verified` and `only_ready` with `left_out` to the search in `API/marketplace/routes.py` and `jobs.py` · FR-1004 · *After* T881
-- [ ] T883 [US1] Show facts, reason, both choices, "not known", and "The marketplace says this, and we have not checked it" in `PAGES/products/search/` and `PAGES/products/ProductCard.tsx` · FR-1001, FR-1004 to FR-1006 · *After* T882
-- [ ] T884 [US1] Keep answers for 24 hours (DM `search_answers`), and count paid calls (DM `search_use`), with tests in `TESTS/integration/test_kept_searches.py` · FR-1019, FR-1020 · *After* T873, T878 · *Then*: two owners with the same words cause one call, and neither can notice the other
-- [ ] T885 [US1] Prepare 20 recorded searches, with the old and the new order side by side and unnamed, in `docs/scores/`, for a person to choose from · SC-1001 · *After* T880
+- [x] T877 [P] [US1] Write tests for reading facts, among them missing and senseless ones, the filters, and 400 against 404, in `TESTS/unit/test_marketplace.py` · FR-1001, FR-1004
+- [x] T878 [US1] Read the facts of DM `product_sources.facts` (`facts.verified`, `facts.ready_to_ship`, `facts.years`, `facts.score`, `facts.count`, `facts.response`, `facts.on_time`, `facts.delivery`, `facts.at`) in `API/marketplace/base.py`, `apish.py`, and `fake.py`, and tell a removed product apart from nothing found · FR-1001 · *After* T877
+- [x] T879 [P] [US1] Write tests for the order: the same every time, few against many reviews, unknown in the middle, paid places, in `TESTS/unit/test_ranking.py` · FR-1002, FR-1003
+- [x] T880 [US1] Build `API/sourcing/ranking.py` with the points of research R3 and the sentence for the owner · FR-1002, FR-1003, FR-1005 · *After* T878, T879
+- [x] T881 [US1] Use the order in `API/marketplace/finding.py`, `API/marketplace/routes.py`, and `API/agents/product.py`, and save DM `product_sources.facts` and `product_sources.reason` · FR-1002, FR-1005 · *After* T873, T880 · *Then*: a test shows that no fact about a supplier is in any prompt
+- [x] T882 [US1] Add `only_verified` and `only_ready` with `not_searched` to the search in `API/marketplace/routes.py` and `jobs.py` · FR-1004 · *After* T881
+- [x] T883 [US1] Show facts, reason, both choices, "not known", and "The marketplace says this, and we have not checked it" in `PAGES/products/search/` and `PAGES/products/ProductCard.tsx` · FR-1001, FR-1004 to FR-1006 · *After* T882
+- [x] T884 [US1] Keep answers for 24 hours (DM `search_answers`), and count paid calls (DM `search_use`), with tests in `TESTS/integration/test_kept_searches.py` · FR-1019, FR-1020 · *After* T873, T878 · *Then*: two owners with the same words cause one call, and neither can notice the other
+- [ ] T885 [US1] **Needs the owner's yes**, because it needs real answers: up to 40 calls. Prepare 20 recorded searches, with the old and the new order side by side and unnamed, in `docs/scores/`, for a person to choose from · SC-1001 · *After* T880
 
 **Checkpoint**: can go to GitHub by itself.
 
@@ -85,4 +85,4 @@ Setup ─▶ Gap ─▶ US1 (suppliers) ─▶ US2 (cost) ─▶ US3 (looks) ─
 
 US2 needs only T878 of US1. US3 needs both. **Side by side**: all test tasks marked [P].
 
-**35 tasks**, of which 1 needs the owner's yes. Smallest useful part: Phases 1 to 3.
+**35 tasks**, of which 2 need the owner's yes. Smallest useful part: Phases 1 to 3.

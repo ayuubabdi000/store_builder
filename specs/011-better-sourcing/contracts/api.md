@@ -30,7 +30,7 @@ A helper who is not the owner gets no amount: 409 `below_cost_for_owner`, "Ask t
 
 ## Searching
 
-`GET /product-searches…` gets for each result `facts`, and `marketplace_said: true` for the note of FR-1006. `POST /product-searches` takes `only_verified` and `only_ready`. Results of 1688 are then left out, and `left_out` says how many.
+`GET /product-searches…` gets for each result `facts`. `POST /product-searches` takes `only_verified` and `only_ready`. 1688 says neither, so it is then not asked, which saves money, and `not_searched` names it. Choosing only 1688 with one of them is refused with 422.
 
 ## For you (`/api/v1/operator`)
 

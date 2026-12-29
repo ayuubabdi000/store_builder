@@ -28,7 +28,7 @@ Read on 2026-12-29 in the public descriptions of API.SH (`/openapi/alibaba.json`
 
 ## R3. The order of results
 
-- **Decision**: fixed points, in `sourcing/ranking.py`. 60 of 100 for how well it fits (its place in the service's own answer, for each marketplace alone), 40 for the supplier: rating 16, verified 10, years 6 (full from 8 years), answers 4, ready to ship 4.
+- **Decision**: fixed points, in `sourcing/ranking.py`. 60 of 100 for how well it fits (its place in the service's own answer, for each marketplace alone; each place further down costs 2 of 100), 40 for the supplier: rating 16, verified 10, years 6 (full from 8 years), answers 4, ready to ship 4.
 - An unknown fact gives **half** of its points, so an unknown supplier is neither good nor bad (FR-1003).
 - The rating is counted as if ***25*** more people had given 4.3. So 5.0 from one person becomes 4.33, and 4.7 from 300 stays 4.67.
 - A paid place gives no advantage: it counts as the middle of its page.
@@ -37,7 +37,7 @@ Read on 2026-12-29 in the public descriptions of API.SH (`/openapi/alibaba.json`
 
 ## R4. What the AI may do
 
-It gets the first ***20*** of this order for each category, as today it gets the first ones of the service. It never gets supplier facts, so it cannot change one. The sentence for the owner is put together by code from the points (FR-1005).
+It gets the first 16 of this order for each category, as today it gets the first 16 of the service. It never gets supplier facts, so it cannot change one. The sentence for the owner is put together by code from the points (FR-1005).
 
 ## R5. Exchange rates
 
