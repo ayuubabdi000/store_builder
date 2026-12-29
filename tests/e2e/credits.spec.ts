@@ -3,6 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { check, problems } from "./check";
+import { asOperator } from "./operator";
 import { settings } from "./playwright.config";
 import { answer, approveAll, openStep, sayWho, submitBrief } from "./steps";
 
@@ -114,5 +115,56 @@ test("without a plan, everything by hand works, and the rest leads to the plans"
   await page.getByRole("button", { name: "Save product" }).click();
   await expect(page.locator(".product", { hasText: "My own candle" })).toBeVisible();
   await check(page, "no-plan-products");
+  expect(problems).toEqual([]);
+});
+
+test("an owner buys more credits, by hand and with a coin", async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  page.setDefaultTimeout(15_000);
+  await submitBrief(page);
+  credits("on", "5");
+  const boss = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
+  boss.setDefaultTimeout(15_000);
+  await asOperator(boss);
+  await boss.goto("/operator/plans");
+  const extra = boss.getByRole("region", { name: "Extra credits" });
+  await expect(extra.getByText("You sell none.")).toBeVisible();
+  await extra.getByRole("button", { name: "Sell them" }).click();
+  await expect(extra.getByText("You sell 500 credits for $5.")).toBeVisible();
+  const how = boss.getByRole("region", { name: "Whom owners pay" });
+  await how.getByLabel("How to pay you").fill("Mobile money 0000, to Boss");
+  await how.getByRole("button", { name: "Save" }).click();
+  await check(boss, "operator-extra-credits");
+
+  await page.goto("/account/credits");
+  await expect(page.getByText("5 credits are left.")).toBeVisible();
+  await page.getByRole("button", { name: "Buy 500 credits" }).click();
+  await page.getByRole("radio", { name: "By hand, and we confirm it" }).check();
+  await expect(page.getByText("Mobile money 0000, to Boss")).toBeVisible();
+  await check(page, "buy-credits");
+  await page.getByLabel("The number of your payment").fill("TX-55555");
+  await page.getByRole("button", { name: "I have paid" }).click();
+  await expect(page.getByText("We are checking your payment for “500 credits”.")).toBeVisible();
+
+  // Meanwhile with a coin, which needs nobody.
+  await page.getByRole("button", { name: "Buy 500 credits" }).click();
+  await page.getByRole("radio", { name: "Now, with USDT on the network Tron (TRC-20)" }).check();
+  await expect(page.getByText("your credits arrive by themselves")).toBeVisible();
+  await page.getByRole("button", { name: "Go to the payment page" }).click();
+  await page.getByRole("button", { name: "Pay", exact: true }).click();
+  await expect(page).toHaveURL(/\/account\/credits$/);
+  await expect(page.getByText("505 credits are left.")).toBeVisible({ timeout: 30_000 });
+
+  await boss.reload();
+  const asked = boss.getByRole("region", { name: "Payments to check" });
+  await expect(asked.getByText("$5 for “500 credits”")).toBeVisible();
+  await check(boss, "operator-credit-payment");
+  boss.on("dialog", (dialog) => dialog.accept());
+  await asked.getByRole("button", { name: "Yes, it has arrived" }).click();
+  await expect(asked.getByText("None.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("1005 credits are left.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "All changes" }).getByRole("listitem")).toHaveCount(3);
+  await check(page, "credits-bought");
   expect(problems).toEqual([]);
 });
