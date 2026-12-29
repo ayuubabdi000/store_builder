@@ -14,6 +14,7 @@ from store_builder.commerce.retention import forget_old_shoppers
 from store_builder.core.config import get_settings
 from store_builder.core.database import (
     AccessData,
+    AnswerData,
     CreditData,
     DatabaseUnavailable,
     DomainData,
@@ -215,6 +216,7 @@ async def main() -> None:
                     outside.watch("search", search),
                     settings.job_usage_limit,
                     public_api_url=settings.public_api_url,
+                    answers=AnswerData(client[settings.mongodb_database]),
                     images=outside.watch("pictures", images) if images else None,
                     sandboxes=open_sandboxes(settings),
                     publisher=publisher,

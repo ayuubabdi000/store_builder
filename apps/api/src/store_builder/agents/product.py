@@ -54,6 +54,7 @@ from store_builder.marketplace.catalog import (
     within_limits,
 )
 from store_builder.marketplace.fake import NAME as FAKE
+from store_builder.sourcing.ranking import ranked, reason_for
 
 logger = logging.getLogger(__name__)
 SHOWN = 16  # results that the model chooses from
@@ -325,7 +326,7 @@ class Buyer:
 
     def fitting(self, results: Sequence[Candidate], category: Record) -> list[Candidate]:
         return suitable(
-            results,
+            ranked(results),
             self.plan["currency"],
             category["price_high_minor"],
             self.plan["quantity_limit"],
@@ -508,7 +509,7 @@ class Buyer:
                 },
             )
             products.append(product)
-            sources.append(self._source(product_id, listing))
+            sources.append(self._source(product_id, listing, chosen=bool(more.get("suggested"))))
             logger.info(
                 "product prepared", extra={**self.job.log_fields, "category": category["name"]}
             )
@@ -559,9 +560,12 @@ class Buyer:
         )
         return content, needs
 
-    def _source(self, product_id: UUID, listing: Listing) -> Record:
-        now = datetime.now(UTC)
+    def _source(self, product_id: UUID, listing: Listing, *, chosen: bool) -> Record:
+        """`chosen` if it was not the owner who took it. Then they can read why."""
+        now, facts = datetime.now(UTC), listing.facts.model_dump(exclude_none=True)
         return {
+            **({"facts": {**facts, "at": now}} if facts else {}),
+            **({"reason": reason_for(listing)} if chosen else {}),
             "_id": uuid5(NAMESPACE_URL, f"source/{product_id}"),
             "product_id": product_id,
             "marketplace": listing.marketplace,

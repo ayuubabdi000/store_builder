@@ -4,6 +4,8 @@ Kept results let a restarted job go on without paying for the same search again.
 """
 
 import asyncio
+import hashlib
+import json
 import logging
 from collections.abc import Awaitable, Callable, Iterable
 from datetime import UTC, datetime, timedelta
@@ -16,15 +18,18 @@ from store_builder.marketplace.base import (
     MARKETPLACES,
     Candidate,
     Listing,
+    ListingGone,
     Marketplace,
     SearchPhoto,
     SearchRefused,
     SearchUnavailable,
 )
+from store_builder.sourcing.ranking import fit_at
 
 logger = logging.getLogger(__name__)
 ATTEMPTS = 3
 KEEP = timedelta(days=7)
+SAME = timedelta(hours=24)  # so long an answer is used again for the same search
 
 
 class LimitReached(Exception):
@@ -36,14 +41,52 @@ async def _call[T](job: ClaimedJob, act: Callable[[], Awaitable[T]]) -> T:
         if not await job.may_search():
             raise LimitReached
         try:
-            return await act()
+            answer = await act()
+        except ListingGone:
+            await _count(job)  # this answer is paid for, too
+            raise
         except SearchRefused as refused:
             raise JobFailed(refused.code) from refused
         except SearchUnavailable as problem:
             logger.warning("search unavailable", extra={**job.log_fields, "reason": str(problem)})
             if attempt < ATTEMPTS:
                 await asyncio.sleep(job.services.retry_delay(attempt))
+        else:
+            await _count(job)
+            return answer
     raise JobFailed("search_unavailable")
+
+
+async def _count(job: ClaimedJob) -> None:
+    if job.services.answers:
+        await job.services.answers.count("searches", datetime.now(UTC))
+
+
+def _name(job: ClaimedJob, *about: object) -> bytes:
+    """The fingerprint of a search. It holds no owner and no store, and nobody can read it back."""
+    given = json.dumps([job.services.marketplace.name, *about])
+    return hashlib.sha256(given.encode()).digest()
+
+
+def _placed(found: list[Candidate]) -> list[Candidate]:
+    """With what the marketplace's own order says about how well each one fits."""
+    return [
+        one.model_copy(update={"fit": fit_at(position, paid=one.paid_place)})
+        for position, one in enumerate(found)
+    ]
+
+
+def _only(verified: bool, ready: bool) -> dict[str, bool]:
+    return {name: True for name, on in (("verified", verified), ("ready", ready)) if on}
+
+
+def _wanted(found: list[Candidate], verified: bool, ready: bool) -> list[Candidate]:
+    """What is not known is no yes, also if the service sent it all the same."""
+    return [
+        one
+        for one in found
+        if (one.facts.verified or not verified) and (one.facts.ready_to_ship or not ready)
+    ]
 
 
 async def search_text(
@@ -51,13 +94,31 @@ async def search_text(
     words: str,
     max_quantity: int | None,
     marketplaces: Iterable[Marketplace] = MARKETPLACES,
+    *,
+    verified: bool = False,
+    ready: bool = False,
 ) -> list[Candidate]:
-    """Searches the marketplaces side by side. Works while at least one of them answers."""
-    places = list(marketplaces)
-    search = job.services.marketplace.search_text
+    """Searches the marketplaces side by side. Works while at least one of them answers.
+
+    The same search within a day is not paid for twice, whoever asks (FR-1020).
+    """
+    only = _only(verified, ready)
+    # 1688 says neither of the two about its products.
+    places = [place for place in marketplaces if not only or place == "alibaba"]
+    search, answers = job.services.marketplace.search_text, job.services.answers
+    plain = " ".join(words.casefold().split())
 
     async def one(place: Marketplace) -> list[Candidate]:
-        return await _call(job, lambda: search(place, words, max_quantity))
+        name = _name(job, place, plain, max_quantity, sorted(only))
+        kept = await answers.kept(name, datetime.now(UTC)) if answers else None
+        if kept is not None:
+            return [Candidate.model_validate(item) for item in kept]
+        found = await _call(job, lambda: search(place, words, max_quantity, **only))
+        found = _wanted(_placed(found), verified, ready)
+        if answers:
+            until = datetime.now(UTC) + SAME
+            await answers.keep(name, [item.model_dump(mode="json") for item in found], until)
+        return found
 
     results = await asyncio.gather(*(one(place) for place in places), return_exceptions=True)
     found = [r for r in results if not isinstance(r, BaseException)]
@@ -73,12 +134,19 @@ async def search_text(
 
 
 async def search_image(
-    job: ClaimedJob, photo: SearchPhoto, max_quantity: int | None, places: Iterable[Marketplace]
+    job: ClaimedJob,
+    photo: SearchPhoto,
+    max_quantity: int | None,
+    places: Iterable[Marketplace],
+    *,
+    verified: bool = False,
+    ready: bool = False,
 ) -> list[Candidate]:
     """Alibaba finds similar photos. The titles of the best ones are then looked for on 1688."""
-    search = job.services.marketplace.search_image
-    similar = await _call(job, lambda: search("alibaba", photo, max_quantity)) or []
-    wanted = set(places)
+    search, only = job.services.marketplace.search_image, _only(verified, ready)
+    similar = await _call(job, lambda: search("alibaba", photo, max_quantity, **only)) or []
+    similar = _wanted(_placed(similar), verified, ready)
+    wanted = {place for place in places if not only or place == "alibaba"}
     found = [c for c in similar if c.marketplace in wanted]
     if "1688" in wanted:
         for title in dict.fromkeys(" ".join(c.title.split()[:6]) for c in similar[:2]):
@@ -93,8 +161,16 @@ async def search_image(
 
 
 async def get_details(job: ClaimedJob, candidate: Candidate) -> Listing | None:
+    """With what the search already knew about its supplier."""
     details = job.services.marketplace.get_details
-    return await _call(job, lambda: details(candidate.marketplace, candidate.listing_id))
+    try:
+        found = await _call(job, lambda: details(candidate.marketplace, candidate.listing_id))
+    except ListingGone:
+        return None
+    if found is None:
+        return None
+    facts = found.facts.or_else(candidate.facts)
+    return found.model_copy(update={"facts": facts, "fit": candidate.fit})
 
 
 async def keep(job: ClaimedJob, found: Iterable[Candidate], group: str = "") -> None:
@@ -114,7 +190,7 @@ async def keep(job: ClaimedJob, found: Iterable[Candidate], group: str = "") -> 
                 "marketplace": item.marketplace,
                 "listing_id": item.listing_id,
                 "details": {
-                    "candidate": item.model_dump(),
+                    "candidate": item.model_dump(mode="json"),
                     "group": group,
                     "position": position,
                     "provider": job.services.marketplace.name,

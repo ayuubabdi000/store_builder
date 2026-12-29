@@ -9,7 +9,7 @@ import httpx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from store_builder.core.database import JobQueueData
+from store_builder.core.database import AnswerData, JobQueueData
 from store_builder.deployments.fake import FakePublisher
 from store_builder.images.download import PhotoUnavailable
 from store_builder.jobs.services import Services
@@ -83,6 +83,7 @@ class Shop:
             publisher=self.publisher,
             publish_pause=0,
             retry_delay=lambda _: 0,
+            answers=AnswerData(self.db),
         )
 
     async def fetch_photo(self, address: str) -> bytes:

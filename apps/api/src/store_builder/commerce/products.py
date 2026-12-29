@@ -30,6 +30,7 @@ from store_builder.core.errors import AppError, not_found
 from store_builder.core.events import new_event
 from store_builder.images.storage import placeholder, supplier_photo_withdrawn
 from store_builder.jobs.queue import FAILURES, job_running, unfinished_job
+from store_builder.marketplace.base import Facts
 from store_builder.marketplace.catalog import (
     MAX_OPTIONS,
     MAX_VARIANTS,
@@ -141,6 +142,8 @@ class SourceView(PhotoView):
     cost_minor: int
     cost_currency: str
     min_quantity: int | None
+    facts: Facts
+    reason: str | None  # why it was chosen, if the owner did not choose it
 
 
 class Lowered(Strict):
@@ -316,12 +319,22 @@ def catalog_version(products: Sequence[Record]) -> str:
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()
 
 
+def _facts_of(source: Record) -> Facts:
+    """All unknown for products from before."""
+    kept = source.get("facts") or {}
+    return Facts.model_validate({name: kept.get(name) for name in Facts.model_fields})
+
+
 def _source_view(source: Record, helper: Record | None) -> SourceView | PhotoView:
     kind = PhotoView if helper else SourceView
     names = set(kind.model_fields) - {"photo_rights_confirmed"}
     confirmed = source.get("photo_rights_confirmed_at") is not None
     return kind.model_validate(
-        {**{name: source.get(name) for name in names}, "photo_rights_confirmed": confirmed}
+        {
+            **{name: source.get(name) for name in names},
+            "photo_rights_confirmed": confirmed,
+            **({} if helper else {"facts": _facts_of(source)}),
+        }
     )
 
 

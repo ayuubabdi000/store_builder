@@ -11,6 +11,8 @@ from store_builder.core.config import Settings
 from store_builder.marketplace.apish import ApishSearch
 from store_builder.marketplace.base import (
     MARKETPLACES,
+    Facts,
+    ListingGone,
     MarketplaceSearch,
     SearchPhoto,
     SearchRefused,
@@ -171,7 +173,6 @@ async def test_apish_problems(status: int, problem: Any) -> None:
 async def test_apish_finds_nothing_or_answers_nonsense() -> None:
     missing = apish(lambda _: httpx.Response(404, json={"error": "x"}))
     assert await missing.search_text("alibaba", "x", None) == []
-    assert await missing.get_details("1688", "1") is None
     for body in (b"<html>", b"[]"):
         broken = apish(lambda _, body=body: httpx.Response(200, content=body))
         with pytest.raises(SearchUnavailable):
@@ -216,3 +217,85 @@ async def test_the_fake_shows_every_kind_of_result() -> None:
     made_up = await fake.search_text("1688", "garden gnome", None)
     assert len(made_up) == 3
     assert await FakeSearch().get_details("1688", made_up[0].listing_id)  # after a restart
+
+
+FULL = {
+    **ALIBABA,
+    "ready_to_ship": True,
+    "delivery_estimate": "Delivery by Jan 08",
+    "supplier": {
+        "name": "Foshan Ltd.", "verified": True, "years": 9, "response_rate": "99.3%",
+        "response_time": "≤1h",
+    },
+    "reviews": {"score": 4.8, "count": 312, "product_score": 5},
+}  # fmt: skip
+
+
+def answering(body: Any, status: int = 200) -> ApishSearch:
+    return apish(lambda _: httpx.Response(status, json=body))
+
+
+async def test_facts_about_a_supplier() -> None:
+    """As their description of 2026-12-29 writes them."""
+    [found] = await answering({"products": [FULL]}).search_text("alibaba", "case", None)
+    assert found.facts == Facts(
+        verified=True, ready_to_ship=True, years=9, score=480, count=312, response=99,
+        delivery="Delivery by Jan 08",
+    )  # fmt: skip
+    offer = {**OFFER, "years_on_platform": 7, "powerful_merchant": True, "tags": ["48小时发货"]}
+    [other] = await answering({"items": [offer]}).search_text("1688", "case", None)
+    assert other.facts == Facts(years=7)  # a "powerful merchant" is not a verified one
+
+    supplier = {"name": "S", "verified": False, "years": 3, "on_time_delivery": "99.1%",
+                "rating": 4.9, "rated_orders": 40}  # fmt: skip
+    details = {**ANSWERS["/alibaba/v1/product"], "supplier": supplier}
+    listing = await answering(details).get_details("alibaba", "1")
+    assert listing and listing.facts == Facts(
+        verified=False, years=3, on_time=99, score=490, count=40
+    )
+    rated = {**ANSWERS["/1688/v1/product"], "rating": {"score": 4.5, "reviews": 88}}
+    listing = await answering(rated).get_details("1688", "1")
+    assert listing and listing.facts == Facts(score=450, count=88)
+
+
+@pytest.mark.parametrize(
+    "strange",
+    [
+        {"supplier": None, "reviews": None, "ready_to_ship": None, "delivery_estimate": None},
+        {"supplier": "x", "reviews": [], "ready_to_ship": "yes", "delivery_estimate": 5},
+        {"supplier": {"verified": 1, "years": -1, "response_rate": "fast"}, "reviews": {}},
+        {"supplier": {"years": True, "response_rate": "140%"}, "reviews": {"score": 5}},
+        {"supplier": {"years": 999}, "reviews": {"score": 9, "count": 5}},
+        {"supplier": {}, "reviews": {"score": 5, "count": 0}, "delivery_estimate": "  "},
+    ],
+)
+async def test_a_strange_fact_is_not_known(strange: Any) -> None:
+    """And it never costs us the product."""
+    body = {"products": [{**FULL, "ready_to_ship": None, "delivery_estimate": None, **strange}]}
+    [found] = await answering(body).search_text("alibaba", "case", None)
+    assert found.facts == Facts()
+
+
+async def test_only_what_somebody_vouches_for() -> None:
+    sent: list[httpx.Request] = []
+
+    def keep(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return httpx.Response(200, json={"products": [FULL]})
+
+    search = apish(keep)
+    await search.search_text("alibaba", "mug", None, verified=True, ready=True)
+    await search.search_image("alibaba", SearchPhoto(b"x", "https://a.test/x"), None, ready=True)
+    assert await search.search_text("1688", "mug", None, verified=True) == []
+    assert [dict(one.url.params) for one in sent] == [
+        {"q": "mug", "verified_supplier": "true", "ready_to_ship": "true"},
+        {"url": "https://a.test/x", "ready_to_ship": "true"},
+    ]
+
+
+async def test_a_removed_product_is_not_the_same_as_a_wrong_question() -> None:
+    for place in MARKETPLACES:
+        with pytest.raises(ListingGone):
+            await answering({"error": "gone"}, 404).get_details(place, "1")
+        assert await answering({"error": "bad id"}, 400).get_details(place, "1") is None
+        assert await answering({"error": "nothing"}, 404).search_text(place, "x", None) == []

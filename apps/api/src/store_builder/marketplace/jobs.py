@@ -12,6 +12,7 @@ from store_builder.marketplace.base import Candidate, SearchPhoto
 from store_builder.marketplace.catalog import convert
 from store_builder.marketplace.fake import NAME as FAKE
 from store_builder.marketplace.photos import new_token
+from store_builder.sourcing.ranking import ranked
 
 LINK_WORKS = timedelta(minutes=15)
 
@@ -25,19 +26,23 @@ async def _search(job: ClaimedJob) -> None:
         wanted = job.input
         if await job.store.find_one("product_candidates", {"job_id": job.id}):
             return  # already saved, just before a restart
+        only = {
+            "verified": bool(wanted.get("only_verified")),
+            "ready": bool(wanted.get("only_ready")),
+        }
         try:
             if wanted.get("by_photo"):
                 photo = await _photo(job)
                 found = await finding.search_image(
-                    job, photo, wanted["max_quantity"], wanted["marketplaces"]
+                    job, photo, wanted["max_quantity"], wanted["marketplaces"], **only
                 )
             else:
                 found = await finding.search_text(
-                    job, wanted["words"], wanted["max_quantity"], wanted["marketplaces"]
+                    job, wanted["words"], wanted["max_quantity"], wanted["marketplaces"], **only
                 )
         except finding.LimitReached:
             raise JobFailed("search_unavailable") from None
-        await finding.keep(job, [c for c in found if _fits(c, job)][:60])
+        await finding.keep(job, ranked(c for c in found if _fits(c, job))[:60])
 
 
 def _fits(item: Candidate, job: ClaimedJob) -> bool:
