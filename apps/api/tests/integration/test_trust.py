@@ -31,17 +31,15 @@ def change(owner: Owner, store: Store, update: dict) -> None:
     owner.call(go)
 
 
-def test_publishing_needs_a_contact(shop: Shop) -> None:
+def test_publishing_writes_the_contact(shop: Shop) -> None:
     version = created(shop)
 
     async def forget() -> None:
         await shop.db["stores"].update_many({}, {"$unset": {"contact": 1}})
 
     shop.call(forget)
-    refused = deploy(shop, version)
-    assert refused.status_code == 409 and code(refused) == "contact_missing"
-    assert shop.client.put(f"{shop.path}/contact", json=CONTACT).status_code == 200
     assert deploy(shop, version).status_code == 202
+    assert shop.client.get(f"{shop.path}/contact").json()["contact"]["email"] == "owner@example.com"
 
 
 def test_the_contact(owner: Owner, app: FastAPI, client: TestClient) -> None:

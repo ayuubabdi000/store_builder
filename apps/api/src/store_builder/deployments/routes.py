@@ -1,7 +1,7 @@
 """Approving a version for publishing, and what became of it (FR-032 to FR-034)."""
 
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -10,14 +10,14 @@ from fastapi import APIRouter, Request
 from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import Accounts, CurrentUser
 from store_builder.core.config import Settings
-from store_builder.core.database import HostedData
+from store_builder.core.database import CreditData, HostedData
 from store_builder.core.errors import AppError, not_found
 from store_builder.deployments.providers import api_address
 from store_builder.deployments.service import DEPLOYMENTS, approve_and_queue, passed_checks
 from store_builder.jobs.queue import FAILURES
 from store_builder.sandbox.provider import MOST_SHOPS
 from store_builder.trust.checking import need_allowed_store
-from store_builder.trust.contact import need_contact
+from store_builder.trust.contact import write_contact
 from store_builder.workspaces.access import Workspace, closed_for
 
 logger = logging.getLogger(__name__)
@@ -105,7 +105,10 @@ async def deploy(
             "Your store is safe. You can publish it once a hosting service is connected.",
             work_saved=True,
         )
-    if "confirmed_at" not in (await accounts.about_user(user.id) or {}):
+    # From the day of credits, publishing needs a paid plan instead (009, FR-808).
+    credits: CreditData = request.app.state.credits
+    paid = await credits.prices(datetime.now(UTC)) is not None
+    if not paid and "confirmed_at" not in (await accounts.about_user(user.id) or {}):
         raise AppError(
             409,
             "not_confirmed",
@@ -113,7 +116,6 @@ async def deploy(
             "Open the link in our message, or ask for a new one under “Your account”.",
             work_saved=True,
         )
-    need_contact(workspace.record["store"])
     await need_allowed_store(workspace.store)
     hosted: HostedData = request.app.state.hosted
     if (
@@ -127,6 +129,7 @@ async def deploy(
             "Your store is safe, and you can still use its private preview.",
             work_saved=True,
         )
+    await write_contact(workspace, accounts, user, request)
     job = await approve_and_queue(
         workspace.store, wanted, user.id, settings.deployment_provider, api_address(settings)
     )
