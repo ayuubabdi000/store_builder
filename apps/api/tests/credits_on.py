@@ -1,8 +1,9 @@
 """Switches credits on for a browser test. It refuses every database that is not for tests.
 
-From apps/api: uv run python -m tests.credits_on on 30 | price create_brand 4 | off
-"on" gives the newest account a running plan with so many credits. "price" changes one price at
-once. The operator's own pages for this come later (T775 and T777 of 008).
+From apps/api: uv run python -m tests.credits_on day | on 30 | price create_brand 4 | off
+"day" only switches them on. "on" also gives the newest account a running plan with so many credits.
+"price" changes one price at once. The operator's own pages for this come later
+(T775 and T777 of 008).
 """
 
 import asyncio
@@ -32,6 +33,8 @@ async def main(what: str, *more: str) -> None:
             await database["prices"].insert_one(
                 {"_id": uuid4(), "begins": now, "created_at": now, "credits": prices}
             )
+        elif what == "day":
+            await switch_on(database)
         else:
             [newest] = await database["users"].find().sort("created_at", -1).limit(1).to_list()
             await give_plan(database, newest["_id"], int(more[0]))

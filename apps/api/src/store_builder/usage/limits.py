@@ -49,6 +49,11 @@ class Allowance:
     # From the day on which credits begin (008), work costs credits, and only stores are limited.
     prices: dict[str, int] | None = None
     agreed: int | None = None  # the price that was on the button
+    runs: bool = True  # whether a plan is paid now. Asked again when work really begins.
+
+    @property
+    def needs_plan(self) -> bool:
+        return self.prices is not None and not self.runs
 
 
 def month_of(now: datetime) -> str:
@@ -72,7 +77,10 @@ async def allowance_of(
     if settings.owner_limits == "off" or is_operator(settings, email):
         return None
     limits = {**NORMAL, **await usage.limits_of(account_id)}
-    return Allowance(account_id, limits, await usage.prices(datetime.now(UTC)))
+    now = datetime.now(UTC)
+    return Allowance(
+        account_id, limits, await usage.prices(now), runs=await usage.has_plan(account_id, now)
+    )
 
 
 WHAT = {
@@ -122,12 +130,14 @@ async def use_of(usage: UsageData, allowance: Allowance | None) -> dict[str, Rec
 # Credits (008)
 
 
-def no_plan() -> AppError:
+def no_plan(*, helper: bool = False) -> AppError:
     return AppError(
         409,
         "no_plan",
         "This needs a plan that is paid.",
-        "Look at “Your plan” in your account. Everything that you made is safe.",
+        "Ask the owner of this store."
+        if helper
+        else "Choose one under “Your plan”. Everything that you made is safe.",
         work_saved=True,
     )
 

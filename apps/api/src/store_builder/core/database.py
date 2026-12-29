@@ -200,7 +200,8 @@ class Take:
 
 @dataclass(frozen=True)
 class Hold:
-    """Takes the price of work from the owner's credits. Without enough, nothing is saved."""
+    """Takes the price of work from the owner's credits. Without enough, or without a running plan,
+    nothing is saved. The price can be 0."""
 
     account_id: UUID
     amount: int
@@ -1114,6 +1115,9 @@ class UsageData:
     async def prices(self, now: datetime) -> dict[str, int] | None:
         return await CreditData(self._database).prices(now)
 
+    async def has_plan(self, account_id: UUID, now: datetime) -> bool:
+        return await CreditData(self._database).runs(account_id, now)
+
     async def limits_of(self, account_id: UUID) -> dict[str, int]:
         """The numbers for everybody, then of the plan, and then those for this person."""
         everybody = await self._database["settings"].find_one({"_id": "owners"}) or {}
@@ -1462,6 +1466,8 @@ class CreditData:
         now, key = datetime.now(UTC), f"hold:{part.job_id}"
         if not await self.runs(part.account_id, now, session):
             raise NoPlan
+        if not part.amount:  # free, but only with a plan
+            return
         about = {"job_id": part.job_id, "on_store": store_id, "work": part.work, "by": part.by}
         purses = await self.change(
             part.account_id, now, key, lambda book: book.hold(part.amount, key, **about), session
@@ -2228,18 +2234,14 @@ class PlanData:
         return await found.limit(100).to_list()
 
     async def add_plan(self, plan: Record) -> None:
-        try:
-            await self._database["plans"].insert_one(plan)
-        except DuplicateKeyError as exc:
-            raise DuplicateRecord("plans") from exc
+        await self._database["plans"].insert_one(plan)
 
     async def change_plan(self, plan_id: UUID, plan: Record) -> bool:
-        query = {"_id": plan_id, "free": plan["free"]}
-        change = {"$set": {**plan, "updated_at": datetime.now(UTC)}}
-        try:
-            return (await self._database["plans"].update_one(query, change)).matched_count == 1
-        except DuplicateKeyError as exc:
-            raise DuplicateRecord("plans") from exc
+        change: Record = {"$set": {**plan, "updated_at": datetime.now(UTC)}}
+        if "credits" not in plan:
+            change["$unset"] = {"credits": 1}
+        same = {"_id": plan_id, "free": False}
+        return (await self._database["plans"].update_one(same, change)).matched_count == 1
 
     async def how_to_pay(self) -> str | None:
         found = await self._database["settings"].find_one({"_id": "owners"}) or {}
@@ -2425,23 +2427,6 @@ class PlanData:
             if "unpaid" in store.get("closed_for", []):
                 share = (account_id, limits.get("online", 1))
                 await leaving.lift_or_wait(store["_id"], "unpaid", places, share)
-
-    async def begin_free(self, operator: str, now: datetime) -> int:
-        """Everybody without a plan gets the free one. Nobody ever gets it twice."""
-        free = await self._database["plans"].find_one({"free": True, "state": "offered"})
-        if free is None:
-            return 0
-        plan = {
-            "name": free["name"],
-            "limits": free["limits"],
-            "since": now,
-            "paid_until": now + timedelta(days=free["free_days"]),
-            "warned": [],
-            "stopped": False,
-        }
-        new = {"plan": {"$exists": False}, "email": {"$ne": operator}, "waiting": {"$ne": True}}
-        done = await self._database["users"].update_many(new, {"$set": {"plan": plan}})
-        return done.modified_count
 
     async def ending(self, before: datetime) -> list[Record]:
         query = {"plan.paid_until": {"$lte": before}, "plan.stopped": False}

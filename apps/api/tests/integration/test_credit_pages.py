@@ -79,13 +79,13 @@ def test_the_price_that_was_on_the_button(shop: Shop, account: UUID) -> None:
 
 def test_all_prices(shop: Shop, account: UUID) -> None:
     found = shop.client.get(f"{shop.path}/prices").json()
-    assert found == {"on": True, "prices": {**found["prices"], **FIRST}, "left": 300}
+    assert found == {"on": True, "prices": {**found["prices"], **FIRST}, "left": 300, "runs": True}
     assert found["prices"]["update_store"] == 0
 
 
 def test_before_the_day(shop: Shop) -> None:
     assert shop.client.get(f"{shop.path}/prices").json() == {
-        "on": False, "prices": {}, "left": None,
+        "on": False, "prices": {}, "left": None, "runs": True,
     }  # fmt: skip
     seen = mine(shop)
     assert (seen["on"], seen["left"], seen["changes"]) == (False, 0, [])

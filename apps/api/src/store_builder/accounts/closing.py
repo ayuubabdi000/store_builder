@@ -12,7 +12,7 @@ from store_builder.core.errors import AppError
 from store_builder.core.events import new_event
 from store_builder.sandbox.provider import MOST_SHOPS
 from store_builder.trust.contact import need_contact
-from store_builder.usage.limits import Allowance, limit_reached
+from store_builder.usage.limits import Allowance, limit_reached, no_plan
 from store_builder.workspaces.access import OwnedWorkspace, Workspace, closed_for
 
 logger = logging.getLogger(__name__)
@@ -75,6 +75,8 @@ async def put_back(workspace: Workspace, user: CurrentUser, request: Request) ->
     leaving: LeavingData = request.app.state.leaving
     settings: Settings = request.app.state.settings
     share: Allowance | None = workspace.store.allowance
+    if share and share.needs_plan:
+        raise no_plan()
     try:
         opened = await leaving.lift(
             workspace.store.store_id,

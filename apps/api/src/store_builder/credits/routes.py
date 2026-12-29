@@ -55,6 +55,7 @@ class PricesView(Strict):
     on: bool
     prices: dict[str, int]
     left: int | None  # only for the owner
+    runs: bool  # without a paid plan, no AI work and no publishing begins
 
 
 def data_of(request: Request) -> CreditData:
@@ -108,8 +109,9 @@ async def prices(workspace: Workspace, user: CurrentUser, request: Request) -> P
     """For the buttons. Helpers get no number of the owner's credits."""
     share = await allowance(request, await payer(workspace, request, user))
     if share is None or share.prices is None:
-        return PricesView(on=False, prices={}, left=None)
+        return PricesView(on=False, prices={}, left=None, runs=True)
     left = None
     if workspace.helper is None:
         left = (await data_of(request).read(user.id, datetime.now(UTC))).left
-    return PricesView(on=True, prices={**dict.fromkeys(FREE, 0), **share.prices}, left=left)
+    every = {**dict.fromkeys(FREE, 0), **share.prices}
+    return PricesView(on=True, prices=every, left=left, runs=share.runs)

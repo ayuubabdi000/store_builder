@@ -41,11 +41,17 @@ async def left(database: Database, account_id: UUID) -> int:
 
 async def begin(database: Database, account_id: UUID, kind: str = "edit_store",
                 agreed: int | None = 12, by: UUID | None = None, store_id: UUID | None = None,
-                needs: Needs | None = None) -> tuple[StoreData, dict[str, Any]]:  # fmt: skip
-    """Work in a store, with the price that was on the button."""
+                needs: Needs | None = None, runs: bool | None = None,
+                ) -> tuple[StoreData, dict[str, Any]]:  # fmt: skip
+    """Work in a store, with the price that was on the button.
+
+    `runs` is what was true when the request began. Without it, the database is asked.
+    """
     store = StoreData(database, store_id or uuid4())
     prices = await CreditData(database).prices(datetime.now(UTC))
-    store.allowance = Allowance(account_id, NORMAL, prices, agreed)
+    if runs is None:
+        runs = await CreditData(database).runs(account_id, datetime.now(UTC))
+    store.allowance = Allowance(account_id, NORMAL, prices, agreed, runs)
     return store, await enqueue(store, kind, 1, by or account_id, needs=needs)
 
 

@@ -19,6 +19,8 @@ FIRST = {
 EACH_PICTURE = frozenset({"create_missing_images"})  # the price counts for each of them
 # No AI, or only in a rare case. A new kind of work must be here or above, or a test fails.
 FREE = frozenset({"update_store", "publish_store", "use_supplier_photo"})
+# Uses no AI and puts nothing online, so it is work by hand. All other work needs a running plan.
+WITHOUT_PLAN = frozenset({"use_supplier_photo"})
 
 
 def price_of(kind: str, pictures: int = 1, prices: dict[str, int] = FIRST) -> int:

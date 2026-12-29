@@ -26,7 +26,7 @@ from store_builder.core.database import (
 )
 from store_builder.core.errors import AppError
 from store_builder.core.events import EventType, new_event
-from store_builder.credits.prices import price_of
+from store_builder.credits.prices import WITHOUT_PLAN, price_of
 from store_builder.credits.purses import NoCredits, NoPlan
 from store_builder.jobs.services import Services
 from store_builder.usage.limits import (
@@ -259,7 +259,7 @@ async def enqueue(
     event = new_event("job.queued", job_id=job["_id"], user_id=user_id, kind=kind)
     needs = needs or NEEDS.get(kind, NOTHING)
     taken = await _share(store, kind, needs)
-    price = await _price(store, kind, needs)
+    price = await _price(store, kind, needs, user_id)
     if taken:
         job["reserved"] = {
             **{name: taken.amounts.get(name, 0) for name in COUNTED},
@@ -268,8 +268,9 @@ async def enqueue(
         }
         job["settled"] = False
         together = [taken, *together]
-        if price:
-            job["reserved"] |= {"credits": price, "purses": []}
+        if store.allowance.prices is not None and kind not in WITHOUT_PLAN:
+            if price:
+                job["reserved"] |= {"credits": price, "purses": []}
             held = Hold(taken.account_id, price, job["_id"], kind, user_id)
             together = [held, *together]
     try:
@@ -285,16 +286,20 @@ async def enqueue(
         if running := await unfinished_job(store):
             raise job_running(running) from None
         if isinstance(short, NoPlan):
-            raise no_plan() from None
+            raise no_plan(helper=user_id != store.allowance.account_id) from None
         raise no_credits(short, helper=user_id != store.allowance.account_id) from None
     return job
 
 
-async def _price(store: StoreData, kind: str, needs: Needs) -> int:
+async def _price(store: StoreData, kind: str, needs: Needs, user_id: UUID) -> int:
     """What this costs in credits. Nothing before their day, and nothing for the operator."""
     allowance: Allowance | None = store.allowance
     if allowance is None or allowance.prices is None:
         return 0
+    if allowance.needs_plan and kind not in WITHOUT_PLAN:
+        if running := await unfinished_job(store):
+            raise job_running(running)
+        raise no_plan(helper=user_id != allowance.account_id)
     price = price_of(kind, needs.pictures, allowance.prices)
     if price and price != allowance.agreed:
         if running := await unfinished_job(store):
