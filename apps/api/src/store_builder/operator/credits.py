@@ -1,20 +1,25 @@
 """What AI work costs the operator, and what it brings in (008, FR-713). Nobody else sees it."""
 
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Self
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Query, Request
-from pydantic import Field
+from pydantic import Field, StringConstraints, model_validator
 
 from store_builder.agents.schemas import Strict
-from store_builder.core.database import CostData, CreditData, Record
-from store_builder.credits.costs import CREDIT, MILLION
+from store_builder.core.database import AccessData, CostData, CreditData, Record
+from store_builder.core.days import add_months
+from store_builder.core.errors import AppError, not_found
+from store_builder.credits.costs import CREDIT, MILLION, is_dear, percent_of
 from store_builder.credits.offer import Pack
-from store_builder.credits.prices import FIRST, FREE
+from store_builder.credits.prices import FIRST
+from store_builder.credits.purses import Ledger, NoCredits
 from store_builder.usage.limits import month_of, next_month
 
 router = APIRouter(tags=["operator"])  # inside of the operator's own, behind its gate
 Charged = Annotated[int, Field(ge=0, le=1_000 * MILLION)]
+LASTS = 12  # months, as those that are bought
 SHOWN = ("input", "output", "search", "picture")
 
 
@@ -50,6 +55,111 @@ async def set_provider_costs(body: ProviderCosts, request: Request) -> Record | 
     return await _charged(request)
 
 
+class Prices(Strict):
+    credits: dict[str, Annotated[int, Field(ge=0, le=1_000)]]
+
+    @model_validator(mode="after")
+    def all_kinds(self) -> Self:
+        if set(self.credits) != set(FIRST):
+            raise ValueError("Every kind of AI work needs its price, and nothing else has one.")
+        return self
+
+
+@router.get("/prices")
+async def prices(request: Request) -> Record:
+    """What work costs owners now, and what was announced."""
+    credits: CreditData = request.app.state.credits
+    now = datetime.now(UTC)
+    return {"now": await credits.price_list(now), "next": await credits.told_prices(now)}
+
+
+@router.put("/prices")
+async def set_prices(body: Prices, request: Request) -> Record:
+    """Cheaper ones count at once, and dearer ones after 7 days."""
+    credits: CreditData = request.app.state.credits
+    await credits.set_prices(body.credits, datetime.now(UTC))
+    await request.app.state.access.note("prices_changed")
+    return await prices(request)
+
+
+class Gift(Strict):
+    amount: Annotated[int, Field(ge=-100_000, le=100_000)]  # less than 0 takes them away
+    why: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+    turn: Annotated[int, Field(ge=0)]  # the newest change that the operator has seen
+
+    @model_validator(mode="after")
+    def something(self) -> Self:
+        if self.amount == 0:
+            raise ValueError("Say how many credits.")
+        return self
+
+
+class _Changed(Exception):
+    """Something was written down since the operator looked, such as the same gift."""
+
+
+@router.post("/accounts/{account_id}/credits", status_code=204)
+async def give(account_id: UUID, body: Gift, request: Request) -> None:
+    """An apology, or taking back what was a mistake. The owner reads the reason too."""
+    if account_id == request.state.operator_id:
+        raise AppError(409, "yourself", "This is your own account.", "Nothing is limited for you.")
+    access: AccessData = request.app.state.access
+    if await access.user({"_id": account_id}) is None:
+        raise not_found()
+    credits: CreditData = request.app.state.credits
+    now, key = datetime.now(UTC), f"operator:{uuid4()}"
+
+    def act(book: Ledger) -> None:
+        if book.turn != body.turn:
+            raise _Changed
+        if body.amount > 0:
+            book.add("given", body.amount, add_months(now, LASTS), key, why=body.why)
+        else:
+            book.remove(-body.amount, key, why=body.why)
+
+    try:
+        await credits.change(account_id, now, key, act)
+    except NoCredits as few:
+        raise AppError(
+            409, "not_so_many", f"Only {few.left} are left.", "Take away at most so many."
+        ) from None
+    except _Changed:
+        raise AppError(
+            409,
+            "credits_changed",
+            "These credits have changed since you opened the page.",
+            "Look at them again. Perhaps it was done already.",
+        ) from None
+    what = "credits_given" if body.amount > 0 else "credits_removed"
+    await access.note(what, account_id, reason=f"{abs(body.amount)}. {body.why}"[:500])
+
+
+async def account_credits(request: Request, account_id: UUID) -> Record:
+    """For the page of one account: what is left, and the newest changes."""
+    credits: CreditData = request.app.state.credits
+    now = datetime.now(UTC)
+    book = await credits.read(account_id, now)
+    shown = ("turn", "at", "what", "amount", "after", "work", "why")
+    return {
+        "left": book.left,
+        "runs": await credits.runs(account_id, now),
+        "turn": book.turn,
+        "changes": [
+            {name: one.get(name) for name in shown}
+            for one in await credits.listed(account_id, None, 10)
+        ],
+    }
+
+
+async def dear_kinds(request: Request) -> list[Record]:
+    """Work of this month whose cost is more than 30 percent of what its credits bring in."""
+    credits: CreditData = request.app.state.credits
+    now = datetime.now(UTC)
+    kinds = _kinds(await data_of(request).month(month_of(now)), await credits.price_list(now))
+    found = [{"kind": one["kind"], "percent": one["percent"]} for one in kinds if one["dear"]]
+    return sorted(found, key=lambda one: -one["percent"])
+
+
 class Selling(Strict):
     pack: Pack | None  # None: no extra credits are sold
 
@@ -80,14 +190,13 @@ async def earnings(
     data = data_of(request)
     parts = await data.month(month)
     money = await data.money(begins, next_month(begins))
-    kinds = [
-        _kind(name, [one for one in parts if one["_id"]["kind"] == name])
-        for name in sorted({one["_id"]["kind"] for one in parts})
-    ]
-    kinds = [one for one in kinds if one["price"] or one["cost"] or one["text"]]
+    credits: CreditData = request.app.state.credits
+    now = datetime.now(UTC)
+    kinds = _kinds(parts, await credits.price_list(now))
     cost = sum(one["cost"] for one in kinds)
     return {
         "month": month,
+        "on": await credits.prices(now) is not None,
         "provider": await _charged(request),
         "kinds": sorted(kinds, key=lambda one: (-one["cost"], one["kind"])),
         "cost": cost,
@@ -99,7 +208,15 @@ async def earnings(
     }
 
 
-def _kind(name: str, parts: list[Record]) -> Record:
+def _kinds(parts: list[Record], prices: dict[str, int]) -> list[Record]:
+    names = sorted({one["_id"]["kind"] for one in parts})
+    kinds = [
+        _kind(name, [one for one in parts if one["_id"]["kind"] == name], prices) for name in names
+    ]
+    return [one for one in kinds if one["price"] or one["cost"] or one["text"]]
+
+
+def _kind(name: str, parts: list[Record], prices: dict[str, int]) -> Record:
     def add(field: str, only: str | None = None) -> int:
         return sum(one[field] for one in parts if only in (None, one["_id"]["ended"]))
 
@@ -107,9 +224,14 @@ def _kind(name: str, parts: list[Record]) -> Record:
     known = count - add("without_cost")
     dearest = [one["highest"] for one in parts if one["highest"] is not None]
     cost, text = add("cost"), add("input") + add("output")
+    # Succeeded, and brought in nothing: that is the operator's own work, and no wrong price.
+    own = [one for one in parts if one["_id"]["ended"] == "succeeded" and not one["_id"]["paid"]]
+    counts, brings = cost - sum(one["cost"] for one in own), add("credits") * CREDIT
     return {
         "kind": name,
-        "price": 0 if name in FREE else FIRST.get(name, 0),
+        "percent": percent_of(counts, brings),
+        "dear": is_dear(counts, brings),
+        "price": prices.get(name, 0),
         "count": count,
         "failed": add("count", "failed"),
         "cost": cost,
@@ -123,5 +245,5 @@ def _kind(name: str, parts: list[Record]) -> Record:
         "searches": add("searches"),
         "pictures": add("pictures"),
         "credits": add("credits"),
-        "brings": add("credits") * CREDIT,
+        "brings": brings,
     }

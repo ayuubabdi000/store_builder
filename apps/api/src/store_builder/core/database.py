@@ -26,7 +26,7 @@ from pymongo.errors import BulkWriteError, ConnectionFailure, DuplicateKeyError,
 from store_builder.core.days import add_months
 from store_builder.credits.costs import cost_of, entry_of
 from store_builder.credits.months import months_of
-from store_builder.credits.prices import FIRST
+from store_builder.credits.prices import FIRST, NOTICE
 from store_builder.credits.purses import Ledger, NoPlan
 
 logger = logging.getLogger(__name__)
@@ -1275,7 +1275,8 @@ class CostData:
         """One entry for each finished job, with the prices of now. Safe to repeat."""
         if job is None or job["status"] not in _OVER:
             return
-        entry = entry_of(job, job.get("finished_at") or datetime.now(UTC))
+        prices = await CreditData(self._database).price_list(datetime.now(UTC))
+        entry = entry_of(job, job.get("finished_at") or datetime.now(UTC), prices)
         if "credits" in job.get("reserved", {}):  # what was really charged
             entry["credits"] = job["reserved"]["credits"] if job["reserved"]["purses"] else 0
         if provider := await self.provider(datetime.now(UTC)):
@@ -1334,7 +1335,11 @@ class CostData:
                 {"$match": {"month": month}},
                 {
                     "$group": {
-                        "_id": {"kind": "$kind", "ended": "$ended"},
+                        "_id": {
+                            "kind": "$kind",
+                            "ended": "$ended",
+                            "paid": {"$gt": ["$credits", 0]},
+                        },
                         "count": {"$sum": 1},
                         "highest": {"$max": "$cost"},
                         "most_text": {"$max": {"$add": ["$input", "$output"]}},
@@ -1445,14 +1450,53 @@ class CreditData:
 
     async def prices(self, now: datetime) -> dict[str, int] | None:
         """What each kind of work costs now. None before the day that the operator has chosen."""
+        begins = await self.begins()
+        return None if begins is None or begins > now else await self.price_list(now)
+
+    async def begins(self) -> datetime | None:
+        """The day on which credits begin, if the operator has chosen one."""
         found = await self._database["settings"].find_one({"_id": "owners"}) or {}
-        begins = found.get("credits_from")
-        if begins is None or begins > now:
-            return None
+        day: datetime | None = found.get("credits_from")
+        return day
+
+    async def price_list(self, now: datetime) -> dict[str, int]:
+        """The prices of now, whether anybody pays them already or not."""
         newest = await self._database["prices"].find_one(
-            {"begins": {"$lte": now}}, sort=[("begins", -1), ("_id", -1)]
+            {"begins": {"$lte": now}}, sort=[("begins", -1), ("created_at", -1), ("_id", -1)]
         )
         return {**FIRST, **(newest["credits"] if newest else {})}
+
+    async def told_prices(self, now: datetime) -> Record | None:
+        """Prices that were announced, and have not begun. There is at most one such list."""
+        found = await self._database["prices"].find_one({"begins": {"$gt": now}})
+        return found and {"begins": found["begins"], "credits": {**FIRST, **found["credits"]}}
+
+    async def set_prices(self, wanted: dict[str, int], now: datetime) -> None:
+        """Cheaper ones count at once. Dearer ones a week after owners could read them (FR-712).
+
+        A list that was announced is replaced, and never one that has begun.
+        """
+        present, told = await self.price_list(now), await self.told_prices(now)
+        waits = await self.begins() is not None  # before that, nobody knows or pays any price
+        at_once = {k: min(v, present[k]) if waits else v for k, v in wanted.items()}
+        lists = []
+        if at_once != present:
+            lists.append({"_id": uuid4(), "begins": now, "created_at": now, "credits": at_once})
+        if wanted != at_once:
+            known = told and all(
+                wanted[kind] <= max(price, present[kind]) for kind, price in told["credits"].items()
+            )
+            begins = told["begins"] if told and known else now + NOTICE
+            lists.append({"_id": uuid4(), "begins": begins, "created_at": now, "credits": wanted})
+
+        async def work(session: AsyncClientSession) -> None:
+            prices = self._database["prices"]
+            await prices.delete_many({"begins": {"$gt": now}}, session=session)
+            if lists:
+                await prices.insert_many(lists, session=session)
+
+        if told is None or told["credits"] != wanted or at_once != present:
+            await _together(self._database, work)
 
     async def runs(
         self, account_id: UUID, now: datetime, session: AsyncClientSession | None = None

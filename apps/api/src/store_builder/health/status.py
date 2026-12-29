@@ -27,6 +27,7 @@ from store_builder.core.database import (
     connect,
     is_ready,
 )
+from store_builder.credits.routes import next_prices
 from store_builder.usage.limits import COUNTED, NEAR, use_of
 from store_builder.workspaces.access import allowance
 
@@ -184,7 +185,9 @@ async def notes(user: CurrentUser, request: Request) -> dict[str, object]:
     credits = CreditData(request.app.state.mongo[settings.mongodb_database])
     left = await credits.low(user.id, now) if share and share.prices is not None else None
     few = None if left is None else {"left": left}
-    return {"trouble": trouble, "near": near, "plan": note, "credits": few}
+    told = await next_prices(credits, now) if share and share.prices is not None else None
+    dearer = {"begins": told.begins} if told else None
+    return {"trouble": trouble, "near": near, "plan": note, "credits": few, "dearer": dearer}
 
 
 def in_words(parts: list[str]) -> str:

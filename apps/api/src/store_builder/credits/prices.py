@@ -3,6 +3,8 @@
 These are the first prices. Nobody pays them before the day that the operator chooses.
 """
 
+from datetime import timedelta
+
 FIRST = {
     "create_store": 15,
     "create_brand": 3,
@@ -16,6 +18,7 @@ FIRST = {
     "build_store": 12,
     "edit_store": 12,
 }
+NOTICE = timedelta(days=7)  # owners read a higher price so long before it counts
 EACH_PICTURE = frozenset({"create_missing_images"})  # the price counts for each of them
 # No AI, or only in a rare case. A new kind of work must be here or above, or a test fails.
 FREE = frozenset({"update_store", "publish_store", "use_supplier_photo"})

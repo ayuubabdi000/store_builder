@@ -44,6 +44,11 @@ class ChangeView(Strict):
     why: str | None = None
 
 
+class NextPrices(Strict):
+    begins: datetime
+    credits: dict[str, int]  # only what becomes dearer
+
+
 class CreditsView(Strict):
     on: bool  # whether AI work costs credits now
     runs: bool  # without a running plan, all of them wait
@@ -53,6 +58,8 @@ class CreditsView(Strict):
     next: NextMonth | None
     changes: list[ChangeView]  # the newest first
     more: bool
+    prices: dict[str, int]  # of each kind of work now. Nothing before credits begin.
+    next_prices: NextPrices | None
     offer: Pack | None
     how_to_pay: str | None
     reason: str
@@ -100,6 +107,8 @@ async def view(request: Request, user: User, before: int | None = None) -> Credi
         **{name: getattr(more, name) for name in Buying.model_fields},
         on=on,
         runs=runs,
+        prices=(share.prices or {}) if share else {},
+        next_prices=await next_prices(data, now) if on else None,
         left=book.left,
         month=month,
         others=[
@@ -110,6 +119,12 @@ async def view(request: Request, user: User, before: int | None = None) -> Credi
         changes=[_change(one, user.id) for one in found[:PAGE]],
         more=len(found) > PAGE,
     )
+
+
+async def next_prices(data: CreditData, now: datetime) -> NextPrices | None:
+    told, present = await data.told_prices(now), await data.price_list(now)
+    dearer = {k: v for k, v in told["credits"].items() if v > present.get(k, 0)} if told else {}
+    return NextPrices(begins=told["begins"], credits=dearer) if told and dearer else None
 
 
 def _change(one: Record, account_id: object) -> ChangeView:

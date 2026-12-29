@@ -29,6 +29,7 @@ from store_builder.core.errors import AppError, error_response, not_found
 from store_builder.core.events import new_event
 from store_builder.health.status import look
 from store_builder.operator.command import Refused, invite, link
+from store_builder.operator.credits import account_credits, dear_kinds
 from store_builder.operator.credits import router as credit_router
 from store_builder.operator.plans import router as plan_router
 from store_builder.operator.proof import step_of
@@ -93,7 +94,8 @@ async def overview(request: Request) -> dict[str, Any]:
     settings: Settings = request.app.state.settings
     now = datetime.now(UTC)
     parts = await look(settings, request.app.state.mongo, now)
-    return {**await data_of(request).numbers(now), "parts": parts}
+    numbers = await data_of(request).numbers(now)
+    return {**numbers, "parts": parts, "dear": await dear_kinds(request)}
 
 
 class Search(Strict):
@@ -119,7 +121,8 @@ async def _account(request: Request, account_id: UUID) -> Record:
 
 @router.get("/accounts/{account_id}")
 async def account(account_id: UUID, request: Request) -> Record:
-    return {**await _account(request, account_id), "normal": NORMAL}
+    found = await _account(request, account_id)
+    return {**found, "normal": NORMAL, "credits": await account_credits(request, account_id)}
 
 
 class Block(Strict):

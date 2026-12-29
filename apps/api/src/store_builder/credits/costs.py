@@ -10,6 +10,18 @@ MILLION = 1_000_000
 CREDIT = 10_000  # what one credit is sold for: a cent
 
 
+MOST_PERCENT = 30  # of what the credits bring in. Above it, the operator is warned (FR-713).
+
+
+def percent_of(cost: int, brings: int) -> int | None:
+    """Whole percent, rounded down. None if nothing was brought in."""
+    return cost * 100 // brings if brings else None
+
+
+def is_dear(cost: int, brings: int) -> bool:
+    return bool(brings) and cost * 100 > brings * MOST_PERCENT
+
+
 def cost_of(use: Mapping[str, int], provider: Mapping[str, Any]) -> int:
     """Rounded only once, at the end, to the nearest millionth of a dollar."""
     texts = use["input"] * provider["input"] + use["output"] * provider["output"]
@@ -17,7 +29,9 @@ def cost_of(use: Mapping[str, int], provider: Mapping[str, Any]) -> int:
     return int((texts + MILLION // 2) // MILLION + others)
 
 
-def entry_of(job: Mapping[str, Any], ended_at: datetime) -> dict[str, Any]:
+def entry_of(
+    job: Mapping[str, Any], ended_at: datetime, prices: dict[str, int] = FIRST
+) -> dict[str, Any]:
     """What a finished job used, and what it would bring in. Without its account and its store."""
     used = job.get("usage", {})
     return {
@@ -25,7 +39,7 @@ def entry_of(job: Mapping[str, Any], ended_at: datetime) -> dict[str, Any]:
         "month": f"{ended_at:%Y-%m}",
         "kind": job["kind"],
         "ended": job["status"],
-        "credits": _brings(job),
+        "credits": _brings(job, prices),
         "input": used.get("input_tokens", 0),
         "output": used.get("output_tokens", 0),
         "searches": used.get("searches", 0),
@@ -33,7 +47,7 @@ def entry_of(job: Mapping[str, Any], ended_at: datetime) -> dict[str, Any]:
     }
 
 
-def _brings(job: Mapping[str, Any]) -> int:
+def _brings(job: Mapping[str, Any], prices: dict[str, int]) -> int:
     """Nobody pays for failed work, for cancelled work that asked no AI, or for the operator's.
 
     Before credits begin, this is what the work would bring in. Afterwards the job knows what was
@@ -46,4 +60,4 @@ def _brings(job: Mapping[str, Any]) -> int:
         used.get(name) for name in ("calls", "searches", "images")
     ):
         return 0
-    return price_of(job["kind"], reserved["pictures"])
+    return price_of(job["kind"], reserved["pictures"], prices)
