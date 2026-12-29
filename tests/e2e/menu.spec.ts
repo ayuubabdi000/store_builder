@@ -24,6 +24,8 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
 
   // It changes without loading the page again.
   await page.evaluate(() => Object.assign(window, { same: true }));
+  await page.getByLabel("Store name").fill("Bee & Co");
+  await page.getByRole("button", { name: "Save changes" }).click();
   await page.getByRole("button", { name: "Approve this brand" }).click();
   await expect(step(page, "Brand")).toHaveAccessibleName("Brand done");
   await step(page, "Products").click();

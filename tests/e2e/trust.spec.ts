@@ -4,21 +4,22 @@ import { approveAll } from "./steps";
 
 const BUILDING = 200_000;
 
-/** The line is there, can be read, and is not covered. */
+/** The line is at the top of the page, can be read, and is not covered. The order page begins at its heading, below the line. */
 async function seesLine(page: Page) {
   const line = page.locator("sb-line");
   await expect(line).toHaveCount(1);
   const state = await line.evaluate((element) => {
+    window.scrollTo({ top: 0, behavior: "instant" });
     const box = element.getBoundingClientRect();
     const link = element.querySelector("a")!;
     const at = link.getBoundingClientRect();
     const top = document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2);
     const { opacity, visibility, color } = getComputedStyle(link);
-    return { height: box.height, linkHeight: at.height, onTop: top === link, opacity, visibility, color };
+    return { height: box.height, linkHeight: at.height, above: top === link ? "" : (top?.outerHTML.slice(0, 200) ?? "outside of the window"), opacity, visibility, color };
   });
   expect(state.height).toBeGreaterThan(20);
   expect(state.linkHeight).toBeGreaterThanOrEqual(24);
-  expect(state).toMatchObject({ onTop: true, opacity: "1", visibility: "visible", color: "rgb(11, 79, 138)" });
+  expect(state).toMatchObject({ above: "", opacity: "1", visibility: "visible", color: "rgb(11, 79, 138)" });
 }
 
 test("every page of a store says who is behind it", async ({ page, browser }) => {
