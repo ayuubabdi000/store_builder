@@ -2,14 +2,14 @@
 
 # The shared storefront as a small Git history of its own. The author and date are fixed, so the
 # same storefront always gets the same commit, however the project was copied to the server.
-FROM alpine/git:v2.49.1 AS storefront
+FROM alpine/git:v2.54.1 AS storefront
 WORKDIR /source
 COPY storefront storefront
 RUN git init --quiet . && git add storefront && \
     GIT_AUTHOR_DATE="2026-01-01T00:00:00Z" GIT_COMMITTER_DATE="2026-01-01T00:00:00Z" \
     git -c user.name="Store Builder" -c user.email="server@localhost" commit --quiet -m "Storefront"
 
-FROM python:3.13-slim AS app
+FROM python:3.15-slim AS app
 COPY --from=ghcr.io/astral-sh/uv:0.8.17 /uv /usr/local/bin/uv
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 10001 --create-home app && mkdir -p /data/storefronts && chown app /data/storefronts
