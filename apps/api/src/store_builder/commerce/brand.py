@@ -4,15 +4,17 @@ A saved version is never edited. Every change adds a new one, so an approval alw
 exactly what the owner saw.
 """
 
+import asyncio
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 
 from store_builder.agents.brand import FONTS, look_problems
 from store_builder.agents.schemas import BrandProfile, BrandText, Colors, Name, Strict
 from store_builder.auth.routes import CurrentUser
+from store_builder.commerce.brand_pdf import brand_pdf
 from store_builder.core.database import (
     ConditionFailed,
     DuplicateRecord,
@@ -188,6 +190,17 @@ async def edit(body: Edit, workspace: Workspace) -> BrandView:
         raise _changed() from None
     await store.rename(new["name"], {NO_NAME, old["name"]})
     return await _view(store, new)
+
+
+@router.post("/pdf")
+async def as_pdf(workspace: Workspace) -> Response:
+    """The newest brand, as the page shows it. It is made now, and not kept."""
+    brand = await latest_brand(workspace.store)
+    if brand is None:
+        raise not_found()
+    file = await asyncio.to_thread(brand_pdf, brand)
+    headers = {"Content-Disposition": 'attachment; filename="brand.pdf"'}
+    return Response(file, media_type="application/pdf", headers=headers)
 
 
 @router.post("/approve")
