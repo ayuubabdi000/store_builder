@@ -1,6 +1,6 @@
 # Implementation Guide: Credits
 
-For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Nothing of this is built yet.**
+For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Step 1 is built.**
 
 ## Rules While Building
 
@@ -15,6 +15,7 @@ For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md
 - `usage` of a job has input and output tokens, searches, and pictures already. Nothing has to be counted anew.
 - Jobs that nobody pays for (your own, and those without limits) are not settled today: `reserved` is missing. Write their cost too, at the end of every job.
 - Calculate once at the end, with the provider price of that day. A later price never changes old months.
+- **Not counted**: a request whose answer never arrived, because it took too long or the work was cancelled meanwhile. Nobody tells us what it used. T758 compares with the bill.
 - Failed work costs you money and brings in nothing. Show it as a line of its own.
 
 ## Step 2: Purses (T759, T760)

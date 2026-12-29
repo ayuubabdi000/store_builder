@@ -108,6 +108,7 @@ apps/workspace/src/
 
 | Risk | What we do |
 |------|------------|
+| **Building a store costs far more than 36,000 tokens.** That number is an average over 17 examples, most of them small changes or refusals. One new design alone was never measured. | Its price of 12 credits is the least certain one. Phase 2 shows the real number, before any price is set. |
 | The assumed costs are wrong | Phase 2 measures before a price is set. The page warns above 30 percent. |
 | Few people buy without trying | Prices and an example are open to everybody. You see how many accounts never buy. |
 | Owners from before are angry | 30 days, clear words, and nothing deleted |

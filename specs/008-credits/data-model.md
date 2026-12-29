@@ -57,8 +57,10 @@ At least one higher price: `begins` is at least 7 days later.
 
 | Collection | Fields |
 |------------|--------|
-| `provider_costs` | `begins`, and in millionths of a dollar: `input` and `output` (for 1,000 tokens), `search`, `picture` |
-| `job_costs` | `_id` (the job), `month`, `kind`, `cost`, `credits`, `tokens`, `searches`, `pictures`, `ended` (`succeeded`, `failed`, `cancelled`) |
+| `provider_costs` | `begins`, and in millionths of a dollar: `input` and `output` (for a million tokens, so that no price has to be rounded), `search`, `picture` |
+| `job_costs` | `_id` (the job), `month`, `kind`, `cost`, `credits`, `input` and `output` (tokens), `searches`, `pictures`, `ended` (`succeeded`, `failed`, `cancelled`) |
+
+`cost` is missing until you have typed what your providers charge. Then all entries without one get it. An entry that has a cost never changes.
 
 `job_costs` has no account and no store, so it stays when somebody leaves, and says nothing about anybody.
 
@@ -70,7 +72,7 @@ Like `plan_payments` and `checkouts` in 006 and 007, with the same states, index
 
 | Where | New |
 |-------|-----|
-| `plans`, `users.plan` | `credits`: for each month |
+| `plans`, `users.plan`, `plan_payments`, `checkouts` | `credits`: for each month. In payments it says what was agreed. |
 | `jobs.reserved` | `credits`: the price, and `purses`: from which ones, so that exactly these get it back |
 | `settings` | `credits_from` (a day), `pack` (`credits`, `price_minor`, `currency`), `example` (a store) |
 

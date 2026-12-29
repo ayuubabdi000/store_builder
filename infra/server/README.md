@@ -241,6 +241,11 @@ If your server was installed before stores could be published on it, do this fir
   until you remove it on the page of their account. For your own account, there is a command:
   `python -m store_builder.operator.command second-step-off you@example.com "New secret"`.
 
+### What AI work costs you
+
+Open "Earnings" in your overview, and type what your providers charge. It counts from now, and work from before gets its cost then. After
+two weeks, compare a month with the bills of your providers. Nobody but you sees this page.
+
 ### Payments with ChainPayments
 
 Owners can pay for their plan with USDC or USDT, and it begins by itself. It is **off**, and **not tried with a real key yet**. Leave it off until

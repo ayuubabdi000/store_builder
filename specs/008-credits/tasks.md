@@ -4,7 +4,7 @@
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/
 
-**State**: planned. Nothing is built.
+**State**: setup and measuring are built (T752 to T756, and the first part of T757). Credits themselves are not begun.
 
 **Tests**: written first, as in all phases before.
 
@@ -12,8 +12,8 @@
 
 ## Phase 1: Setup
 
-- [ ] T752 Write the migration `apps/api/migrations/0036_credits.py` with all collections, fields, and indexes of `data-model.md` · FR-705, FR-710
-- [ ] T753 Write the names of all kinds of work, and the first price list of `plan.md` and `spec.md`, in `API/credits/prices.py`, with a test that every kind in `API/jobs/registry.py` has a price or is named as free · FR-701
+- [x] T752 Write the migration `apps/api/migrations/0036_credits.py` with all collections, fields, and indexes of `data-model.md` · FR-705, FR-710
+- [x] T753 Write the names of all kinds of work, and the first price list of `plan.md` and `spec.md`, in `API/credits/prices.py`, with a test that every kind in `API/jobs/registry.py` has a price or is named as free · FR-701
 
 ## Phase 2: Knowing What It Costs, User Story 5, First Part (P2)
 
@@ -23,10 +23,10 @@
 
 **Independent Test**: 20 pieces of work, compared with a calculation by hand.
 
-- [ ] T754 [P] [US5] Write tests for costs of texts, searches, and pictures, a changed provider price, failed and cancelled work, and 100 sums by hand, in `TESTS/unit/test_costs.py` and `TESTS/integration/test_job_costs.py` · FR-713, NFR-701
-- [ ] T755 [US5] Work out costs in `API/credits/costs.py`, and write one entry for each finished job where it is settled, in `CostData` of `API/core/database.py` · FR-713
-- [ ] T756 [US5] Build provider costs and earnings for the operator in `API/operator/credits.py` and `PAGES/operator/earnings/` · FR-713
-- [ ] T757 [US5] Set the most that each kind may use in `API/jobs/services.py` and `API/agents/asking.py`. First 3 times the known average, and after real use from the measurements · FR-714
+- [x] T754 [P] [US5] Write tests for costs of texts, searches, and pictures, a changed provider price, failed and cancelled work, and 100 sums by hand, in `TESTS/unit/test_costs.py` and `TESTS/integration/test_job_costs.py` · FR-713, NFR-701
+- [x] T755 [US5] Work out costs in `API/credits/costs.py`, and write one entry for each finished job where it is settled, in `CostData` of `API/core/database.py` · FR-713
+- [x] T756 [US5] Build provider costs and earnings for the operator in `API/operator/credits.py` and `PAGES/operator/earnings/` · FR-713
+- [ ] T757 [US5] Set the most that each kind may use in `API/jobs/services.py` and `API/agents/asking.py`. First 3 times the known average, and after real use from the measurements · FR-714. **Half done**: 47,000 tokens for texts and searches. Work on designs keeps 250,000, because one design was never measured alone, and 3 times the average of small changes could stop good ones. The rest follows after T758.
 - [ ] T758 [US5] Type in what your providers really charge, and look at the page after two weeks of use. **Needs the owner.** · SC-704, SC-706
 
 ## Phase 3: Purses and the List

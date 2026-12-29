@@ -1,6 +1,6 @@
 # Tracker: Credits
 
-**Last changed**: 2026-12-28 | **State**: 📋 specification approved, plan and tasks written. Nothing is built.
+**Last changed**: 2026-12-28 | **State**: 🔨 measuring is built, and not on the real server yet. Credits themselves are not begun.
 
 ⬜ not begun | 🔨 in work | ✅ done and tested | 🙋 needs you | ⏸ stopped
 
@@ -9,9 +9,9 @@
 | Part | State | Tasks | What it means |
 |------|-------|-------|---------------|
 | Specification | ✅ | | Approved on 2026-12-28 |
-| Plan and tasks | 🙋 your yes | | You are here |
-| Setup | ⬜ | 0 of 2 | Database, and the first price list |
-| Knowing what it costs | ⬜ | 0 of 5 | **First of all.** Nobody notices it. |
+| Plan and tasks | ✅ | | Approved on 2026-12-28, with the 4 small prices |
+| Setup | ✅ | 2 of 2 | Database, and the first price list |
+| Knowing what it costs | 🙋 your prices | 3 of 5 | Page "Earnings". The limits for designs wait for real numbers. |
 | Purses and the list | ⬜ | 0 of 4 | No credit is lost or spent twice |
 | Prices on buttons, and fair charging | ⬜ | 0 of 5 | |
 | Nothing without a plan | ⬜ | 0 of 3 | |
@@ -34,7 +34,7 @@
 
 | What | When | Done |
 |------|------|------|
-| 🙋 Say yes to the plan, and to 4 small prices that were missing in the specification | Now | |
+| 🙋 Say yes to the plan, and to 4 small prices that were missing in the specification | Now | ✅ 2026-12-28 |
 | 🙋 The price of your AI provider for a million tokens, and what your server costs | Before prices are set. It helps now. | |
 | 🙋 Lawyer: credits that end, money back, owners from before | Can begin today | |
 | 🙋 Real prices, and the day | At the end | |
@@ -43,4 +43,5 @@
 
 | Day | What |
 |-----|------|
+| 2026-12-28 | Plan approved. Measuring built: every finished job writes down what it cost. |
 | 2026-12-28 | Specification written and approved, without a free plan. Plan and 34 tasks written. |
