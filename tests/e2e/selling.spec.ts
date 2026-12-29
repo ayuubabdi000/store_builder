@@ -27,6 +27,11 @@ test("an owner prepares a store for real orders, and the operator answers", asyn
   await page.getByLabel("Name of the service").fill("EVC Plus");
   await page.getByLabel("Number that receives the money").fill("061 234 5678");
   await page.getByLabel("Name of the receiver").fill("Asha Ali");
+  // The name is typed once. A number is never made up.
+  await page.getByRole("button", { name: "Add a bank" }).click();
+  await expect(page.getByLabel("Name of the receiver").last()).toHaveValue("Asha Ali");
+  await expect(page.getByLabel("Account number")).toHaveValue("");
+  await page.getByRole("button", { name: /^Remove/ }).last().click();
   await page.getByRole("button", { name: "Add cash on delivery" }).click();
   await page.getByLabel(/^The most that you want to carry/).fill("50");
   await page.getByLabel("Your password").fill("not my password");
@@ -93,4 +98,47 @@ test("an owner prepares a store for real orders, and the operator answers", asyn
   await expect(page.getByText("Please add a picture of your shop first.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Ask for real orders" })).toBeEnabled();
   expect(problems, problems.join("\n")).toEqual([]);
+});
+
+test("a second store asks for nothing that the first one knows", async ({ page }) => {
+  test.setTimeout(180_000);
+  page.setDefaultTimeout(15_000);
+  watchPolicy(page);
+  await submitBrief(page);
+  const first = page.url().replace(/\/[a-z]+$/, "");
+  await page.goto(`${first}/deploy`);
+  await page.getByLabel("Your name, or the name of your business").fill("Bee Keeper");
+  await page.getByLabel("Phone (only if you want)").fill("+252 61 2345678");
+  await page.getByRole("button", { name: "Save contact" }).click();
+  await expect(page.getByRole("button", { name: "Change contact…" })).toBeVisible();
+
+  // The phone is there already. The name of a business is not the name of a person.
+  await page.goto(`${first}/selling`);
+  await page.getByRole("button", { name: "Add a way to pay…" }).click();
+  await expect(page.getByLabel("Number that receives the money")).toHaveValue("+252612345678");
+  await expect(page.getByText("Filled in from what you told us before.")).toBeVisible();
+  await expect(page.getByLabel("Name of the receiver")).toHaveValue("");
+  await check(page, "Selling: filled in");
+  await page.getByLabel("Name of the service").fill("EVC Plus");
+  await page.getByLabel("Name of the receiver").fill("Asha Ali");
+  await page.getByLabel("Your password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Save how shoppers pay" }).click();
+  await expect(page.getByText("+252612345678, Asha Ali")).toBeVisible();
+
+  await page.goto("/workspaces");
+  await page.getByLabel("Describe your store idea").fill("Handmade bags.");
+  await page.getByRole("button", { name: "Create store" }).click();
+  await expect(page).not.toHaveURL(/\/workspaces$/);
+  const second = page.url().match(/.*\/workspaces\/[^/]+/)![0];
+  expect(second).not.toBe(first);
+  await page.goto(`${second}/selling`);
+  await expect(page.getByText("Nothing yet. Add your mobile money number")).toBeVisible(); // nothing is saved by itself
+  await page.getByRole("button", { name: "Add a way to pay…" }).click();
+  await expect(page.getByLabel("Number that receives the money")).toHaveValue("+252612345678");
+  await expect(page.getByLabel("Name of the receiver")).toHaveValue("Asha Ali");
+  await page.goto(`${second}/deploy`);
+  await expect(page.getByLabel("Phone (only if you want)")).toHaveValue("+252612345678");
+  await expect(page.getByText("We filled in what you told us already.")).toBeVisible();
+  await check(page, "Publish: contact filled in");
+  expect(problems).toEqual([]);
 });
