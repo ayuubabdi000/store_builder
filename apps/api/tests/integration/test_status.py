@@ -281,3 +281,12 @@ def test_owners_are_told(server: TestClient, app: FastAPI) -> None:
     assert owner.client.get(f"{API}/notes").json()["trouble"] == ["text", "mail"]
     leave(app, server, "worker", 500, "text")
     assert owner.client.get(f"{API}/notes").json()["trouble"] == ["worker"]
+
+
+def test_credits_that_do_not_add_up(server: TestClient, app: FastAPI) -> None:
+    """The worker looks once an hour, so its sign counts until it says something else."""
+    assert server.portal
+    old = datetime.now(UTC) - timedelta(hours=1)
+    for trouble in (["credits"], []):
+        server.portal.call(data(app).leave, "credits", old, trouble)
+        assert parts(server) == trouble

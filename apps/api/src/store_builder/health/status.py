@@ -83,6 +83,10 @@ PARTS = {
         "The payment service refuses us, so owners can only pay you by hand.",
         "Look at your account there: is a bill late, a wallet missing, or the key ended?",
     ),
+    "credits": (
+        "The credits of at least one owner do not add up. Nothing was corrected.",
+        "Do not give or remove credits now. Ask whoever builds Store Builder to look at it.",
+    ),
     "sign_up": (
         "More than 200 people signed up within an hour, so sign-up closed itself.",
         "In your overview, look at the new accounts. Then open or close sign-up in Settings.",
@@ -112,6 +116,8 @@ async def look(settings: Settings, client: Client, now: datetime) -> list[str]:
     refused = any(name == "payments" and trouble for name, _, trouble in signs)
     if refused and settings.payment_provider != "off":
         found.append("payments")
+    if any(name == "credits" and trouble for name, _, trouble in signs):
+        found.append("credits")
     if sign_up["closed_itself"]:
         found.append("sign_up")
     if settings.backup_sign and not _backed_up(Path(settings.backup_sign), now):
