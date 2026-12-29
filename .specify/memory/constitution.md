@@ -75,6 +75,26 @@
 
 **Rationale**: Real people trust Store Builder with their plans and their customers. The law gives them these rights too.
 
+### VIII. Paid Before Provisioned (NON-NEGOTIABLE)
+
+- Infrastructure MUST NOT be bought unless verified payments of owners, that nothing else has used, cover its whole cost
+  including taxes. Money that is only expected, reported, or unverified MUST NOT count.
+- The amount MUST be reserved before anything is bought, in the same all-or-nothing change that checks it. The same money MUST NOT be
+  reserved twice.
+- Every step that takes a payment, reserves, buys, or sets up MUST be safe to repeat. If it is not known whether something was bought, it
+  MUST be looked up, and MUST NOT be bought again. If looking it up gives no clear answer, a person decides.
+- Hosting MUST NOT be shown as active before the store really answers its shoppers.
+- Every store MUST have limits for processor time and memory, and a server MUST NOT be given more stores than its measured size allows.
+- Keys of a hosting provider MUST be reachable only by the one program that needs them. They MUST NOT be on the servers that run
+  stores, in a store's container, in a log, or in the database.
+- There is one central backend and one database. Other servers only run stores, and hold no data of owners or shoppers.
+- Losing a server that runs stores MUST NOT lose data. Its stores MUST be able to run elsewhere from what the central database has.
+- Tests MUST NOT buy anything, and MUST NOT call a provider's real address.
+- A new program, service, or package MUST be justified in `plan.md` by something that the existing ones cannot do.
+
+**Rationale**: One mistake here spends real money, again and again, without anybody looking (added on 2026-12-28 on the owner's
+request, for `specs/010-automatic-hosting`).
+
 ## Technology and Scope Constraints
 
 The following is the proposed baseline. It is not final until reviewed, and any change MUST be
@@ -89,7 +109,7 @@ recorded and justified in `plan.md` before implementation.
 | Database | MongoDB (changed from PostgreSQL on 2026-12-23) |
 | Storefront | One universal modular Next.js repository |
 | AI code sandbox | Isolated workspace or container |
-| Deployment | The project's own server (changed from Vercel on 2026-12-24) |
+| Deployment | The project's own servers: one with the backend, and others that only run stores (changed from Vercel on 2026-12-24, extended on 2026-12-28) |
 | Version control | Git + GitHub |
 
 Read-only product discovery on marketplaces is allowed, through a replaceable interface (added on 2026-12-23).
@@ -102,6 +122,10 @@ Builder MUST NOT receive, hold, or send money, and MUST NOT ask for a card numbe
 
 Owners may pay the operator for their plan through a payment service that never holds the money, on the service's own page, as approved in
 `specs/007-chainpayments/spec.md` (added on 2026-12-28). Only a proven answer of the service, or the operator, may mark a plan as paid.
+
+Store Builder may order servers from Hostinger in the operator's own account, through a replaceable interface and only under Principle
+VIII, as approved in `specs/010-automatic-hosting/spec.md` (added on 2026-12-28). The provider charges the operator's own payment method.
+Store Builder still MUST NOT receive, hold, or send money itself: what it calls "funds" are records of payments that went to the operator.
 
 After the MVP, these limits stay until a specification of their own is approved: no payments through Store Builder, no external commerce
 platform, no mobile apps, and no autonomous backend or database changes.
@@ -117,7 +141,7 @@ database changes.
 2. **Change gate**: every change is made through version control, reviewed in a pull request with
    passing automated checks, and traceable to a requirement ID.
 3. **Security gate**: changes that touch the sandbox, store access, or credentials include tests for
-   Principles II and IV.
+   Principles II, IV, and VIII.
 4. **Release gate**: the MVP is complete when every MVP acceptance criterion in `spec.md` passes end
    to end with a small, controlled example store.
 5. **First real owner gate**: no real owner is invited before the list "Before the first real owner" in
@@ -136,4 +160,4 @@ Repository documentation MUST list environment variable names only, never secret
 - **Compliance** MUST be checked in every plan and code review. Any exception MUST be documented
   with its justification in `plan.md`.
 
-**Version**: 1.6.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-28
+**Version**: 1.7.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-28

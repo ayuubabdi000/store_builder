@@ -1,0 +1,90 @@
+# Data Model: Automatic Hosting
+
+Your list of tables, and where each one is. Existing ones are not made twice.
+
+| You asked for | Here |
+|---------------|------|
+| subscriptions | `users.plan` (006), with `credit_months` (008) |
+| payments | `plan_payments`, `credit_payments`, `checkouts`, `credit_checkouts` |
+| store_deployments | `deployments` |
+| infrastructure_servers | **`servers`** |
+| server_capacity | **`places`** and **`server_looks`** |
+| provisioning_jobs | **`server_orders`** |
+| infrastructure_costs | **`server_money`** |
+
+Money is in whole US cents. Migration `0039_hosting.py` only adds.
+
+## `servers`
+
+| Field | Rule |
+|-------|------|
+| `_id` | `main`, or a UUID |
+| `state` | `setting_up` → `testing` → `ready` ⇄ `draining`; `ready` → `lost` → `ready`; → `broken`, `ended` |
+| `address` | host and port of the Runner. Missing for `main`. |
+| `provider_id`, `subscription_id` | from Hostinger; missing for one added by hand |
+| `memory_mb`, `disk_mb`, `cpus` | above 0 |
+| `most` | places, 1 to 50 |
+| `used` | 0 to `most`. Changes only together with `places`. |
+| `paid_until`, `monthly` | end of the paid time, and the later price with taxes |
+| `seen_at`, `trouble` | the last answer, and what is wrong |
+
+## `places` — one store on one server
+
+`_id` is the **store's** ID, so a store can never have two. `server_id`, `state` (`kept`, `used`), `kept_until`, `at`. Index: `server_id`.
+
+## `server_looks` — deleted after 30 days
+
+`server_id`, `at`, `memory` and `disk` in percent, `load`, `open` containers. Index: `server_id, at`.
+
+## `server_money` — only added to
+
+| Field | Rule |
+|-------|------|
+| `key` | **unique**: `in:<payment>`, `reserve:<order>`, `free:<order>`, `spend:<order>:<n>`, `back:<payment>`, `by_hand:<id>` |
+| `what` | `in`, `reserved`, `freed`, `spent`, `back`, `by_hand` |
+| `amount` | above 0 |
+| `turn` | 1, 2, 3 … without a gap, **unique** |
+| `free_after`, `reserved_after` | `free_after` can be below 0 only through `back` |
+| `order_id`, `server_id`, `payment_id`, `by`, `why`, `at` | what belongs to it |
+
+One record `settings/hosting_money` holds `free`, `reserved`, `turn`. Every change goes through it, so two requests can never use the same money.
+
+## `server_orders`
+
+```text
+found ─▶ waits (for the owner) ─▶ reserved ─▶ sending ─▶ paying ─▶ bought ─▶ setting_up ─▶ testing ─▶ done
+             │                        │            │         │                       │
+             ▼                        ▼            ▼         ▼                       ▼
+           ended                   refused      unclear   unclear              needs_owner
+```
+
+| Field | Rule |
+|-------|------|
+| `state` | see above. **Unique over all open states**: one `buy` at all, and one `renew` for each `server_id`. |
+| `item_id`, `data_center_id`, `price`, `needed` | what was agreed. Never changed after `reserved`. |
+| `hostname` | `sb-` and 12 letters of the ID, **unique** |
+| `known` | servers and subscriptions that were there before sending |
+| `subscription_id`, `provider_id`, `total` | what the provider said |
+| `tries`, `look_at`, `claimed_until`, `why` | for safe repeating |
+| `approved_by`, `approved_at` | the owner's yes, for exactly `needed` |
+
+`kind` is `buy` or `renew`, and `server_id` belongs to a renewal. A renewal goes from `paying` to `done`.
+
+## `waiting_owners`
+
+`_id` is the account. `at`, `paid` (then first in line), `told_at`.
+
+## `settings/hosting_offers`
+
+`at`, and `offers`: `item_id`, `name`, `price`, `first_price`, `months`, `memory_mb`, `disk_mb`, `cpus`; with `data_centers` and `templates`. Written only by the worker. Older than 24 hours counts as missing.
+
+## `settings/hosting`
+
+`on`, `share` (1 to 100), `tax` (0 to 50), `highest_price`, `highest_month`, `allowed` (list of `item_id`, `data_center_id`, `template_id`), `most_places`, `grace_days` (0 to 60; missing means 14).
+
+**No default for the first six.** One missing means: nothing can be bought.
+
+## Existing Collections
+
+- `plan_payments`: unchanged. The entry in the book is made in the same transaction as `confirmed`.
+- `users.plan.warned`: gets notes `-7` and `-13` for the time after the end.
