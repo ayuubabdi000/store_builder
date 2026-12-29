@@ -34,9 +34,11 @@ Before the day in `credits_from`, the header is ignored, and the present limits 
 
 | Address | What it does |
 |---------|--------------|
-| `GET, PUT /operator/prices` | The price list. A higher price begins after 7 days, and the answer names the day. |
+| `GET, PUT /operator/prices` | `now`, and `next` with its day. `PUT {"credits": {…}}` needs every kind. Cheaper ones count at once, dearer ones after 7 days. Before a day for credits is chosen, all count at once. |
 | `GET, PUT /operator/provider-costs` | What your providers charge |
 | `GET /operator/earnings?month=2027-01` | For each kind: how many, average and highest cost, and what its credits bring in. And the whole month. |
-| `POST /operator/accounts/{id}/credits` | Gives or removes: `{"amount", "why"}`. Never below zero. |
+| `POST /operator/accounts/{id}/credits` | Gives or removes: `{"amount", "why", "turn"}`. `turn` is the newest change that you saw, so pressing twice gives once. Never below zero. |
+| `GET /operator/overview` | Also `dear`: work of this month that costs more than 30 percent of what it brings in |
+| `GET /operator/accounts/{id}` | Also `credits`: what is left, and the newest 10 changes |
 | `GET, PUT /operator/credits` | `pack`: the extra credits that are sold, or `null`. **Still to come**: the day on which credits begin (at least 30 days away, and it can be stopped until then), and the example. |
 | `GET /operator/plan-payments`, `/checkouts` | Also purchases of credits, marked with `buys`: `plan` or `credits` |

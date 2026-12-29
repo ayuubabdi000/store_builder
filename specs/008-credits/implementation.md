@@ -1,6 +1,6 @@
 # Implementation Guide: Credits
 
-For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Steps 1 to 7 are built.**
+For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Steps 1 to 7 are built, and prices and gifts (T774, T775).**
 
 ## Rules While Building
 
@@ -77,6 +77,12 @@ The calculation is `Ledger` in `API/credits/purses.py`, without any database. `C
 - `Watch` looks at both (`desks`). A message knocks at both.
 - If the plan ends while somebody pays, the credits still arrive, and wait. The money is there.
 - What a paid one does is the only difference: a purse instead of a plan.
+
+## Prices and Gifts (T774, T775)
+
+- Given credits last 12 months, like bought ones, and wait without a plan.
+- The warning is in your overview and on "Earnings". It is **not** in `/status`, because that wakes you up when something has stopped, and a price can wait until morning.
+- Your own work counts for the costs, and not for the warning: it brings in nothing, which says nothing about a price.
 
 ## Step 8: The Day (T776, T777)
 

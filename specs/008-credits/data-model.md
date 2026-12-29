@@ -53,7 +53,7 @@ All others follow, each at the end of the one before.
 | `_id`, `begins`, `created_at` | The newest one that has begun counts |
 | `credits` | For each kind of work a whole number, 0 to 1,000 |
 
-At least one higher price: `begins` is at least 7 days later.
+At least one higher price: `begins` is at least 7 days later, once a day for credits is chosen. If some become cheaper at the same time, there are two entries: the cheaper ones begin now. A list that has not begun is replaced by the next one. If nothing in it is higher than what was announced, it keeps its day.
 
 ## Costs (`provider_costs` and `job_costs`, new, of the operator)
 

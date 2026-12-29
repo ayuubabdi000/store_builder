@@ -4,7 +4,7 @@
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/
 
-**State**: setup, measuring, purses, months, prices on buttons, charging, "nothing without a plan", and buying more are built (T752 to T756, the first part of T757, and T759 to T773). It is all switched off: there is no day yet.
+**State**: setup, measuring, purses, months, prices on buttons, charging, "nothing without a plan", buying more, and your prices and gifts are built (T752 to T756, the first part of T757, and T759 to T775). It is all switched off: there is no day yet.
 
 **Tests**: written first, as in all phases before.
 
@@ -76,8 +76,8 @@
 
 **Goal**: you control prices, and see trouble early.
 
-- [ ] T774 [P] [US5] Write tests for higher and lower prices, the 7 days, giving and removing, the warning, and others who ask: no owner or helper ever gets a cost, and no other owner or helper gets what is left, in `TESTS/integration/test_credit_prices.py` · FR-711 to FR-713, NFR-702
-- [ ] T775 [US5] Build prices, giving, and the warning in `API/operator/credits.py`, `API/health/status.py`, and the pages of the operator · FR-711 to FR-713
+- [x] T774 [P] [US5] Write tests for higher and lower prices, the 7 days, giving and removing, the warning, and others who ask: no owner or helper ever gets a cost, and no other owner or helper gets what is left, in `TESTS/integration/test_credit_prices.py` · FR-711 to FR-713, NFR-702
+- [x] T775 [US5] Build prices, giving, and the warning in `API/operator/credits.py`, `API/health/status.py`, and the pages of the operator · FR-711 to FR-713
 
 ## Phase 8: Owners From Before, User Story 6 (P2)
 
