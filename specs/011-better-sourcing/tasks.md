@@ -6,7 +6,7 @@ description: "Tasks for better sourcing"
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/api.md](contracts/api.md)
 
-**State**: waits for the owner's approval. Nothing is built.
+**State**: approved by the owner on 2026-12-29. Building.
 
 **Tests**: written first. **No task asks a paid service**, except T874 after the owner's yes.
 
@@ -19,8 +19,8 @@ description: "Tasks for better sourcing"
 
 ## Phase 2: First, the gap (useful alone)
 
-- [ ] T875 [P] Write tests that helpers, other owners, shoppers, logs, and prompts never see a supplier or a cost, in `TESTS/security/test_who_sees_costs.py` · FR-1021, SC-1006
-- [ ] T876 Give helpers only `photo_url` and `photo_rights_confirmed` in `API/commerce/products.py`, and look at every other address in `API/workspaces/allowed.py`, also the table · FR-1021 · *After* T875 · *Then*: helpers can still do their work with pictures
+- [x] T875 [P] Write tests that helpers, other owners, shoppers, logs, and prompts never see a supplier or a cost, in `TESTS/security/test_who_sees_costs.py` · FR-1021, SC-1006
+- [x] T876 Give helpers only `photo_url` and `photo_rights_confirmed` in `API/commerce/products.py`, and look at every other address in `API/workspaces/allowed.py`, also the table · FR-1021 · *After* T875 · *Then*: helpers can still do their work with pictures
 
 **Checkpoint**: can go to GitHub by itself.
 
