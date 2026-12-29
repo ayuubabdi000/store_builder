@@ -1,0 +1,450 @@
+"""A server is bought, from the need to the first store on it (010, FR-911, FR-914, FR-916, FR-930).
+
+The provider is the pretended one, and the new server is a fake behind its door. What can go wrong
+on the way is in the second half (T852).
+"""
+
+import asyncio
+from collections.abc import Mapping
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import UUID, uuid4
+
+import pytest
+from pydantic import SecretStr
+
+# T848 builds it, and takes this line away. Then a missing part is an error again.
+pytest.importorskip("store_builder.hosting.orders", reason="T848 is not built yet")
+
+from store_builder.hosting.orders import Buyer, keep_buying
+
+from store_builder.core.config import Settings
+from store_builder.core.database import (
+    Database,
+    HostingData,
+    NoRoom,
+    OrderData,
+    PlaceData,
+    ServerData,
+)
+from store_builder.hosting.adding import Adder
+from store_builder.hosting.base import Done, Offer, Purchase
+from store_builder.hosting.offers import save_offers
+from store_builder.hosting.pretend import MONTH, Pretend
+from store_builder.hosting.watching import Watcher
+from store_builder.sandbox.door import secret_of
+from tests.integration.test_adding_servers import Server
+
+NOW = datetime.now(UTC).replace(microsecond=0)
+MINUTE = timedelta(minutes=1)
+ROOT, MAIN = "an-invented-root-secret-" + "a" * 20, "203.0.113.7"
+NEED = 5_667  # three times 17.99 with 5 percent, rounded up
+CHARGED = 1_088  # what the pretended provider takes for the first month
+ALLOWED = {"item_id": MONTH, "data_center_id": 19, "template_id": 1130}
+LIMITS: dict[str, Any] = {
+    "share": 50, "tax": 5, "highest_price": 2_500, "highest_month": 50_000, "most_places": 6,
+    "allowed": [ALLOWED],
+}  # fmt: skip
+
+
+async def files() -> Mapping[str, bytes]:
+    return {"package.json": b"{}"}
+
+
+class World:
+    """The parts of the worker that belong together. One `round` is a minute."""
+
+    def __init__(self, db: Database, provider: Pretend | None = None) -> None:
+        self.db, self.now = db, NOW
+        self.provider = provider or Pretend()
+        self.there = Server()  # behind the door of every new server
+        self.hosting, self.orders = HostingData(db), OrderData(db)
+        self.places, self.servers = PlaceData(db), ServerData(db)
+        base = Settings(_env_file=None, mongodb_uri=SecretStr("mongodb://127.0.0.1/"))
+        settings = base.model_copy(
+            update={
+                "hosting_provider": "pretend",
+                "hosting_secret": SecretStr(ROOT),
+                "hosting_address": MAIN,
+                "hosting_version": "0a1b2c3",
+            }
+        )
+        self.buyer = Buyer(
+            self.orders, self.servers, self.places, self.hosting, self.provider, settings
+        )
+
+        def way(server: Any) -> Any:
+            return None if server["_id"] == "main" else self.there
+
+        self.adder = Adder(self.servers, way, files)
+        self.watcher = Watcher(self.servers, self.places, way, most=0, since=NOW)
+
+    async def begin(self, *, money: int = NEED, waiting: int = 1, **limits: Any) -> list[UUID]:
+        """No room on the main server, and owners who have paid and wait."""
+        await self.places.begin(0, self.now)
+        await self.hosting.set_limits({**LIMITS, **limits}, self.now)
+        assert await self.hosting.switch(True, self.now) == []
+        await save_offers(self.provider, self.hosting, self.now)
+        if money:
+            await self.earn(money, "in:1")
+        return await self.wait_for_room(waiting)
+
+    async def earn(self, amount: int, key: str) -> None:
+        await self.hosting.change(self.now, key, lambda book: book.earn(amount, key))
+
+    async def wait_for_room(self, count: int, *, paid: bool = True) -> list[UUID]:
+        owners = [uuid4() for _ in range(count)]
+        found = [{"_id": one, "at": self.now, "paid": paid} for one in owners]
+        if found:
+            await self.db["waiting_owners"].insert_many(found)
+        return owners
+
+    async def round(self, workers: int = 1) -> None:
+        self.now += MINUTE
+        await asyncio.gather(*(self.buyer.look_for_need(self.now) for _ in range(workers)))
+        await asyncio.gather(*(self.buyer.go_on(self.now) for _ in range(workers)))
+        await self.adder.go_on()
+        await self.watcher.look(self.now)
+
+    async def until(self, state: str, most: int = 15) -> dict[str, Any]:
+        for _ in range(most):
+            await self.round()
+            if (order := await self.order())["state"] == state:
+                return order
+        raise AssertionError(f"it stays {(await self.order())['state']}")
+
+    async def all_orders(self) -> list[dict[str, Any]]:
+        return await self.db["server_orders"].find().sort("created_at", 1).to_list()
+
+    async def order(self) -> dict[str, Any]:
+        found = await self.all_orders()
+        return found[-1] if found else {"state": "none"}
+
+    async def server(self) -> dict[str, Any] | None:
+        return await self.db["servers"].find_one({"_id": {"$ne": "main"}})
+
+    async def money(self) -> tuple[int, int]:
+        found = await self.hosting.money()
+        return found["free"], found["reserved"]
+
+
+# The whole way
+
+
+async def test_from_the_need_to_the_first_store(app_db: Database) -> None:
+    world = World(app_db)
+    await world.begin()
+    order = await world.until("done")
+    # The server is there, tested, and can be used at once.
+    server = await world.server()
+    assert server and (server["state"], server["used"], server["most"]) == ("ready", 0, 6)
+    assert await world.places.keep(uuid4(), world.now) == server["_id"]
+    # What was agreed, and what the provider said.
+    [machine] = await world.provider.servers()
+    [subscription] = await world.provider.subscriptions()
+    assert server["address"] == f"{machine.address}:8443"
+    assert (server["provider_id"], server["subscription_id"]) == (machine.id, subscription.id)
+    assert (server["memory_mb"], server["monthly"]) == (8_192, 1_889)
+    assert server["paid_until"] == subscription.ends.replace(  # type: ignore[union-attr]
+        microsecond=subscription.ends.microsecond // 1_000 * 1_000  # type: ignore[union-attr]
+    )
+    assert (order["total"], order["price"], order["needed"]) == (CHARGED, 1_799, NEED)
+    assert (order["provider_id"], order["subscription_id"]) == (machine.id, subscription.id)
+    assert "open" not in order and order["tries"] == 1
+    # Everything around it is done.
+    assert not subscription.renews_itself  # only we renew, and only with money that is there
+    assert world.provider.closed == {machine.id: MAIN}
+    assert world.provider.scripts == {}  # it holds a secret, so it does not stay there
+    # And then nothing more happens.
+    for _ in range(5):
+        await world.round()
+    assert world.provider.charged == [CHARGED] and len(await world.all_orders()) == 1
+
+
+async def test_the_book_says_what_happened(app_db: Database) -> None:
+    world = World(app_db)
+    await world.begin(money=NEED + 7)
+    order = await world.until("done")
+    # What was not taken stays reserved for the next two months of this server.
+    assert await world.money() == (7, NEED - CHARGED) and order["held"] == NEED - CHARGED
+    entries = await app_db["server_money"].find().sort("turn", 1).to_list()
+    assert [(one["what"], one["amount"]) for one in entries] == [
+        ("in", NEED + 7), ("reserved", NEED), ("spent", CHARGED),
+    ]  # fmt: skip
+    server = await world.server()
+    assert server and (entries[2]["order_id"], entries[2]["server_id"]) == (
+        order["_id"], server["_id"],
+    )  # fmt: skip
+
+
+async def test_it_is_written_down_before_it_is_sent(app_db: Database) -> None:
+    """Whatever happens afterwards, we know what we have asked for (FR-912)."""
+    seen: list[dict[str, Any]] = []
+
+    class Looking(Pretend):
+        async def buy(self, wanted: Purchase) -> Done:
+            [order] = await app_db["server_orders"].find().to_list()
+            seen.append({**order, "wanted": wanted, "text": self.scripts[wanted.script_id][1]})
+            return await super().buy(wanted)
+
+    provider = Looking()
+    # Somebody has a server there already, such as the main one.
+    script = await provider.add_script("other", "x")
+    await Pretend.buy(provider, Purchase(MONTH, 1130, 19, "other", script))
+    [old] = await provider.servers()
+    world = World(app_db, provider)
+    await world.begin()
+    order = await world.until("done")
+    [then] = seen
+    assert (then["state"], then["held"], then["tries"]) == ("sending", NEED, 1)
+    assert then["sent_at"] == world.now or then["sent_at"] < world.now
+    assert {str(old.id), old.subscription_id} <= set(then["known"])  # to tell the new one apart
+    wanted = then["wanted"]
+    assert (wanted.item_id, wanted.data_center_id, wanted.template_id) == (MONTH, 19, 1130)
+    assert wanted.hostname == order["hostname"] == then["hostname"]
+    # The script has the secret of exactly this server, and nothing that opens another one.
+    server = await world.server()
+    assert server and f"RUNNER_SECRET={secret_of(ROOT, str(server['_id']))}\n" in then["text"]
+    assert ROOT not in then["text"] and "MOST_SHOPS=6\n" in then["text"]
+    assert f"from {MAIN} to any port 8443" in then["text"] and ":0a1b2c3" in then["text"]
+
+
+async def test_no_secret_is_saved(app_db: Database) -> None:
+    world = World(app_db)
+    await world.begin()
+    await world.until("done")
+    server = await world.server()
+    assert server
+    saved = [await app_db[name].find().to_list() for name in ("server_orders", "servers")]
+    for secret in (ROOT, secret_of(ROOT, str(server["_id"])), "#!/bin/bash"):
+        assert secret not in repr(saved)
+
+
+async def test_no_store_goes_there_before_its_test(app_db: Database) -> None:
+    world = World(app_db)
+    await world.begin()
+    world.there.says = None  # its script still runs
+    order = await world.until("setting_up")
+    for _ in range(3):
+        await world.round()
+        with pytest.raises(NoRoom):
+            await world.places.keep(uuid4(), world.now)
+    assert (await world.order())["_id"] == order["_id"] and len(world.there.files) == 0
+    server = await world.server()
+    assert server and server["state"] == "setting_up"
+    assert world.provider.scripts  # it is still needed
+    world.there = Server()
+    await world.until("done")
+    assert len(world.there.files) == 1 and world.provider.scripts == {}
+
+
+# When a server is needed
+
+
+async def nothing_is_bought(world: World, rounds: int = 3) -> None:
+    for _ in range(rounds):
+        await world.round()
+    assert await world.all_orders() == [] and world.provider.charged == []
+    assert (await world.money())[1] == 0
+
+
+async def test_nobody_waits(app_db: Database) -> None:
+    world = World(app_db)
+    await world.begin(waiting=0)
+    await nothing_is_bought(world)
+
+
+async def test_somebody_waits_who_has_not_paid(app_db: Database) -> None:
+    world = World(app_db)
+    await world.begin(waiting=0)
+    await world.wait_for_room(5, paid=False)
+    await nothing_is_bought(world)
+
+
+async def test_there_is_room(app_db: Database) -> None:
+    """A free place comes before a new server, whatever money is there."""
+    world = World(app_db)
+    await world.begin(waiting=2, money=10 * NEED)
+    world.watcher = Watcher(world.servers, world.places, lambda _: None, most=2, since=NOW)
+    await world.places.begin(2, world.now)
+    await nothing_is_bought(world)
+    await world.wait_for_room(1)  # one more than there are places
+    await world.buyer.look_for_need(world.now)
+    assert (await world.order())["state"] == "reserved"
+
+
+async def test_too_little_money(app_db: Database) -> None:
+    world = World(app_db)
+    await world.begin(money=NEED - 1)
+    await nothing_is_bought(world)
+    await world.earn(1, "in:2")  # as soon as it is there, it goes on by itself
+    await world.until("done")
+    assert await world.money() == (0, NEED - CHARGED)
+
+
+async def test_prices_that_are_too_old(app_db: Database) -> None:
+    world = World(app_db)
+    await world.begin()
+    await app_db["hosting_offers"].update_one({}, {"$set": {"at": NOW - timedelta(hours=25)}})
+    await nothing_is_bought(world)
+
+
+async def test_the_best_of_what_is_allowed(app_db: Database) -> None:
+    """The lowest price for one place, and nothing that is not on the operator's list."""
+
+    class Shop(Pretend):
+        async def offers(self) -> list[Offer]:
+            [small, *_] = await super().offers()
+            return [
+                replace(small, item_id="small", price=1_799, memory_mb=8_192),  # 6 places
+                replace(small, item_id="large", price=3_000, memory_mb=16_384),  # 14 places
+                replace(small, item_id="cheap", price=100, memory_mb=65_536),  # not allowed
+                replace(small, item_id="tiny", price=1, memory_mb=2_048),  # no place
+                replace(small, item_id="unknown", price=1, memory_mb=None),
+            ]
+
+    names = ("small", "large", "tiny", "unknown", "gone")
+    world = World(app_db, Shop())
+    await world.begin(
+        money=100_000,
+        allowed=[{**ALLOWED, "item_id": name} for name in names],
+        most_places=50,
+        highest_price=10_000,
+    )
+    await world.buyer.look_for_need(world.now)
+    assert (await world.order())["item_id"] == "large"
+
+
+# Many at the same moment
+
+
+async def test_ten_owners_at_the_same_moment(app_db: Database) -> None:
+    """Their payments arrive together, and each one looks for a server. One is bought."""
+    world = World(app_db)
+    await world.begin(money=0, waiting=0)
+
+    async def one_owner(number: int) -> None:
+        await world.earn(NEED // 10 + 1, f"in:{number}")
+        await world.wait_for_room(1)
+        await world.buyer.look_for_need(world.now)
+
+    await asyncio.gather(*(one_owner(number) for number in range(10)))
+    await world.until("done")
+    assert world.provider.charged == [CHARGED] and len(await world.provider.servers()) == 1
+    server = await world.server()
+    assert server
+
+    async def go_online() -> Any:
+        try:
+            return await world.places.keep(uuid4(), world.now)
+        except NoRoom:
+            return None
+
+    got = await asyncio.gather(*(go_online() for _ in range(10)))
+    assert got.count(server["_id"]) == 6 and got.count(None) == 4
+    # Four still wait. The money of the first server is not used a second time.
+    await app_db["waiting_owners"].delete_many({})
+    await world.wait_for_room(4)
+    for _ in range(5):
+        await world.round()
+    assert world.provider.charged == [CHARGED] and len(await world.all_orders()) == 1
+
+
+async def test_a_second_server_only_after_the_first(app_db: Database) -> None:
+    world = World(app_db)
+    await world.begin(money=2 * NEED, waiting=10)
+    first = await world.until("done")
+    assert len(await world.all_orders()) == 1  # ten wait, and six will find a place
+    second = await world.until("done")
+    if second["_id"] == first["_id"]:
+        await world.round()
+        second = await world.until("done")
+    assert second["_id"] != first["_id"] and world.provider.charged == [CHARGED] * 2
+    assert await world.money() == (0, 2 * (NEED - CHARGED))
+    for _ in range(5):  # twelve places for ten owners
+        await world.round()
+    assert len(await world.all_orders()) == 2
+
+
+async def test_two_workers_at_the_same_time(app_db: Database) -> None:
+    """While a new version starts, the old worker still runs. Neither buys what the other does."""
+    world = World(app_db)
+    await world.begin(money=5 * NEED)
+    for _ in range(12):
+        await world.round(workers=5)
+    order = await world.order()
+    assert (order["state"], order["tries"]) == ("done", 1)
+    assert world.provider.charged == [CHARGED] and len(await world.provider.servers()) == 1
+    assert await world.money() == (4 * NEED, NEED - CHARGED)
+    assert await app_db["servers"].count_documents({"_id": {"$ne": "main"}}) == 1
+
+
+# The operator's word
+
+
+async def test_switched_off_before_it_is_sent(app_db: Database) -> None:
+    """FR-930. Nothing is sent, and the money is free again at once."""
+    world = World(app_db)
+    await world.begin()
+    await world.buyer.look_for_need(world.now)
+    assert await world.money() == (0, NEED)
+    await world.hosting.switch(False, world.now)
+    for _ in range(3):
+        await world.round()
+    assert world.provider.charged == [] and await world.money() == (NEED, 0)
+    order = await world.order()
+    assert order["state"] == "ended" and "open" not in order and order["why"].endswith(".")
+    assert not order.get("held")
+    # Switched on again, the need is still there, and a new order begins.
+    await world.hosting.switch(True, world.now)
+    await world.until("done")
+    assert world.provider.charged == [CHARGED]
+
+
+async def test_switched_off_after_it_was_bought(app_db: Database) -> None:
+    """The server is paid. So it is set up, and nothing else is bought."""
+    world = World(app_db)
+    await world.begin(money=3 * NEED, waiting=10)
+    await world.until("bought")
+    await world.hosting.switch(False, world.now)
+    await world.until("done")
+    for _ in range(5):
+        await world.round()
+    assert world.provider.charged == [CHARGED] and len(await world.all_orders()) == 1
+
+
+async def test_what_waits_for_a_yes_is_not_sent(app_db: Database) -> None:
+    world = World(app_db)
+    await world.begin(highest_price=1)
+    for _ in range(5):
+        await world.round()
+    [order] = await world.all_orders()
+    assert order["state"] == "waits" and world.provider.charged == []
+    assert await world.money() == (NEED, 0) and world.provider.scripts == {}
+    assert (await world.orders.approve(order["_id"], NEED, "operator", world.now)).result
+    done = await world.until("done")
+    assert done["_id"] == order["_id"] and done["approved_by"] == "operator"
+
+
+# The loop of the worker
+
+
+async def test_it_goes_on_after_an_error() -> None:
+    asked, done = [], asyncio.Event()
+
+    class Bad:
+        async def look_for_need(self, now: datetime) -> None:
+            asked.append("need")
+            raise RuntimeError("the database is away")
+
+        async def go_on(self, now: datetime) -> None:
+            asked.append("go on")
+            if len(asked) > 3:
+                done.set()
+
+    task = asyncio.create_task(keep_buying(Bad(), pause=0.01))  # type: ignore[arg-type]
+    async with asyncio.timeout(5):
+        await done.wait()
+    task.cancel()
+    assert asked[:4] == ["need", "go on"] * 2  # an open order goes on, whatever else fails

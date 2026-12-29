@@ -8,7 +8,7 @@
 | The book and the limits | 🔨 server tests green | 10 of 10 |
 | Places, and a second server by hand | ✅ server tests green; not tried with a real second server yet (T870) | 8 of 8 |
 | Your page "Servers" | ✅ server tests green; built, and not tried in a browser | 3 of 3 |
-| Buying a server | 🔨 the connection to Hostinger and a pretend one are built, and never tried with a real key. The worker saves the offers every hour. The six conditions and the reservation are built, and nothing asks for them yet | 5 of 10 |
+| Buying a server | 🔨 the connection to Hostinger and a pretend one are built, and never tried with a real key. The worker saves the offers every hour. The six conditions and the reservation are built, and nothing asks for them yet. The tests of a whole purchase are written | 6 of 10 |
 | When something breaks | ⬜ | 0 of 4 |
 | Ending and coming back | ⬜ | 0 of 5 |
 | A lost server | ⬜ | 0 of 3 |

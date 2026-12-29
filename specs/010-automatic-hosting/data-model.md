@@ -103,3 +103,18 @@ All in one change with the reservation (FR-911, FR-913). A need alone buys nothi
 - **`highest_price`** is compared for one month. **`highest_month`** is compared with what the provider takes at once, together with what was spent in this calendar month (UTC) and what open orders will still be charged.
 - **Money of customers** is what is free, less everything that was added by hand.
 - A yes is refused with `changed`, `not_waiting`, or any reason of `refused`.
+
+## When a server is needed, and its steps
+
+A server is **needed** when more owners have paid and wait than there are free places on servers that take stores. Of the operator's list, the offer with the lowest later price for one place and one month is taken. Unknown or missing offers, and those without a place, are left out. Without saved offers from the last 24 hours, nothing begins.
+
+| Step | What is saved | What is asked of the provider |
+|------|---------------|-------------------------------|
+| `reserved` → `sending` | `known`, `sent_at`, `tries` | reads servers and subscriptions, adds the script |
+| `sending` → `bought` | `total`, `provider_id`, `subscription_id`, the entry `spent`, and the server (`setting_up`), all in one change | `buy`, **after** `sending` was saved |
+| `bought` → `setting_up` | | its own renewal off, and the firewall |
+| → `testing` → `done` | follows the server, which is tested as one added by hand | drops the script |
+
+- The server has the ID of its order. So the secret in the script is known before the server is there.
+- Switched off before sending: the order is `ended`, and its money is free. After buying, the server is still finished, because it is paid.
+- What is left of `needed` stays `held` for the next months of this server.
