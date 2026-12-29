@@ -1261,7 +1261,8 @@ class UsageData:
             "searches": min(taken["searches"], used.get("searches", 0)),
             "pictures": min(taken["pictures"], used.get("images", 0)),
         }
-        agreed = job.get("input", {}).get("pictures")  # only of a new store (009, FR-814)
+        about = job.get("input", {})
+        agreed = about.get("pictures")  # only of a new store (009, FR-814)
         if agreed is not None:  # what was saved counts here, and not each try
             counts["pictures"] = min(
                 taken["pictures"],
@@ -1269,7 +1270,7 @@ class UsageData:
                     {"store_id": job["store_id"], "job_id": job["_id"]}
                 ),
             )
-        not_made = agreed - counts["pictures"] if agreed else 0
+        not_made = (agreed - counts["pictures"]) * about["each"] if agreed else 0
         failed = job["status"] == "failed"
         # Only work that was really done, and then failed because of the request.
         own = failed and any(counts.values()) and job.get("error_code") in OWN_FAILURES
@@ -1291,8 +1292,8 @@ class UsageData:
                 )
                 if taken.get("purses") and (free or nothing):
                     await CreditData(self._database).give_back(job, session)
-                elif taken.get("purses") and (part := not_made * job["input"]["each"]):
-                    await CreditData(self._database).give_back(job, session, part)
+                elif taken.get("purses") and not_made:
+                    await CreditData(self._database).give_back(job, session, not_made)
                 change = {
                     name: (0 if free else counts[name]) - taken[name] for name in self.COUNTED
                 }
