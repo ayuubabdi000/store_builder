@@ -10,6 +10,7 @@ nothing, but the results say little about real suppliers.
 """
 
 import asyncio
+import logging
 import re
 import sys
 import time
@@ -53,7 +54,7 @@ class Text:
 
 TEXTS = [
     Text("I sell handmade bags for women in Mogadishu.", r"bag|purse|tote|clutch"),
-    Text("Baby clothes", r"baby|infant|romper|cloth"),
+    Text("I want to sell baby clothes", r"baby|infant|romper|cloth"),
     Text("We make beeswax candles at home and want to sell them as gifts.", r"candle|gift"),
     Text("Phone covers, chargers and earphones for students, cheap and good.",
          r"phone|charg|ear|case|cover|cable"),
@@ -234,6 +235,7 @@ def main() -> None:
     how, wanted = sys.argv[1], [int(number) for number in sys.argv[2:]]
     if how not in ("real", "pretend"):
         raise SystemExit("Say real or pretend.")
+    logging.disable(logging.INFO)  # problems are still shown
     texts = [TEXTS[number - 1] for number in wanted] or TEXTS
     asyncio.run(prepare())
     settings = Settings(
