@@ -100,8 +100,17 @@ CASES = [(kind, step) for kind, (_, _, steps) in WORK.items() for step in steps]
 KEPT = ("briefs", "brand_profiles", "products", "store_configs", "store_versions", "store_images")
 
 
-def kept(shop: Shop) -> dict[Any, Any]:
-    return {one["_id"]: one for name in KEPT for one in shop.records(name)}
+# A new store gives a picture to each product without one, and nothing else on it may change.
+PICTURE = ("image", "revision")
+
+
+def kept(shop: Shop, kind: str) -> dict[Any, Any]:
+    found = {one["_id"]: one for name in KEPT for one in shop.records(name)}
+    if kind == "build_store":
+        for product in shop.records("products"):
+            same = {key: value for key, value in product.items() if key not in PICTURE}
+            found[product["_id"]] = same
+    return found
 
 
 def stop_at(shop: Shop, wanted: str, moment: str) -> None:
@@ -139,20 +148,20 @@ def test_work_continues_after_a_restart(shop: Shop, kind: str, step: str, moment
     prepare, begin, _ = WORK[kind]
     shop.publisher = Hosting(shop)
     prepare(shop)
-    before = kept(shop)
+    before = kept(shop, kind)
     if begin:
         started = begin(shop)
         assert started.status_code == 202, started.text
     stop_at(shop, step, moment)
     assert shop.job()["kind"] == kind and shop.job()["status"] == "queued"
     # Everything that was there before is still exactly the same.
-    now = kept(shop)
+    now = kept(shop, kind)
     assert {key: now.get(key) for key in before} == before
 
     done = shop.work(StandInModel())
     assert done["status"] == "succeeded", done
     assert [s["status"] for s in done["steps"]] == ["done"] * len(done["steps"])
-    now = kept(shop)
+    now = kept(shop, kind)
     assert {key: now.get(key) for key in before if key in now} == {
         key: one for key, one in before.items() if key in now
     }
@@ -162,6 +171,9 @@ def test_work_continues_after_a_restart(shop: Shop, kind: str, step: str, moment
     if kind == "publish_store":
         assert shop.publisher.created == 1 and view(shop)["live_version"] == 1
         assert len(shop.records("deployments")) == 1
+    if kind == "build_store":
+        images = shop.records("store_images", {"current": True})
+        assert len(images) == len(shop.records("products", {"status": "approved"})) + 1
     if kind == "create_store":
         assert len(shop.records("brand_profiles")) == 1
         slugs = [product["slug"] for product in shop.records("products")]
