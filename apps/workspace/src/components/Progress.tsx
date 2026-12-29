@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CancelPrice } from "@/components/Prices";
 import type { Job } from "@/lib/api";
 
 const WORKER_IS_LATE = 15_000;
@@ -89,6 +90,7 @@ export function Progress({ job }: { job: Job }) {
           ? "This is taking longer than usual. The background worker may not be running."
           : "You can close this page. The work continues."}
       </p>
+      <CancelPrice job={job} />
     </div>
   );
 }

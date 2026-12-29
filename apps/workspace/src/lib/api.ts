@@ -255,6 +255,33 @@ export const isUnfinished = (job: Job | undefined): job is Job =>
 export const failureOf = (job: Job | undefined, kinds: string[]): ApiError | null =>
   job?.status === "failed" && kinds.includes(job.kind) ? job.error : null;
 
+/** What AI work costs in one store. `left` is only for its owner. */
+export type StorePrices = { on: boolean; prices: Record<string, number>; left: number | null };
+
+export type Purse = { kind: "month" | "bought" | "given"; left: number; until: string };
+export type CreditChange = {
+  turn: number;
+  at: string;
+  what: "month" | "bought" | "given" | "removed" | "held" | "back" | "ended";
+  amount: number;
+  after: number;
+  work: string | null;
+  store: string | null;
+  by: "you" | "helper" | null;
+  state: "held" | "charged" | "back" | null;
+  why: string | null;
+};
+export type Credits = {
+  on: boolean;
+  runs: boolean;
+  left: number;
+  month: Purse | null;
+  others: Purse[];
+  next: { amount: number; begins: string } | null;
+  changes: CreditChange[];
+  more: boolean;
+};
+
 export type Category = {
   name: string;
   count: number;
@@ -631,21 +658,24 @@ const unreachable: ApiError = {
   work_saved: false,
 };
 
-export async function callApi<T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> {
+/** `price` is what the button said that this costs in credits. The server refuses any other. */
+export async function callApi<T>(method: string, path: string, body?: unknown, price?: number): Promise<ApiResult<T>> {
   const file = body instanceof Blob;
   try {
     const response = await fetch(`/api/v1${path}`, {
       method,
       keepalive: !file, // lets a last save finish while the page closes. Too small for a photo.
-      headers:
-        body === undefined || file ? undefined : { "Content-Type": "application/json" },
+      headers: {
+        ...(body !== undefined && !file && { "Content-Type": "application/json" }),
+        ...(price !== undefined && { "X-Credits": String(price) }),
+      },
       body: file ? body : body === undefined ? undefined : JSON.stringify(body),
     });
     if (response.ok && method !== "GET") tellMenu();
     if (response.status === 204) return { ok: true, data: undefined as T };
     const content = await response.json();
-    // A refusal by the rules leaves a note on the page.
-    if (["forbidden", "review_needed"].includes(content?.error?.code)) tellMenu();
+    // A refusal by the rules leaves a note on the page, and a new price belongs on the button.
+    if (["forbidden", "review_needed", "price_changed", "no_credits"].includes(content?.error?.code)) tellMenu();
     return response.ok
       ? { ok: true, data: content as T }
       : { ok: false, error: (content.error as ApiError) ?? unreachable };

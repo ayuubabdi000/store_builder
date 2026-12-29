@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Price, usePrice } from "@/components/Prices";
 import type { ApiError, ImagePlace } from "@/lib/api";
 import { Picture } from "./Picture";
 
@@ -12,12 +13,13 @@ type Props = {
   busy: boolean;
   canMake: boolean;
   canCopy: boolean;
-  act: (method: string, target: string, body?: unknown) => Promise<ApiError | null>;
+  act: (method: string, target: string, body?: unknown, price?: number) => Promise<ApiError | null>;
   close: () => void;
 };
 
 /** The picture in use beside the new draft, and everything the owner can do with them. */
 export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }: Props) {
+  const price = usePrice();
   const [request, setRequest] = useState("");
   const [problem, setProblem] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
@@ -34,16 +36,16 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }:
   }
   const latest = draft ?? current;
 
-  async function send(target: string, body: unknown) {
+  async function send(target: string, body: unknown, price?: number) {
     setProblem("");
-    const failed = await act("POST", target, body);
+    const failed = await act("POST", target, body, price);
     if (!failed) setRequest("");
     else if (failed.fields) setProblem(Object.values(failed.fields)[0] ?? failed.message);
   }
 
   function change() {
     if (request.trim().length < 3) return setProblem("Describe what should change.");
-    void send(`/images/${latest?.id}/change`, { request });
+    void send(`/images/${latest?.id}/change`, { request }, price("change_image"));
   }
 
   function discard(id: string, question?: string) {
@@ -131,6 +133,7 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }:
           {latest && (
             <button type="button" disabled={busy || !canMake} onClick={change}>
               Change this picture
+              <Price kind="change_image" />
             </button>
           )}
           <button
@@ -138,10 +141,11 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }:
             className={latest ? "quiet" : undefined}
             disabled={busy || !canMake}
             onClick={() =>
-              send("/images", { kind: place.kind, product_id: place.product_id, request })
+              send("/images", { kind: place.kind, product_id: place.product_id, request }, price("create_image"))
             }
           >
             Create a new picture
+            <Price kind="create_image" />
           </button>
           {place.supplier_photo && (
             <button

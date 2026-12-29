@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Notice } from "@/components/Notice";
+import { Price, usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
 import { failureOf, isUnfinished, type Job, type StoreChange } from "@/lib/api";
 import { day } from "@/lib/texts";
@@ -59,6 +60,8 @@ export function EditWork({ path, ownDesign, firstJob, firstChanges }: Props) {
     </button>
   );
 
+  const price = usePrice();
+
   /** An example is only a start: it can be edited before it is sent. */
   function choose(idea: string) {
     setRequest(idea);
@@ -70,7 +73,7 @@ export function EditWork({ path, ownDesign, firstJob, firstChanges }: Props) {
     const wish = request.trim();
     setProblem(wish ? null : "Say what you want to change.");
     if (!wish) return document.getElementById("request")?.focus();
-    if (!(await act("POST", "/jobs", { kind: KIND, request: wish }))) setRequest("");
+    if (!(await act("POST", "/jobs", { kind: KIND, request: wish }, price(KIND)))) setRequest("");
   }
 
   return (
@@ -142,6 +145,7 @@ export function EditWork({ path, ownDesign, firstJob, firstChanges }: Props) {
               </p>
               <button type="submit" disabled={busy || Boolean(isUnfinished(job))}>
                 {busy ? "Sending…" : "Make this change"}
+                <Price kind={KIND} />
               </button>
             </div>
           </div>

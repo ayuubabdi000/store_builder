@@ -32,21 +32,23 @@ type Props = {
 /** The menu and the top bar around an owner's pages. It stays while the pages inside it change. */
 export function Frame({ user, stores, store, language, title, children }: Props) {
   const path = usePathname();
-  const words = textsFor(language).plan;
+  const { plan: words, credits } = textsFor(language);
   const phone = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState(store?.first ?? null);
   const [trouble, setTrouble] = useState<string[]>([]);
   const [near, setNear] = useState<Near[]>([]);
+  const [few, setFew] = useState<number | null>(null);
   const [plan, setPlan] = useState<PlanNote | null>(null);
   const id = store?.id;
 
   // Whether something that the owner needs has stopped. Without an answer the page says nothing.
   useEffect(() => {
     let left = false;
-    void callApi<{ trouble: string[]; near?: Near[]; plan?: Omit<PlanNote, "day"> | null }>("GET", "/notes").then((notes) => {
+    void callApi<{ trouble: string[]; near?: Near[]; plan?: Omit<PlanNote, "day"> | null; credits?: { left: number } | null }>("GET", "/notes").then((notes) => {
       if (left || !notes.ok) return;
       setTrouble(notes.data.trouble);
       setNear(notes.data.near ?? []);
+      setFew(notes.data.credits?.left ?? null);
       const ends = notes.data.plan;
       setPlan(ends ? { ...ends, day: dayIn(language, ends.until) } : null);
     });
@@ -120,6 +122,11 @@ export function Frame({ user, stores, store, language, title, children }: Props)
               </p>
             )}
             {trouble.map((name) => TROUBLE[name] && <p key={name} className="service-note">{TROUBLE[name]}</p>)}
+            {few !== null && (
+              <p className="service-note" lang={language}>
+                {fill(credits.few, { left: String(few) })} <Link href="/account/credits" prefetch={false}>{credits.open}</Link>
+              </p>
+            )}
             {near.map(({ what, used, limit }) => (
               <p key={what} className="service-note">
                 {NEAR[what]}: {used} of {limit} are used. <Link href="/account">See all your limits</Link>

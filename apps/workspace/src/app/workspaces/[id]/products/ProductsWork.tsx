@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ExampleNote } from "@/components/ExampleNote";
 import { Notice } from "@/components/Notice";
+import { Price, usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
 import { failureOf, isUnfinished, type Catalog, type Job, type Product } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
@@ -25,6 +26,7 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog }: Props) {
     firstJob,
     firstCatalog,
   );
+  const price = usePrice();
   const [editing, setEditing] = useState<string | null>(null); // a product's ID, or "new"
   const [show, setShow] = useState("");
   const [request, setRequest] = useState("");
@@ -60,7 +62,7 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog }: Props) {
 
   async function suggest(event?: FormEvent) {
     event?.preventDefault();
-    const failed = await act("POST", "/jobs", { kind: "create_products", request: request.trim() });
+    const failed = await act("POST", "/jobs", { kind: "create_products", request: request.trim() }, price("create_products"));
     if (!failed) setRequest("");
   }
 
@@ -112,6 +114,7 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog }: Props) {
             <>
               <button type="button" disabled={busy || unfinished} onClick={() => suggest()}>
                 {failure ? "Try again" : "Find my products"}
+                <Price kind="create_products" />
               </button>
               <Link className="pill light" href={`${path}/products/search`}>Search myself</Link>
             </>
@@ -221,9 +224,10 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog }: Props) {
             type="button"
             className="quiet"
             disabled={busy || unfinished}
-            onClick={() => act("POST", "/jobs", { kind: "create_samples" })}
+            onClick={() => act("POST", "/jobs", { kind: "create_samples" }, price("create_samples"))}
           >
             Fill the gaps with samples
+            <Price kind="create_samples" />
           </button>
         </section>
       )}
@@ -246,7 +250,10 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog }: Props) {
               onChange={(event) => setRequest(event.target.value)}
             />
           </div>
-          <button type="submit" className="quiet" disabled={busy}>Suggest other products</button>
+          <button type="submit" className="quiet" disabled={busy}>
+            Suggest other products
+            <Price kind="create_products" />
+          </button>
         </form>
       )}
     </>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Notice } from "@/components/Notice";
+import { Price, usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
 import { failureOf, isUnfinished, type ImagePlace, type Job, type StoreImages } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
@@ -31,6 +32,7 @@ export function ImagesWork({ path, helps, firstJob, firstImages, hasStore }: Pro
   const { available } = content;
   // Helpers change pictures of products, and not the big ones of the store.
   const places = helps ? content.places.filter((one) => one.kind === "product") : content.places;
+  const price = usePrice();
   const making = working && KINDS.includes(working.kind) ? working : null;
   const failure = failureOf(job, KINDS);
   const place = places.find((one) => keyOf(one) === opened);
@@ -107,9 +109,10 @@ export function ImagesWork({ path, helps, firstJob, firstImages, hasStore }: Pro
                     <button
                       type="button"
                       disabled={busy || !available || Boolean(isUnfinished(job))}
-                      onClick={() => act("POST", "/images/missing")}
+                      onClick={() => act("POST", "/images/missing", undefined, price("create_missing_images", missing.length))}
                     >
                       Create all missing pictures
+                      <Price kind="create_missing_images" count={missing.length} />
                     </button>
                   )}
                 </>

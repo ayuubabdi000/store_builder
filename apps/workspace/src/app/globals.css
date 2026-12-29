@@ -141,6 +141,22 @@ button:disabled {
   cursor: default;
 }
 
+/* What AI work costs, inside of its button */
+
+.price {
+  padding-left: 0.625rem;
+  border-left: 1px solid currentColor;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+@media (max-width: 30rem) {
+  button:has(.price) {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+}
+
 /* Top bar */
 
 .logo {

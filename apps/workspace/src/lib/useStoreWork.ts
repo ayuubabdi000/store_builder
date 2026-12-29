@@ -49,11 +49,11 @@ export function useStoreWork<T>(path: string, address: string, firstJob: Job | u
   // The work may have finished a step, or may wait for the owner now.
   useEffect(() => tellMenu(), [job?.id, job?.status, job?.waiting_for]);
 
-  /** Sends one action, then shows the new state. Returns the problem, if any. */
-  async function act(method: string, target: string, body?: unknown): Promise<ApiError | null> {
+  /** Sends one action, then shows the new state. Returns the problem, if any. AI work needs its price. */
+  async function act(method: string, target: string, body?: unknown, price?: number): Promise<ApiError | null> {
     setBusy(true);
     setError(null);
-    const result = await callApi(method, `${path}${target}`, body);
+    const result = await callApi(method, `${path}${target}`, body, price);
     if (result.ok) await refresh();
     else if (!result.error.fields) setError(result.error);
     setBusy(false);

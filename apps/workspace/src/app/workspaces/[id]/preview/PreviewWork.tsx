@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Notice } from "@/components/Notice";
+import { Price, usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
 import { failureOf, isUnfinished, type Job, type StoreState } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
@@ -22,6 +23,7 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
     firstJob,
     firstStore,
   );
+  const price = usePrice();
   const making = working && [KIND, UPDATE].includes(working.kind) ? working : null;
   const failure = failureOf(job, [KIND, UPDATE]);
   const progress = making && (
@@ -114,9 +116,10 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
           <button
             type="button"
             disabled={busy || Boolean(isUnfinished(job))}
-            onClick={() => act("POST", "/jobs", { kind: KIND })}
+            onClick={() => act("POST", "/jobs", { kind: KIND }, price(KIND))}
           >
             {failure ? "Try again" : "Create my store"}
+            <Price kind={KIND} />
           </button>
           <p className="hint" role="status">
             {job?.kind === KIND && job.status === "cancelled"

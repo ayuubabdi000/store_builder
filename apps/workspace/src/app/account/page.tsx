@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Frame } from "@/components/Frame";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
-import type { Account, Device, SecondStep, WorkspaceListItem } from "@/lib/api";
+import type { Account, Credits, Device, SecondStep, WorkspaceListItem } from "@/lib/api";
 import { thisLanguage } from "@/lib/here";
 import { dayIn, fill } from "@/lib/language";
 import { load, requireUser } from "@/lib/session";
@@ -13,8 +13,9 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 
 export default async function AccountPage() {
   const user = await requireUser();
-  const [account, stores, accesses, second, devices, { language, languages, t }] = await Promise.all([
+  const [account, credits, stores, accesses, second, devices, { language, languages, t }] = await Promise.all([
     load<Account>("/account"),
+    load<Credits>("/account/credits"),
     load<WorkspaceListItem[]>("/workspaces"),
     load<{ at: string; store: string; reason: string }[]>("/account/accesses"),
     load<SecondStep>("/account/second-step"),
@@ -33,6 +34,7 @@ export default async function AccountPage() {
           {fill(t.account.since, { date: dayIn(language, account.created_at) })}
         </p>
         <p><Link href="/account/plan" prefetch={false}>{t.plan.open}</Link></p>
+        {credits.on && <p><Link href="/account/credits" prefetch={false}>{t.credits.open}</Link></p>}
         <AccountWork
           account={account}
           language={language}

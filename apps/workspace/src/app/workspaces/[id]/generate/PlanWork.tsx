@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ExampleNote } from "@/components/ExampleNote";
 import { Notice } from "@/components/Notice";
+import { Price, usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
 import { failureOf, isUnfinished, type ApiError, type BusinessPlan, type Job } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
@@ -26,6 +27,7 @@ export function PlanWork({ path, submitted, firstJob, firstPlan }: Props) {
     firstJob,
     firstPlan,
   );
+  const price = usePrice();
   const brandPage = `${path}/brand`;
 
   /** Confirming starts the brand, so the owner goes there. */
@@ -35,7 +37,7 @@ export function PlanWork({ path, submitted, firstJob, firstPlan }: Props) {
     return failed;
   }
 
-  const start = () => act("POST", "/jobs", { kind: "create_store" });
+  const start = () => act("POST", "/jobs", { kind: "create_store" }, price("create_store"));
   const waitingFor = isUnfinished(job) ? job.waiting_for : null;
   const showPlan = plan && !working && waitingFor !== "answer_questions";
   const failure = failureOf(job, ["create_store"]);
@@ -94,6 +96,7 @@ export function PlanWork({ path, submitted, firstJob, firstPlan }: Props) {
         ) : submitted ? (
           <button type="button" className={plan ? "quiet" : ""} disabled={busy} onClick={start}>
             {plan ? "Make a new plan" : job ? "Try again" : "Create my business plan"}
+            <Price kind="create_store" />
           </button>
         ) : (
           <p>

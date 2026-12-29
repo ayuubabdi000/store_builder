@@ -6,6 +6,7 @@ import { ExampleNote } from "@/components/ExampleNote";
 import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { Photo } from "@/components/Photo";
+import { Price, usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
 import { failureOf, isUnfinished, type Job, type ProductSearch, type SearchResult } from "@/lib/api";
 import { minor, money } from "@/lib/money";
@@ -29,6 +30,7 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
     firstJob,
     firstSearch,
   );
+  const priceOf = usePrice();
   const [byPhoto, setByPhoto] = useState(false);
   const [words, setWords] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
@@ -62,12 +64,12 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
       Object.entries(filters).map(([key, value]) => [key, String(value)]),
     );
     const failed = byPhoto
-      ? await act("POST", `/product-searches/photo?${query}`, photo)
+      ? await act("POST", `/product-searches/photo?${query}`, photo, priceOf("search_products"))
       : await act("POST", "/product-searches", {
           ...filters,
           ...(place && { marketplaces: [place] }),
           words,
-        });
+        }, priceOf("search_products"));
     setProblems(failed?.fields ?? {});
   }
 
@@ -91,7 +93,7 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
   }
 
   const add = ({ marketplace, listing_id }: SearchResult) =>
-    act("POST", `/product-searches/${latest?.id}/add`, { marketplace, listing_id, category });
+    act("POST", `/product-searches/${latest?.id}/add`, { marketplace, listing_id, category }, priceOf("add_product"));
 
   return (
     <>
@@ -153,6 +155,7 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
           {filter("quantity", "Smallest order up to", quantity, setQuantity, "numeric")}
           <button type="submit" disabled={busy || unfinished || (byPhoto && !photo_search)}>
             <Icon name="search" /> Search
+            <Price kind="search_products" />
           </button>
         </div>
       </form>
@@ -223,6 +226,7 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
                   <button type="button" className="quiet" disabled={busy || unfinished || result.added} onClick={() => add(result)}>
                     {result.added ? "Added" : "Add to my products"}
                     <span className="hidden-label"> {result.title}</span>
+                    {!result.added && <Price kind="add_product" />}
                   </button>
                 </div>
               </li>
