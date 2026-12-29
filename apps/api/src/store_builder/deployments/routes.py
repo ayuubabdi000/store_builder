@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request
 from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import Accounts, CurrentUser
 from store_builder.core.config import Settings
-from store_builder.core.database import CreditData, HostedData
+from store_builder.core.database import CreditData, NoRoom, PlaceData
 from store_builder.core.errors import AppError, not_found
 from store_builder.deployments.providers import api_address
 from store_builder.deployments.service import DEPLOYMENTS, approve_and_queue, passed_checks
@@ -117,22 +117,24 @@ async def deploy(
             work_saved=True,
         )
     await need_allowed_store(workspace.store)
-    hosted: HostedData = request.app.state.hosted
-    if (
-        settings.deployment_provider == "server"
-        and await hosted.count_others(workspace.store.store_id) >= MOST_SHOPS
-    ):
-        raise AppError(
-            409,
-            "server_full",
-            f"The server is full. {MOST_SHOPS} other stores are online already.",
-            "Your store is safe, and you can still use its private preview.",
-            work_saved=True,
+    provider, store_id = settings.deployment_provider, workspace.store.store_id
+    places: PlaceData = request.app.state.places
+    had = await places.of(store_id)
+    if provider == "server":
+        try:
+            await places.take(store_id, MOST_SHOPS, datetime.now(UTC), kept=True)
+        except NoRoom:
+            message, next_action = FAILURES["server_full"]
+            raise AppError(409, "server_full", message, next_action, work_saved=True) from None
+    try:
+        await write_contact(workspace, accounts, user, request)
+        job = await approve_and_queue(
+            workspace.store, wanted, user.id, provider, api_address(settings)
         )
-    await write_contact(workspace, accounts, user, request)
-    job = await approve_and_queue(
-        workspace.store, wanted, user.id, settings.deployment_provider, api_address(settings)
-    )
+    except Exception:
+        if had is None:  # not the place of a version that is on its way already
+            await places.free(store_id, only_kept=True)
+        raise
     logger.info(
         "publishing approved",
         extra={"job_id": job["_id"], "store_id": workspace.store.store_id, "user_id": user.id},

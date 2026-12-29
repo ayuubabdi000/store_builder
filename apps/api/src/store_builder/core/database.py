@@ -221,6 +221,15 @@ class Hold:
 
 
 @dataclass(frozen=True)
+class Room:
+    """The place of the store on a server (010). "kept" is for half an hour, "used" for as long as
+    it is online, and "gone" gives back one that was only kept. Raises NoRoom."""
+
+    state: Literal["kept", "used", "gone"]
+    most: int  # places on the main server
+
+
+@dataclass(frozen=True)
 class Remove:
     """Deletes every matching record of the store, as one part of StoreData.save_together."""
 
@@ -236,7 +245,7 @@ class Numbered:
     record: Mapping[str, Any]
 
 
-Part = Insert | Change | Remove | Numbered | StoreChange | Take | Hold | Tell
+Part = Insert | Change | Remove | Numbered | StoreChange | Take | Hold | Room | Tell
 # Everything else about a store is decided when it is created.
 _STORE_FIELDS = frozenset(
     {
@@ -431,6 +440,14 @@ class StoreData:
                     continue
                 if isinstance(part, Hold):
                     await CreditData(self._database).hold(part, self._store_id, session)
+                    continue
+                if isinstance(part, Room):
+                    places, now = PlaceData(self._database), datetime.now(UTC)
+                    if part.state == "gone":
+                        await places.free(self._store_id, session, only_kept=True)
+                    else:
+                        kept = part.state == "kept"
+                        await places.take(self._store_id, part.most, now, session, kept=kept)
                     continue
                 if isinstance(part, Tell):
                     await self._database["messages"].insert_one(
@@ -2904,11 +2921,21 @@ class PlaceData:
     def __init__(self, database: Database) -> None:
         self._database = database
 
-    async def begin(self, most: int, now: datetime) -> None:
-        """The main server, and what is online there already. At every start of the program.
+    async def begin(
+        self,
+        most: int,
+        now: datetime,
+        session: AsyncClientSession | None = None,
+        *,
+        coming: UUID | None = None,
+    ) -> None:
+        """The main server, and what is online there already.
 
-        It also corrects what a version without places has changed in the meantime. It closes no
-        store: if there are more than `most`, nothing new comes until there are fewer.
+        Done again before every new place. So a store that was closed gives its place back without
+        a word, and what a version without places has changed is corrected. It closes no store: if
+        there are more than `most`, nothing new comes until there are fewer.
+
+        `coming` is online from this change on, and has to ask for its place.
         """
 
         async def work(session: AsyncClientSession) -> None:
@@ -2920,33 +2947,51 @@ class PlaceData:
                 upsert=True,
                 session=session,
             )
-            live = await self._database["deployments"].distinct(
-                "store_id", {"status": "live", "provider": "server"}, session=session
+            online = await _online(self._database, session)
+            await places.delete_many(
+                {"state": "used", "_id": {"$nin": list(online)}}, session=session
             )
-            stores = self._database["stores"].find(
-                {"_id": {"$in": live}, **_NOT_CLOSED}, {"_id": 1}, session=session
-            )
-            online = [one["_id"] for one in await stores.to_list()]
-            await places.delete_many({"state": "used", "_id": {"$nin": online}}, session=session)
             await places.update_many(
-                {"state": "kept", "_id": {"$in": online}},
+                {"state": "kept", "_id": {"$in": list(online)}},
                 {"$set": {"state": "used"}, "$unset": {"kept_until": 1}},
                 session=session,
             )
-            known = await places.distinct("_id", {}, session=session)
-            if added := set(online) - set(known):
+            known = set(await places.distinct("_id", {}, session=session))
+            if added := online - known - {coming}:
                 here = {"server_id": MAIN, "state": "used", "at": now}
                 await places.insert_many([{"_id": one, **here} for one in added], session=session)
             for server in await servers.find({}, {"_id": 1}, session=session).to_list():
                 used = await places.count_documents({"server_id": server["_id"]}, session=session)
                 await servers.update_one(server, {"$set": {"used": used}}, session=session)
 
-        await _together(self._database, work)
+        await self._in(session, work)
 
     async def of(self, store_id: UUID) -> Record | None:
         return await self._database["places"].find_one({"_id": store_id})
 
-    async def keep(self, store_id: UUID, now: datetime) -> UUID | str:
+    async def take(
+        self,
+        store_id: UUID,
+        most: int,
+        now: datetime,
+        session: AsyncClientSession | None = None,
+        *,
+        kept: bool = False,
+    ) -> UUID | str:
+        """A place for a store that goes online now, or, if `kept`, soon. Raises NoRoom."""
+
+        async def work(session: AsyncClientSession) -> UUID | str:
+            await self.begin(most, now, session, coming=store_id)
+            server_id = await self.keep(store_id, now, session)
+            if not kept:
+                await self.use(store_id, session)
+            return server_id
+
+        return await self._in(session, work)
+
+    async def keep(
+        self, store_id: UUID, now: datetime, session: AsyncClientSession | None = None
+    ) -> UUID | str:
         """Keeps a place for half an hour, and returns its server. Raises NoRoom.
 
         A store that runs already stays where it is, so that its new version is tested there.
@@ -2973,7 +3018,7 @@ class PlaceData:
             )
             return cast("UUID | str", server_id)
 
-        return await _together(self._database, work)
+        return await self._in(session, work)
 
     async def use(self, store_id: UUID, session: AsyncClientSession | None = None) -> bool:
         """The store has started. False if its place has ended and somebody else may have it."""
@@ -2983,20 +3028,34 @@ class PlaceData:
         )
         return found.matched_count == 1
 
-    async def free(self, store_id: UUID) -> None:
+    async def free(
+        self,
+        store_id: UUID,
+        session: AsyncClientSession | None = None,
+        *,
+        only_kept: bool = False,
+    ) -> None:
         """Safe to repeat."""
+        which = {"_id": store_id, **({"state": "kept"} if only_kept else {})}
 
         async def work(session: AsyncClientSession) -> None:
-            place = await self._database["places"].find_one({"_id": store_id}, session=session)
+            place = await self._database["places"].find_one(which, session=session)
             if place:
                 await self._remove(place, session)
 
-        await _together(self._database, work)
+        await self._in(session, work)
+
+    async def _in[T](
+        self,
+        session: AsyncClientSession | None,
+        work: Callable[[AsyncClientSession], Awaitable[T]],
+    ) -> T:
+        """In the transaction of whoever calls, or in one of its own."""
+        return await (work(session) if session else _together(self._database, work))
 
     async def _free(self, now: datetime, session: AsyncClientSession) -> list[Any]:
-        servers = (
-            await self._database["servers"].find({"state": "ready"}, session=session).to_list()
-        )
+        ready = self._database["servers"].find({"state": "ready"}, session=session)
+        servers = await ready.to_list()
         looks: dict[Any, Record] = {}
         for server in servers:
             newest = await self._database["server_looks"].find_one(
@@ -3338,31 +3397,18 @@ class HostedData:
 
     async def count_others(self, store_id: UUID) -> int:
         """How many other stores are online."""
-        return await _online(self._database, {"store_id": {"$ne": store_id}})
+        return len(await _online(self._database) - {store_id})
 
 
-async def _online(
-    database: Database, query: Record, session: AsyncClientSession | None = None
-) -> int:
-    cursor = await database["deployments"].aggregate(
-        [
-            {"$match": {"status": "live", "provider": "server", **query}},
-            {
-                "$lookup": {
-                    "from": "stores",
-                    "localField": "store_id",
-                    "foreignField": "_id",
-                    "pipeline": [{"$match": _NOT_CLOSED}, {"$project": {"_id": 1}}],
-                    "as": "store",
-                }
-            },
-            {"$match": {"store.0": {"$exists": True}}},
-            {"$count": "total"},
-        ],
-        session=session,
+async def _online(database: Database, session: AsyncClientSession | None = None) -> set[UUID]:
+    """The stores that shoppers can open on our own servers."""
+    live = await database["deployments"].distinct(
+        "store_id", {"status": "live", "provider": "server"}, session=session
     )
-    found = await cursor.to_list()
-    return int(found[0]["total"]) if found else 0
+    open_now = database["stores"].find(
+        {"_id": {"$in": live}, **_NOT_CLOSED}, {"_id": 1}, session=session
+    )
+    return {one["_id"] for one in await open_now.to_list()}
 
 
 def address_hash(name: str) -> bytes:
@@ -3420,20 +3466,20 @@ class LeavingData:
             if owned:
                 usage = UsageData(self._database)
                 await usage.check_online(owned[0], owned[1], store_id, session)
-            if places is not None:
-                # Everybody who wants a place changes this record, so only one can count at a time.
-                await self._database["server"].update_one(
-                    {"_id": "places"}, {"$inc": {"count": 1}}, upsert=True, session=session
-                )
-                if await _online(self._database, {}, session) > places:
-                    await session.abort_transaction()
-                    return False
+            # Another reason may still keep it closed. Then it needs no place yet.
+            if places is not None and store_id in await _online(self._database, session):
+                book, now = PlaceData(self._database), datetime.now(UTC)
+                await book.free(store_id, session)  # the one from before it was closed
+                await book.take(store_id, places, now, session)
             if event:
                 record = {**event, "store_id": store_id}
                 await self._database["events"].insert_one(record, session=session)
             return True
 
-        return await _together(self._database, work)
+        try:
+            return await _together(self._database, work)
+        except NoRoom:
+            return False
 
     async def delete_fakes(self, now: datetime) -> int:
         """Accounts whose first link nobody opened. They never had a store or anything else."""

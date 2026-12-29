@@ -22,6 +22,7 @@ from store_builder.previews.gateway import create_gateway
 from store_builder.sandbox.provider import MOST_SHOPS
 from tests.fakes.sandbox import FakeStore
 from tests.integration.test_deployments import add_version, created, deploy, publish, view
+from tests.integration.test_places import online
 from tests.integration.test_provisioning import own_store
 from tests.shop import Shop
 
@@ -262,16 +263,13 @@ def test_one_visitor_cannot_close_a_store(
     assert look("1.1.1.1") == 200
 
 
-def test_only_so_many_stores_fit(hosted: Shop, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_only_so_many_stores_fit(hosted: Shop) -> None:
     version = made(hosted)
-
-    async def full(self: HostedData, store_id: UUID) -> int:
-        return MOST_SHOPS
-
-    monkeypatch.setattr(HostedData, "count_others", full)
+    for _ in range(MOST_SHOPS):
+        hosted.call(online, hosted.db)
     refused = deploy(hosted, version)
     assert refused.status_code == 409 and refused.json()["error"]["code"] == "server_full"
-    assert not hosted.records("deployments")
+    assert not hosted.records("deployments", {"store_id": own_store(hosted)["_id"]})
 
 
 def test_two_stores_cannot_have_one_address(hosted: Shop) -> None:

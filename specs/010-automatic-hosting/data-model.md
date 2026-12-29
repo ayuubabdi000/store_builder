@@ -30,7 +30,7 @@ Money is in whole US cents. Migration `0039_hosting.py` only adds.
 
 ## `places` — one store on one server
 
-`_id` is the **store's** ID, so a store can never have two. `server_id`, `state` (`kept`, `used`), `kept_until`, `at`. Index: `server_id`.
+`_id` is the **store's** ID, so a store can never have two. `server_id`, `state` (`kept`, `used`), `kept_until`, `at`. Index: `server_id`. A closed store gives its place back when the next store asks for one.
 
 ## `server_looks` — deleted after 30 days
 

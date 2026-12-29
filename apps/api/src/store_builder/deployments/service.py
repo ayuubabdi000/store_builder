@@ -20,7 +20,9 @@ from store_builder.core.database import (
     Change,
     DatabaseUnavailable,
     Insert,
+    NoRoom,
     Record,
+    Room,
     StoreChange,
     StoreData,
 )
@@ -36,6 +38,7 @@ from store_builder.deployments.base import (
 from store_builder.deployments.smoke import STAMP, SmokeFailed, smoke_test, stamp
 from store_builder.jobs.kinds import JobKind
 from store_builder.jobs.queue import POINT_OF_NO_RETURN, ClaimedJob, ClaimLost, JobFailed, enqueue
+from store_builder.sandbox.provider import MOST_SHOPS
 
 logger = logging.getLogger(__name__)
 DEPLOYMENTS = "deployments"
@@ -155,6 +158,7 @@ async def _run(job: ClaimedJob) -> None:
 
 async def _publish(job: ClaimedJob, publisher: Publisher, deployment: Record) -> None:
     async with job.step("prepare_publish"):
+        await _keep_room(job, deployment)
         plan = await _prepare(job, deployment)
     async with job.step("upload_store"):
         built = await _build(job, publisher, deployment, plan.release)
@@ -163,6 +167,19 @@ async def _publish(job: ClaimedJob, publisher: Publisher, deployment: Record) ->
         await _test(job, publisher, built.address, plan)
     async with job.step(POINT_OF_NO_RETURN):
         await _go_live(job, publisher, deployment, built, plan)
+
+
+def _room(deployment: Record, state: Literal["kept", "used", "gone"]) -> list[Room]:
+    """Only our own servers have places. Another hosting service looks after itself."""
+    return [Room(state, MOST_SHOPS)] if deployment["provider"] == "server" else []
+
+
+async def _keep_room(job: ClaimedJob, deployment: Record) -> None:
+    """Again before each long part, because the job may have waited for longer than a place does."""
+    try:
+        await job.save_together(*_room(deployment, "kept"))
+    except NoRoom:
+        raise JobFailed("server_full") from None
 
 
 async def _prepare(job: ClaimedJob, deployment: Record) -> Plan:
@@ -275,6 +292,7 @@ async def _test(job: ClaimedJob, publisher: Publisher, address: str, plan: Plan)
 async def _go_live(
     job: ClaimedJob, publisher: Publisher, deployment: Record, built: Built, plan: Plan
 ) -> None:
+    await _keep_room(job, deployment)  # before shoppers see anything of the new version
     try:
         url = await publisher.make_live(built.id, plan.name)
     except PublishUnavailable as problem:
@@ -284,6 +302,7 @@ async def _go_live(
     # A corrected version opens a store that its owner took offline. No other reason goes away.
     offline = (await job.store.about()).get("closed_for") == ["owner"]
     await job.save_together(
+        *_room(deployment, "used"),
         Change(DEPLOYMENTS, {"status": "live"}, {"$set": {"status": "replaced"}}),
         Change(
             DEPLOYMENTS,
@@ -330,6 +349,7 @@ async def _give_up(job: ClaimedJob, deployment: Record, code: str) -> None:
     await job.save_together(
         Change(DEPLOYMENTS, {"_id": deployment["_id"]}, {"$set": fields}),
         StoreChange({"testing_until": None}),
+        *_room(deployment, "gone"),
         Insert("events", [job.event("deployment.finished", status="failed", code=code)]),
     )
 

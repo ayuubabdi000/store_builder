@@ -39,6 +39,7 @@ from store_builder.core.database import (
     HostingData,
     LeavingData,
     OperatorData,
+    PlaceData,
     PlanData,
     PurchaseData,
     RuleData,
@@ -113,6 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.operator = OperatorData(client[settings.mongodb_database])
             app.state.plans = PlanData(client[settings.mongodb_database])
             app.state.hosting = HostingData(client[settings.mongodb_database])
+            app.state.places = PlaceData(client[settings.mongodb_database])
             app.state.checkouts = CheckoutData(client[settings.mongodb_database])
             app.state.credits = CreditData(client[settings.mongodb_database])
             app.state.costs = CostData(client[settings.mongodb_database])

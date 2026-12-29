@@ -190,6 +190,10 @@ FAILURES = {
         "We could not find out in time whether your store was built.",
         "Nothing changed for your shoppers. Try again in a few minutes.",
     ),
+    "server_full": (
+        "There is no room for another store at the moment.",
+        "Your store is safe, and you can still use its private preview. Try again later.",
+    ),
     "publish_test": (
         "The new version did not pass its test, so it did not go live.",
         "Your work is safe. Try again in a few minutes.",
