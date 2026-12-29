@@ -177,7 +177,7 @@ export default async function ServersPage({ searchParams }: { searchParams: Prom
         </details>
         <details>
           <summary>Add an amount by hand</summary>
-          <p>For example, if you want to pay for a server from your own pocket. It cannot be deleted afterwards.</p>
+          <p>For example, if you want to pay for a server from your own pocket. Store Builder never uses it without your yes. It cannot be deleted afterwards.</p>
           <OperatorForm
             path="/servers/money"
             more={{ id: randomUUID() }} // the same until the page loads again, so sending twice counts once

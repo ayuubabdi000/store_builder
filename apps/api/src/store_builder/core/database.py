@@ -28,6 +28,17 @@ from store_builder.credits.costs import cost_of, entry_of
 from store_builder.credits.months import months_of, rest_of
 from store_builder.credits.prices import FIRST, NOTICE
 from store_builder.credits.purses import Ledger, NoPlan, split
+from store_builder.hosting.approval import (
+    IN_THE_WAY,
+    Began,
+    Refusal,
+    Wanted,
+    fits_nobody,
+    forbidden,
+    in_the_way,
+    server_cost,
+    with_tax,
+)
 from store_builder.hosting.base import Offer
 from store_builder.hosting.capacity import KEPT, MAIN, in_order
 from store_builder.hosting.limits import missing
@@ -2964,6 +2975,132 @@ class HostingData:
             key = f"in:{paid['_id']}"
             about = {"payment_id": paid["_id"], "why": f"{share} percent of a plan"}
             await self.change(now, key, lambda book: book.earn(amount, key, **about), session)
+
+
+class OrderData:
+    """Orders for servers, and the money that is reserved for them (010, FR-911, FR-913, FR-929).
+
+    Whether an order is allowed is read in the same change that reserves and writes it down. So
+    two requests can never use the same money, and nothing is reserved without an order.
+    """
+
+    def __init__(self, database: Database) -> None:
+        self._database, self._hosting = database, HostingData(database)
+
+    @property
+    def _all(self) -> AsyncCollection[Record]:
+        return self._database["server_orders"]
+
+    async def begin(self, wanted: Wanted, offer: Offer, now: datetime) -> Began:
+        """An order for a new server, if one may be made. The offer has to be read just before."""
+        if offer.item_id != wanted.item_id:
+            raise ValueError("This is the price of something else.")
+
+        async def work(session: AsyncClientSession) -> Began:
+            limits = await self._hosting.limits(session)
+            if refusal := forbidden(limits) or await self._wrong_book(session):
+                return Began("refused", (refusal,))
+            if fits_nobody(offer, limits):
+                return Began("refused", ("no_places",))
+            if await self._all.find_one({"open": "buy"}, {"_id": 1}, session=session):
+                return Began("refused", ("another_order",))
+            tax, needed = limits["tax"], server_cost(offer, limits["tax"])
+            free = (await self._hosting.money(session))["free"]
+            if needed > free:
+                return Began("refused", ("not_covered",))
+            # Customers' money is used first. So what is left of all is, before anything else,
+            # what the operator has added by hand.
+            customers = free - await self._sum({"what": "by_hand"}, session)
+            month = await self._month(tax, now, session)
+            why = in_the_way(wanted, offer, limits, month=month, customers=customers)
+            order_id = uuid4()
+            order: Record = {
+                "_id": order_id,
+                "kind": "buy",
+                "open": "buy",
+                "state": "waits",
+                "item_id": wanted.item_id,
+                "data_center_id": wanted.data_center_id,
+                "template_id": wanted.template_id,
+                "price": offer.price,
+                "needed": needed,
+                "hostname": f"sb-{order_id.hex[:12]}",
+                "tries": 0,
+                "created_at": now,
+                "updated_at": now,
+            }
+            if why:
+                order["why"] = " ".join(IN_THE_WAY[one] for one in why)
+            else:
+                order |= await self._reserve(order, now, session)
+            await self._all.insert_one(order, session=session)
+            return Began("waits" if why else "reserved", why, order)
+
+        try:
+            return await _together(self._database, work)
+        except DuplicateKeyError:  # somebody else was faster by a moment
+            return Began("refused", ("another_order",))
+
+    async def approve(self, order_id: UUID, needed: int, by: str, now: datetime) -> Began:
+        """The operator's yes to exactly this order, for exactly the amount that they read.
+
+        It goes past the limits, and past nothing else: not past missing money or decisions, and
+        not past the switch.
+        """
+
+        async def work(session: AsyncClientSession) -> Began:
+            limits = await self._hosting.limits(session)
+            if refusal := forbidden(limits) or await self._wrong_book(session):
+                return Began("refused", (refusal,))
+            order = await self._all.find_one({"_id": order_id, "state": "waits"}, session=session)
+            if order is None:
+                return Began("refused", ("not_waiting",))
+            if order["needed"] != needed:
+                return Began("refused", ("changed",))
+            if needed > (await self._hosting.money(session))["free"]:
+                return Began("refused", ("not_covered",))
+            change = await self._reserve(order, now, session)
+            change |= {"approved_by": by, "approved_at": now, "updated_at": now}
+            await self._all.update_one({"_id": order_id}, {"$set": change}, session=session)
+            return Began("reserved", (), order | change)
+
+        return await _together(self._database, work)
+
+    async def _reserve(self, order: Record, now: datetime, session: AsyncClientSession) -> Record:
+        """Returns what becomes of the order."""
+        key, amount, about = f"reserve:{order['_id']}", order["needed"], {"order_id": order["_id"]}
+        await self._hosting.change(
+            now, key, lambda book: book.reserve(amount, key, **about), session
+        )
+        return {"state": "reserved", "held": amount}
+
+    async def _wrong_book(self, session: AsyncClientSession) -> Refusal | None:
+        """A sum that the newest entry does not explain is a mistake. Then nothing is spent."""
+        sums = await self._hosting.money(session)
+        newest = await self._database["server_money"].find_one(
+            {}, sort=[("turn", -1)], session=session
+        ) or {"free_after": 0, "reserved_after": 0, "turn": 0}
+        said = (newest["free_after"], newest["reserved_after"], newest["turn"])
+        return None if said == (sums["free"], sums["reserved"], sums["turn"]) else "book_wrong"
+
+    async def _sum(self, query: Record, session: AsyncClientSession) -> int:
+        """Of entries in the book."""
+        steps: list[Record] = [
+            {"$match": query},
+            {"$group": {"_id": None, "sum": {"$sum": "$amount"}}},
+        ]
+        cursor = await self._database["server_money"].aggregate(steps, session=session)
+        found = await cursor.to_list()
+        return int(found[0]["sum"]) if found else 0
+
+    async def _month(self, tax: int, now: datetime, session: AsyncClientSession) -> int:
+        """What was spent since this month began (UTC), and what open orders will be charged."""
+        begin = now.astimezone(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        spent = await self._sum({"what": "spent", "at": {"$gte": begin}}, session)
+        # One with a total was charged, and so it is in the book.
+        coming = {"open": {"$exists": True}, "held": {"$gt": 0}, "total": {"$exists": False}}
+        orders = await self._all.find(coming, session=session).to_list()
+        return spent + sum(with_tax(one["price"], tax) for one in orders)
 
 
 class PlaceData:

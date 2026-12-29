@@ -15,12 +15,8 @@ from uuid import uuid4
 
 import pytest
 
-# T846 builds it, and takes this line away. Then a missing part is an error again.
-pytest.importorskip("store_builder.hosting.approval", reason="T846 is not built yet")
-
-from store_builder.hosting.approval import Wanted, bill_of, cost_of
-
 from store_builder.core.database import Database, HostingData, OrderData
+from store_builder.hosting.approval import Wanted, bill_of, server_cost
 from store_builder.hosting.base import Offer
 from store_builder.hosting.limits import NEEDED
 from tests.filled import Owner
@@ -63,13 +59,15 @@ async def orders(db: Database) -> list[dict[str, Any]]:
 
 
 def test_the_cost_of_three_months() -> None:
-    assert cost_of(OFFER, 5) == NEED  # the first month is cheaper, and that does not count
-    assert cost_of(OFFER, 0) == 5_397
-    assert cost_of(replace(OFFER, price=1, first_price=0), 1) == 4  # 3.03 cents, rounded up
-    assert cost_of(replace(OFFER, price=10_000, months=2), 0) == 20_000  # two periods cover three
-    assert cost_of(replace(OFFER, price=10_000, months=12), 0) == 10_000
+    assert server_cost(OFFER, 5) == NEED  # the first month is cheaper, and that does not count
+    assert server_cost(OFFER, 0) == 5_397
+    assert server_cost(replace(OFFER, price=1, first_price=0), 1) == 4  # 3.03 cents, rounded up
+    assert (
+        server_cost(replace(OFFER, price=10_000, months=2), 0) == 20_000
+    )  # two periods cover three
+    assert server_cost(replace(OFFER, price=10_000, months=12), 0) == 10_000
     # A first period that is dearer has to be paid, too.
-    assert cost_of(replace(OFFER, first_price=2_000), 0) == 2_000 + 2 * 1_799
+    assert server_cost(replace(OFFER, first_price=2_000), 0) == 2_000 + 2 * 1_799
 
 
 def test_one_bill() -> None:
