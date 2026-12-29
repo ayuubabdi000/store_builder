@@ -38,9 +38,9 @@
 
 **Goal**: press, and get the link. **Independent Test**: a new account with a plan, on a phone.
 
-- [ ] T795 [P] [US3] Write tests for publishing without confirming and without a contact, before and after the day of credits, and for real orders that still need both, in `TESTS/integration/test_simple_publishing.py` · FR-808, FR-809, FR-811
-- [ ] T796 [US3] Write the contact while publishing, and let go of the confirmation from the day of credits, in `API/deployments/routes.py` and `API/trust/contact.py` · FR-808, FR-809
-- [ ] T797 [US3] Show what shoppers will see, and afterwards the link with open, copy, and WhatsApp, in `PAGES/workspaces/[id]/deploy/` and `apps/workspace/src/components/StoreLink.tsx` · FR-809, FR-810
+- [x] T795 [P] [US3] Write tests for publishing without confirming and without a contact, before and after the day of credits, and for real orders that still need both, in `TESTS/integration/test_simple_publishing.py` · FR-808, FR-809, FR-811
+- [x] T796 [US3] Write the contact while publishing, and let go of the confirmation from the day of credits, in `API/deployments/routes.py` and `API/trust/contact.py` · FR-808, FR-809
+- [x] T797 [US3] Show what shoppers will see, and afterwards the link with open, copy, and WhatsApp, in `PAGES/workspaces/[id]/deploy/` and `apps/workspace/src/components/StoreLink.tsx` · FR-809, FR-810
 
 **After this phase, the shorter way can be shown (MVP).**
 

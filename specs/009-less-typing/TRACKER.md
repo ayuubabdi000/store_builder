@@ -11,7 +11,7 @@
 | Final checks of credits (008) | 🔨 | | They come first |
 | One text is enough | 🔨 last tests | 6 of 6 | 1, 4, 6 |
 | Nothing twice | 🔨 last tests | 3 of 3 | 8, 9 |
-| Publishing gives the link | ⬜ | 0 of 3 | 7 |
+| Publishing gives the link | 🔨 last tests | 3 of 3 | 7 |
 | Pictures in the first preview | ⬜ | 0 of 4 | 5 |
 | Brand as a PDF, and for every AI | ⬜ | 0 of 4 | 3 |
 | Borders | 🙋 a screenshot | 0 of 2 | 2 |
@@ -29,6 +29,7 @@
 
 | Day | What |
 |-----|------|
+| 2026-12-28 | Publishing gives the link: no form, and no confirmed address from the day of credits. |
 | 2026-12-28 | Nothing twice: contact, payment, delivery, and returns begin with what the owner has said already. |
 | 2026-12-28 | One text is enough: Somalia, a suggested name, and no questions if a plan can be made. |
 | 2026-12-28 | Nine requirements compared with the program. Specification written and approved. Plan and 28 tasks written. |

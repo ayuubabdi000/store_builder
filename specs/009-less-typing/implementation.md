@@ -37,6 +37,14 @@ For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md
 - The account's email address becomes public through this. **The page must say so before the button is pressed.**
 - `contact_due` of old stores stays as it is.
 
+**How it was built**
+
+- `ContactView.automatic` is exactly what publishing will write: the name of the brand, and an email address. The page shows this, so both are always the same.
+- If the owner chose an email address for shoppers in another store, that one is used, and not the account's.
+- A phone is never made public by itself. It is only suggested in the form.
+- Until the day of credits, the address must still be confirmed. The form is gone from now on.
+- A name of one letter cannot be a contact. Only then the owner is asked.
+
 ## Pictures (T798 to T801)
 
 - Agree on the number when the button is pressed, and write it into the job. Count again when it runs, and make at most so many.

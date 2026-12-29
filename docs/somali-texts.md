@@ -991,3 +991,4 @@ Also new: the problems `payment_seen` and `payments_away` in `apps/workspace/src
 | 824 | It shows what Store Builder makes. Nothing can be ordered here, and nothing is sent to you. We did not ask for anything, and we saved nothing about you. | Wuxuu muujinayaa waxa Store Builder sameeyo. Halkan waxba lagama dalban karo, waxbana laguuma soo dirayo. Waxba kuma weydiin, waxba kaamana kaydin. | |
 | 825 | Back to the store | Ku noqo dukaanka | |
 | 826 | What Store Builder costs | Inta Store Builder ku kacdo | |
+| 827 | You need a confirmed address for real orders, and to get back in if you forget your password. | Ciwaan la xaqiijiyay waxaad u baahan tahay dalabyada dhabta ah, iyo inaad dib u soo gasho haddii aad furaha sirta ah hilmaanto. | |
