@@ -17,7 +17,7 @@ from uuid import uuid4
 from pydantic import BaseModel, Field, ValidationError
 
 from store_builder.core.config import Settings
-from store_builder.sandbox.door import going_in, keep_awake
+from store_builder.sandbox.door import DoorClosed, going_in, keep_awake, secrets_of
 
 logger = logging.getLogger(__name__)
 Program = Literal["check", "preview", "shop"]  # "shop" is a preview that shoppers see
@@ -268,3 +268,14 @@ def open_sandboxes(settings: Settings) -> SandboxProvider:
     if settings.sandbox_provider == "runner":
         return RemoteSandbox(settings.sandbox_runner)
     return DockerSandbox(settings.sandbox_image, settings.sandbox_runtime)
+
+
+def other_server(settings: Settings, server_id: object, address: str | None) -> RemoteSandbox:
+    """The door of another server. Raises SandboxUnavailable if our settings do not open it."""
+    if not address:
+        raise SandboxUnavailable("the server has no address")
+    try:
+        secrets = secrets_of(settings.hosting_secret.get_secret_value(), str(server_id))
+        return RemoteSandbox(address, secrets)
+    except (DoorClosed, ValueError) as problem:
+        raise SandboxUnavailable(str(problem)) from problem

@@ -26,7 +26,7 @@ Money is in whole US cents. Migration `0039_hosting.py` only adds.
 | `most` | places, 1 to 50 |
 | `used` | Changes only together with `places`. Above `most` only if `most` was lowered; then nothing new comes. |
 | `paid_until`, `monthly` | end of the paid time, and the later price with taxes |
-| `seen_at`, `trouble` | the last answer, and what is wrong |
+| `seen_at`, `trouble` | the last answer, and what is wrong: `memory` or `disk` above 80%, or `silent` for more than 5 minutes. Missing when all is well. |
 
 ## `places` — one store on one server
 

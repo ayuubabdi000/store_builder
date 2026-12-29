@@ -3072,6 +3072,46 @@ class PlaceData:
         )
 
 
+class ServerData:
+    """How each server is doing (010, FR-905). It moves no store and changes no state."""
+
+    THERE = ("testing", "ready", "draining", "lost")  # states in which a server can answer
+    KEEP = timedelta(days=30)
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def there(self) -> list[Record]:
+        return await self._database["servers"].find({"state": {"$in": self.THERE}}).to_list()
+
+    async def saw(
+        self, server_id: UUID | str, look: Record, trouble: str | None, now: datetime
+    ) -> None:
+        """`look` is what the server said, as in contracts/runner.md."""
+        numbers = {name: look[name] for name in ("memory", "disk", "load", "open")}
+        # First the numbers. A server that was just seen must never be judged by older ones.
+        await self._database["server_looks"].insert_one(
+            {"_id": uuid4(), "server_id": server_id, "at": now, "delete_at": now + self.KEEP}
+            | numbers
+        )
+        fields: Record = {"seen_at": now}
+        if server_id == MAIN:  # the size of any other one is what was bought
+            fields |= {name: look[name] for name in ("memory_mb", "disk_mb", "cpus")}
+        change: Record = {"$set": fields}
+        if trouble:
+            fields["trouble"] = trouble
+        else:
+            change["$unset"] = {"trouble": 1}
+        await self._change(server_id, change)
+
+    async def silent(self, server_id: UUID | str) -> None:
+        await self._change(server_id, {"$set": {"trouble": "silent"}})
+
+    async def _change(self, server_id: UUID | str, change: Record) -> None:
+        here = {"_id": server_id, "state": {"$in": self.THERE}}
+        await self._database["servers"].update_one(here, change)
+
+
 class PurchaseData(PaymentData):
     """Extra credits that owners buy (008, FR-709, FR-710). In collections of their own, so that the
     version before never takes a purchase for a plan."""

@@ -43,14 +43,13 @@ from store_builder.hosting.capacity import MAIN
 from store_builder.images.sizes import public_photo
 from store_builder.previews.pages import STORE_POLICY, note, one_moment, protected, store_page
 from store_builder.previews.running import Preview
-from store_builder.sandbox.door import DoorClosed, secrets_of
 from store_builder.sandbox.provider import (
     Box,
     Program,
-    RemoteSandbox,
     SandboxProvider,
     SandboxUnavailable,
     open_sandboxes,
+    other_server,
 )
 from store_builder.shopping.pages import shopping_routes
 from store_builder.trust.line import lines
@@ -81,12 +80,9 @@ class NoWay:
 
 
 def way_to(settings: Settings, one: Hosted) -> SandboxProvider:
-    if not one.address:
-        return NoWay("the server of this store has no address")
     try:
-        secrets = secrets_of(settings.hosting_secret.get_secret_value(), str(one.server_id))
-        return RemoteSandbox(one.address, secrets)
-    except (DoorClosed, ValueError) as problem:
+        return other_server(settings, one.server_id, one.address)
+    except SandboxUnavailable as problem:
         return NoWay(str(problem))
 
 
