@@ -8,6 +8,7 @@ const settings = {
   DEPLOYMENT_PROVIDER: "server",
   SHOPS_ORIGIN: shops,
   SHOPS_ADDRESS: "http://127.0.0.1:8103",
+  MOST_SHOPS: "30", // each journey publishes a store of its own, and they all stay online
 };
 const programs = [base.webServer ?? []].flat();
 const [api, ...others] = programs.map((one) => ({ ...one, env: { ...one.env, ...settings } }));

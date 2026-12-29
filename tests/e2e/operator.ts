@@ -1,7 +1,9 @@
 /** The operator of the test server, and the codes that their app would show (RFC 6238). */
 
 import { createHmac } from "node:crypto";
-import { expect, type Page } from "@playwright/test";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
 
 /** The public example of the standard, not a real one. */
 const EXAMPLE = "GEZDGNBVGY3TQOJQ";
@@ -43,17 +45,33 @@ export async function enterAsOperator(page: Page) {
   }
 }
 
-/** The same, and opens the overview with a code. */
+/**
+ * The same, and opens the overview with a code. Only the first test of a run types one, because only 5 codes may be tried in
+ * 15 minutes. The others go on with its cookies.
+ */
 export async function asOperator(page: Page) {
+  const { outputDir } = test.info().project; // emptied when a new run begins
+  const kept = join(outputDir, "operator.json");
+  const requests = page.getByRole("heading", { level: 1, name: "Requests" });
+  if (existsSync(kept)) {
+    await page.context().addCookies(JSON.parse(readFileSync(kept, "utf8")));
+    await page.goto("/operator/requests");
+    if (await requests.isVisible()) return;
+    await page.context().clearCookies();
+  }
   await enterAsOperator(page);
   await page.goto("/operator/requests");
   const code = page.getByLabel("Code from your authenticator app");
-  // A code works once, and another test may have used this one.
+  let tried = "";
+  // A code works once, and another test may have used this one. Then the next one is waited for.
   await expect(async () => {
-    if (await code.isVisible()) {
-      await code.fill(codeNow());
+    if (tried !== codeNow() && (await code.isVisible())) {
+      tried = codeNow();
+      await code.fill(tried);
       await page.getByRole("button", { name: "Continue" }).click();
     }
-    await expect(page.getByRole("heading", { level: 1, name: "Requests" })).toBeVisible({ timeout: 2_000 });
+    await expect(requests).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 70_000, intervals: [5_000] });
+  mkdirSync(outputDir, { recursive: true });
+  writeFileSync(kept, JSON.stringify(await page.context().cookies()));
 }
