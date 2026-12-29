@@ -175,7 +175,28 @@ async def selling(request: Request) -> Record:
         "begins": await credits.begins(),
         "earliest": earliest(now),
         "without_plan": await credits.without_plan(now, boss),
+        "example": await credits.example(),
+        "stores": await credits.online_stores(request.state.operator_id),
     }
+
+
+class ExampleStore(Strict):
+    store: UUID | None
+
+
+@router.put("/credits/example")
+async def choose_example(body: ExampleStore, request: Request) -> Record:
+    """It then takes no orders. Its business idea is shown to everybody, beside the prices."""
+    credits: CreditData = request.app.state.credits
+    mine = [one["id"] for one in await credits.online_stores(request.state.operator_id)]
+    if body.store and body.store not in mine:
+        raise AppError(
+            409, "not_online", "This is no store of yours that is online.", "Publish it first."
+        )
+    await credits.set_example(body.store)
+    chosen = "example_store_chosen" if body.store else "example_store_stopped"
+    await request.app.state.access.note(chosen)
+    return await selling(request)
 
 
 class Day(Strict):

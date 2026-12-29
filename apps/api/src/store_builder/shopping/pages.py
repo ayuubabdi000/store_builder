@@ -219,12 +219,21 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
     ) -> tuple[Record, CartView] | Response:
         """The cart that is ordered now, or where the shopper goes instead."""
         words = WORDS[language]
+        taken = await takes(store)
+        if taken == "example":
+            body = (
+                f"<p>{words['example_text']}</p>"
+                f'<a class="go" href="/">{words["example_back"]}</a>'
+                f'<a class="go" href="{html.escape(settings.workspace_origin)}/prices">'
+                f"{words['example_prices']}</a>"
+            )
+            return shown_page(page(language, name, words["example"], body))
         cart = await find_cart(store, request.cookies.get(COOKIE))
         if cart and cart["status"] == "ordered":
             order = await store.find_one("orders", {"cart_id": cart["_id"], "is_test": False})
             if order and request.method == "POST":  # a second press, or a lost connection
                 return leading_to(request, store, order)
-        match await takes(store):
+        match taken:
             case "tests":
                 return nothing(language)
             case "nothing":

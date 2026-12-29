@@ -117,12 +117,14 @@ def is_real(about: Record) -> bool:
     return (about.get("real") or {}).get("state") == "given"
 
 
-async def takes(store: StoreData) -> Literal["tests", "real", "nothing"]:
+async def takes(store: StoreData) -> Literal["tests", "real", "nothing", "example"]:
     """Which orders a store takes now.
 
     The version that shoppers see must say the same as the operator's yes. One that says "you pay
     the owner" takes no tests, and one that says "this is a test" never takes a real order.
     """
+    if await store.is_example():
+        return "example"  # whichever version is online
     live = await store.find_one("deployments", {"status": "live"})
     version = await store.find_one("store_versions", {"_id": live["version_id"]}) if live else None
     config = (

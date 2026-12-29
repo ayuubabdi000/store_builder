@@ -52,6 +52,7 @@ from store_builder.core.errors import AppError, error_response, install_error_ha
 from store_builder.core.limits import Counter, limit_visits
 from store_builder.core.logging import configure_logging
 from store_builder.credits.buying import router as buying_router
+from store_builder.credits.public import router as price_router
 from store_builder.credits.routes import router as credit_router
 from store_builder.deployments.domain_routes import router as domain_router
 from store_builder.deployments.domains import RealNames
@@ -177,6 +178,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         account_router,
         credit_router,
         buying_router,
+        price_router,
         workspace_router,
         step_router,
         brief_router,

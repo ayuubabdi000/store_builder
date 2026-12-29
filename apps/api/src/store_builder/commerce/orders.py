@@ -222,7 +222,10 @@ async def _not_available(store: StoreData, seen: CartView) -> AppError:
 
 async def place_order(store: StoreData, token: str | None, customer: Customer) -> OrderView:
     """A test order."""
-    if await takes(store) != "tests":
+    kind = await takes(store)
+    if kind == "example":
+        raise AppError(409, "example", "This store is an example.", "Nothing can be ordered here.")
+    if kind != "tests":
         raise AppError(
             409,
             "real_store",

@@ -80,6 +80,11 @@ WORDS: dict[Language, dict[str, Any]] = {
         "change": "Change something",
         "changed": "Something changed while you were here. Please look at the price again. Nothing "
         "is ordered yet.",
+        "example": "This store is an example",
+        "example_text": "It shows what Store Builder makes. Nothing can be ordered here, and "
+        "nothing is sent to you. We did not ask for anything, and we saved nothing about you.",
+        "example_back": "Back to the store",
+        "example_prices": "What Store Builder costs",
         "no_orders": "This store takes no orders at the moment",
         "no_orders_text": "You can write to its owner, or come back later.",
         "often": "Please wait a moment",
@@ -319,6 +324,11 @@ WORDS: dict[Language, dict[str, Any]] = {
         "change": "Wax ka beddel",
         "changed": "Wax baa isbeddelay intii aad halkan joogtay. Fadlan mar kale eeg qiimaha. "
         "Weli waxba lama dalban.",
+        "example": "Dukaankani waa tusaale",
+        "example_text": "Wuxuu muujinayaa waxa Store Builder sameeyo. Halkan waxba lagama dalban "
+        "karo, waxbana laguuma soo dirayo. Waxba kuma weydiin, waxba kaamana kaydin.",
+        "example_back": "Ku noqo dukaanka",
+        "example_prices": "Inta Store Builder ku kacdo",
         "no_orders": "Dukaankani hadda dalab ma qaato",
         "no_orders_text": "Milkiilaha waad u qori kartaa, ama mar dambe soo noqo.",
         "often": "Fadlan wax yar sug",

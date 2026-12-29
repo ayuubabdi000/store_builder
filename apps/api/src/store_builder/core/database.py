@@ -247,6 +247,13 @@ _STORE_FIELDS = frozenset(
 Reason = Literal["owner", "operator", "deletion", "contact", "unpaid"]
 # A store is closed for as long as there is a reason. Older ones do not have the list.
 _NOT_CLOSED = {"closed_for.0": {"$exists": False}}
+# A store that everybody can open.
+_OPEN: Record = {
+    "public_access": True,
+    "status": "live",
+    "public_name": {"$type": "string"},
+    **_NOT_CLOSED,
+}
 
 
 class UnknownZone(Exception):
@@ -290,6 +297,11 @@ class StoreData:
     def rules(self) -> "RuleData":
         """What may be sold. It holds for all stores."""
         return RuleData(self._database)
+
+    async def is_example(self) -> bool:
+        """Whether the operator shows this store to people who think about paying (008)."""
+        found = await self._database["settings"].find_one({"_id": "owners"}, {"example": 1}) or {}
+        return found.get("example") == self._store_id
 
     async def about(self) -> Record:
         """The store's own record: its public ID, status, and current version."""
@@ -1634,6 +1646,46 @@ class CreditData:
         now: Record = {"updated_at": datetime.now(UTC)}
         change = {"$set": {**now, "pack": pack}} if pack else {"$set": now, "$unset": {"pack": 1}}
         await self._database["settings"].update_one({"_id": "owners"}, change, upsert=True)
+
+    async def example(self) -> UUID | None:
+        """The store that shows people what they would pay for."""
+        found = await self._database["settings"].find_one({"_id": "owners"}) or {}
+        store_id: UUID | None = found.get("example")
+        return store_id
+
+    async def set_example(self, store_id: UUID | None) -> None:
+        now: Record = {"updated_at": datetime.now(UTC)}
+        change: Record = (
+            {"$set": {**now, "example": store_id}}
+            if store_id
+            else {"$set": now, "$unset": {"example": 1}}
+        )
+        await self._database["settings"].update_one({"_id": "owners"}, change, upsert=True)
+
+    async def online_stores(self, account_id: UUID) -> list[Record]:
+        """The stores of one account that everybody can open now: `id` and `name`."""
+        spaces = await self._database["workspaces"].find({"owner_id": account_id}).to_list()
+        names = {one["_id"]: one["name"] for one in spaces}
+        query = {"workspace_id": {"$in": list(names)}, **_OPEN}
+        found = await self._database["stores"].find(query).sort("created_at", 1).to_list()
+        return [{"id": one["_id"], "name": names[one["workspace_id"]]} for one in found]
+
+    async def shown_example(self) -> Record | None:
+        """The example with its address and its business idea. None while it cannot be opened."""
+        store_id = await self.example()
+        store = store_id and await self._database["stores"].find_one({"_id": store_id, **_OPEN})
+        if not store:
+            return None
+        space = await self._database["workspaces"].find_one({"_id": store["workspace_id"]}) or {}
+        brief = await self._database["briefs"].find_one({"store_id": store_id}) or {}
+        return {
+            "name": space.get("name", ""),
+            "public_name": store["public_name"],
+            "brief": {
+                name: brief.get(name) or ""
+                for name in ("description", "category", "target_customers")
+            },
+        }
 
     async def next_month(self, account_id: UUID) -> Record | None:
         """The credits of a paid plan that come next."""
