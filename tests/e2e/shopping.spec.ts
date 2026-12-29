@@ -47,6 +47,7 @@ test("a shopper follows a link, finds products, and fills a cart", async ({ page
   await check(page, "Pictures of a product");
 
   await page.goto(`${store}/deploy`);
+  await page.getByRole("button", { name: "Change contact…" }).click();
   await page.getByLabel("Your name, or the name of your business").fill("Amina");
   await page.getByLabel("Phone (only if you want)").fill("+252 61 2345678");
   await page.getByLabel("Shoppers can write to this number with WhatsApp").check();

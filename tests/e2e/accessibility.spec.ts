@@ -129,6 +129,7 @@ test("the whole journey works with only a keyboard, and every page is accessible
 
   await page.goto(`${store}/deploy`);
   await check(page, "Publish without a contact");
+  await press(page, button("Change contact…"));
   await write(page, page.getByLabel("Your name, or the name of your business"), "Bee Keeper");
   await press(page, button("Save contact"));
   await press(page, button("Publish this version"));

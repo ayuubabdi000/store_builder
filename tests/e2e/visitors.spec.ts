@@ -14,6 +14,7 @@ test("an owner sees how many people came, and where they stopped", async ({ page
   await approveAll(page, "Bee & Co", "#1f5c4a", "Morning candle");
   const store = page.url().replace(/\/preview$/, "");
   await page.goto(`${store}/deploy`);
+  await page.getByRole("button", { name: "Change contact…" }).click();
   await page.getByLabel("Your name, or the name of your business").fill("Amina");
   await page.getByRole("button", { name: "Save contact" }).click();
   await expect(page.getByRole("button", { name: "Change contact…" })).toBeVisible();

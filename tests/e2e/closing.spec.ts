@@ -32,6 +32,13 @@ test("an owner takes a store offline, takes their data along, and leaves", async
   await page.getByRole("button", { name: "Yes, make it public" }).click();
   await expect(page.getByRole("heading", { name: "Your store is online" })).toBeVisible({ timeout: BUILDING });
   const address = (await page.getByRole("link", { name: "Open my store" }).getAttribute("href"))!;
+  // The link, to copy and to send.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Copy the link" }).click();
+  await expect(page.getByText("Copied. You can paste it anywhere.")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
+  const chat = await page.getByRole("link", { name: "Share with WhatsApp" }).getAttribute("href");
+  expect(new URL(chat!).searchParams.get("text")).toBe(`Bee & Co: ${address}`);
   const shopper = await (await browser.newContext()).newPage();
   shopper.setDefaultTimeout(15_000);
   await shopper.goto(address);
