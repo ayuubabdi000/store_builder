@@ -64,13 +64,13 @@
 
 ## Phase 7: Borders, User Story 6 (P3)
 
-- [ ] T806 [US6] **Needs the owner**: a screenshot of both places, or the names of the pages
-- [ ] T807 [US6] Correct both in `PAGES/globals.css`, with pictures before and after · FR-817
+- [x] T806 [US6] **Needs the owner**: a screenshot of both places, or the names of the pages
+- [x] T807 [US6] Make the idea box one input with one border, like a chat, in `components/IdeaBox.tsx` and `PAGES/globals.css`, with pictures before and after · FR-817
 
 ## Phase 8: Final Checks
 
-- [ ] T808 Write `tests/e2e/one-text.spec.ts` for the whole way, and count fields and presses · NFR-801, NFR-802
-- [ ] T809 Correct the browser tests that fill in the old fields, 004 and 001 where this replaces them, and the legal draft about the contact · NFR-803
+- [x] T808 Write `tests/e2e/one-text.spec.ts` for the whole way, and count fields and presses · NFR-801, NFR-802
+- [x] T809 Correct the browser tests that fill in the old fields, 004 and 001 where this replaces them, and the legal draft about the contact · NFR-803
 - [ ] T810 Measure how long a store takes with pictures, and write it into `docs/measurements.md`
 - [ ] T811 Try 10 different texts with the real AI. **Needs the owner's yes**, because it uses your AI service. · SC-801, SC-803
 - [ ] T812 Ask a lawyer whether a store's name and an email address are enough. **Needs the owner.**

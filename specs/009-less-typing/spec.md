@@ -19,7 +19,7 @@ I compared each requirement with the program of today.
 | No. | You want | Today | Change |
 |-----|----------|-------|--------|
 | 1 | AI suggests business details | Only the description is free. Kind of products and customers **must** be typed. Name and style can be left empty. | Only the description is needed |
-| 2 | Two border mistakes fixed | **I cannot tell which two you mean** | A picture from you |
+| 2 | Two border mistakes fixed | The first box has two inputs, each with its border | A picture from you |
 | 3 | Brand as a PDF, and the whole brand for the next AI | No PDF. The product AI gets **nothing** of the brand. The design AI gets no name, slogan, or words to use and avoid. | Both |
 | 4 | Somalia instead of USA | "USA" is written nowhere. The country is never asked for, so **the AI guesses** one. | Somalia is given to the AI, and can be changed |
 | 5 | Product pictures in the preview | Gray placeholders, until the owner makes and keeps each picture | Pictures are made together with the store |
@@ -127,7 +127,7 @@ An owner describes the business, presses once, and reads a finished plan.
 | **FR-814** | A failed picture MUST NOT stop the store. | A picture service that is off | 4 |
 | **FR-815** | An owner MUST be able to download the brand as a PDF, with every part of it. | Compared part by part | 5 |
 | **FR-816** | The AI for products and the one for designs MUST get the whole brand. | What was sent to them | 5 |
-| **FR-817** | The two border mistakes MUST be gone. | Pictures before and after | 6 |
+| **FR-817** | The box for the idea MUST be one input with one border, like in a chat. | Seen on a phone and a computer, in light and dark | 6 |
 
 ### Requirements for Quality
 

@@ -357,7 +357,7 @@ operator can change without a new version.
 | **FR-320** | Store Builder MUST have pages for privacy, terms, and contact that anybody can open. | They are reachable from every page. No text is published before the operator approves it. | 4 |
 | **FR-321** | The privacy page MUST name who runs Store Builder, which data is collected, why, on which basis, for how long, which services receive it, in which countries, and which rights people have. | A list compares it with each service that is really used. | 4 |
 | **FR-322** | A new owner MUST agree to the terms and say that they are 18 or older. The version and time MUST be kept. | Without it, no account is made. An older version can still be read. | 4 |
-| **FR-323** | Each store MUST have a contact page and a privacy page. Without the owner's name and one way to reach them, it cannot be published. | The server refuses it too. | 4 |
+| **FR-323** | Each store MUST have a contact page and a privacy page. Without the owner's name and one way to reach them, it cannot be published. **Publishing now writes both by itself, and shows them before (009, FR-809).** | The server refuses it too. | 4 |
 | **FR-324** | Links to these pages and to "Report this store" MUST be on every page of every published store, and no AI change may remove or hide them. | An AI change that tries it is refused. Stores that are already online get the links without a new design. | 4 |
 | **FR-325** | Where a shopper types personal data, a short note MUST say why, who sees it, and for how long. | It is visible before the first field. | 4 |
 | **FR-326** | Anybody MUST be able to report a store with a reason, without an account. | The operator sees it. Reports alone never take a store offline. | 4 |
