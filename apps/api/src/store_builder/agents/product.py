@@ -58,6 +58,7 @@ from store_builder.marketplace.fake import NAME as FAKE
 logger = logging.getLogger(__name__)
 SHOWN = 16  # results that the model chooses from
 SPARE = 2  # extra choices, for listings whose details turn out not to fit
+TERMS = 3  # searches for one category at most
 AT_ONCE = 4  # products written in one request, because the model is small
 
 WORDS = """\
@@ -306,7 +307,7 @@ class Buyer:
         if results:
             found.searched = True
             return self.fitting(results, category)
-        for term in list(dict.fromkeys(words))[:3]:
+        for term in list(dict.fromkeys(words))[:TERMS]:
             try:
                 results += await self.tools.use("search_products_by_text", words=term)
                 found.searched = True
@@ -599,16 +600,39 @@ async def open_buyer(job: ClaimedJob, change_request: str | None = None) -> Buye
 async def search_ahead(job: ClaimedJob) -> dict[str, list[str]]:
     """Searches for the whole plan. Returns what was found for each category.
 
-    A category whose search failed is left out, so that it is tried again.
+    Every category gets its first search before any gets a second one. Enough calls are left for the
+    details of each planned product, because without them nothing can be sold. A category whose
+    search failed is left out, so that it is tried again.
     """
     buyer = await open_buyer(job)
-    words = await buyer.words()
-    done: dict[str, list[str]] = {}
-    for category in buyer.plan["categories"]:
-        found = Found()
-        results = await buyer.candidates(category, words[category["name"]], found)
-        if found.searched and not found.failure:
-            done[str(category["name"])] = [listing_key(one) for one in results]
+    words, categories = await buyer.words(), buyer.plan["categories"]
+    results: dict[str, list[Candidate]] = {}
+    failed: set[str] = set()
+    with job.leaving_searches(sum(one["count"] for one in categories) + SPARE):
+        for number in range(TERMS):
+            for category in categories:
+                name = category["name"]
+                terms = list(dict.fromkeys(words[name]))[:TERMS]
+                fitting = buyer.fitting(results.get(name, []), category)
+                if number >= len(terms) or len(fitting) >= category["count"] + SPARE:
+                    continue
+                try:
+                    found = await buyer.tools.use("search_products_by_text", words=terms[number])
+                except finding.LimitReached:
+                    break
+                except JobFailed as failure:
+                    if failure.code != "search_unavailable":
+                        raise
+                    failed.add(name)
+                    continue
+                results[name] = results.get(name, []) + found
+    done = {}
+    for category in categories:
+        name = category["name"]
+        if name in results and name not in failed:
+            fitting = buyer.fitting(results[name], category)
+            await finding.keep(job, fitting, name)
+            done[str(name)] = [listing_key(one) for one in fitting]
     return done
 
 

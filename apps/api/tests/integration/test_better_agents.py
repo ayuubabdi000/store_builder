@@ -90,6 +90,22 @@ def test_two_categories_that_find_the_same(shop: Shop) -> None:
     assert sorted(one["category"] for one in made) == ["Candles"] * 3 + ["Gifts"] * 3
 
 
+def test_searching_leaves_enough_for_the_products(shop: Shop) -> None:
+    """Six groups with three searches each once used up everything, and no product was made."""
+    kinds = [
+        *(
+            category(
+                name=name, count=2, search_terms=[f"{name} {n}" for n in ("one", "two", "six")]
+            )
+            for name in ("Tops", "Socks", "Hats", "Bibs", "Gowns", "Mitts")
+        )
+    ]
+    made = shop.make_products(FakeModel(BRAND), categories=[one for [one] in kinds])["products"]
+    used = usage(shop, "create_store")["searches"]
+    assert used <= 30 and len(made) == 12
+    assert {one["category"] for one in made} == {"Tops", "Socks", "Hats", "Bibs", "Gowns", "Mitts"}
+
+
 def test_a_category_without_results_is_not_searched_again(shop: Shop) -> None:
     asked: list[str] = []
 
