@@ -31,6 +31,9 @@ KINDS = (
     "plan_refused",
     "credits_confirmed",
     "credits_refused",
+    "credits_30",
+    "credits_7",
+    "credits_1",
 )
 # kind: (subject, text). {link} is a one-time link, and {home} the address of Store Builder.
 TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
@@ -155,6 +158,30 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "We could not find your payment",
             "Hello,\n\nyour payment for more credits was not confirmed. The reason, and how to try "
             "again, is on this page: {home}/account/credits\n",
+        ),
+        "credits_30": (
+            "In 30 days, AI work needs a plan",
+            "Hello,\n\nin 30 days, AI work and publishing in Store Builder need a paid plan. AI "
+            "work then costs credits, which come with each plan.\n\nWithout a plan, nothing is "
+            "deleted. Stores that are online stay online for 14 more days. Work by hand, open "
+            "orders, downloading, and leaving go on.\n\nThe exact day, and all plans with their "
+            "prices: {home}/account/plan\n",
+        ),
+        "credits_7": (
+            "In a week, AI work needs a plan",
+            "Hello,\n\nin a week, AI work and publishing in Store Builder need a paid plan. AI "
+            "work then costs credits, which come with each plan.\n\nWithout a plan, nothing is "
+            "deleted. Stores that are online stay online for 14 more days. Work by hand, open "
+            "orders, downloading, and leaving go on.\n\nThe exact day, and all plans with their "
+            "prices: {home}/account/plan\n",
+        ),
+        "credits_1": (
+            "Tomorrow, AI work needs a plan",
+            "Hello,\n\ntomorrow, AI work and publishing in Store Builder need a paid plan. AI "
+            "work then costs credits, which come with each plan.\n\nWithout a plan, nothing is "
+            "deleted. Stores that are online stay online for 14 more days. Work by hand, open "
+            "orders, downloading, and leaving go on.\n\nThe exact day, and all plans with their "
+            "prices: {home}/account/plan\n",
         ),
         "domain_lost": (
             "Your web address no longer leads to your store",
@@ -299,6 +326,33 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Ma helin lacag bixintaada",
             "Salaan,\n\nlacag bixintaadii dhibco dheeraad ah lama xaqiijin. Sababta, iyo sida aad "
             "mar kale isugu dayi karto, waxay ku yaalliin boggan: {home}/account/credits\n",
+        ),
+        "credits_30": (
+            "30 maalmood gudahood shaqada AI waxay u baahan tahay qorshe",
+            "Salaan,\n\n30 maalmood ka dib shaqada AI iyo daabacaadda Store Builder waxay u baahan "
+            "doonaan qorshe la bixiyay. Shaqada AI markaas waxay ku kacaysaa dhibco, kuwaas oo la "
+            "yimaada qorshe kasta.\n\nQorshe la'aan waxba lama tirtiro. Dukaamada online ka ah "
+            "waxay sii ahaanayaan 14 maalmood oo kale. Shaqada gacanta, dalabyada furan, "
+            "soo dejinta, iyo ka tagiddu way sii socdaan.\n\nMaalinta saxda ah iyo dhammaan "
+            "qorshayaasha oo qiimahoodu la socdo: {home}/account/plan\n",
+        ),
+        "credits_7": (
+            "Toddobaad gudihiis shaqada AI waxay u baahan tahay qorshe",
+            "Salaan,\n\ntoddobaad ka dib shaqada AI iyo daabacaadda Store Builder waxay u baahan "
+            "doonaan qorshe la bixiyay. Shaqada AI markaas waxay ku kacaysaa dhibco, kuwaas oo la "
+            "yimaada qorshe kasta.\n\nQorshe la'aan waxba lama tirtiro. Dukaamada online ka ah "
+            "waxay sii ahaanayaan 14 maalmood oo kale. Shaqada gacanta, dalabyada furan, "
+            "soo dejinta, iyo ka tagiddu way sii socdaan.\n\nMaalinta saxda ah iyo dhammaan "
+            "qorshayaasha oo qiimahoodu la socdo: {home}/account/plan\n",
+        ),
+        "credits_1": (
+            "Berri shaqada AI waxay u baahan tahay qorshe",
+            "Salaan,\n\nberri shaqada AI iyo daabacaadda Store Builder waxay u baahan "
+            "doonaan qorshe la bixiyay. Shaqada AI markaas waxay ku kacaysaa dhibco, kuwaas oo la "
+            "yimaada qorshe kasta.\n\nQorshe la'aan waxba lama tirtiro. Dukaamada online ka ah "
+            "waxay sii ahaanayaan 14 maalmood oo kale. Shaqada gacanta, dalabyada furan, "
+            "soo dejinta, iyo ka tagiddu way sii socdaan.\n\nMaalinta saxda ah iyo dhammaan "
+            "qorshayaasha oo qiimahoodu la socdo: {home}/account/plan\n",
         ),
         "domain_lost": (
             "Ciwaankaaga webka mar dambe kuma hagayo dukaankaaga",

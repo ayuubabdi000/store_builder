@@ -29,6 +29,7 @@ from store_builder.core.database import (
 )
 from store_builder.core.logging import configure_logging
 from store_builder.credits.keeping import keep_credits
+from store_builder.credits.start import look_after_start
 from store_builder.deployments.domains import RealNames, keep_looking
 from store_builder.deployments.providers import open_publisher
 from store_builder.health.outside import Outside
@@ -224,6 +225,7 @@ async def main() -> None:
                     asyncio.create_task(forget_old_shoppers(RetentionData(database))),
                     asyncio.create_task(delete_what_is_due(LeavingData(database))),
                     asyncio.create_task(look_after_plans(PlanData(database), settings)),
+                    asyncio.create_task(look_after_start(CreditData(database), settings)),
                     asyncio.create_task(keep_credits(CreditData(database), SignData(database))),
                     asyncio.create_task(keep_signs(SignData(database), "worker", outside.trouble)),
                 ]

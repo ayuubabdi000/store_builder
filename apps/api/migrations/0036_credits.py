@@ -169,6 +169,8 @@ async def up(database: Database) -> None:
         ("plan_payments", None, {"credits": WHOLE}),
         ("checkouts", None, {"credits": WHOLE}),
         ("users", "plan", {"credits": WHOLE}),
+        # The last message about the day: which day, and how many days before it.
+        ("users", None, {"credits_told": _exactly({"day": DATE, "left": WHOLE})}),
         ("jobs", "reserved", {"credits": WHOLE, "purses": HELD}),
         ("settings", None, {"credits_from": DATE, "pack": PACK, "example": ID}),
     ):

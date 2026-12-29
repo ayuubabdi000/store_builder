@@ -280,6 +280,7 @@ def test_owners_are_told(server: TestClient, app: FastAPI) -> None:
         "plan": None,
         "credits": None,
         "dearer": None,
+        "credits_from": None,
     }
     leave(app, server, "worker", 0, "text", "mail")
     leave(app, server, "shops", 0, "stores")

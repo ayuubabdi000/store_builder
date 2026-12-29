@@ -38,3 +38,23 @@ def months_of(
     if start < now or amount > old_amount:
         found[0]["begins"] = now
     return found
+
+
+def rest_of(account_id: UUID, amount: int, day: datetime, until: datetime) -> list[dict[str, Any]]:
+    """For a plan that was paid before credits began: from that day to the end of the paid time.
+
+    The last part of a month brings the credits of a whole one.
+    """
+    found: list[dict[str, Any]] = []
+    while (begins := add_months(day, len(found))) < until:
+        found.append(
+            {
+                "_id": f"before:{account_id}:{len(found)}",
+                "account_id": account_id,
+                "amount": amount,
+                "begins": begins,
+                "ends": min(add_months(day, len(found) + 1), until),
+                "opened": False,
+            }
+        )
+    return found

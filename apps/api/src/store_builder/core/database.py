@@ -25,7 +25,7 @@ from pymongo.errors import BulkWriteError, ConnectionFailure, DuplicateKeyError,
 
 from store_builder.core.days import add_months
 from store_builder.credits.costs import cost_of, entry_of
-from store_builder.credits.months import months_of
+from store_builder.credits.months import months_of, rest_of
 from store_builder.credits.prices import FIRST, NOTICE
 from store_builder.credits.purses import Ledger, NoPlan
 
@@ -1458,6 +1458,88 @@ class CreditData:
         found = await self._database["settings"].find_one({"_id": "owners"}) or {}
         day: datetime | None = found.get("credits_from")
         return day
+
+    @property
+    def database(self) -> Database:
+        return self._database
+
+    async def choose_day(self, day: datetime | None, now: datetime) -> bool:
+        """Sets, moves, or stops the day. False if it has begun: then there is no way back."""
+        begins = await self.begins()
+        if begins is not None and begins <= now:
+            return False
+        set_: Record = {"updated_at": now, **({"credits_from": day} if day else {})}
+        change: Record = {"$set": set_, **({} if day else {"$unset": {"credits_from": 1}})}
+        await self._database["settings"].update_one({"_id": "owners"}, change, upsert=True)
+        return True
+
+    async def owners_since(self, before: datetime, operator: str) -> list[Record]:
+        """Everybody with a store of their own that was made before this moment. Helpers are not in
+        it, and nobody who only has an account, because they have nothing to lose."""
+        made = {"created_at": {"$lt": before}}
+        ids = await self._database["workspaces"].distinct("owner_id", made)
+        query = {"_id": {"$in": ids}, "email": {"$ne": operator}, "waiting": {"$ne": True}}
+        found = self._database["users"].find(query, {"email": 1, "plan": 1})
+        return await found.to_list()
+
+    async def without_plan(self, now: datetime, operator: str) -> int:
+        return sum("plan" not in one for one in await self.owners_since(now, operator))
+
+    async def tell_day(self, account_id: UUID, day: datetime, left: int) -> bool:
+        """True only once for each message about this day."""
+        told = {"credits_told.day": day, "credits_told.left": {"$lte": left}}
+        changed = await self._database["users"].update_one(
+            {"_id": account_id, "$nor": [told]},
+            {"$set": {"credits_told": {"day": day, "left": left}}},
+        )
+        return changed.modified_count == 1
+
+    async def begin_before(self, account_id: UUID, day: datetime, normal: dict[str, int]) -> bool:
+        """The plan of owners who never had one. It has just ended, so the 14 days begin."""
+        everybody = await self._database["settings"].find_one({"_id": "owners"}) or {}
+        plan = {
+            "name": "Before",
+            "limits": {**normal, **everybody.get("limits", {})},
+            "since": day,
+            "paid_until": day,
+            "warned": [14, 7, 1],
+            "stopped": False,
+        }
+        new = {"_id": account_id, "plan": {"$exists": False}}
+        changed = await self._database["users"].update_one(new, {"$set": {"plan": plan}})
+        return changed.modified_count == 1
+
+    async def credit_old_plan(self, account_id: UUID, day: datetime, now: datetime) -> bool:
+        """Somebody paid for a plan before plans had credits.
+
+        For the rest of the paid time it brings those that the same plan has now, or else those of
+        the cheapest plan that is offered.
+        """
+        newest = await self._database["plan_payments"].find_one(
+            {"account_id": account_id, "state": "confirmed"}, sort=[("decided_at", -1)]
+        )
+        offered = self._database["plans"].find({"state": "offered", "credits": {"$gte": 1}})
+        plans = await offered.sort([("price_minor", 1), ("_id", 1)]).to_list()
+        same = [one for one in plans if newest and one["_id"] == newest["plan_id"]]
+        if not plans:
+            return False
+        credits = (same or plans)[0]["credits"]
+
+        async def work(session: AsyncClientSession) -> bool:
+            old = {"_id": account_id, "plan.credits": {"$exists": False}}
+            user = await self._database["users"].find_one_and_update(
+                {**old, "plan.paid_until": {"$gt": now}},
+                {"$set": {"plan.credits": credits}},
+                session=session,
+            )
+            if user is None:
+                return False
+            months = rest_of(account_id, credits, day, user["plan"]["paid_until"])
+            await self._database["credit_months"].insert_many(months, session=session)
+            await self.change(account_id, now, session=session)
+            return True
+
+        return await _together(self._database, work)
 
     async def price_list(self, now: datetime) -> dict[str, int]:
         """The prices of now, whether anybody pays them already or not."""

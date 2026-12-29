@@ -1,6 +1,6 @@
 """What AI work costs the operator, and what it brings in (008, FR-713). Nobody else sees it."""
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Self
 from uuid import UUID, uuid4
 
@@ -8,13 +8,14 @@ from fastapi import APIRouter, Query, Request
 from pydantic import Field, StringConstraints, model_validator
 
 from store_builder.agents.schemas import Strict
-from store_builder.core.database import AccessData, CostData, CreditData, Record
+from store_builder.core.database import AccessData, CostData, CreditData, PlanData, Record
 from store_builder.core.days import add_months
 from store_builder.core.errors import AppError, not_found
 from store_builder.credits.costs import CREDIT, MILLION, is_dear, percent_of
 from store_builder.credits.offer import Pack
 from store_builder.credits.prices import FIRST
 from store_builder.credits.purses import Ledger, NoCredits
+from store_builder.credits.start import begin_of, earliest
 from store_builder.usage.limits import month_of, next_month
 
 router = APIRouter(tags=["operator"])  # inside of the operator's own, behind its gate
@@ -167,7 +168,64 @@ class Selling(Strict):
 @router.get("/credits")
 async def selling(request: Request) -> Record:
     credits: CreditData = request.app.state.credits
-    return {"pack": await credits.pack()}
+    now = datetime.now(UTC)
+    boss = request.app.state.settings.operator_account.strip().lower()
+    return {
+        "pack": await credits.pack(),
+        "begins": await credits.begins(),
+        "earliest": earliest(now),
+        "without_plan": await credits.without_plan(now, boss),
+    }
+
+
+class Day(Strict):
+    day: date
+
+
+def _begun() -> AppError:
+    return AppError(
+        409,
+        "begun",
+        "Credits have begun already.",
+        "There is no way back, because people have paid for them.",
+    )
+
+
+@router.put("/credits/day")
+async def choose_day(body: Day, request: Request) -> Record:
+    """From the beginning of this day on, AI work costs credits, and needs a plan."""
+    credits: CreditData = request.app.state.credits
+    now = datetime.now(UTC)
+    begins = await credits.begins()
+    if begins is not None and begins <= now:
+        raise _begun()
+    if body.day < earliest(now):
+        raise AppError(
+            409,
+            "too_soon",
+            "Owners need at least 30 days to read about it.",
+            f"The earliest day is {earliest(now):%Y-%m-%d}.",
+        )
+    plans: PlanData = request.app.state.plans
+    if not any(one["state"] == "offered" and one.get("credits") for one in await plans.plans()):
+        raise AppError(
+            409,
+            "nothing_to_buy",
+            "No plan with credits is offered.",
+            "Write the credits into one of your plans first. Otherwise nobody could go on.",
+        )
+    if not await credits.choose_day(begin_of(body.day), now):
+        raise _begun()
+    await request.app.state.access.note("credits_day_chosen", reason=f"{body.day:%Y-%m-%d}")
+    return await selling(request)
+
+
+@router.delete("/credits/day", status_code=204)
+async def stop_day(request: Request) -> None:
+    """Nothing begins, and owners read nothing about it any more."""
+    if not await request.app.state.credits.choose_day(None, datetime.now(UTC)):
+        raise _begun()
+    await request.app.state.access.note("credits_day_stopped")
 
 
 @router.put("/credits")

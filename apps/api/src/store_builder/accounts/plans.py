@@ -121,6 +121,7 @@ class PlanView(Strict):
     reason: str
     payments: list[Payment]  # the newest first
     credits_on: bool = False  # then AI work and publishing need a plan, and AI work costs credits
+    credits_from: datetime | None = None  # a day that was announced, and has not come
     coins: list[Coin] = Field(default_factory=list)  # to pay with at once
     checkout: CheckoutView | None = None
 
@@ -162,8 +163,10 @@ async def view(request: Request, account_id: UUID) -> PlanView:
     if not how:  # then only what can be paid at once
         offers = [one for one in offers if coins and one["currency"] == "USD"]
     end = plan["paid_until"] if plan else None
+    begins: datetime | None = await request.app.state.credits.begins()
     return PlanView(
-        credits_on=await request.app.state.credits.prices(now) is not None,
+        credits_on=begins is not None and begins <= now,
+        credits_from=begins if begins and begins > now else None,
         state=state_of(plan, now),
         name=plan["name"] if plan else None,
         paid_until=end,

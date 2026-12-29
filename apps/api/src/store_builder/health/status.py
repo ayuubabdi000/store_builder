@@ -187,7 +187,16 @@ async def notes(user: CurrentUser, request: Request) -> dict[str, object]:
     few = None if left is None else {"left": left}
     told = await next_prices(credits, now) if share and share.prices is not None else None
     dearer = {"begins": told.begins} if told else None
-    return {"trouble": trouble, "near": near, "plan": note, "credits": few, "dearer": dearer}
+    begins = await credits.begins() if share else None
+    coming = {"begins": begins} if begins and begins > now else None
+    return {
+        "trouble": trouble,
+        "near": near,
+        "plan": note,
+        "credits": few,
+        "dearer": dearer,
+        "credits_from": coming,
+    }
 
 
 def in_words(parts: list[str]) -> str:
