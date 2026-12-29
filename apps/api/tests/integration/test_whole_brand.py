@@ -45,7 +45,8 @@ def test_the_brand_comes_first_and_products_follow_it(shop: Shop) -> None:
     model = FakeModel(BRAND)
     shop.make_products(model)
     names = [step["name"] for step in shop.job()["steps"]]
-    assert names == ["business", "brand", "product", "review_content"]
+    assert set(names[1:3]) == {"brand", "search"}
+    assert [names[0], *names[3:]] == ["business", "product", "review_content"]
     written = model.sent("write")
     assert written
     for asked in [*written, *model.sent("pick")]:
@@ -93,7 +94,8 @@ def test_work_that_waited_during_an_update(shop: Shop, monkeypatch: pytest.Monke
     model = FakeModel(BRAND)
     done = shop.work(model)
     assert done["status"] == "succeeded", done
-    assert [step["name"] for step in done["steps"]][1:3] == ["brand", "product"]
+    names = [step["name"] for step in done["steps"]]
+    assert names.index("brand") < names.index("product")
     is_whole(model.sent("write")[0]["brand"])
     assert len(shop.records("brand_profiles")) == 1
 
@@ -103,4 +105,4 @@ def test_a_brand_that_fails_makes_no_products(shop: Shop) -> None:
     model = FakeModel("no brand")
     failed = shop.work(model)
     assert failed["status"] == "failed" and failed["error"]["code"] == "model_output_invalid"
-    assert not model.product_requests and not shop.records("products")
+    assert not shop.records("products")

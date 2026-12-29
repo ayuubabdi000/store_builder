@@ -44,6 +44,9 @@ def entry_of(
         "output": used.get("output_tokens", 0),
         "searches": used.get("searches", 0),
         "pictures": used.get("images", 0),
+        "agents": [{"agent": name, **used["agents"][name]} for name in sorted(used["agents"])]
+        if "agents" in used
+        else [],
     }
 
 

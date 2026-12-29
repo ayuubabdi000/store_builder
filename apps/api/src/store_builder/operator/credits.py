@@ -278,6 +278,7 @@ async def earnings(
         "on": await credits.prices(now) is not None,
         "provider": await _charged(request),
         "kinds": sorted(kinds, key=lambda one: (-one["cost"], one["kind"])),
+        "agents": _agents(await data.agents(month)),
         "cost": cost,
         "brings": sum(one["brings"] for one in kinds),
         "without_cost": sum(one["without_cost"] for one in kinds),
@@ -285,6 +286,21 @@ async def earnings(
         # Before the server and taxes. In another currency, the operator has to calculate.
         "left": money.get("USD", 0) * MILLION // 100 - cost,
     }
+
+
+def _agents(parts: list[Record]) -> list[Record]:
+    """The one that uses the most text first."""
+    agents = [
+        {
+            "agent": one["_id"],
+            "answers": one["answers"],
+            "again": one["again"],
+            "text": one["input"] + one["output"],
+            "seconds": round(one["tenths"] / one["answers"] / 10, 1),  # for one answer
+        }
+        for one in parts
+    ]
+    return sorted(agents, key=lambda one: (-one["text"], one["agent"]))
 
 
 def _kinds(parts: list[Record], prices: dict[str, int]) -> list[Record]:

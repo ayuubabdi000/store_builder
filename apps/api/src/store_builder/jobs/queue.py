@@ -496,15 +496,36 @@ class ClaimedJob:
     async def set_plan(self, plan: Record) -> None:
         await self._change({"plan": plan})
 
-    async def add_usage(self, model: str, input_tokens: int, output_tokens: int) -> None:
+    async def add_usage(
+        self,
+        model: str,
+        input_tokens: int,
+        output_tokens: int,
+        agent: str = "",
+        seconds: float = 0.0,
+        again: bool = False,
+    ) -> None:
+        """`again` is an answer that had to be asked for once more, because one before was wrong."""
         async with self._saving:
             old = self.usage
+            agents = dict(old.get("agents", {}))
+            if agent:
+                new = {
+                    "answers": 1,
+                    "again": int(again),
+                    "input": input_tokens,
+                    "output": output_tokens,
+                    "tenths": round(seconds * 10),  # of a second
+                }
+                before = agents.get(agent, {})
+                agents[agent] = {name: before.get(name, 0) + new[name] for name in new}
             usage = {
                 **old,
                 "model": model,
                 "calls": old.get("calls", 0) + 1,
                 "input_tokens": old.get("input_tokens", 0) + input_tokens,
                 "output_tokens": old.get("output_tokens", 0) + output_tokens,
+                **({"agents": agents} if agents else {}),
             }
             await self._change({"usage": usage})
             self.usage = usage

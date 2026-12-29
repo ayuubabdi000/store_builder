@@ -70,7 +70,7 @@ def start(kind: str) -> Callable[[Shop], Any]:
 
 # What comes before, how the work starts (None: it waits already), and its steps.
 WORK: dict[str, tuple[Callable[[Shop], None], Callable[[Shop], Any] | None, tuple[str, ...]]] = {
-    "create_store": (confirm, None, ("brand", "product", "review_content")),
+    "create_store": (confirm, None, ("brand", "search", "product", "review_content")),
     "build_store": (
         approved,
         start("build_store"),

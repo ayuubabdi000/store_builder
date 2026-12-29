@@ -459,6 +459,12 @@ def avoided_words(text: str, avoid: Iterable[str]) -> list[str]:
     return [word for word in avoid if _mentions(text, word)]
 
 
+def avoid_note(words: Iterable[str]) -> str:
+    """For the AI that writes, and for the owner if a word stays."""
+    listed = ", ".join(f'"{word}"' for word in words)
+    return f"Do not use {listed}. The store's brand avoids it."
+
+
 # Placeholder pictures, listed in storefront/public/products/manifest.json
 
 PLACEHOLDERS = {

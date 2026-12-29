@@ -67,6 +67,8 @@ def test_from_brief_to_confirmed_plan(shop: Shop) -> None:
     assert shop.post("brief/summary/confirm", {"revision": 2}).status_code == 200  # again
 
     job = shop.records("jobs")[0]
+    agents = job["usage"].pop("agents")
+    assert sum(one["answers"] for one in agents.values()) == 4
     assert job["usage"] == {
         "model": "fake",
         "calls": 4,

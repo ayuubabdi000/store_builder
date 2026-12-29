@@ -19,7 +19,13 @@ from langgraph.types import Command, interrupt
 from store_builder.agents import supervisor
 from store_builder.agents.brand import read_business_spec, run_brand
 from store_builder.agents.business import run_business, with_kept
-from store_builder.agents.product import Problem, fix_products, make_samples, suggest_products
+from store_builder.agents.product import (
+    Problem,
+    fix_products,
+    make_samples,
+    search_ahead,
+    suggest_products,
+)
 from store_builder.agents.review import find_problems, leave_to_owner
 from store_builder.agents.schemas import Answer, BusinessSpec, Handoff, Plan
 from store_builder.agents.supervisor import State
@@ -83,7 +89,7 @@ async def _from_plan(target: str, only: list[str], job: ClaimedJob) -> State:
         ("confirm_business", {"ok": True}),
     ]
     if target != "brand":
-        done.append(("brand", {}))
+        done += [("brand", {}), ("search", {})]
     for step, value in done:
         state["results"].update(_finished(state, step, value)["results"])
     if job.answer:
@@ -158,6 +164,7 @@ def _build(job: ClaimedJob) -> Any:
         "business": _agent_step(job, "business", _business),
         "confirm_business": _confirm_business,
         "brand": _agent_step(job, "brand", _brand),
+        "search": _agent_step(job, "search", _search),
         "product": _agent_step(job, "product", _product),
         "review_content": _agent_step(job, "review_content", _review_content),
     }
@@ -305,6 +312,11 @@ async def _brand(job: ClaimedJob, state: State) -> Update:
     return _finished(state, "brand", {"id": str(brand_id)})
 
 
+async def _search(job: ClaimedJob, state: State) -> Update:
+    """While the brand is made. What was found is kept, and the Product Agent goes on with it."""
+    return _finished(state, "search", {"done": await search_ahead(job)})
+
+
 async def _product(job: ClaimedJob, state: State) -> Update:
     rev = supervisor.next_rev(state, "product")
     asked = supervisor.open_requests(state, "product")
@@ -312,7 +324,8 @@ async def _product(job: ClaimedJob, state: State) -> Update:
     if returned:
         await fix_products(job, returned)
     else:
-        await suggest_products(job, asked[-1]["why"] if asked else None)
+        searched = state["results"].get("search", {}).get("value", {}).get("done", [])
+        await suggest_products(job, asked[-1]["why"] if asked else None, searched)
 
     drafts = await job.store.find("products", {"job_id": job.id, "status": "draft"}, limit=100)
     spec = await read_business_spec(job.store)
@@ -338,7 +351,10 @@ async def _review_content(job: ClaimedJob, state: State) -> Update:
     """Sends each problem to the Product Agent, or to the owner after two returns (FR-048)."""
     spec = await read_business_spec(job.store)
     problems = await find_problems(
-        job, spec["identity"]["customers"], await latest_brand(job.store)
+        job,
+        spec["identity"]["customers"],
+        await latest_brand(job.store),
+        texts=supervisor.next_rev(state, "review_content") == 1,
     )
     if not problems:
         return _finished(state, "review_content", {"problems": 0})

@@ -4,6 +4,7 @@ import asyncio
 import inspect
 import json
 import logging
+import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -64,7 +65,8 @@ async def ask_model[T: BaseModel](
         problems: list[str] = []
         reply: ModelReply | None = None
         try:
-            reply = await _generate(job, agent, messages, output, max_tokens, seconds)
+            again = attempt > 1
+            reply = await _generate(job, agent, messages, output, max_tokens, seconds, again)
         except ModelUnavailable as exc:
             failure = "model_unavailable"
             if isinstance(exc, EmptyAnswer):
@@ -110,6 +112,7 @@ async def _generate(
     output: type[BaseModel],
     limit: int,
     seconds: float,
+    again: bool,
 ) -> ModelReply:
     services = job.services
     left = services.most_text(job.kind, design=agent in DESIGNERS) - sum(
@@ -126,14 +129,18 @@ async def _generate(
         output_schema=output.model_json_schema(),
         max_tokens=min(limit, left),
         timeout_seconds=seconds,
+        send_format=agent not in DESIGNERS,  # their answers are whole files, and work as they are
     )
     async with services.model_turn:
+        began = time.monotonic()  # without waiting for its turn
         try:
             async with asyncio.timeout(request.timeout_seconds):
                 reply = await services.model.generate(request)
         except TimeoutError as exc:
             raise ModelUnavailable("timeout") from exc
-    await job.add_usage(services.model.name, reply.input_tokens, reply.output_tokens)
+        took = time.monotonic() - began
+    tokens = (reply.input_tokens, reply.output_tokens)
+    await job.add_usage(services.model.name, *tokens, agent, took, again)
     if not reply.text.strip():
         raise EmptyAnswer("the answer was empty")
     return reply

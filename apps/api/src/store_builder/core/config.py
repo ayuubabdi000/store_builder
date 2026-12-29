@@ -75,6 +75,10 @@ class Settings(BaseSettings):
     coding_model_token: SecretStr = SecretStr("")
     coding_model_name: str = ""
     coding_model_per_minute: int = Field(0, ge=0, le=6_000)
+    # Requests at the same time. More than worker_concurrency hardly helps.
+    coding_model_at_once: int = Field(1, ge=1, le=20)
+    # "auto" asks the service to hold itself to the form of an answer, and stops if it cannot.
+    coding_model_format: Literal["auto", "off"] = "auto"
     job_usage_limit: int = Field(60_000, ge=1_000)  # model tokens, in and out
     # Work on a store's design reads and writes whole files, so it needs more.
     design_usage_limit: int = Field(250_000, ge=1_000)

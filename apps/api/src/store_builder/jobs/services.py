@@ -41,8 +41,8 @@ class Services:
     publish_pause: float = 4.0  # seconds between questions about a build
     # Seconds to wait after the first and second service error.
     retry_delay: Callable[[int], float] = lambda attempt: 2.0 * 3 ** (attempt - 1)
-    # The model service handles one request at a time.
-    model_turn: asyncio.Lock = field(default_factory=asyncio.Lock)
+    # How many requests the model service handles at a time.
+    model_turn: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(1))
     image_turn: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     def most_text(self, kind: str, *, design: bool) -> int:

@@ -207,6 +207,7 @@ async def main() -> None:
                     sandboxes=open_sandboxes(settings),
                     publisher=publisher,
                     design_usage_limit=settings.design_usage_limit,
+                    model_turn=asyncio.Semaphore(settings.coding_model_at_once),
                 )
                 started = {
                     "kinds": sorted(KINDS),

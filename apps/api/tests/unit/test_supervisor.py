@@ -20,7 +20,9 @@ def later_steps(monkeypatch: pytest.MonkeyPatch) -> None:
     """Finer inputs than today's, to show that only what depends on a change runs again."""
     monkeypatch.setitem(supervisor.READS, "brand", ["business.identity", "confirm_business.ok"])
     monkeypatch.setitem(
-        supervisor.READS, "product", ["business.plan", "confirm_business.ok", "brand.id"]
+        supervisor.READS,
+        "product",
+        ["business.plan", "confirm_business.ok", "brand.id", "search.done"],
     )
 
 
@@ -37,8 +39,10 @@ def test_order_and_partial_reruns() -> None:
     finish(state, "confirm_business", ok=False)
     assert ready_steps(state) == []
     finish(state, "confirm_business", ok=True)
-    assert ready_steps(state) == ["brand"]  # the products follow its tone and words
+    assert ready_steps(state) == ["brand", "search"]  # the products need both
     finish(state, "brand", id="a")
+    assert ready_steps(state) == ["search"]
+    finish(state, "search", done=[])
     assert ready_steps(state) == ["product"]
     finish(state, "product")
     assert ready_steps(state) == ["review_content"]
@@ -59,6 +63,7 @@ def test_work_is_sent_back_twice_and_then_left_to_the_owner() -> None:
     finish(state, "business", identity="a", plan="a")
     finish(state, "confirm_business", ok=True)
     finish(state, "brand", id="a")
+    finish(state, "search", done=[])
     for _ in range(2):
         finish(state, "product")
         request = send_back(state, "product", "supervisor", "claim is not in the source")

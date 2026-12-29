@@ -34,6 +34,8 @@ from store_builder.marketplace import finding
 from store_builder.marketplace.base import Candidate, Listing
 from store_builder.marketplace.catalog import (
     attributes_of,
+    avoid_note,
+    avoided_words,
     choosable,
     claims_beyond,
     exchange_rate,
@@ -244,6 +246,11 @@ class Buyer:
     async def _propose(self, parts: Sequence[Insert | Change]) -> None:
         await self.job.save_together(*parts)
 
+    def avoided(self, text: str) -> str:
+        """What is wrong if a text has words that the brand avoids, or nothing."""
+        words = avoided_words(text, self.brand["words_to_avoid"]) if self.brand else []
+        return avoid_note(words) if words else ""
+
     async def propose(self, *parts: Insert | Change) -> None:
         await self.tools.use("propose_catalog", parts=parts)
 
@@ -279,11 +286,13 @@ class Buyer:
             planned[names[search.category.casefold()]].insert(0, search.words)
         return planned
 
-    async def candidates(self, category: Record, words: list[str], found: Found) -> list[Candidate]:
-        """Searches until there is enough to choose from."""
+    async def candidates(
+        self, category: Record, words: list[str], found: Found, searched: Sequence[str] = ()
+    ) -> list[Candidate]:
+        """Searches until there is enough to choose from, unless that was done already."""
         name = category["name"]
         results = await finding.kept(self.job, name)
-        if results:
+        if results or name in searched:
             found.searched = True
             return self.fitting(results, category)
         for term in list(dict.fromkeys(words))[:3]:
@@ -388,8 +397,11 @@ class Buyer:
         self, category: Record, listings: Sequence[Listing], reasons: Sequence[str]
     ) -> list[Written]:
         by_id = {f"p{number}": item for number, item in enumerate(listings, start=1)}
+        first = True
 
         def problems(reply: Texts) -> list[str]:
+            nonlocal first
+            once, first = first, False
             if sorted(p.id for p in reply.products) != sorted(by_id):
                 return [f"Return exactly one product for each of: {', '.join(by_id)}."]
             found = []
@@ -405,6 +417,8 @@ class Buyer:
                     found.append(f"{item.id}: write the name in English.")
                 if ECHO in item.description.casefold():
                     found.append(f"{item.id}: describe the product itself.")
+                if once and (told := self.avoided(text)):  # a listing may really need the word
+                    found.append(f"{item.id}: {told}")
             names = [item.name.casefold() for item in reply.products]
             found += [
                 f"{item.id}: another product has this name. Name what is different about this one."
@@ -571,7 +585,21 @@ async def open_buyer(job: ClaimedJob, change_request: str | None = None) -> Buye
     return Buyer(job, spec, brand, change_request)
 
 
-async def suggest_products(job: ClaimedJob, change_request: str | None) -> list[Record]:
+async def search_ahead(job: ClaimedJob) -> list[str]:
+    """Searches for the whole plan. Returns the categories that need no other search."""
+    buyer = await open_buyer(job)
+    words, done = await buyer.words(), []
+    for category in buyer.plan["categories"]:
+        found = Found()
+        await buyer.candidates(category, words[category["name"]], found)
+        if found.searched and not found.failure:
+            done.append(str(category["name"]))
+    return done
+
+
+async def suggest_products(
+    job: ClaimedJob, change_request: str | None, searched: Sequence[str] = ()
+) -> list[Record]:
     """Finds products for the whole plan, and saves them as one new set of drafts."""
     mine = {"job_id": job.id}
     done = await job.store.find("products", mine, limit=100)
@@ -581,7 +609,7 @@ async def suggest_products(job: ClaimedJob, change_request: str | None) -> list[
     words = await buyer.words()
     found, used = Found(), set[str]()
     for category in buyer.plan["categories"]:
-        candidates = await buyer.candidates(category, words[category["name"]], found)
+        candidates = await buyer.candidates(category, words[category["name"]], found, searched)
         listings = await buyer.choose(category, candidates, category["count"], used)
         found.products += await buyer.write(category, listings)
     if not found.searched and found.failure:
@@ -679,6 +707,7 @@ async def add_found_product(job: ClaimedJob, candidate: Candidate, category_name
     products, sources = await buyer.records(await buyer.write(category, [listing]), last + 1)
     if not products:
         raise JobFailed("listing_gone")
+    _tell_owner(buyer, products)
     await buyer.propose(Insert("products", products), Insert("product_sources", sources))
 
 
@@ -720,8 +749,16 @@ async def make_samples(job: ClaimedJob) -> None:
                 )
             )
     if products:
+        _tell_owner(buyer, products)
         await give_slugs(job.store, products)
         await buyer.propose(Insert("products", products))
+
+
+def _tell_owner(buyer: Buyer, products: Sequence[Record]) -> None:
+    """No review follows here, so a word that stayed is named beside the product."""
+    for product in products:
+        if told := buyer.avoided(f"{product['name']} {product['description']}"):
+            product["notes"] = [*product["notes"], told]
 
 
 def _minor(price: Decimal) -> int:
@@ -730,9 +767,16 @@ def _minor(price: Decimal) -> int:
 
 async def _samples(buyer: Buyer, category: Record, count: int, names: set[str]) -> list[Sample]:
     low, high = category["price_low_minor"], category["price_high_minor"]
+    first = True
 
     def problems(reply: Samples) -> list[str]:
+        nonlocal first
+        once, first = first, False
         found = []
+        if once and (
+            told := buyer.avoided(" ".join(f"{p.name} {p.description}" for p in reply.products))
+        ):
+            found.append(told)
         if len(reply.products) != count:
             found.append(f"Return exactly {count} products.")
         new = [p.name.casefold() for p in reply.products]

@@ -1409,6 +1409,23 @@ class CostData:
         )
         return await found.to_list()
 
+    async def agents(self, month: str) -> list[Record]:
+        """What each AI agent used in one month, in all kinds of work together."""
+        used = ("answers", "again", "input", "output", "tenths")
+        found = await self._database["job_costs"].aggregate(
+            [
+                {"$match": {"month": month}},
+                {"$unwind": "$agents"},
+                {
+                    "$group": {
+                        "_id": "$agents.agent",
+                        **{name: {"$sum": f"$agents.{name}"} for name in used},
+                    }
+                },
+            ]
+        )
+        return await found.to_list()
+
     async def money(self, begins: datetime, ends: datetime) -> dict[str, int]:
         """What owners paid for plans and credits, in cents of each currency."""
         paid: dict[str, int] = {}
