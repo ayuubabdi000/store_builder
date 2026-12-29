@@ -362,7 +362,7 @@ operator can change without a new version.
 | **FR-325** | Where a shopper types personal data, a short note MUST say why, who sees it, and for how long. | It is visible before the first field. | 4 |
 | **FR-326** | Anybody MUST be able to report a store with a reason, without an account. | The operator sees it. Reports alone never take a store offline. | 4 |
 | **FR-327** | There MUST be a record of leaks and a written plan for the first 72 hours. | In an exercise, the operator can name the affected people within one hour. | 4 |
-| **FR-328** | Each owner MUST have limits for stores, stores online, AI work, searches, and pictures. | Two requests at the same moment cannot go past a limit. | 5 |
+| **FR-328** | (From the day of credits on, [008](../008-credits/spec.md) replaces the limits for AI work, searches, and pictures.) Each owner MUST have limits for stores, stores online, AI work, searches, and pictures. | Two requests at the same moment cannot go past a limit. | 5 |
 | **FR-329** | An owner MUST see their use, a note from 80 of 100 on, and a clear page when a limit is reached. | Scenarios 1 and 2 of Story 5 | 5 |
 | **FR-330** | A reached limit MUST NOT stop running work, close a store, or prevent an owner from leaving. Failures that are not the owner's MUST NOT count. Of failures that come from the request itself, the first 10 in a month MUST NOT count, and later ones MUST. | Scenarios 3 to 5 of Story 5 | 5 |
 | **FR-331** | The operator MUST have an overview of accounts, stores, work, problems, reports, and use. | It opens only after a second proof. Everybody else gets the answer for a page that does not exist. | 6 |

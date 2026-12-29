@@ -28,7 +28,7 @@
 | What does AI work cost you? | **Only assumed**: $1 for a million tokens |
 | What does the server cost? | **Only assumed**: $20 a month |
 | Are the prices right? | Not known before two weeks of real use |
-| **Can it be switched on?** | **No**. Among others, credits and their payments are not yet in the download of an account, and not deleted with it (T780). |
+| **Can it be switched on?** | **No**. |
 
 ## Waiting for You
 

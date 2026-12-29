@@ -97,7 +97,7 @@
 
 ## Phase 10: Final Checks
 
-- [ ] T780 Add credits to the download, to deleting, to `docs/personal-data.md`, the legal draft, and `docs/somali-texts.md`, and correct 004 and 006 where this replaces them · FR-717, FR-718
+- [x] T780 Add credits to the download, to deleting, to `docs/personal-data.md`, the legal draft, and `docs/somali-texts.md`, and correct 004 and 006 where this replaces them · FR-717, FR-718
 - [ ] T781 Write `tests/e2e/credits.spec.ts` for the way from a new account to used and bought credits, then run all tests, and fix what they find · NFR-704
 - [ ] T782 Measure how much longer work takes to begin, and write it into `docs/measurements.md` · NFR-703
 - [ ] T783 Ask a lawyer about credits that end, money back, and owners from before. **Needs the owner.**
