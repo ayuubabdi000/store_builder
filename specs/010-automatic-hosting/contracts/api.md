@@ -16,6 +16,6 @@
 
 ## For owners
 
-`GET /account/plan` gets `room` (`free`, `upfront`, `none`), `months_needed`, and only offers that are possible. `POST /account/plan/wait` and `DELETE` for the waiting list.
+`GET /account/plan` gets `room` (`free`, `upfront`, `none`), `months_needed`, and only offers that are possible. `POST /account/plan/wait` and `DELETE` for the waiting list, and `waits` (`told`, `paid`, or nothing). Paying for a plan that is not possible is refused with 409 `no_room`, and waiting for what is there with 409 `room_free`. Nothing here tells an owner about the operator's money.
 
 New answers when publishing: `no_room` (409, with the way to the plans), `waiting_for_server` (the store goes online by itself later).

@@ -121,3 +121,16 @@ A server is **needed** when more owners have paid and wait than there are free p
 - The places are counted anew before a need is seen, so a closed store never costs a server.
 - Switched off before sending: the order is `ended`, and its money is free. After buying, the server is still finished, because it is paid.
 - What is left of `needed` stays `held` for the next months of this server.
+
+## Room for one more owner
+
+| `room` | When | Plans that are offered |
+|--------|------|------------------------|
+| `free` | More places are free than owners who have paid wait for. Also for everybody who needs none: a store that has its place, a plan that runs, or one that is late. | all |
+| `upfront` | None is free, and one payment for 3, 4, 5, or 6 months would cover what customers' money lacks for the best allowed server | only those that cover it, in USD |
+| `none` | Neither. Also while a server is being bought, because its places are for those who wait. | none |
+
+- **Only while a provider is connected.** With `HOSTING_PROVIDER=off`, the page may say `none`, and plans are sold as before (NFR-905).
+- What needs the operator's yes counts as not possible, so nobody pays for a promise that depends on it. That includes money that was added by hand.
+- The places are counted anew first. It is looked at again when somebody pays, and once more when the payment is confirmed. Whoever finds no place then is on the list as `paid`, and so a server is needed.
+- A place ends the waiting, and so does deleting the account. Those who only want to know are told once.
