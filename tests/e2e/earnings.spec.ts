@@ -36,6 +36,10 @@ test("the operator types prices, and reads what work cost", async ({ page, brows
   await expect(store).toBeVisible();
   await store.click();
   await expect(kinds.getByRole("row", { name: "Price 15 credits" })).toBeVisible();
+  // Which agent uses the most text. The pretended AI counts its text too.
+  const agents = boss.getByRole("region", { name: "Each AI agent" });
+  await agents.getByText(/^Products: [\d,]+ tokens$/).click();
+  await expect(agents.getByRole("row", { name: /^Asked again/ }).first()).toBeVisible();
   await check(boss, "operator-earnings");
   await boss.reload();
   await expect(prices.getByLabel("One picture")).toHaveValue("0.0011");
