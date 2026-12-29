@@ -46,6 +46,10 @@ x-settings: &settings
 x-payments: &payments
   PAYMENT_PROVIDER: pretend
 
+# The secret between our servers. For the programs that call another server, or make its script.
+x-hosting: &hosting
+  HOSTING_SECRET: ${HOSTING_SECRET:-}
+
 services:
   store-copy-mongo:
     <<: *every
@@ -97,7 +101,9 @@ services:
       WATCH_KEY: ${WATCH_KEY:-}
       OPERATOR_ACCOUNT: ${OPERATOR_ACCOUNT:-}
       OPERATOR_SECRET: ${OPERATOR_SECRET:-}
-      <<: [*settings, *payments]
+      <<: [*settings, *payments, *hosting]
+      HOSTING_ADDRESS: ${HOSTING_ADDRESS:-}
+      HOSTING_VERSION: ${HOSTING_VERSION:-${VERSION:-}}
       ACCOUNT_SECRET: ${ACCOUNT_SECRET:-}
     networks: [database, inside, dokploy-network]
     mem_limit: 768m
@@ -129,7 +135,7 @@ services:
     <<: *program
     command: [python, -m, store_builder.jobs.worker]
     environment:
-      <<: [*settings, *payments]
+      <<: [*settings, *payments, *hosting]
       WORKER_CONCURRENCY: "1"
     volumes: [storefronts:/data/storefronts]
     networks: [database, sandboxes, outside]
@@ -174,7 +180,8 @@ services:
       - --host=0.0.0.0
       - --port=8003
       - --no-server-header
-    environment: *settings
+    environment:
+      <<: [*settings, *hosting]
     volumes: [storefronts:/data/storefronts]
     networks: [database, sandboxes, inside]
     mem_limit: 768m

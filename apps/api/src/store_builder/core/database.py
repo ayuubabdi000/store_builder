@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, cast
-from uuid import UUID, uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.mongodb import MongoDBSaver
@@ -3076,10 +3076,43 @@ class ServerData:
     """How each server is doing (010, FR-905). It moves no store and changes no state."""
 
     THERE = ("testing", "ready", "draining", "lost")  # states in which a server can answer
+    NEW = ("setting_up", "testing")  # no store may go there yet
     KEEP = timedelta(days=30)
 
     def __init__(self, database: Database) -> None:
         self._database = database
+
+    async def add(
+        self, name: str, address: str, memory_mb: int, most: int, now: datetime
+    ) -> Record | None:
+        """A server that was bought by hand. None if it is in use already.
+
+        Its address decides its ID, so adding it twice is the same server with the same secret. One
+        whose test has failed begins again.
+        """
+        server_id = uuid5(NAMESPACE_URL, f"store-builder/server/{address}")
+        fields = {"state": "setting_up", "name": name, "memory_mb": memory_mb, "most": most}
+        again = {"_id": server_id, "state": {"$in": [*self.NEW, "broken"]}, "used": 0}
+        gone = {"trouble": 1, "seen_at": 1, "disk_mb": 1, "cpus": 1}
+        found = await self._database["servers"].find_one_and_update(
+            again, {"$set": fields, "$unset": gone}, return_document=ReturnDocument.AFTER
+        )
+        if found:
+            return found
+        record = {"_id": server_id, "address": address, "used": 0, "created_at": now, **fields}
+        try:
+            await self._database["servers"].insert_one(record)
+        except DuplicateKeyError:
+            return None
+        return record
+
+    async def new(self) -> list[Record]:
+        return await self._database["servers"].find({"state": {"$in": self.NEW}}).to_list()
+
+    async def move(self, server_id: UUID, state: str, **fields: Any) -> None:
+        """Only a new server. One that is in use has other reasons to change."""
+        here = {"_id": server_id, "state": {"$in": self.NEW}}
+        await self._database["servers"].update_one(here, {"$set": {"state": state, **fields}})
 
     async def there(self) -> list[Record]:
         return await self._database["servers"].find({"state": {"$in": self.THERE}}).to_list()

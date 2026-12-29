@@ -18,7 +18,7 @@ Money is in whole US cents. Migration `0039_hosting.py` only adds.
 
 | Field | Rule |
 |-------|------|
-| `_id` | `main`, or a UUID |
+| `_id` | `main`, or a UUID. For one added by hand it follows from the address, so adding it twice is the same server. |
 | `state` | `setting_up` → `testing` → `ready` ⇄ `draining`; `ready` → `lost` → `ready`; → `broken`, `ended` |
 | `address` | host and port of the Runner. Missing for `main`. |
 | `provider_id`, `subscription_id` | from Hostinger; missing for one added by hand |
@@ -26,7 +26,7 @@ Money is in whole US cents. Migration `0039_hosting.py` only adds.
 | `most` | places, 1 to 50 |
 | `used` | Changes only together with `places`. Above `most` only if `most` was lowered; then nothing new comes. |
 | `paid_until`, `monthly` | end of the paid time, and the later price with taxes |
-| `seen_at`, `trouble` | the last answer, and what is wrong: `memory` or `disk` above 80%, or `silent` for more than 5 minutes. Missing when all is well. |
+| `seen_at`, `trouble` | the last answer, and what is wrong: `memory` or `disk` above 80%, or `silent` for more than 5 minutes. On a `broken` new server: `size` (less memory than was said) or `test` (its test page failed). Missing when all is well. |
 
 ## `places` — one store on one server
 

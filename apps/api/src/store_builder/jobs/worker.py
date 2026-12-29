@@ -36,6 +36,7 @@ from store_builder.deployments.domains import RealNames, keep_looking
 from store_builder.deployments.providers import open_publisher
 from store_builder.health.outside import Outside
 from store_builder.health.signs import keep_signs
+from store_builder.hosting.adding import Adder, keep_adding
 from store_builder.hosting.watching import Watcher, keep_watching, way_in
 from store_builder.jobs.kinds import JobKind, Waiting
 from store_builder.jobs.queue import ClaimedJob, ClaimLost, JobFailed, claim_next
@@ -245,6 +246,8 @@ async def main() -> None:
                         since=datetime.now(UTC),
                     )
                     beside.append(asyncio.create_task(keep_watching(watcher)))
+                    adder = Adder(ServerData(database), way_in(settings))
+                    beside.append(asyncio.create_task(keep_adding(adder)))
                 payments = open_payments(settings, database)
                 if payments:
                     watch = Watch(

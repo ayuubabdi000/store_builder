@@ -10,7 +10,7 @@
 | `POST /servers/orders/{id}/approve` | `{"needed": 5397}`: exactly the amount that was read. 409 if it changed or the money is not there. |
 | `POST /servers/orders/{id}/end` | Ends an order that waits, or an unclear one: "nothing was bought" |
 | `POST /servers/orders/{id}/found` | `{"provider_id": 17923}`: "this is the server" |
-| `POST /servers` | Adds one that you bought by hand. Answers with the script to run on it. |
+| `POST /servers` | `{"name", "address", "memory_gb"}`: adds one that you bought by hand. Answers with `id`, `state`, `places`, and the `script` to run on it. The same address again gives the script again, until the server is ready. 409 `hosting_settings_missing`, `main_server`, `server_in_use`. |
 | `POST /servers/{id}/drain`, `/use` | No new stores, or again |
 | `POST /servers/money` | An entry by hand, with a reason |
 
