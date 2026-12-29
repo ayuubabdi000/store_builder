@@ -10,6 +10,8 @@ from store_builder.core.database import AccountData, LimitReached, Record, Take
 from store_builder.usage.limits import Allowance, limit_reached, month_of
 from store_builder.workspaces.access import closed_for
 
+NO_NAME = "New store"  # until its brand has one (009, FR-805)
+
 
 class Helps(BaseModel):
     orders: bool

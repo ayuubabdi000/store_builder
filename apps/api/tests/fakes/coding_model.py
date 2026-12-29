@@ -7,7 +7,7 @@ from typing import Any
 from store_builder.models_gateway.coding import ModelReply, ModelRequest
 from store_builder.models_gateway.stand_in import StandInModel
 
-QUESTIONS = {"questions": ["Men, women, or both?", "How many of each at most?"]}
+QUESTIONS = {"questions": ["Men, women, or both?"]}
 PLAN: dict[str, Any] = {
     "customers": "People who like natural homes",
     "market": "Kenya",

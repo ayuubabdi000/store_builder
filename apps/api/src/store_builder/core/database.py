@@ -298,6 +298,12 @@ class StoreData:
         """What may be sold. It holds for all stores."""
         return RuleData(self._database)
 
+    async def rename(self, name: str, earlier: set[str]) -> None:
+        """How the store is called in its owner's list. Only if nobody chose another name there."""
+        about = await self.about()
+        same = {"_id": about["workspace_id"], "name": {"$in": list(earlier)}}
+        await self._database["workspaces"].update_one(same, {"$set": {"name": name}})
+
     async def is_example(self) -> bool:
         """Whether the operator shows this store to people who think about paying (008)."""
         found = await self._database["settings"].find_one({"_id": "owners"}, {"example": 1}) or {}

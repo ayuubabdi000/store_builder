@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter
 from pydantic import ConfigDict, Field
 
-from store_builder.agents.business import plan_problems
+from store_builder.agents.business import details_of, plan_problems
 from store_builder.agents.schemas import BusinessSpec, Category, Identity, Phrase, Strict
 from store_builder.auth.routes import CurrentUser
 from store_builder.core.database import DuplicateRecord, Record, StoreData
@@ -27,6 +27,7 @@ class SummaryView(BusinessSpec):
 
     revision: int
     is_example: bool  # written by the stand-in, not by AI
+    kept: list[str]  # what the owner has changed. Everything else is a suggestion.
     confirmed_at: datetime | None
 
 
@@ -55,6 +56,7 @@ def _view(brief: Record) -> SummaryView:
         **{name: summary[name] for name in BusinessSpec.model_fields},
         revision=summary["revision"],
         is_example=summary["model"] == STAND_IN,
+        kept=sorted(brief.get("kept") or {}),
         confirmed_at=brief.get("summary_confirmed_at"),
     )
 
@@ -111,10 +113,13 @@ async def correct(body: Corrections, workspace: Workspace) -> SummaryView:
         "plan": {**old["plan"], "quantity_limit": body.quantity_limit, "categories": categories},
         "commerce": {**old["commerce"], "delivery_area": body.delivery_area},
     }
+    before, now = details_of(old), details_of(summary)
+    changed = {name: value for name, value in now.items() if value != before[name]}
+    kept = {**(brief.get("kept") or {}), **changed}
     saved = await workspace.store.update_one(
         "briefs",
         {"summary.id": old["id"]},
-        {"$set": {"summary": summary, "summary_confirmed_at": None}},
+        {"$set": {"summary": summary, "summary_confirmed_at": None, "kept": kept}},
     )
     if saved is None:
         raise _changed()

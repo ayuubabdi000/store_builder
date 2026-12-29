@@ -32,8 +32,6 @@ def confirm(shop: Shop) -> None:
     shop.client.put(f"{shop.path}/brief", json={**BRIEF, "currency": "USD"})
     shop.submit()
     shop.start()
-    waiting = shop.work(StandInModel())
-    shop.post(f"jobs/{waiting['id']}/answers", {"answers": ["Kenya", "20"]})
     assert shop.work(StandInModel())["waiting_for"] == "confirm_business"
     summary = shop.summary()
     assert summary

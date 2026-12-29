@@ -112,9 +112,6 @@ def test_a_whole_journey_leaks_nothing(planted: Shop, logs: io.StringIO) -> None
     shop.client.put(f"{shop.path}/brief", json={**BRIEF, "currency": "USD"})
     shop.submit()
     shop.start()
-    waiting = shop.work(model)
-    assert waiting["questions"], waiting
-    shop.post(f"jobs/{waiting['id']}/answers", {"answers": ["Kenya", "20"]})
     assert shop.work(model)["waiting_for"] == "confirm_business"
     summary = shop.summary()
     assert summary

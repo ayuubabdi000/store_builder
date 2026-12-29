@@ -25,7 +25,7 @@ class NewWorkspace(BaseModel):
         str,
         BeforeValidator(lambda value: clean_line(value) if isinstance(value, str) else value),
         Field(min_length=1, max_length=80),
-    ]
+    ] = service.NO_NAME
 
 
 @router.get("")

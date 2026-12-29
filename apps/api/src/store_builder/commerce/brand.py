@@ -24,6 +24,7 @@ from store_builder.core.events import new_event
 from store_builder.jobs.queue import ClaimedJob, job_running, unfinished_job
 from store_builder.models_gateway.stand_in import NAME as STAND_IN
 from store_builder.workspaces.access import Workspace
+from store_builder.workspaces.service import NO_NAME
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/brand", tags=["brand"])
 MAKES_BRANDS = ("create_store", "create_brand")
@@ -125,6 +126,7 @@ async def save_generated(job: ClaimedJob, brand_id: UUID, profile: BrandProfile)
     revision = latest["revision"] + 1 if latest else 1
     draft = _draft(brand_id, revision, profile, job.services.model.name)
     await job.insert("brand_profiles", draft, first=OLD_DRAFTS)
+    await job.store.rename(profile.name, {NO_NAME, latest["name"] if latest else NO_NAME})
 
 
 def _changed() -> AppError:
@@ -184,6 +186,7 @@ async def edit(body: Edit, workspace: Workspace) -> BrandView:
         await store.insert("brand_profiles", new, first=OLD_DRAFTS)
     except DuplicateRecord:
         raise _changed() from None
+    await store.rename(new["name"], {NO_NAME, old["name"]})
     return await _view(store, new)
 
 

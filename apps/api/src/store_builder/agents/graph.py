@@ -18,7 +18,7 @@ from langgraph.types import Command, interrupt
 
 from store_builder.agents import supervisor
 from store_builder.agents.brand import read_business_spec, run_brand
-from store_builder.agents.business import run_business
+from store_builder.agents.business import run_business, with_kept
 from store_builder.agents.product import Problem, fix_products, make_samples, suggest_products
 from store_builder.agents.review import find_problems, leave_to_owner
 from store_builder.agents.schemas import Answer, BusinessSpec, Handoff, Plan
@@ -234,7 +234,7 @@ async def _business(job: ClaimedJob, state: State) -> Update:
 
     spec_id = uuid5(NAMESPACE_URL, f"{job.id}/business/{rev}")
     if spec is not None:
-        await _save_spec(job, spec_id, spec, brief)
+        await _save_spec(job, spec_id, spec, brief, asked=bool(changes))
     handoff = Handoff(
         handoff_id=str(spec_id),
         job_id=str(job.id),
@@ -256,19 +256,25 @@ async def _business(job: ClaimedJob, state: State) -> Update:
     )
 
 
-async def _save_spec(job: ClaimedJob, spec_id: UUID, spec: BusinessSpec, brief: Record) -> None:
-    """Saves the plan as an unconfirmed draft, if the brief is still the one that was read."""
+async def _save_spec(
+    job: ClaimedJob, spec_id: UUID, spec: BusinessSpec, brief: Record, *, asked: bool
+) -> None:
+    """Saves the plan as an unconfirmed draft, if the brief is still the one that was read.
+
+    `asked` means that the owner wanted something else in words. Then nothing is held against it.
+    """
     old = brief.get("summary") or {}
     if old.get("id") == spec_id:
         return  # already saved, just before a restart
+    kept: Record = {} if asked else brief.get("kept") or {}
     summary = {
         "id": spec_id,
         "revision": old.get("revision", 0) + 1,
         "model": job.services.model.name,
-        **spec.model_dump(),
+        **with_kept(spec.model_dump(), kept),
     }
     same = {"submitted_at": brief["submitted_at"], "summary.id": old.get("id")}
-    changes = {"$set": {"summary": summary, "summary_confirmed_at": None}}
+    changes = {"$set": {"summary": summary, "summary_confirmed_at": None, "kept": kept}}
     if await job.save("briefs", same, changes) is None:
         raise JobFailed("brief_changed")
 

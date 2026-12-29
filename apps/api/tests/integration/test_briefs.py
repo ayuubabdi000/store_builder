@@ -113,7 +113,7 @@ def test_all_six_fields_are_saved_and_kept_after_signing_in_again(owner: TestCli
     assert {key: saved[key] for key in full} == full
 
 
-def test_submitting_needs_only_the_three_required_fields(owner: TestClient) -> None:
+def test_what_is_there_without_the_optional_fields(owner: TestClient) -> None:
     workspace = create(owner)
     owner.put(f"{workspace}/brief", json=COMPLETE)
     submitted = owner.post(f"{workspace}/brief/submit")
@@ -124,22 +124,23 @@ def test_submitting_needs_only_the_three_required_fields(owner: TestClient) -> N
     assert owner.get(f"{API}/workspaces").json()[0]["brief_submitted"] is True
 
 
-def test_an_empty_brief_names_every_missing_field(owner: TestClient) -> None:
+def test_an_empty_brief_names_the_missing_field(owner: TestClient) -> None:
     brief = f"{create(owner)}/brief"
     response = owner.post(f"{brief}/submit")
     assert response.status_code == 422
     error = response.json()["error"]
     assert error["code"] == "brief_incomplete"
     assert error["work_saved"] is True
-    assert set(error["fields"]) == set(COMPLETE)
+    assert list(error["fields"]) == ["description"]
     assert owner.get(brief).json()["submitted_at"] is None
 
 
-@pytest.mark.parametrize("field", sorted(COMPLETE))
-def test_each_required_field_has_its_own_message(owner: TestClient, field: str) -> None:
+@pytest.mark.parametrize("field", ["category", "target_customers"])
+def test_other_fields_can_be_empty(owner: TestClient, field: str) -> None:
+    """The AI works them out (009, FR-801)."""
     brief = f"{create(owner)}/brief"
     owner.put(brief, json={**COMPLETE, field: "   "})
-    assert list(owner.post(f"{brief}/submit").json()["error"]["fields"]) == [field]
+    assert owner.post(f"{brief}/submit").status_code == 200
 
 
 def test_description_length_limits(owner: TestClient) -> None:

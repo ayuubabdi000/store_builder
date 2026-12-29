@@ -33,15 +33,14 @@ def test_from_brief_to_confirmed_plan(shop: Shop) -> None:
     assert (asked["status"], asked["waiting_for"]) == ("waiting_for_approval", "answer_questions")
     assert asked["questions"] == QUESTIONS["questions"]
     assert shop.summary() is None
-    assert shop.post(f"jobs/{job_id}/answers", {"answers": ["both"]}).status_code == 422
-    assert shop.post(f"jobs/{job_id}/answers", {"answers": ["both", ""]}).status_code == 200
-    assert shop.post(f"jobs/{job_id}/answers", {"answers": ["men", ""]}).status_code == 409
+    assert shop.post(f"jobs/{job_id}/answers", {"answers": ["both", ""]}).status_code == 422
+    assert shop.post(f"jobs/{job_id}/answers", {"answers": ["both"]}).status_code == 200
+    assert shop.post(f"jobs/{job_id}/answers", {"answers": ["men"]}).status_code == 409
 
     ready = shop.work(model)
     assert (ready["waiting_for"], ready["questions"]) == ("confirm_business", [])
     assert model.data()["answers"] == [
         {"question": "Men, women, or both?", "answer": "both"},
-        {"question": "How many of each at most?", "answer": ""},
     ]
     first = shop.summary()
     assert first
@@ -148,7 +147,7 @@ def test_usage_limit_stops_the_job(shop: Shop) -> None:
 def test_the_agent_asks_only_once(shop: Shop) -> None:
     job_id = shop.start()["id"]
     shop.work(FakeModel(QUESTIONS))
-    shop.post(f"jobs/{job_id}/answers", {"answers": ["", ""]})
+    shop.post(f"jobs/{job_id}/answers", {"answers": [""]})
     asks_again = FakeModel(QUESTIONS, plan(questions=["One more?"]))
     assert shop.work(asks_again)["waiting_for"] == "confirm_business"
     assert len(asks_again.requests) == 2
@@ -206,7 +205,7 @@ def test_cancelling(shop: Shop) -> None:
         None,
     )
     assert shop.records("checkpoints") == []
-    assert shop.post(f"jobs/{waiting}/answers", {"answers": ["", ""]}).status_code == 409
+    assert shop.post(f"jobs/{waiting}/answers", {"answers": [""]}).status_code == 409
 
 
 def test_a_job_cancelled_while_the_model_writes_saves_nothing(shop: Shop) -> None:
@@ -292,7 +291,7 @@ def test_plans_and_jobs_are_private(shop: Shop, app: FastAPI, checkpoints: Any) 
     assert visitor.get(f"{shop.path}/brief/summary").status_code == 401
     other = Shop(app, visitor, checkpoints, "other@example.com")
     for path in (shop.path, other.path):
-        for action, body in (("cancel", None), ("answers", {"answers": ["", ""]})):
+        for action, body in (("cancel", None), ("answers", {"answers": [""]})):
             assert visitor.post(f"{path}/jobs/{job_id}/{action}", json=body).status_code == 404
     assert visitor.get(f"{shop.path}/brief/summary").status_code == 404
     assert (
@@ -304,7 +303,7 @@ def test_plans_and_jobs_are_private(shop: Shop, app: FastAPI, checkpoints: Any) 
 def test_an_old_answer_is_never_used_for_a_later_pause(shop: Shop) -> None:
     job_id = shop.start()["id"]
     shop.work(FakeModel(QUESTIONS))
-    shop.post(f"jobs/{job_id}/answers", {"answers": ["", ""]})
+    shop.post(f"jobs/{job_id}/answers", {"answers": [""]})
     old = shop.records("jobs")[0]["answer"]
     shop.work(FakeModel(plan()))
 
@@ -318,6 +317,10 @@ def test_an_old_answer_is_never_used_for_a_later_pause(shop: Shop) -> None:
 
 @pytest.mark.parametrize("moment", ["saved", "answered", "noted", "branded", "stocked"])
 def test_a_killed_worker_loses_nothing(shop: Shop, moment: str) -> None:
+    # Only a text that nobody can understand leads to a question.
+    unclear = {**BRIEF, "category": "", "description": "I want to sell something nice to people."}
+    shop.client.put(f"{shop.path}/brief", json=unclear)
+    shop.submit()
     job_id = shop.start()["id"]
 
     def die() -> int:
@@ -338,7 +341,7 @@ def test_a_killed_worker_loses_nothing(shop: Shop, moment: str) -> None:
 
     if moment == "saved":  # reach the step that writes the plan
         recover()
-        assert shop.post(f"jobs/{job_id}/answers", {"answers": ["Kenya", "20"]}).status_code == 200
+        assert shop.post(f"jobs/{job_id}/answers", {"answers": ["Candles"]}).status_code == 200
     if moment not in ("branded", "stocked"):
         assert die() == 42
         assert shop.job()["status"] == "running"
@@ -347,12 +350,12 @@ def test_a_killed_worker_loses_nothing(shop: Shop, moment: str) -> None:
     assert job["status"] == "waiting_for_approval"
     assert job["steps"] == [{"name": "business", "status": "done"}]
     if moment != "saved":
-        assert (job["waiting_for"], len(job["questions"])) == ("answer_questions", 2)
-        assert shop.post(f"jobs/{job_id}/answers", {"answers": ["Kenya", "20"]}).status_code == 200
+        assert (job["waiting_for"], len(job["questions"])) == ("answer_questions", 1)
+        assert shop.post(f"jobs/{job_id}/answers", {"answers": ["Candles"]}).status_code == 200
         recover()
     summary = shop.summary()
     assert summary and summary["revision"] == 1 and summary["is_example"]
-    assert summary["plan"]["quantity_limit"] == 20
+    assert summary["plan"]["categories"][0]["name"] == "Popular Candles"
     revisions = [h["revision"] for h in shop.records("jobs")[0]["handoffs"]]
     assert revisions == [1, 2]
     assert shop.post("brief/summary/confirm", {"revision": 1}).status_code == 200

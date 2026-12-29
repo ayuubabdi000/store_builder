@@ -23,6 +23,9 @@ Currency = Literal["USD", "EUR", "GBP", "CAD", "AUD", "INR", "AED", "KES", "NGN"
 SHORTEST_DESCRIPTION = 20
 
 
+HOME = "Somalia"  # unless the owner names another country (009, FR-803)
+
+
 class BriefContent(BaseModel):
     """A draft may be incomplete, so only the longest lengths are checked while saving."""
 
@@ -34,6 +37,7 @@ class BriefContent(BaseModel):
     business_name: Line = Field("", max_length=80)
     style: Text = Field("", max_length=300)
     currency: Currency = "USD"
+    country: Annotated[Line, Field(min_length=1, max_length=60)] = HOME
 
 
 class BriefView(BriefContent):
@@ -60,10 +64,6 @@ def find_problems(brief: BriefContent) -> dict[str, str]:
         problems["description"] = "Describe your business."
     elif len(brief.description) < SHORTEST_DESCRIPTION:
         problems["description"] = f"Write at least {SHORTEST_DESCRIPTION} characters."
-    if not brief.category:
-        problems["category"] = "Say what kind of products you sell."
-    if not brief.target_customers:
-        problems["target_customers"] = "Say who your customers are."
     return problems
 
 
@@ -90,6 +90,8 @@ async def save(body: BriefContent, workspace: Workspace) -> BriefView:
             f"Keep {current.currency}, or remove your products first.",
             work_saved=True,
         )
+    # Another description is another business. Then nothing that was changed in the old plan counts.
+    anew: Record = {"kept": {}} if body.description != current.description else {}
     # A changed brief must be submitted again, and any summary of the old text no longer applies.
     record = await workspace.store.update_one(
         "briefs",
@@ -97,6 +99,7 @@ async def save(body: BriefContent, workspace: Workspace) -> BriefView:
         {
             "$set": {
                 **body.model_dump(),
+                **anew,
                 "updated_at": datetime.now(UTC),
                 "submitted_at": None,
                 "summary": None,
