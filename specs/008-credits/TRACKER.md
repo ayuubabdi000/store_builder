@@ -1,6 +1,6 @@
 # Tracker: Credits
 
-**Last changed**: 2026-12-28 | **State**: 🔨 measuring, purses, prices on buttons, fair charging, and "nothing without a plan" are built. All of it is switched off, and not on the real server yet.
+**Last changed**: 2026-12-28 | **State**: 🔨 measuring, purses, prices on buttons, fair charging, "nothing without a plan", and buying more are built. All of it is switched off, and not on the real server yet.
 
 ⬜ not begun | 🔨 in work | ✅ done and tested | 🙋 needs you | ⏸ stopped
 
@@ -15,7 +15,7 @@
 | Purses and the list | ✅ | 4 of 4 | No credit is lost or spent twice |
 | Prices on buttons, and fair charging | ✅ | 5 of 5 | With a page "Your credits", and a note when few are left |
 | Nothing without a plan | ✅ | 3 of 3 | The free plan is gone. A plan can have credits now. |
-| Buying more | ⬜ | 0 of 3 | |
+| Buying more | ✅ | 3 of 3 | By hand and with a coin. **Never tried with real money** (T747 to T750 of 007). |
 | You set prices and give credits | ⬜ | 0 of 2 | |
 | Owners from before | ⬜ | 0 of 2 | 30 days' notice |
 | Prices and an example for everybody | ⬜ | 0 of 2 | The example takes one of your 6 places |
@@ -28,7 +28,7 @@
 | What does AI work cost you? | **Only assumed**: $1 for a million tokens |
 | What does the server cost? | **Only assumed**: $20 a month |
 | Are the prices right? | Not known before two weeks of real use |
-| **Can it be switched on?** | **No** |
+| **Can it be switched on?** | **No**. Among others, credits and their payments are not yet in the download of an account, and not deleted with it (T780). |
 
 ## Waiting for You
 
@@ -43,6 +43,7 @@
 
 | Day | What |
 |-----|------|
+| 2026-12-28 | Buying more credits built, for both ways to pay. |
 | 2026-12-28 | AI work and publishing need a running plan, once credits begin. Found: products by hand needed the AI first. Corrected. |
 | 2026-12-28 | Prices on all AI buttons, holding, charging, and giving back built. |
 | 2026-12-28 | Purses, the list, months, and the hourly check of all sums built. |

@@ -12,9 +12,10 @@ All below `/api/v1`, with the present sign-in, origin check, and form of errors.
 
 | Address | What it does |
 |---------|--------------|
-| `GET /account/credits` | What is left, of the month and others, with their ends, when new ones come, and the newest 100 changes. `?before=` the number of a change for older ones. Purchases come with T772. |
+| `GET /account/credits` | What is left, of the month and others, with their ends, when new ones come, and the newest 100 changes. `?before=` the number of a change for older ones. Also what can be bought now (`offer`), whom to pay, the coins, and earlier purchases. |
 | `POST /account/credits/payments` | Buys by hand: `{"credits", "price_minor", "currency", "reference"}` |
-| `POST /account/credits/checkouts` | Buys with a coin: `{"credits", "price_minor", "chain", "token"}`. Both only with a running plan: otherwise 409 `no_plan`. |
+| `POST /account/credits/checkouts` | Buys with a coin: `{"credits", "price_minor", "chain", "token"}`. Both only with a running plan: otherwise 409 `no_plan`. If the offer has changed: 409 `price_changed`, or `pack_ended`. |
+| `POST /account/credits/checkouts/look` | For an owner who comes back from the payment page. That alone changes nothing. |
 | `GET /workspaces/{id}/prices` | `on`, the credits for each work, and `left` for the owner. `runs`: whether a plan is paid. Before the day: `on` is false, and nothing else. **Helpers get no `left`.** |
 
 ## Beginning AI Work
@@ -37,5 +38,5 @@ Before the day in `credits_from`, the header is ignored, and the present limits 
 | `GET, PUT /operator/provider-costs` | What your providers charge |
 | `GET /operator/earnings?month=2027-01` | For each kind: how many, average and highest cost, and what its credits bring in. And the whole month. |
 | `POST /operator/accounts/{id}/credits` | Gives or removes: `{"amount", "why"}`. Never below zero. |
-| `PUT /operator/credits` | The day on which it begins (at least 30 days away), extra credits, and the example. It can be stopped until that day. |
-| `GET /operator/plan-payments`, `/checkouts` | Also purchases of credits, marked as such |
+| `GET, PUT /operator/credits` | `pack`: the extra credits that are sold, or `null`. **Still to come**: the day on which credits begin (at least 30 days away, and it can be stopped until then), and the example. |
+| `GET /operator/plan-payments`, `/checkouts` | Also purchases of credits, marked with `buys`: `plan` or `credits` |

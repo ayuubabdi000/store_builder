@@ -4,7 +4,7 @@
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/
 
-**State**: setup, measuring, purses, months, prices on buttons, charging, and the rule "nothing without a plan" are built (T752 to T756, the first part of T757, and T759 to T770). It is all switched off: there is no day yet.
+**State**: setup, measuring, purses, months, prices on buttons, charging, "nothing without a plan", and buying more are built (T752 to T756, the first part of T757, and T759 to T773). It is all switched off: there is no day yet.
 
 **Tests**: written first, as in all phases before.
 
@@ -68,9 +68,9 @@
 
 **Independent Test**: buy by hand and with a coin, each confirmed twice.
 
-- [ ] T771 [P] [US4] Write tests for both ways, twice confirmed, without a plan, after its end, and unclear payments, in `TESTS/integration/test_buying_credits.py` · FR-709, FR-710
-- [ ] T772 [US4] Let the code of `API/payments/` and `PlanData` work for purchases of credits too, in their own collections, and look for messages in both · FR-710
-- [ ] T773 [US4] Add buying to `PAGES/account/credits/`, and these payments to `PAGES/operator/plans/` · FR-709
+- [x] T771 [P] [US4] Write tests for both ways, twice confirmed, without a plan, after its end, and unclear payments, in `TESTS/integration/test_buying_credits.py` · FR-709, FR-710
+- [x] T772 [US4] Let the code of `API/payments/` and `PlanData` work for purchases of credits too, in their own collections, and look for messages in both · FR-710
+- [x] T773 [US4] Add buying to `PAGES/account/credits/`, and these payments to `PAGES/operator/plans/` · FR-709
 
 ## Phase 7: Prices and Gifts, User Story 5, Second Part (P2)
 

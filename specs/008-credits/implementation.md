@@ -1,6 +1,6 @@
 # Implementation Guide: Credits
 
-For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Steps 1 to 6 are built.**
+For whoever builds it. [plan.md](plan.md) says what and why, [tasks.md](tasks.md) in which order. This says **how**, where it is easy to get wrong. **Steps 1 to 7 are built.**
 
 ## Rules While Building
 
@@ -73,7 +73,9 @@ The calculation is `Ledger` in `API/credits/purses.py`, without any database. `C
 ## Step 7: Purchases (T771 to T773)
 
 - Give `CheckoutData` and the functions for payments the name of the collection. Copy nothing.
-- `Watch` looks at both. A message knocks at both.
+- Built as `PaymentData` with two kinds, `PlanData` and `PurchaseData`, which only differ in `_fulfil`: what a paid one gives. `CheckoutData(database, "credits")` is the same class for the other collection.
+- `Watch` looks at both (`desks`). A message knocks at both.
+- If the plan ends while somebody pays, the credits still arrive, and wait. The money is there.
 - What a paid one does is the only difference: a purse instead of a plan.
 
 ## Step 8: The Day (T776, T777)
