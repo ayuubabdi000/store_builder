@@ -9,8 +9,6 @@ from typing import Any
 
 import pytest
 from pydantic import SecretStr
-from store_builder.hosting.offers import EVERY, SOON, keep_offers, save_offers
-from store_builder.hosting.providers import open_provider
 
 from store_builder.core.config import Settings
 from store_builder.core.database import Database, HostingData
@@ -19,7 +17,9 @@ from store_builder.health.status import PARTS
 from store_builder.hosting import offers as offers_program
 from store_builder.hosting.base import Offer, ProviderAway, ProviderRefused
 from store_builder.hosting.hostinger import Hostinger
+from store_builder.hosting.offers import EVERY, SOON, keep_offers, save_offers
 from store_builder.hosting.pretend import MONTH, Pretend
+from store_builder.hosting.providers import open_provider
 
 NOW = datetime(2027, 1, 1, tzinfo=UTC)
 SECRET = "an-invented-secret-that-is-long-enough"
