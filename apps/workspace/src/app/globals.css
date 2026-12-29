@@ -141,6 +141,13 @@ button:disabled {
   cursor: default;
 }
 
+/* A link beside buttons is as easy to press as they are */
+.who a:not(.pill) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
 /* What AI work costs, inside of its button */
 
 .price {
