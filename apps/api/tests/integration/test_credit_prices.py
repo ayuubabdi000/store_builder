@@ -3,6 +3,7 @@
 # ruff: noqa: F401, F811 (the fixtures come from other tests)
 
 import asyncio
+import re
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -270,6 +271,11 @@ def test_earnings_use_the_prices_of_now(inside: Owner, paid: Owner) -> None:
 # Who sees what (NFR-702)
 
 
+def has_value(text: str, number: int) -> bool:
+    """As a number or a word, and not as a part of a random ID or of a time."""
+    return re.search(rf"(?<![\w.-]){number}(?![\w.:-])", text) is not None
+
+
 def everything(client: TestClient, addresses: list[str]) -> str:
     return " ".join(client.get(one).text for one in addresses)
 
@@ -290,12 +296,12 @@ def test_nobody_else_learns_costs_or_credits(app: FastAPI, client: TestClient, s
     general = [f"{API}/account", MINE, f"{API}/account/plan", f"{API}/notes", f"{API}/workspaces"]
     here = [f"{shop.path}{one}" for one in ("", "/prices", "/jobs", "/products", "/steps")]
     mine = everything(shop.client, general + here)
-    assert "237" in mine
+    assert has_value(mine, 237)
     for text in (mine, everything(helper, general + here), everything(other.client, general)):
         for secret_word in ("7654321", "provider", "percent", '"cost"', "brings"):
             assert secret_word not in text
-    assert "237" not in everything(helper, general + here)
-    assert "237" not in everything(other.client, general + here)
+    assert not has_value(everything(helper, general + here), 237)
+    assert not has_value(everything(other.client, general + here), 237)
     for person in (shop.client, helper, other.client):
         for path in ("prices", "earnings", "credits", f"accounts/{other.id}"):
             assert person.get(f"{OP}/{path}").status_code == 404

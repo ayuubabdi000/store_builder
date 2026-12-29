@@ -143,6 +143,7 @@ def test_the_example_takes_no_order(
         go_real(boss)
         given = details(boss)
     else:
+        show_version(boss, real=False)
         given = {"name": "Asha Noor", "phone": "0612345678"}
     assert choose(boss, store_id(boss)).status_code == 200
     assert shopper.put(products[0]).status_code == 200
