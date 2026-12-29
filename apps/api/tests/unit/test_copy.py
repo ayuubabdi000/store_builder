@@ -65,9 +65,11 @@ def test_nothing_is_there_twice() -> None:
         "MAIL_PASSWORD",
         "CHAINPAYMENTS_API_KEY",
         "CHAINPAYMENTS_WEBHOOK_SECRET",
+        "HOSTINGER_TOKEN",
     ):
         assert word in REAL and word not in copy, word
     assert "backup.sh" not in copy
+    assert 'HOSTING_PROVIDER: "off"' in copy  # it never sees the account of the real servers
 
 
 def test_settings_are_new_and_hold_no_key() -> None:

@@ -71,3 +71,13 @@ def test_who_gets_the_secret_between_servers() -> None:
     }
     assert found == {"store-builder-api", "store-builder-worker", "store-builder-shops"}
     assert text.count("HOSTING_SECRET: ") == 1
+
+
+def test_only_the_worker_gets_the_key_that_spends_money() -> None:
+    """NFR-901. Also not in a part that several programs share."""
+    text = (Path(__file__).parents[4] / "infra/server/compose.yaml").read_text("utf-8")
+    shared, _, programs = text.partition("\nservices:\n")
+    assert "HOSTINGER_TOKEN" not in shared and text.count("HOSTINGER_TOKEN: ") == 1
+    parts = re.split(r"^  (store-builder-[a-z]+):$", programs, flags=re.M)
+    has = [n for n, p in zip(parts[1::2], parts[2::2], strict=True) if "HOSTINGER_TOKEN" in p]
+    assert has == ["store-builder-worker"]

@@ -51,6 +51,7 @@ x-payments: &payments
 
 # The secret between our servers. For the programs that call another server, or make its script.
 x-hosting: &hosting
+  HOSTING_PROVIDER: ${HOSTING_PROVIDER:-off}
   HOSTING_SECRET: ${HOSTING_SECRET:-}
 
 services:
@@ -142,6 +143,10 @@ services:
     command: [python, -m, store_builder.jobs.worker]
     environment:
       <<: [*settings, *payments, *hosting]
+      # What a new server gets, and the key that can buy one. No other program has this key.
+      HOSTING_ADDRESS: ${HOSTING_ADDRESS:-}
+      HOSTING_VERSION: ${HOSTING_VERSION:-${VERSION:-}}
+      HOSTINGER_TOKEN: ${HOSTINGER_TOKEN:-}
       WORKER_CONCURRENCY: "${WORKER_CONCURRENCY:-2}"
       CODING_MODEL_URL: ${CODING_MODEL_URL:?}
       CODING_MODEL_TOKEN: ${CODING_MODEL_TOKEN:?}
