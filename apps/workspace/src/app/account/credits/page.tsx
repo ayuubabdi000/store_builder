@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Frame } from "@/components/Frame";
 import type { Credits, WorkspaceListItem } from "@/lib/api";
 import { thisLanguage } from "@/lib/here";
-import { dayIn, fill } from "@/lib/language";
+import { dayIn, fill, workWithPrice } from "@/lib/language";
 import { priced } from "@/lib/money";
 import { load, requireUser } from "@/lib/session";
 import { CheckoutCard } from "../plan/CheckoutCard";
@@ -69,7 +69,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
               <tbody>
                 {Object.entries(words.work).map(([kind, name]) => (
                   <tr key={kind}>
-                    <th scope="row">{kind === "create_missing_images" ? fill(words.each, { work: name }) : name}</th>
+                    <th scope="row">{workWithPrice(words, kind, name)}</th>
                     <td>
                       {found.prices[kind] ?? 0}
                       {found.next_prices?.credits[kind] !== undefined && <span className="hint"> {fill(words.soon, { price: String(found.next_prices.credits[kind]) })}</span>}

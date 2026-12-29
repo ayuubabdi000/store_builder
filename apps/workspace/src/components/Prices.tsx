@@ -34,12 +34,12 @@ export function PricesProvider({ id, first, children }: { id: string; first: Sto
   return <Prices value={prices}>{children}</Prices>;
 }
 
-/** The price that a button shows, and that is sent along. Nothing before credits have begun. */
+/** The price that a button shows, and that is sent along. `pictures` are made along with other work. Nothing before credits have begun. */
 export function usePrice() {
   const { on, prices } = useContext(Prices);
-  return (kind: string, count = 1) => {
+  return (kind: string, count = 1, pictures = 0) => {
     const price = on ? prices[kind] : undefined;
-    return price ? price * count : undefined;
+    return price ? price * count + pictures * (prices.create_missing_images ?? 0) : undefined;
   };
 }
 
@@ -47,9 +47,9 @@ export function usePrice() {
 export const useCreditsOn = () => useContext(Prices).on;
 
 /** Inside of a button: "12 credits, 288 left". Helpers read only the price. Free work that needs a plan says only that. */
-export function Price({ kind, count }: { kind: string; count?: number }) {
+export function Price({ kind, count, pictures }: { kind: string; count?: number; pictures?: number }) {
   const { on, runs, left } = useContext(Prices);
-  const price = usePrice()(kind, count);
+  const price = usePrice()(kind, count, pictures);
   if (!on || (price === undefined && runs)) return null;
   return (
     <span className="price">
@@ -77,5 +77,5 @@ export function WayOut({ code }: { code: string }) {
 export function CancelPrice({ job }: { job: Job }) {
   const price = usePrice()(job.kind);
   if (price === undefined) return null;
-  return <p className="hint">If this fails because of us, your credits come back. If you cancel after the AI has begun, it costs its price.</p>;
+  return <p className="hint">If this fails because of us, your credits come back. If you cancel after the AI has begun, it costs its price{job.kind === "build_store" && ", without the pictures that were not made"}.</p>;
 }

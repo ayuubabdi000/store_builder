@@ -203,6 +203,7 @@ export const en = {
     dearerOpen: "See the prices",
     pricesTitle: "What AI work costs, in credits",
     each: "{work}, for each",
+    withPictures: "{work}, plus the price of each picture that is made",
     soon: "soon {price}",
     pack: "{credits} credits",
     buyTitle: "Buy more",

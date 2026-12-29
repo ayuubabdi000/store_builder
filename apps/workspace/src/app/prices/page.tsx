@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { TopBar } from "@/components/TopBar";
 import { thisLanguage } from "@/lib/here";
-import { dayIn, fill } from "@/lib/language";
+import { dayIn, fill, workWithPrice } from "@/lib/language";
 import { priced } from "@/lib/money";
 import { findUser, openPrices } from "@/lib/session";
 
@@ -61,7 +61,7 @@ export default async function PricesPage() {
             <tbody>
               {Object.entries(t.credits.work).map(([kind, name]) => (
                 <tr key={kind}>
-                  <th scope="row">{kind === "create_missing_images" ? fill(t.credits.each, { work: name }) : name}</th>
+                  <th scope="row">{workWithPrice(t.credits, kind, name)}</th>
                   <td>
                     {work[kind] ?? 0}
                     {next_prices?.credits[kind] !== undefined && <span className="hint"> {fill(t.credits.soon, { price: String(next_prices.credits[kind]) })}</span>}

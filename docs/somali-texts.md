@@ -992,3 +992,4 @@ Also new: the problems `payment_seen` and `payments_away` in `apps/workspace/src
 | 825 | Back to the store | Ku noqo dukaanka | |
 | 826 | What Store Builder costs | Inta Store Builder ku kacdo | |
 | 827 | You need a confirmed address for real orders, and to get back in if you forget your password. | Ciwaan la xaqiijiyay waxaad u baahan tahay dalabyada dhabta ah, iyo inaad dib u soo gasho haddii aad furaha sirta ah hilmaanto. | |
+| 828 | {work}, plus the price of each picture that is made | {work}, oo lagu daray qiimaha sawir kasta oo la sameeyo | |

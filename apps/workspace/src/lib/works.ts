@@ -9,7 +9,7 @@ export const WORKS: Record<string, string> = {
   create_image: "New picture",
   change_image: "Changed picture",
   create_missing_images: "All missing pictures, for each",
-  build_store: "Building a store",
+  build_store: "Building a store, without its pictures",
   update_store: "Making a store newer",
   edit_store: "Design change",
 };

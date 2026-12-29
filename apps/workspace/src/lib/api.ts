@@ -486,6 +486,9 @@ export type StoreState = {
   languages: ("en" | "so")[]; // what it can be
   listed: boolean; // whether search engines may show it
   can_be_listed: boolean;
+  pictures: number; // places that have none. A new store fills them, and each one costs extra.
+  pictures_on: boolean; // whether pictures can be made at all
+  ai_pictures: number; // how many it shows
 };
 
 export type StoreVersion = {

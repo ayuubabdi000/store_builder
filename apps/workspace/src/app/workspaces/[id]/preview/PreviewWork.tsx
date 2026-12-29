@@ -24,6 +24,7 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
     firstStore,
   );
   const price = usePrice();
+  const pictures = store.pictures_on ? store.pictures : 0;
   const making = working && [KIND, UPDATE].includes(working.kind) ? working : null;
   const failure = failureOf(job, [KIND, UPDATE]);
   const progress = making && (
@@ -81,6 +82,19 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
             “Change the look” to ask again.
           </p>
         )}
+        {!making && store.pictures > 0 && (
+          <p>
+            <strong>{store.pictures === 1 ? "1 place still shows a placeholder." : `${store.pictures} places still show a placeholder.`}</strong>{" "}
+            {store.pictures_on ? "You can make the pictures now. If that does not work, try again tomorrow." : "AI pictures are off now."}{" "}
+            <Link href={`${path}/images`}>Open the pictures</Link>
+          </p>
+        )}
+        {store.ai_pictures > 0 && (
+          <p className="hint">
+            AI made the pictures. They can be wrong, so look at each one before you publish.{" "}
+            <Link href={`${path}/images`}>Change a picture</Link>
+          </p>
+        )}
         <Language store={store} busy={busy} act={act} />
         <Listed store={store} busy={busy} act={act} />
         <StorePreview key={store.version} path={path} />
@@ -114,13 +128,21 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
             Store Builder arranges {count} into a home page, collections, and menus, gives it a
             design that fits {store.name}, then builds and checks everything. This can take several minutes.
           </p>
+          {pictures > 0 ? (
+            <p>
+              AI also makes {pictures === 1 ? "1 picture" : `up to ${pictures} pictures`}: for your main page and products that have none.
+              {price(KIND) !== undefined && " The price includes them. If one cannot be made, its credits come back."}
+            </p>
+          ) : (
+            store.pictures > 0 && <p>AI pictures are off now, so {store.pictures === 1 ? "1 place begins" : `${store.pictures} places begin`} with a placeholder.</p>
+          )}
           <button
             type="button"
             disabled={busy || Boolean(isUnfinished(job))}
-            onClick={() => act("POST", "/jobs", { kind: KIND }, price(KIND))}
+            onClick={() => act("POST", "/jobs", { kind: KIND }, price(KIND, 1, pictures))}
           >
             {failure ? "Try again" : "Create my store"}
-            <Price kind={KIND} />
+            <Price kind={KIND} pictures={pictures} />
           </button>
           <p className="hint" role="status">
             {job?.kind === KIND && job.status === "cancelled"

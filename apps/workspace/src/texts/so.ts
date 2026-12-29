@@ -241,6 +241,7 @@ export const so: Texts = {
     dearerOpen: "Eeg qiimaha",
     pricesTitle: "Inta ay shaqada AI ku kacdo, dhibco ahaan",
     each: "{work}, mid kasta",
+    withPictures: "{work}, oo lagu daray qiimaha sawir kasta oo la sameeyo",
     soon: "dhowaan {price}",
     pack: "{credits} dhibcood",
     buyTitle: "Iibso dheeraad",

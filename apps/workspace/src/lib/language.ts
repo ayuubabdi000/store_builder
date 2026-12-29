@@ -44,3 +44,9 @@ export function explain<T extends { code: string; message: string; next_action: 
   const known = Object.keys(t.problems).length > 0 ? (t.problems[error.code] ?? t.problems.unexpected) : undefined;
   return known ? { ...error, message: known[0], next_action: known[1] } : error;
 }
+
+/** The name of AI work in a list of prices, with what else counts for it. */
+export function workWithPrice(words: { each: string; withPictures: string }, kind: string, work: string): string {
+  const shape = kind === "create_missing_images" ? words.each : kind === "build_store" ? words.withPictures : "{work}";
+  return fill(shape, { work });
+}
