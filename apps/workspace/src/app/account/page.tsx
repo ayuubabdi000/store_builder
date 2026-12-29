@@ -40,6 +40,7 @@ export default async function AccountPage() {
           language={language}
           deleteDay={account.delete_at && dayIn(language, account.delete_at)}
           secondStep={second.on_since !== null}
+          creditsOn={credits.on}
           safety={
             <>
               <SecondStepCard state={second} language={language} />

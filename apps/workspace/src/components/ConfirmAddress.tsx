@@ -5,8 +5,8 @@ import { Notice } from "@/components/Notice";
 import { callApi, type ApiError } from "@/lib/api";
 import { explain, textsFor, type Language } from "@/lib/language";
 
-/** For an address that is not confirmed yet: why it matters, and a new link. */
-export function ConfirmAddress({ language, mail }: { language: Language; mail: boolean }) {
+/** For an address that is not confirmed yet: why it matters, and a new link. Once credits are on, publishing does not wait for it. */
+export function ConfirmAddress({ language, mail, creditsOn = false }: { language: Language; mail: boolean; creditsOn?: boolean }) {
   const all = textsFor(language);
   const t = all.account;
   const [state, setState] = useState<"ready" | "busy" | "sent">("ready");
@@ -22,7 +22,7 @@ export function ConfirmAddress({ language, mail }: { language: Language; mail: b
 
   return (
     <>
-      <p>{t.whyConfirm}</p>
+      <p>{creditsOn ? t.whyConfirmOrders : t.whyConfirm}</p>
       {error && <Notice error={error} />}
       {!mail ? (
         <p>{t.mailOff}</p>

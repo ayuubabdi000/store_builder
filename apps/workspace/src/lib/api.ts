@@ -129,8 +129,11 @@ export type RuleQuestion = {
   can_object: boolean;
 };
 
+type Contact = { name: string; email: string; phone: string; whatsapp: boolean };
+
 export type StoreContact = {
-  contact: { name: string; email: string; phone: string; whatsapp: boolean } | null;
+  contact: Contact | null;
+  automatic: Contact | null; // what publishing makes public, if the owner writes nothing
   due: string | null; // when a store without one goes offline
   suggested: { name: string; email: string; phone: string }; // what the owner has said elsewhere
 };

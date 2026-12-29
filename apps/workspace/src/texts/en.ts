@@ -82,6 +82,7 @@ export const en = {
     confirmed: "Confirmed",
     notConfirmed: "Not confirmed",
     whyConfirm: "You can work on your store, but publishing needs a confirmed address.",
+    whyConfirmOrders: "You need a confirmed address for real orders, and to get back in if you forget your password.",
     sendLink: "Send me a link",
     linkSent: "A link is on its way. Look into your spam folder too.",
     mailOff: "Store Builder cannot send emails yet. Ask the person who runs it for a link.",

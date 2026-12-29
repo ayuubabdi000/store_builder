@@ -37,7 +37,8 @@ export default async function DeployPage({ params }: { params: Promise<{ id: str
           firstJob={jobs[0]}
           firstDeployments={deployments}
           account={account}
-          hasContact={contact.contact !== null}
+          contact={contact.contact ?? contact.automatic}
+          name={name}
         />
       ) : (
         <section className="card" aria-labelledby="missing">

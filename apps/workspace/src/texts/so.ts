@@ -120,6 +120,7 @@ export const so: Texts = {
     confirmed: "La xaqiijiyay",
     notConfirmed: "Lama xaqiijin",
     whyConfirm: "Dukaankaaga waad ka shaqayn kartaa, laakiin daabacaaddu waxay u baahan tahay ciwaan la xaqiijiyay.",
+    whyConfirmOrders: "Ciwaan la xaqiijiyay waxaad u baahan tahay dalabyada dhabta ah, iyo inaad dib u soo gasho haddii aad furaha sirta ah hilmaanto.",
     sendLink: "Ii soo dir link",
     linkSent: "Link ayaa kuu soo socda. Eeg sidoo kale galka spam-ka.",
     mailOff: "Store Builder weli iimayl ma diri karo. Weydii link qofka maamula.",

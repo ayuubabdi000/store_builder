@@ -1314,6 +1314,11 @@ ul.tags {
   overflow-wrap: anywhere;
 }
 
+.store-link > .address {
+  display: block;
+  font-size: 1.35rem;
+}
+
 .history {
   margin: 0.75rem 0 0;
   padding: 0 1rem;

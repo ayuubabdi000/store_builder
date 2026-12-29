@@ -12,11 +12,12 @@ type Fields = Partial<Record<"name" | "email" | "phone", string>>;
 /** Who is behind the store. Shoppers see it, and nobody can publish without it. */
 export function ContactForm({ path, first }: Props) {
   const router = useRouter();
-  const [open, setOpen] = useState(first.contact === null);
+  const [open, setOpen] = useState(first.contact === null && (first.automatic === null || first.due !== null));
   const [fields, setFields] = useState<Fields>({});
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
-  const { contact, due, suggested } = first;
+  const { contact, automatic, due, suggested } = first;
+  const shown = contact ?? automatic;
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,17 +96,18 @@ export function ContactForm({ path, first }: Props) {
             </p>
             <div className="actions">
               <button type="submit" disabled={busy}>{busy ? "One moment…" : "Save contact"}</button>
-              {contact && <button type="button" className="quiet" onClick={() => setOpen(false)}>Cancel</button>}
+              {shown && <button type="button" className="quiet" onClick={() => setOpen(false)}>Cancel</button>}
             </div>
           </form>
         </>
       ) : (
-        contact && (
+        shown && (
           <>
+            {!contact && <p>Shoppers will see this on your store&apos;s contact page once you publish:</p>}
             <p className="address">
-              <strong>{contact.name}</strong>, {contact.email}
-              {contact.phone && `, ${contact.phone}`}
-              {contact.whatsapp && " (WhatsApp)"}
+              <strong>{shown.name}</strong>, {shown.email}
+              {shown.phone && `, ${shown.phone}`}
+              {shown.whatsapp && " (WhatsApp)"}
             </p>
             <div className="actions">
               <button type="button" className="quiet" onClick={() => setOpen(true)}>Change contact…</button>
