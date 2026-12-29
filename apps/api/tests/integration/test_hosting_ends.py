@@ -20,9 +20,6 @@ from tests.integration.test_places import add, online
 from tests.integration.test_plans import LIMITS as OWNER_LIMITS
 from tests.integration.test_plans import decide, go_round, offer, seen, send
 
-# T857 and T860 build it, and take these marks away. What has no mark holds already.
-t857 = pytest.mark.xfail(reason="T857 is not built yet", strict=True)
-t860 = pytest.mark.xfail(reason="T860 is not built yet", strict=True)
 END = datetime.now(UTC).replace(microsecond=0) + timedelta(days=30)
 SECOND = timedelta(seconds=1)
 
@@ -92,7 +89,6 @@ def test_exactly_fourteen_days(app: FastAPI, owner: Owner, store: Store) -> None
     assert closed_for(owner, store) == ["unpaid"]
 
 
-@t857
 @pytest.mark.parametrize("number", [0, 3, 30])
 def test_another_number_of_days(
     app: FastAPI, inside: Owner, owner: Owner, store: Store, number: int
@@ -115,7 +111,6 @@ def test_without_a_decision_it_stays_at_fourteen(inside: Owner, owner: Owner, st
 # Notes
 
 
-@t857
 def test_notes_after_the_end(app: FastAPI, owner: Owner, store: Store) -> None:
     """At the end, and 7 days and 1 day before the store goes offline. Each one comes once."""
     expected = {0: ["plan_late"], 7: ["plan_offline"], 13: ["plan_offline"], 14: ["plan_stopped"]}
@@ -128,7 +123,6 @@ def test_notes_after_the_end(app: FastAPI, owner: Owner, store: Store) -> None:
         before = len(found)
 
 
-@t857
 def test_a_short_time_has_fewer_notes(
     app: FastAPI, inside: Owner, owner: Owner, store: Store
 ) -> None:
@@ -139,7 +133,6 @@ def test_a_short_time_has_fewer_notes(
     assert letters(owner) == ["plan_late", "plan_offline", "plan_stopped"]
 
 
-@t857
 def test_a_worker_that_was_away_sends_one_note(app: FastAPI, owner: Owner, store: Store) -> None:
     go_round(app, owner, END + days(13.5))
     assert letters(owner) == ["plan_offline"]
@@ -194,7 +187,6 @@ async def late_since(owner: Owner, number: float) -> None:
     await owner.db["users"].update_one({"_id": owner.id}, {"$set": change})
 
 
-@t860
 def test_unpaid_days_are_shown(app: FastAPI, inside: Owner, owner: Owner, store: Store) -> None:
     """Only full days in which a store of theirs had its place (FR-931)."""
     assert unpaid(inside) == []
@@ -210,7 +202,6 @@ def test_unpaid_days_are_shown(app: FastAPI, inside: Owner, owner: Owner, store:
     assert unpaid(inside) == []
 
 
-@t860
 def test_without_a_store_online_nothing_is_unpaid(inside: Owner, owner: Owner) -> None:
     owner.call(give_plan, owner)
     owner.call(late_since, owner, 5)
@@ -255,7 +246,6 @@ def test_it_comes_back_on_another_server(
     assert closed_for(owner, store) == [] and (place(owner, store) or {})["server_id"] == name
 
 
-@t857
 def test_without_room_it_waits_and_comes_back_by_itself(
     app: FastAPI, inside: Owner, owner: Owner, store: Store
 ) -> None:

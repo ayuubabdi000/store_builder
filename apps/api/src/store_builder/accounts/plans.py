@@ -29,7 +29,7 @@ from store_builder.usage.limits import is_operator
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/account/plan", tags=["plan"])
 NOTES = (14, 7, 1, 0)  # days before the end
-GRACE = timedelta(days=14)
+LATE_NOTES = (7, 1)  # days before the stores go offline
 PAUSE = 3600.0
 State = Literal["none", "runs", "late", "stopped"]
 
@@ -51,6 +51,15 @@ def note_due(plan: Record, now: datetime) -> int | None:
     length = plan["paid_until"] - plan["since"]
     due = [n for n in NOTES if left <= timedelta(days=n) and (n == 0 or timedelta(days=n) < length)]
     return min(due) if due and min(due) not in plan["warned"] else None
+
+
+def late_note_due(plan: Record, grace: timedelta, now: datetime) -> int | None:
+    """After the end. A short time has fewer notes, and one is enough after a break of ours."""
+    left = plan["paid_until"] + grace - now
+    if plan["paid_until"] > now:
+        return None
+    due = [n for n in LATE_NOTES if left <= timedelta(days=n) < grace]
+    return min(due) if due and min(due) not in plan.get("late", []) else None
 
 
 def state_of(plan: Record | None, now: datetime) -> State:
@@ -196,7 +205,7 @@ async def view(request: Request, account_id: UUID) -> PlanView:
         state=state_of(plan, now),
         name=plan["name"] if plan else None,
         paid_until=end,
-        offline_at=end + GRACE if end else None,
+        offline_at=end + await data.grace() if end else None,
         offers=[Offer(id=one["_id"], **_only(Offer, one)) for one in offers],
         how_to_pay=how,
         reason=reason_of(account_id),
@@ -304,26 +313,31 @@ async def bring_back(data: PlanData, settings: Settings) -> int:
     places = MOST_SHOPS if settings.deployment_provider == "server" else None
     waiting = await data.to_put_back()
     for account_id, until in waiting:
-        await data.put_back(account_id, places)
-        if places is not None and settings.hosting_provider != "off":
+        may_wait = places is not None and settings.hosting_provider != "off"
+        all_back = await data.put_back(account_id, places, may_wait=may_wait)
+        if may_wait and places is not None:
             await data.wait_if_full(account_id, places, datetime.now(UTC))
-        await data.is_back(account_id, until)
+        if all_back:  # otherwise it is tried again, until there is a place
+            await data.is_back(account_id, until)
     return len(waiting)
 
 
 async def look(data: PlanData, settings: Settings, now: datetime) -> dict[str, int]:
-    """Sends notes, and takes stores offline 14 days after the end."""
+    """Sends notes, and takes stores offline some days after the end."""
     mail = settings.mail_provider != "off"
     boss = settings.operator_account.strip().lower()
     await bring_back(data, settings)  # if the program stopped before it had done so
     told = stopped = 0
+    grace = await data.grace()
     for user in await data.ending(now + timedelta(days=max(NOTES))):
         plan = user["plan"]
         if plan["stopped"] or user["email"].lower() == boss:
             continue
-        if plan["paid_until"] + GRACE <= now:
+        if plan["paid_until"] + grace <= now:
             # Never while the operator still has to look at a payment.
             stopped += await data.stop(user["_id"], plan["paid_until"], mail)
+        elif (days := late_note_due(plan, grace, now)) is not None:
+            told += await data.warn_late(user["_id"], plan["paid_until"], days, mail)
         elif (days := note_due(plan, now)) is not None:
             told += await data.warn(user["_id"], plan["paid_until"], days, mail)
     return {"told": told, "stopped": stopped}

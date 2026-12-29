@@ -34,7 +34,8 @@ def test_a_confirmed_payment(inside: Owner, owner: Owner) -> None:
     [entry] = seen["entries"]
     assert (entry["what"], entry["amount"], entry["why"]) == ("in", 499, "50 percent of a plan")
     # A name, an address, or an account is nowhere in the book.
-    assert set(entry) == {"turn", "at", "what", "amount", "free_after", "reserved_after", "why"}
+    known = {"turn", "at", "what", "amount", "free_after", "reserved_after", "why"}
+    assert set(entry) == known | {"can_give_back"}
 
 
 def test_before_the_share_is_chosen_nothing_is_allocated(inside: Owner, owner: Owner) -> None:

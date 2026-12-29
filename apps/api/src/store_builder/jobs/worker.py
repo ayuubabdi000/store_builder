@@ -43,6 +43,7 @@ from store_builder.hosting.adding import Adder, keep_adding
 from store_builder.hosting.offers import keep_offers
 from store_builder.hosting.orders import Buyer, keep_buying, may_buy
 from store_builder.hosting.providers import open_provider
+from store_builder.hosting.renewing import Renewer, keep_renewing
 from store_builder.hosting.room import keep_telling
 from store_builder.hosting.watching import Watcher, keep_watching, way_in
 from store_builder.jobs.kinds import JobKind, Waiting
@@ -283,6 +284,15 @@ async def main() -> None:
                         settings,
                     )
                     beside.append(asyncio.create_task(keep_buying(buyer)))
+                    renewer = Renewer(
+                        OrderData(database),
+                        ServerData(database),
+                        PlaceData(database),
+                        HostingData(database),
+                        SignData(database),
+                        provider,
+                    )
+                    beside.append(asyncio.create_task(keep_renewing(renewer)))
                 if mail:
                     access = AccessData(database)
                     sender = outside.watch("mail", mail)

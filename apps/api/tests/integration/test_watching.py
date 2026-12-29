@@ -139,7 +139,8 @@ async def test_only_servers_that_are_there_are_asked(app_db: Database, servers: 
     there = {names[state] for state in ("testing", "ready", "draining", "lost")}
     assert set(servers.asked) == {"main", *there}
     for state, name in names.items():
-        assert (await one(app_db, name))["state"] == state  # looking decides nothing
+        # Looking decides nothing, except that one that was lost and answers is back.
+        assert (await one(app_db, name))["state"] == ("ready" if state == "lost" else state)
 
 
 async def test_one_that_breaks_does_not_stop_the_others(app_db: Database, servers: Servers) -> None:

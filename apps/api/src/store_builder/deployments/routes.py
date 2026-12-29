@@ -67,6 +67,7 @@ class DeploymentsView(Strict):
     delete_at: datetime | None
     blocked: str | None  # why the operator closed it
     waits: bool = False  # goes online by itself as soon as there is a place
+    server_lost: bool = False  # it is closed until its server is back, or another one has room
 
 
 class Started(Strict):
@@ -233,4 +234,5 @@ async def deployments(workspace: Workspace, request: Request) -> DeploymentsView
         delete_at=workspace.record.get("delete_at"),
         blocked=(workspace.record["store"].get("blocked") or {}).get("reason"),
         waits=await request.app.state.places.waits_for(store.store_id),
+        server_lost=await request.app.state.places.server_is_lost(store.store_id),
     )

@@ -1,13 +1,15 @@
 """Looks at every server, so that a full or silent one is noticed (010, FR-905, FR-906).
 
-It only writes down what it sees. A server in trouble gets no new store, and its stores stay.
+A server in trouble gets no new store, and its stores stay. Only if it does not answer for 15
+minutes, they move to free places on other servers (FR-922).
 """
 
 import asyncio
 import logging
 from collections.abc import Callable, Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
+from uuid import UUID
 
 from store_builder.core.config import Settings
 from store_builder.core.database import PlaceData, ServerData
@@ -22,6 +24,7 @@ from store_builder.sandbox.provider import (
 logger = logging.getLogger(__name__)
 PAUSE = 60.0  # seconds. So one lost answer does not make a look older than SEEN.
 LONGEST = 30.0  # seconds for one server
+GONE = timedelta(minutes=15)  # so long a server may be silent before its stores move
 
 
 class Way(Protocol):
@@ -80,10 +83,13 @@ class Watcher:
                     look = await way.look()
             except (SandboxUnavailable, TimeoutError) as problem:
                 logger.info("a server did not answer", extra={**about, "reason": str(problem)})
-                if now - max(server.get("seen_at", self._since), self._since) <= SEEN:
+                silent_for = now - max(server.get("seen_at", self._since), self._since)
+                if silent_for <= SEEN:
                     return
                 trouble: str | None = "silent"
                 await self._servers.silent(name)
+                if silent_for > GONE and name != MAIN:
+                    await self._move_from(name, now)
             else:
                 trouble = trouble_in(look)
                 await self._servers.saw(name, look.model_dump(), trouble, now)
@@ -93,6 +99,13 @@ class Watcher:
                 logger.info("a server is well again", extra=about)
         except Exception:
             logger.exception("could not look at a server", extra=about)
+
+    async def _move_from(self, name: UUID, now: datetime) -> None:
+        """Again at every look, so that those without a place move as soon as there is one."""
+        moved, waiting = await self._places.leave_lost(name, self._most, now, now - GONE)
+        if moved:
+            about = {"server": str(name), "moved": moved, "waiting": waiting}
+            logger.warning("stores have left a server that is gone", extra=about)
 
 
 async def keep_watching(watcher: Watcher, pause: float = PAUSE) -> None:

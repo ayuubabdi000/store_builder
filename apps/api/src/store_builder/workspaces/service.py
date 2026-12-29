@@ -30,6 +30,7 @@ class WorkspaceView(BaseModel):
 
 class WorkspaceListItem(WorkspaceView):
     brief_submitted: bool
+    server_lost: bool = False  # it is published, and cannot be opened at the moment
 
 
 def view(record: Record) -> WorkspaceView:
@@ -72,13 +73,13 @@ async def create_workspace(
 
 async def list_workspaces(accounts: AccountData, owner_id: UUID) -> list[WorkspaceListItem]:
     """The own ones first, then those of others in which this person helps."""
+    records = [*await accounts.list_workspaces(owner_id), *await accounts.list_helped(owner_id)]
+    lost = await accounts.on_lost_servers([record["store"]["_id"] for record in records])
     return [
         WorkspaceListItem(
             **view(record).model_dump(),
             brief_submitted=bool(record.get("brief", {}).get("submitted_at")),
+            server_lost=record["store"]["_id"] in lost,
         )
-        for record in [
-            *await accounts.list_workspaces(owner_id),
-            *await accounts.list_helped(owner_id),
-        ]
+        for record in records
     ]

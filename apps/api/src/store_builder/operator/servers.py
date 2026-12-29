@@ -5,7 +5,7 @@ from ipaddress import AddressValueError, IPv4Address
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Path, Query, Request
 from pydantic import Field, StrictInt, StringConstraints, field_validator, model_validator
 
 from store_builder.agents.schemas import Strict
@@ -27,6 +27,14 @@ ServerId = Literal["main"] | UUID
 # What the operator can do about an order in each state.
 CAN = {"waits": ["approve", "end"], "unclear": ["found", "end"], "needs_owner": ["again"]}
 SAID_NO = "You said no."
+
+
+def can_of(order: Record) -> list[str]:
+    """A renewal has no new server that could be named."""
+    all_of = CAN.get(order["state"], [])
+    return [one for one in all_of if order["kind"] == "buy" or one != "found"]
+
+
 NOTHING = "You said that nothing was bought."
 DAY = timedelta(days=1)
 
@@ -104,6 +112,7 @@ async def _view(request: Request, before: int | None = None) -> Record:
     data = data_of(request)
     month = datetime.now(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     limits, money = await data.limits(), await data.sums(month)
+    returned = await data.given_back()
     entries, listed = await data.entries(before), await servers_of(request).listed()
     # Each server that was not ended is still paid for, also one that is broken.
     each_month = sum(one.get("monthly", 0) for one in listed if one["state"] != "ended")
@@ -123,14 +132,18 @@ async def _view(request: Request, before: int | None = None) -> Record:
         "money": money,
         "costs": {"each_month": each_month, "this_month": this_month},
         "orders": [
-            {"id": one["_id"], "can": CAN.get(one["state"], [])}
-            | {name: one.get(name) for name in ORDER}
+            {"id": one["_id"], "can": can_of(one)} | {name: one.get(name) for name in ORDER}
             for one in await data.orders()
         ],
+        "unpaid": await request.app.state.plans.unpaid(datetime.now(UTC)),
         "waiting": [
             {name: one[name] for name in ("email", "at", "paid")} for one in await data.waiting()
         ],
-        "entries": [{name: one[name] for name in SHOWN if name in one} for one in entries],
+        "entries": [
+            {name: one[name] for name in SHOWN if name in one}
+            | {"can_give_back": one["what"] == "in" and one.get("payment_id") not in returned}
+            for one in entries
+        ],
     }
 
 
@@ -224,6 +237,14 @@ async def add_money(body: Entry, request: Request) -> Record:
     return await _view(request)
 
 
+@router.post("/money/{turn}/back")
+async def give_back(turn: Annotated[int, Path(ge=1)], request: Request) -> Record:
+    """A plan payment that the operator has given back by themselves. Only the book changes."""
+    if not await data_of(request).give_back(turn, datetime.now(UTC)):
+        raise AppError(409, "no_payment", "This entry is no payment.", "Load the page again.")
+    return await _view(request)
+
+
 async def _turn(
     request: Request, server_id: ServerId, state: Literal["ready", "draining"], note: str
 ) -> Record:
@@ -297,7 +318,7 @@ async def end(order_id: UUID, request: Request) -> Record:
     """ "No", or "nothing was bought". Only the operator can know that, from their account."""
     orders, now = orders_of(request), datetime.now(UTC)
     order = await orders.one(order_id)
-    if order is None or "end" not in CAN.get(order["state"], []):
+    if order is None or "end" not in can_of(order):
         raise _not_now()
     no = order["state"] == "waits"
     # After a no, they are not asked again for a day. If nothing was bought, the need goes on.

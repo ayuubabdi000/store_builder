@@ -226,7 +226,7 @@ def test_the_end_and_the_way_back(app: FastAPI, inside: Owner, owner: Owner) -> 
     paid = datetime.fromisoformat(seen(owner)["paid_until"])
     assert paid > datetime.now(UTC) + timedelta(days=27)
     assert owner.call(kinds) == [
-        "plan_confirmed", "plan_ends", "plan_late", "plan_refused", "plan_stopped",
+        "plan_confirmed", "plan_ends", "plan_offline", "plan_refused", "plan_stopped",
         "plan_confirmed",
     ]  # fmt: skip
 

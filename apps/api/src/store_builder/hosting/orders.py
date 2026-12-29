@@ -357,8 +357,7 @@ def _purchase(order: Record, script_id: int) -> Purchase:
 def may_buy(provider: HostingProvider) -> bool:
     """Only the pretended provider, until the rest is built and tried.
 
-    Renewals are missing (T859), and the first real purchase is made together with the operator
-    (T871).
+    The first real purchase and renewal are made together with the operator (T871).
     """
     return provider.name == "pretend"
 
