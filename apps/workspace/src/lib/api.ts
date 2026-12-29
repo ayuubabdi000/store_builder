@@ -282,6 +282,9 @@ export type Credits = {
   next: { amount: number; begins: string } | null;
   changes: CreditChange[];
   more: boolean;
+  prices: Record<string, number>;
+  /** Only what becomes dearer, and from when. */
+  next_prices: { begins: string; credits: Record<string, number> } | null;
   /** What can be bought now. Nothing without a running plan. */
   offer: { credits: number; price_minor: number; currency: string } | null;
 } & Pick<Plan, "how_to_pay" | "reason" | "payments" | "coins" | "checkout">;

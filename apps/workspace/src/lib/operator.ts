@@ -36,6 +36,12 @@ export type OperatorAccountDetails = OperatorAccount & {
   limits: Record<string, number>;
   normal: Record<string, number>;
   plan: { name: string; paid_until: string; stopped: boolean } | null;
+  credits: {
+    left: number;
+    runs: boolean;
+    turn: number; // the newest change, so that the same gift is never given twice
+    changes: { turn: number; at: string; what: string; amount: number; after: number; work: string | null; why: string | null }[];
+  };
   second_step: string | null; // since when it is on
   store_list: {
     id: string;

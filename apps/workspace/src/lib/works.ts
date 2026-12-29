@@ -1,0 +1,15 @@
+/** The kinds of AI work, as the operator reads them. */
+export const WORKS: Record<string, string> = {
+  create_store: "New store: plan, brand, products",
+  create_brand: "Brand again",
+  create_products: "All products again",
+  create_samples: "Example products",
+  search_products: "Product search",
+  add_product: "One found product",
+  create_image: "New picture",
+  change_image: "Changed picture",
+  create_missing_images: "All missing pictures, for each",
+  build_store: "Building a store",
+  update_store: "Making a store newer",
+  edit_store: "Design change",
+};

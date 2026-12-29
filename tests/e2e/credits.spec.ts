@@ -168,3 +168,46 @@ test("an owner buys more credits, by hand and with a coin", async ({ page, brows
   await check(page, "credits-bought");
   expect(problems).toEqual([]);
 });
+
+test("the operator changes prices and gives credits, and the owner reads it", async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  page.setDefaultTimeout(15_000);
+  await submitBrief(page);
+  credits("on", "100");
+  const boss = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
+  boss.setDefaultTimeout(15_000);
+  await asOperator(boss);
+  await boss.goto("/operator/earnings");
+  const prices = boss.getByRole("region", { name: "Your prices, in credits" });
+  await prices.getByLabel("Design change").fill("x");
+  await expect(prices.getByText("A whole number from 0 to 1000.")).toBeVisible();
+  await expect(prices.getByRole("button", { name: "Save my prices" })).toBeDisabled();
+  await prices.getByLabel("Design change").fill("20");
+  await expect(prices.getByText("Brings in $0.20.")).toBeVisible();
+  let asked = "";
+  boss.on("dialog", (dialog) => { asked = dialog.message(); void dialog.accept(); });
+  await prices.getByRole("button", { name: "Save my prices" }).click();
+  await expect(prices.getByText("New prices begin on")).toBeVisible();
+  expect(asked).toContain("Design change: 12 becomes 20, which brings in $0.20");
+  await expect(prices.getByText("Now it is 12.")).toBeVisible();
+  await check(boss, "operator-prices");
+
+  await page.goto("/account/credits");
+  await expect(page.getByText("Some AI work costs more from").first()).toBeVisible();
+  await expect(page.getByRole("row", { name: "Changing the look 12 soon 20" })).toBeVisible();
+
+  // The newest account is this owner.
+  await boss.goto("/operator/accounts");
+  await boss.getByRole("main").getByRole("link", { name: /^e2e-/ }).first().click();
+  const gifts = boss.getByRole("region", { name: "Credits" });
+  await expect(gifts.getByText("100 are left.")).toBeVisible();
+  await gifts.getByLabel("How many credits").fill("50");
+  await gifts.getByLabel("Why? (the owner reads it)").fill("Sorry for the trouble today.");
+  await gifts.getByRole("button", { name: "Give these credits" }).click();
+  await expect(gifts.getByText("150 are left.")).toBeVisible();
+  await check(boss, "operator-gift");
+  await page.reload();
+  await expect(page.getByText("The reason: Sorry for the trouble today.")).toBeVisible();
+  await check(page, "credits-prices");
+  expect(problems).toEqual([]);
+});

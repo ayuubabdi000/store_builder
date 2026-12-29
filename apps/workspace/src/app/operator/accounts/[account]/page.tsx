@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { askOperator, type OperatorAccountDetails } from "@/lib/operator";
 import { date, day } from "@/lib/texts";
+import { WORKS } from "@/lib/works";
 import { OperatorForm, type Field } from "../../OperatorForm";
 import { Overview, ProofPage } from "../../Overview";
 
@@ -79,6 +80,31 @@ export default async function OneAccountPage({ params }: { params: Promise<{ acc
           <p>“{one.plan.name}”, until {date(one.plan.paid_until)}.{one.plan.stopped && " It has ended, and the stores are offline."}</p>
         </section>
       )}
+
+      <section className="card" aria-labelledby="credits">
+        <h2 id="credits">Credits</h2>
+        <p><strong>{one.credits.left} are left.</strong>{!one.credits.runs && " No plan runs, so they wait."}</p>
+        {one.credits.changes.length > 0 && (
+          <ul>
+            {one.credits.changes.map((change) => (
+              <li key={change.turn}>
+                {day(change.at)}: {change.amount > 0 ? `+${change.amount}` : `−${-change.amount}`}, {change.work ? (WORKS[change.work] ?? change.work) : change.what}
+                {change.why && ` (${change.why})`}
+              </li>
+            ))}
+          </ul>
+        )}
+        <OperatorForm
+          path={`/accounts/${one.id}/credits`}
+          more={{ turn: one.credits.turn }}
+          fields={[
+            { name: "amount", label: "How many credits", type: "whole", hint: "They last 12 months. Write −50 to take 50 away." },
+            { name: "why", label: "Why? (the owner reads it)", type: "long", least: 3 },
+          ]}
+          button="Give these credits"
+          sure={`Change the credits of ${one.email}?`}
+        />
+      </section>
 
       <section className="card" aria-labelledby="limits">
         <h2 id="limits">Limits for this person</h2>

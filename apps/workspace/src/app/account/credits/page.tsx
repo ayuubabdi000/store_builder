@@ -61,6 +61,25 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
             </ul>
           </section>
         )}
+        {found.on && (
+          <section className="card" aria-labelledby="prices">
+            <h2 id="prices">{words.pricesTitle}</h2>
+            {found.next_prices && <p className="notice">{fill(words.dearer, { date: dayIn(language, found.next_prices.begins) })}</p>}
+            <table className="bill">
+              <tbody>
+                {Object.entries(words.work).map(([kind, name]) => (
+                  <tr key={kind}>
+                    <th scope="row">{kind === "create_missing_images" ? fill(words.each, { work: name }) : name}</th>
+                    <td>
+                      {found.prices[kind] ?? 0}
+                      {found.next_prices?.credits[kind] !== undefined && <span className="hint"> {fill(words.soon, { price: String(found.next_prices.credits[kind]) })}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
         <section className="card" aria-labelledby="changes">
           <h2 id="changes">{words.listTitle}</h2>
           {changes.length === 0 && <p>{words.empty}</p>}

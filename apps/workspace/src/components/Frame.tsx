@@ -37,6 +37,7 @@ export function Frame({ user, stores, store, language, title, children }: Props)
   const [state, setState] = useState(store?.first ?? null);
   const [trouble, setTrouble] = useState<string[]>([]);
   const [near, setNear] = useState<Near[]>([]);
+  const [dearer, setDearer] = useState<string | null>(null);
   const [few, setFew] = useState<number | null>(null);
   const [plan, setPlan] = useState<PlanNote | null>(null);
   const id = store?.id;
@@ -45,11 +46,12 @@ export function Frame({ user, stores, store, language, title, children }: Props)
   useEffect(() => {
     let left = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const look = () => void callApi<{ trouble: string[]; near?: Near[]; plan?: Omit<PlanNote, "day"> | null; credits?: { left: number } | null }>("GET", "/notes").then((notes) => {
+    const look = () => void callApi<{ trouble: string[]; near?: Near[]; plan?: Omit<PlanNote, "day"> | null; credits?: { left: number } | null; dearer?: { begins: string } | null }>("GET", "/notes").then((notes) => {
       if (left || !notes.ok) return;
       setTrouble(notes.data.trouble);
       setNear(notes.data.near ?? []);
       setFew(notes.data.credits?.left ?? null);
+      setDearer(notes.data.dearer ? dayIn(language, notes.data.dearer.begins) : null);
       const ends = notes.data.plan;
       setPlan(ends ? { ...ends, day: dayIn(language, ends.until) } : null);
     });
@@ -131,6 +133,11 @@ export function Frame({ user, stores, store, language, title, children }: Props)
               </p>
             )}
             {trouble.map((name) => TROUBLE[name] && <p key={name} className="service-note">{TROUBLE[name]}</p>)}
+            {dearer && (
+              <p className="service-note" lang={language}>
+                {fill(credits.dearer, { date: dearer })} <Link href="/account/credits" prefetch={false}>{credits.dearerOpen}</Link>
+              </p>
+            )}
             {few !== null && (
               <p className="service-note" lang={language}>
                 {fill(credits.few, { left: String(few) })} <Link href="/account/credits" prefetch={false}>{credits.open}</Link>

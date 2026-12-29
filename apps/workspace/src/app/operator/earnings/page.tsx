@@ -2,8 +2,10 @@ import Link from "next/link";
 import { cost, dollars, priced } from "@/lib/money";
 import { askOperator } from "@/lib/operator";
 import { date } from "@/lib/texts";
+import { WORKS } from "@/lib/works";
 import { OperatorForm } from "../OperatorForm";
 import { Overview, ProofPage } from "../Overview";
+import { PricesForm, type Prices } from "./PricesForm";
 
 type Provider = Record<"input" | "output" | "search" | "picture", number> & { begins: string };
 type Kind = {
@@ -11,12 +13,16 @@ type Kind = {
   price: number;
   average: number | null;
   highest: number | null;
+  /** What it costs, of what its credits bring in. */
+  percent: number | null;
+  dear: boolean;
 } & Record<
   "count" | "failed" | "cost" | "failed_cost" | "without_cost" | "text" | "average_text" | "most_text" | "searches" | "pictures" | "credits" | "brings",
   number
 >;
 type Earnings = {
   month: string;
+  on: boolean; // whether owners pay credits now
   provider: Provider | null;
   kinds: Kind[];
   cost: number;
@@ -26,20 +32,6 @@ type Earnings = {
   left: number;
 };
 
-const NAMES: Record<string, string> = {
-  create_store: "New store: plan, brand, products",
-  create_brand: "Brand again",
-  create_products: "All products again",
-  create_samples: "Example products",
-  search_products: "Product search",
-  add_product: "One found product",
-  create_image: "New picture",
-  change_image: "Changed picture",
-  create_missing_images: "All missing pictures",
-  build_store: "Building a store",
-  update_store: "Making a store newer",
-  edit_store: "Design change",
-};
 const count = (value: number) => value.toLocaleString("en");
 
 function beside(month: string, step: number) {
@@ -51,8 +43,11 @@ function beside(month: string, step: number) {
 export default async function EarningsPage({ searchParams }: { searchParams: Promise<{ month?: string | string[] }> }) {
   const wanted = (await searchParams).month;
   const month = typeof wanted === "string" && /^20\d\d-(0[1-9]|1[0-2])$/.test(wanted) ? wanted : "";
-  const found = await askOperator<Earnings>(`/earnings${month && `?month=${month}`}`);
-  if ("needs" in found) return <ProofPage />;
+  const [found, prices] = await Promise.all([
+    askOperator<Earnings>(`/earnings${month && `?month=${month}`}`),
+    askOperator<Prices>("/prices"),
+  ]);
+  if ("needs" in found || "needs" in prices) return <ProofPage />;
   const { provider, kinds, money, ...all } = found.data;
   const name = new Date(`${all.month}-01T00:00:00Z`).toLocaleDateString("en", { month: "long", year: "numeric", timeZone: "UTC" });
   const failed = kinds.reduce((sum, one) => sum + one.failed_cost, 0);
@@ -78,11 +73,14 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
       <section className="card" aria-labelledby="kinds">
         <h2 id="kinds">Each kind of work</h2>
         {kinds.length === 0 && <p>No AI work in this month.</p>}
-        {kinds.length > 0 && <p>Credits are not switched on yet. The prices show what the work <em>would</em> bring in, at one cent for a credit.</p>}
+        {kinds.length > 0 && !all.on && <p>Credits are not switched on yet. The prices show what the work <em>would</em> bring in, at one cent for a credit.</p>}
+        {kinds.some((one) => one.dear) && (
+          <p className="notice"><strong>Too dear for its price:</strong> {kinds.filter((one) => one.dear).map((one) => `${WORKS[one.kind] ?? one.kind} (${one.percent} percent)`).join(", ")}. The cost of AI work should stay below 30 percent of what its credits bring in.</p>
+        )}
         {kinds.map((one) => (
           <details key={one.kind}>
             <summary>
-              {NAMES[one.kind] ?? one.kind}: {count(one.count)} {one.count === 1 ? "time" : "times"}
+              {WORKS[one.kind] ?? one.kind}: {count(one.count)} {one.count === 1 ? "time" : "times"}
               {one.average !== null && `, ${cost(one.average)} on average`}
             </summary>
             <table className="bill">
@@ -90,7 +88,8 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
                 <tr><th scope="row">Price</th><td>{one.price} {one.price === 1 ? "credit" : "credits"}</td></tr>
                 <tr><th scope="row">Highest cost</th><td>{one.highest === null ? "Not known" : cost(one.highest)}</td></tr>
                 <tr><th scope="row">All of them together</th><td>{cost(one.cost)}</td></tr>
-                <tr><th scope="row">Would bring in<span className="hint">Without your own and failed work</span></th><td>{cost(one.brings)}</td></tr>
+                <tr><th scope="row">{all.on ? "Brings in" : "Would bring in"}<span className="hint">Without your own and failed work</span></th><td>{cost(one.brings)}</td></tr>
+                <tr><th scope="row">Cost, of what it brings in<span className="hint">Without your own work. At most 30 percent is good.</span></th><td>{one.percent === null ? "Not known" : `${one.percent}%`}</td></tr>
                 <tr><th scope="row">Failed</th><td>{count(one.failed)}</td></tr>
                 <tr><th scope="row">Text on average<span className="hint">In tokens, the units of your AI provider</span></th><td>{count(one.average_text)}</td></tr>
                 <tr><th scope="row">Most text</th><td>{count(one.most_text)}</td></tr>
@@ -101,6 +100,12 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
           </details>
         ))}
         <p className="hint">Answers that never arrived are missing here, because nobody told us what they used. Compare with your provider’s bill.</p>
+      </section>
+
+      <section className="card" aria-labelledby="prices">
+        <h2 id="prices">Your prices, in credits</h2>
+        <p>Cheaper prices count at once. Dearer ones begin after 7 days, and owners read about it until then. What somebody saw on a button always counts.</p>
+        <PricesForm prices={prices.data} costs={Object.fromEntries(kinds.filter((one) => one.average !== null).map((one) => [one.kind, one.average!]))} />
       </section>
 
       <section className="card" aria-labelledby="provider">
