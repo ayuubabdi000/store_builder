@@ -116,12 +116,21 @@ test("a failed save says so, then recovers by itself", async ({ page }) => {
 test("an idea typed on the first page follows the person into their brief", async ({ page }) => {
   const idea = "A calm little shop for handmade ceramics.";
   await page.goto("/");
-  await page.getByLabel("Describe your store idea").fill(idea);
+  // One input with one border, also while somebody writes in it.
+  const box = page.getByLabel("Describe your store idea");
+  await box.fill(idea);
+  await expect(page.locator(".chat-box :is(input, textarea)")).toHaveCount(1);
+  await expect(box).toHaveCSS("border-top-width", "0px");
+  await expect(box).toHaveCSS("outline-style", "none");
   await page.getByRole("button", { name: "Start building" }).click();
   await register(page);
 
   await expect(page.getByLabel("Describe your store idea")).toHaveValue(idea);
-  await page.getByRole("button", { name: "Create store" }).click();
+  // Shift and Enter make a new line, and Enter alone sends it.
+  await box.press("End");
+  await box.press("Shift+Enter");
+  await expect(box).toHaveValue(`${idea}\n`);
+  await box.press("Enter");
   await expect(page.getByLabel("What is your business?")).toHaveValue(idea);
 
   await page.getByRole("link", { name: "All stores" }).click();

@@ -1,13 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type Brief, type Workspace } from "@/lib/api";
 import { ideaBeforeSignIn, unsavedBrief } from "@/lib/unsaved";
 
-/** The large box for a store idea. Visitors sign up first, and their idea waits for them. */
+/** One input for a store idea, like in a chat. Visitors sign up first, and their idea waits for them. */
 export function IdeaBox({ signedIn }: { signedIn: boolean }) {
   const router = useRouter();
   const [idea, setIdea] = useState("");
@@ -43,26 +43,36 @@ export function IdeaBox({ signedIn }: { signedIn: boolean }) {
     router.push(path);
   }
 
+  /** Enter sends, as in a chat. On a phone it makes a new line, because there is no Shift key to hold. */
+  function onKey(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    event.preventDefault();
+    if (idea.trim() && !busy) event.currentTarget.form?.requestSubmit();
+  }
+
   return (
-    <form className="idea" onSubmit={submit} noValidate>
+    <form className="chat" onSubmit={submit} noValidate>
       {error && <Notice error={error} />}
-      <label htmlFor="idea" className="hidden-label">
-        Describe your store idea
-      </label>
-      <textarea
-        id="idea"
-        rows={2}
-        maxLength={2000}
-        value={idea}
-        placeholder="A shop for hand-poured candles made from local beeswax…"
-        onChange={(event) => setIdea(event.target.value)}
-      />
-      <div className="idea-bar">
-        <span className="hint">{signedIn ? "The AI suggests a name and everything else" : "Create an account to continue"}</span>
-        <button type="submit" disabled={busy}>
-          {signedIn ? (busy ? "Creating…" : "Create store") : "Start building"} <Icon name="next" />
+      <div className="chat-box">
+        <label htmlFor="idea" className="hidden-label">
+          Describe your store idea
+        </label>
+        <textarea
+          id="idea"
+          rows={1}
+          maxLength={2000}
+          value={idea}
+          placeholder="A shop for hand-poured candles made from local beeswax…"
+          onChange={(event) => setIdea(event.target.value)}
+          onKeyDown={onKey}
+        />
+        <button type="submit" disabled={busy} title={signedIn ? "Create store" : "Start building"}>
+          <Icon name="send" />
+          <span className="hidden-label">{signedIn ? (busy ? "Creating…" : "Create store") : "Start building"}</span>
         </button>
       </div>
+      {!signedIn && <p>Create an account to continue</p>}
     </form>
   );
 }
