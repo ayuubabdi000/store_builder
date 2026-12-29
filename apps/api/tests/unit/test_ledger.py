@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from store_builder.credits.months import months_of
-from store_builder.credits.purses import Ledger, NoCredits
+from store_builder.credits.purses import Ledger, NoCredits, split
 
 NOW = datetime(2027, 3, 10, 12, tzinfo=UTC)
 
@@ -169,3 +169,16 @@ def test_each_month_has_a_name_of_its_own() -> None:
     found = months_of(PAID, uuid4(), 300, 3, NOW, NOW, 0)
     assert [one["_id"] for one in found] == [f"{PAID}:0", f"{PAID}:1", f"{PAID}:2"]
     assert months_of(PAID, uuid4(), 0, 3, NOW, NOW, 0) == []
+
+
+def test_a_part_goes_back_where_it_was_taken_last() -> None:
+    taken = [{"id": "month", "amount": 10}, {"id": "bought", "amount": 5}]
+    assert split(taken, 3) == (
+        [taken[0], {"id": "bought", "amount": 2}],
+        [{**taken[1], "amount": 3}],
+    )
+    kept, back = split(taken, 7)
+    assert kept == [{"id": "month", "amount": 8}] and sum(one["amount"] for one in back) == 7
+    assert split(taken, 15)[0] == [] and split(taken, 0) == (taken, [])
+    with pytest.raises(ValueError, match="More cannot"):
+        split(taken, 16)

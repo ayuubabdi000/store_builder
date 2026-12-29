@@ -119,6 +119,22 @@ class Ledger:
         self._put("given", amount, until)
 
 
+def split(parts: Sequence[Part], back: int) -> tuple[list[Part], list[Part]]:
+    """What stays taken, and what goes back. What was taken last goes back first."""
+    kept: list[Part] = []
+    returned: list[Part] = []
+    for part in reversed(parts):
+        some = min(back, part["amount"])
+        back -= some
+        if some:
+            returned.append({"id": part["id"], "amount": some})
+        if rest := part["amount"] - some:
+            kept.insert(0, {"id": part["id"], "amount": rest})
+    if back:
+        raise ValueError("More cannot go back than was taken.")
+    return kept, returned
+
+
 def _real(amount: int) -> int:
     if amount <= 0:
         raise ValueError("A change of credits is at least one credit.")

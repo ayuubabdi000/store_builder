@@ -74,7 +74,14 @@ WORK: dict[str, tuple[Callable[[Shop], None], Callable[[Shop], Any] | None, tupl
     "build_store": (
         approved,
         start("build_store"),
-        ("arrange_store", "design_change", "write_change", "check_change", "save_store"),
+        (
+            "make_pictures",
+            "arrange_store",
+            "design_change",
+            "write_change",
+            "check_change",
+            "save_store",
+        ),
     ),
     "edit_store": (provisioned, start_edit, ("design_change", "write_change", "check_change")),
     "update_store": (

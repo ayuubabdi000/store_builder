@@ -27,7 +27,7 @@ from store_builder.core.days import add_months
 from store_builder.credits.costs import cost_of, entry_of
 from store_builder.credits.months import months_of, rest_of
 from store_builder.credits.prices import FIRST, NOTICE
-from store_builder.credits.purses import Ledger, NoPlan
+from store_builder.credits.purses import Ledger, NoPlan, split
 
 logger = logging.getLogger(__name__)
 Record = dict[str, Any]
@@ -1261,6 +1261,15 @@ class UsageData:
             "searches": min(taken["searches"], used.get("searches", 0)),
             "pictures": min(taken["pictures"], used.get("images", 0)),
         }
+        agreed = job.get("input", {}).get("pictures")  # only of a new store (009, FR-814)
+        if agreed is not None:  # what was saved counts here, and not each try
+            counts["pictures"] = min(
+                taken["pictures"],
+                await self._database["store_images"].count_documents(
+                    {"store_id": job["store_id"], "job_id": job["_id"]}
+                ),
+            )
+        not_made = agreed - counts["pictures"] if agreed else 0
         failed = job["status"] == "failed"
         # Only work that was really done, and then failed because of the request.
         own = failed and any(counts.values()) and job.get("error_code") in OWN_FAILURES
@@ -1282,6 +1291,8 @@ class UsageData:
                 )
                 if taken.get("purses") and (free or nothing):
                     await CreditData(self._database).give_back(job, session)
+                elif taken.get("purses") and (part := not_made * job["input"]["each"]):
+                    await CreditData(self._database).give_back(job, session, part)
                 change = {
                     name: (0 if free else counts[name]) - taken[name] for name in self.COUNTED
                 }
@@ -1649,18 +1660,28 @@ class CreditData:
         )
         await self._note_purses(part.job_id, purses or [], session)
 
-    async def give_back(self, job: Record, session: AsyncClientSession) -> None:
-        """All of it, into the purses that it came from. The job then says that it cost nothing."""
+    async def give_back(
+        self, job: Record, session: AsyncClientSession, only: int | None = None
+    ) -> None:
+        """All of it, or only a part, into the purses that it came from.
+
+        The job then says what it really cost.
+        """
         taken, key = job["reserved"], f"back:{job['_id']}"
+        amount = taken["credits"] if only is None else only
+        kept, back = split(taken["purses"], amount)
         about = {"job_id": job["_id"], "on_store": job["store_id"], "work": job["kind"]}
         await self.change(
             taken["account_id"],
             datetime.now(UTC),
             key,
-            lambda book: book.back(taken["purses"], key, **about),
+            lambda book: book.back(back, key, **about),
             session,
         )
-        await self._note_purses(job["_id"], [], session)
+        await self._note_purses(job["_id"], kept, session)
+        if kept:
+            left = {"$set": {"reserved.credits": taken["credits"] - amount}}
+            await self._database["jobs"].update_one({"_id": job["_id"]}, left, session=session)
 
     async def _note_purses(
         self, job_id: UUID, purses: list[Record], session: AsyncClientSession

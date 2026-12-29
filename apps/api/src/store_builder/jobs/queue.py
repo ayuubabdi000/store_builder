@@ -26,7 +26,7 @@ from store_builder.core.database import (
 )
 from store_builder.core.errors import AppError
 from store_builder.core.events import EventType, new_event
-from store_builder.credits.prices import WITHOUT_PLAN, price_of
+from store_builder.credits.prices import ONE_PICTURE, WITH_PICTURES, WITHOUT_PLAN, price_of
 from store_builder.credits.purses import NoCredits, NoPlan
 from store_builder.jobs.services import Services
 from store_builder.usage.limits import (
@@ -260,6 +260,10 @@ async def enqueue(
     needs = needs or NEEDS.get(kind, NOTHING)
     taken = await _share(store, kind, needs)
     price = await _price(store, kind, needs, user_id)
+    if kind in WITH_PICTURES:  # what was agreed: at most so many, and what each one costs
+        most = taken.amounts["pictures"] if taken else needs.pictures
+        each = (store.allowance.prices or {}).get(ONE_PICTURE, 0) if store.allowance else 0
+        job["input"] = {**job["input"], "pictures": most, "each": each}
     if taken:
         job["reserved"] = {
             **{name: taken.amounts.get(name, 0) for name in COUNTED},
@@ -323,6 +327,9 @@ async def _share(store: StoreData, kind: str, needs: Needs) -> Take | None:
         # Fewer searches still give a result, so what is left is enough.
         left = allowance.limits["searches"] - await store.used("searches", allowance, month)
         amounts["searches"] = max(needs.least, min(needs.searches, left))
+    if kind in WITH_PICTURES:  # a store with fewer pictures is better than none
+        left = allowance.limits["pictures"] - await store.used("pictures", allowance, month)
+        amounts["pictures"] = max(0, min(needs.pictures, left))
     return Take(allowance.account_id, month, amounts, allowance.limits, publishes)
 
 

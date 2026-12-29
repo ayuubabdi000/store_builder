@@ -8,11 +8,20 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from store_builder.commerce.brand import latest_brand
 from store_builder.commerce.products import ACTIVE, active_products
-from store_builder.core.database import Change, Insert, Record, StoreData
+from store_builder.core.database import Change, DuplicateRecord, Insert, Record, StoreData
 from store_builder.images.download import MOST_PHOTO, PhotoUnavailable
 from store_builder.images.files import BadPicture, check_generated, fit
 from store_builder.images.prompts import alt_text, describe, instruct
-from store_builder.images.storage import DROP, HELD, IMAGES, MOST, SIZES, place
+from store_builder.images.storage import (
+    DROP,
+    HELD,
+    IMAGES,
+    MOST,
+    SHOWN,
+    SIZES,
+    place,
+    show_on_product,
+)
 from store_builder.jobs.kinds import JobKind
 from store_builder.jobs.queue import ClaimedJob, JobFailed
 from store_builder.models_gateway.coding import ModelRefused, ModelUnavailable
@@ -36,16 +45,34 @@ async def _run(job: ClaimedJob) -> None:
         await _make(job, image_id, job.input["kind"], job.input["product_id"])
 
 
-async def missing_places(store: StoreData) -> list[tuple[str, UUID | None]]:
+Place = tuple[str, UUID | None]
+
+
+async def missing_places(store: StoreData) -> list[Place]:
     """Every place that shoppers see and that has neither a picture nor a draft."""
+    places: list[Place] = [("hero", None), ("banner", None)]
+    places += [("product", product["_id"]) for product in await active_products(store)]
+    return await _empty(store, places)
+
+
+async def places_of_store(store: StoreData) -> list[Place]:
+    """The places that a new store fills by itself: the main picture, and what will be sold."""
+    order = [("position", 1), ("created_at", 1), ("_id", 1)]
+    sold = await store.find("products", SHOWN, sort=order, limit=MOST)
+    return await _empty(store, [("hero", None), *(("product", one["_id"]) for one in sold)])
+
+
+async def pictures_of_store(store: StoreData) -> int:
+    return len(await places_of_store(store))
+
+
+async def _empty(store: StoreData, places: list[Place]) -> list[Place]:
     images = await store.aggregate(IMAGES, [{"$match": HELD}, {"$unset": "data"}])
     taken = {
         (one["kind"], one["product_id"])
         for one in images
         if one["current"] or one["status"] == "draft"
     }
-    places: list[tuple[str, UUID | None]] = [("hero", None), ("banner", None)]
-    places += [("product", product["_id"]) for product in await active_products(store)]
     return [place for place in places if place not in taken][: max(0, MOST - len(images))]
 
 
@@ -65,8 +92,41 @@ async def _run_missing(job: ClaimedJob) -> None:
             raise JobFailed("some_images_missing")
 
 
-async def _make(job: ClaimedJob, image_id: UUID, kind: str, product_id: UUID | None) -> None:
-    """Saves one new picture as a draft."""
+async def make_with_store(job: ClaimedJob) -> None:
+    """While a store is made. A picture that fails never stops the store (009, FR-814).
+
+    At most so many are made as the owner agreed to. They are in use at once, because the owner
+    looks at the whole store before anybody else can see it.
+    """
+    if not job.input.get("pictures"):
+        return
+    try:
+        async with job.step("make_pictures"):
+            await _fill_places(job, job.input["pictures"])
+    except JobFailed as problem:
+        logger.warning("pictures missing", extra={**job.log_fields, "reason": problem.code})
+
+
+async def _fill_places(job: ClaimedJob, most: int) -> None:
+    mine: list[Record] = [{"$match": {"job_id": job.id}}, {"$project": {"_id": 1}}]
+    most -= len(await job.store.aggregate(IMAGES, mine))  # made before a restart
+    failed = 0
+    for kind, product_id in (await places_of_store(job.store))[: max(0, most)]:
+        image_id = uuid5(NAMESPACE_URL, f"{job.id}/{kind}/{product_id}")
+        try:
+            await _make(job, image_id, kind, product_id, at_once=True)
+        except JobFailed as problem:
+            if problem.code not in ONE_ONLY:
+                raise
+            failed += 1
+    if failed:
+        raise JobFailed("some_images_missing")
+
+
+async def _make(
+    job: ClaimedJob, image_id: UUID, kind: str, product_id: UUID | None, *, at_once: bool = False
+) -> None:
+    """Saves one new picture as a draft, or puts it into use at once."""
     if await job.store.find_one(IMAGES, {"_id": image_id}):
         return  # already saved, just before a restart
     product = None
@@ -101,6 +161,9 @@ async def _make(job: ClaimedJob, image_id: UUID, kind: str, product_id: UUID | N
         "is_example": not supplier and _model_name(job) == STAND_IN,
         "created_at": datetime.now(UTC),
     }
+    if at_once:
+        await _use(job, image)
+        return
     parts: list[Insert | Change] = [
         Change(IMAGES, {**place(kind, product_id), "status": "draft"}, DROP),
         Insert(IMAGES, [image]),
@@ -113,6 +176,24 @@ async def _make(job: ClaimedJob, image_id: UUID, kind: str, product_id: UUID | N
         }
         parts.insert(0, Change("product_sources", confirmed, touched, required=True))
     await job.save_together(*parts)
+
+
+async def _use(job: ClaimedJob, image: Record) -> None:
+    """Unless the place got a picture meanwhile. Then that one stays."""
+    now = datetime.now(UTC)
+    parts: list[Insert | Change] = [
+        Insert(IMAGES, [{**image, "status": "kept", "current": True, "kept_at": now}])
+    ]
+    if product_id := image["product_id"]:
+        # Read again, because the owner may have changed it while the picture was made.
+        product = await job.store.find_one("products", {"_id": product_id, **SHOWN})
+        if product is None:
+            raise JobFailed("image_place_gone")
+        parts.append(show_on_product(product, image))
+    try:
+        await job.save_together(*parts)
+    except DuplicateRecord:
+        logger.info("the place has a picture already", extra=job.log_fields)
 
 
 def _model_name(job: ClaimedJob) -> str | None:

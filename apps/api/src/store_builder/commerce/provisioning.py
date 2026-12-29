@@ -39,6 +39,8 @@ from store_builder.commerce.versions import (
 from store_builder.core.config import Settings
 from store_builder.core.database import Change, Insert, Record, StoreChange, StoreData
 from store_builder.core.errors import AppError
+from store_builder.images.jobs import make_with_store, pictures_of_store
+from store_builder.images.storage import IMAGES
 from store_builder.jobs.kinds import JobKind
 from store_builder.jobs.queue import ClaimedJob, JobFailed
 from store_builder.sandbox.checks import check_store, passed
@@ -69,6 +71,9 @@ class StoreView(Strict):
     languages: list[Language]  # what it can be. Only approved ones.
     listed: bool  # whether search engines may show it
     can_be_listed: bool  # only a store with real orders
+    pictures: int  # places that have none. A new store fills them, and each one costs extra.
+    pictures_on: bool  # whether pictures can be made at all
+    ai_pictures: int  # how many it shows. They can be wrong, and the page says so.
 
 
 class StoreChoices(Strict):
@@ -105,7 +110,16 @@ async def read(workspace: Workspace, request: Request) -> StoreView:
         languages=_languages(settings),
         listed=bool(about.get("listed")),
         can_be_listed=is_real(about),
+        pictures=await pictures_of_store(store),
+        pictures_on=settings.image_model_provider != "off",
+        ai_pictures=await _made_by_ai(store),
     )
+
+
+async def _made_by_ai(store: StoreData) -> int:
+    shown = {"current": True, "from_supplier": False, "kind": {"$ne": "brand"}}
+    found = await store.aggregate(IMAGES, [{"$match": shown}, {"$project": {"_id": 1}}])
+    return len(found)
 
 
 def _languages(settings: Settings) -> list[Language]:
@@ -245,6 +259,7 @@ async def _check_update(store: StoreData) -> None:
 async def _run(job: ClaimedJob) -> None:
     if (await job.store.about()).get("current_version_id"):
         return  # already saved, just before a restart
+    await make_with_store(job)
     await _make_version(job, None)
 
 
@@ -363,5 +378,5 @@ async def _still_fits(store: StoreData, config: Record, products: Sequence[Recor
     )
 
 
-BUILD_STORE = JobKind(_run, _check)
+BUILD_STORE = JobKind(_run, _check, pictures=pictures_of_store)
 UPDATE_STORE = JobKind(_run_update, _check_update)

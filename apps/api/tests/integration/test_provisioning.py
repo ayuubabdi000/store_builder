@@ -32,7 +32,11 @@ def ready(shop: Shop) -> None:
 
 
 def build(shop: Shop, model: Any = None) -> dict:
+    """Without pictures, which test_pictures_with_store.py is about."""
+    settings = shop.app.state.settings
+    before, settings.image_model_provider = settings.image_model_provider, "off"
     started = shop.post("jobs", {"kind": "build_store"})
+    settings.image_model_provider = before
     assert started.status_code == 202, started.text
     return shop.work(model or FakeModel(_arrange))
 
@@ -74,6 +78,9 @@ def test_a_store_is_created_once(shop: Shop) -> None:
         "languages": ["en"],
         "listed": False,
         "can_be_listed": False,
+        "pictures": len(shop.catalog()["products"]) + 1,
+        "pictures_on": True,
+        "ai_pictures": 0,
     }
     products = shop.records("products")
     job = build(shop)
@@ -128,7 +135,9 @@ def test_a_stopped_setup_continues(shop: Shop, stopped_after: str) -> None:
             running.cancel()
             await asyncio.wait({running})
 
+    shop.app.state.settings.image_model_provider = "off"
     assert shop.post("jobs", {"kind": "build_store"}).status_code == 202
+    shop.app.state.settings.image_model_provider = "stand_in"
     shop.call(stopped)
     assert shop.job()["status"] == "queued"
     done = shop.work(model)

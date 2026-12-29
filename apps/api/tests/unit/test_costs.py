@@ -64,6 +64,7 @@ def test_prices() -> None:
     assert price_of("edit_store") == 12 and price_of("create_store") == 15
     assert price_of("create_missing_images", 4) == 4
     assert price_of("create_store", 4) == 15
+    assert price_of("build_store") == 12 and price_of("build_store", 9) == 21
     assert price_of("publish_store") == 0
     with pytest.raises(KeyError):
         price_of("something_new")

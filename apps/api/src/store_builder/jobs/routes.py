@@ -1,11 +1,12 @@
 """Starting jobs and reading their status (FR-011, FR-012)."""
 
 import logging
+from dataclasses import replace
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from store_builder.auth.routes import CurrentUser
@@ -14,6 +15,7 @@ from store_builder.core.errors import AppError, ErrorBody, not_found
 from store_builder.jobs.queue import FAILURES, cancel, enqueue, resume
 from store_builder.jobs.registry import KINDS
 from store_builder.models_gateway.stand_in import NAME as STAND_IN
+from store_builder.usage.limits import NEEDS
 from store_builder.workspaces.access import Workspace
 from store_builder.workspaces.briefs import Text
 
@@ -95,7 +97,7 @@ def _view(job: Record) -> JobView:
 
 
 @router.post("", status_code=202)
-async def start(body: NewJob, workspace: Workspace, user: CurrentUser) -> JobView:
+async def start(body: NewJob, workspace: Workspace, user: CurrentUser, request: Request) -> JobView:
     kind = KINDS.get(body.kind)
     if kind is None or not kind.startable:
         raise AppError(
@@ -110,7 +112,12 @@ async def start(body: NewJob, workspace: Workspace, user: CurrentUser) -> JobVie
             422, "request_missing", "Say what you want to change first.", "Describe one change."
         )
     await kind.check(workspace.store)
-    job = await enqueue(workspace.store, body.kind, kind.version, user.id, body.request or None)
+    needs = None
+    if kind.pictures and request.app.state.settings.image_model_provider != "off":
+        needs = replace(NEEDS[body.kind], pictures=await kind.pictures(workspace.store))
+    job = await enqueue(
+        workspace.store, body.kind, kind.version, user.id, body.request or None, needs=needs
+    )
     logger.info(
         "job queued",
         extra={"job_id": job["_id"], "store_id": workspace.store.store_id, "user_id": user.id},
