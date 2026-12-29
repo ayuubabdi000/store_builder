@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -22,6 +23,26 @@ HOST = "127.0.0.1:27018/?directConnection=true"
 APP_URI = os.environ.get("TEST_MONGODB_URI", f"mongodb://sb_app:local-only@{HOST}")
 ADMIN_URI = os.environ.get("TEST_MONGODB_ADMIN_URI", f"mongodb://sb_migrate:local-only@{HOST}")
 ORIGIN = "http://workspace.test"
+
+
+class RealProvider(RuntimeError):
+    """A test tried to reach the hosting provider, where servers cost real money (NFR-904)."""
+
+
+def _never_the_real_provider(transport: Any, name: str) -> None:
+    real = getattr(transport, name)
+
+    def guarded(self: Any, request: httpx.Request) -> Any:
+        if request.url.host == "hostinger.com" or request.url.host.endswith(".hostinger.com"):
+            raise RealProvider(request.url.host)
+        return real(self, request)
+
+    setattr(transport, name, guarded)
+
+
+# For every test, from the beginning. Invented answers use another transport.
+_never_the_real_provider(httpx.HTTPTransport, "handle_request")
+_never_the_real_provider(httpx.AsyncHTTPTransport, "handle_async_request")
 
 
 @pytest.fixture(scope="session", autouse=True)
