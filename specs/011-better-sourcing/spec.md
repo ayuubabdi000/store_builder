@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-29
 
-**Status**: Waits for the owner's approval. Both open decisions were made on 2026-12-29. Nothing is built.
+**Status**: Approved by the owner on 2026-12-29, with all numbers in ***bold italics***. Nothing is built.
 
 **Input**: "Trustworthy products from suppliers": choose better suppliers with facts that the search service already offers, show the owner the real cost and a price that cannot lose money unnoticed, and keep supplier prices and exchange rates fresh.
 
@@ -35,7 +35,7 @@ With this feature, an owner sees **who** sells it, **what it really costs them**
 1. **The search service gives no shipping price.** It gives supplier facts, packaging, and delivery estimates for some products. What a parcel to your country costs is known only to you or your forwarder.
 2. **Not every fact is there for every product.** 1688 says less about its suppliers than Alibaba, and many listings leave facts out.
 3. **"Verified" is Alibaba's word, not ours.** It is no promise that a supplier is honest.
-4. **Each look at a supplier's price is one paid call** to the search service: about $1 for 1,000 calls, after 1,000 free ones a month. That is the operator's cost.
+4. **Each look at a supplier's price is one paid call** to the search service: $2 for 1,000 calls, or $1 with a plan of $50 a month (read on 2026-12-29), after 1,000 free ones a month that searches use too. That is the operator's cost.
 
 ## Clarifications
 
