@@ -65,6 +65,7 @@ def addresses(app: FastAPI) -> list[tuple[str, str]]:
                     "payment_id",
                     "checkout_id",
                     "server_id",
+                    "order_id",
                 )
             }
             found += [(method.upper(), path.format(**parts)) for method in methods]

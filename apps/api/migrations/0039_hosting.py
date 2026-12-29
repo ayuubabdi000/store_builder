@@ -140,11 +140,18 @@ NEW = {
         look_at=DATE,
         claimed_until=DATE,
         sent_at=DATE,
+        script=BOOL,  # one with a secret may still lie at the provider
+        setups=WHOLE,  # how often setting up has failed
         why=_text(1, 300),
         approved_by=_text(1, 40),
         approved_at=DATE,
     ),
-    "waiting_owners": _exactly({"_id": ID, "at": DATE, "paid": BOOL}, told_at=DATE),
+    "waiting_owners": _exactly(
+        {"_id": ID, "at": DATE, "paid": BOOL},
+        told_at=DATE,
+        # The version that goes online by itself as soon as there is a place.
+        publish=_exactly({"store_id": ID, "version_id": ID, "at": DATE}),
+    ),
 }
 
 

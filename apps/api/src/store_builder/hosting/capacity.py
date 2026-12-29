@@ -13,6 +13,7 @@ APART = 2 * GB  # one for the system, and one for a new version that is tested b
 EACH = GB  # what a store may use at most
 FULL = 80  # percent of memory or disk. Above it, nothing new comes.
 SEEN = timedelta(minutes=5)  # an older look says nothing about now
+MOST_PLACES = 50  # on one server, while the operator has not set a limit
 KEPT = timedelta(minutes=30)  # so long a place waits for a store that does not start
 
 

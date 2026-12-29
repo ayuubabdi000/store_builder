@@ -1,30 +1,34 @@
 """Servers for stores: what the operator allows, and the book of money (010). Only for them."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from ipaddress import AddressValueError, IPv4Address
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from fastapi import APIRouter, Query, Request
-from pydantic import Field, StringConstraints, field_validator, model_validator
+from pydantic import Field, StrictInt, StringConstraints, field_validator, model_validator
 
 from store_builder.agents.schemas import Strict
-from store_builder.core.database import HostingData, Record, ServerData
+from store_builder.core.database import HostingData, OrderData, Record, ServerData
 from store_builder.core.errors import AppError
-from store_builder.hosting.capacity import GB, places_of
+from store_builder.hosting.capacity import GB, MOST_PLACES, places_of
 from store_builder.hosting.limits import grace_days, missing
 from store_builder.hosting.script import PORT, VERSION, script_for
 from store_builder.sandbox.door import DoorClosed, secrets_of
 
 router = APIRouter(prefix="/servers", tags=["operator"])  # inside of the operator's own
 Cents = Annotated[int, Field(ge=1, le=10_000_000)]
-MOST = 50  # places on one server, while the operator has not set a limit
 SHOWN = ("turn", "at", "what", "amount", "free_after", "reserved_after", "why", "by")
 SERVER = ("name", "address", "state", "trouble", "used", "most", "monthly", "paid_until", "seen_at")
 LOOK = ("memory", "disk", "load")
 ORDER = ("kind", "state", "price", "needed", "total", "why", "created_at", "approved_by",
          "approved_at")  # fmt: skip
 ServerId = Literal["main"] | UUID
+# What the operator can do about an order in each state.
+CAN = {"waits": ["approve", "end"], "unclear": ["found", "end"], "needs_owner": ["again"]}
+SAID_NO = "You said no."
+NOTHING = "You said that nothing was bought."
+DAY = timedelta(days=1)
 
 
 class Allowed(Strict):
@@ -55,6 +59,14 @@ class Limits(Strict):
 
 class Switch(Strict):
     on: bool
+
+
+class Yes(Strict):
+    needed: StrictInt = Field(ge=1)  # exactly the amount that was read
+
+
+class Found(Strict):
+    provider_id: Annotated[int, Field(ge=1, le=10**12)]
 
 
 class Entry(Strict):
@@ -111,7 +123,8 @@ async def _view(request: Request, before: int | None = None) -> Record:
         "money": money,
         "costs": {"each_month": each_month, "this_month": this_month},
         "orders": [
-            {"id": one["_id"]} | {name: one.get(name) for name in ORDER}
+            {"id": one["_id"], "can": CAN.get(one["state"], [])}
+            | {name: one.get(name) for name in ORDER}
             for one in await data.orders()
         ],
         "waiting": [
@@ -185,7 +198,7 @@ async def add(body: ByHand, request: Request) -> Record:
         )
     limits = await data_of(request).limits()
     memory_mb = body.memory_gb * GB
-    most = places_of(memory_mb, limits.get("most_places") or MOST)
+    most = places_of(memory_mb, limits.get("most_places") or MOST_PLACES)
     address = f"{body.address}:{PORT}"
     added = await servers_of(request).add(body.name, address, memory_mb, most, datetime.now(UTC))
     if added is None:
@@ -227,6 +240,97 @@ async def _turn(
     if done == "changed":
         await request.app.state.access.note(note, reason=str(server_id))
     return await _view(request)
+
+
+# Orders. They come before the addresses with a server in them.
+
+
+def orders_of(request: Request) -> OrderData:
+    found: OrderData = request.app.state.orders
+    return found
+
+
+def _not_now() -> AppError:
+    return AppError(
+        409,
+        "not_possible_now",
+        "This order has changed in the meantime.",
+        "Load the page again, and look at it once more.",
+    )
+
+
+REFUSED: dict[str, tuple[str, str, str]] = {
+    "off": ("buying_off", "Buying is switched off.", "Switch it on first."),
+    "undecided": ("decisions_missing", "One of your decisions is missing.", "Decide it first."),
+    "changed": ("order_changed", "The amount has changed.", "Load the page again."),
+    "not_covered": (
+        "not_covered",
+        "There is not enough money for it any more.",
+        "It can be allowed as soon as the money is there.",
+    ),
+    "book_wrong": (
+        "book_wrong",
+        "The book of money does not add up, so nothing is bought.",
+        "Ask whoever builds Store Builder to look at it.",
+    ),
+}
+
+
+async def _done(request: Request, order_id: UUID, what: str) -> Record:
+    await request.app.state.access.note(f"server_order_{what}", reason=str(order_id))
+    return await _view(request)
+
+
+@router.post("/orders/{order_id}/approve")
+async def approve(order_id: UUID, body: Yes, request: Request) -> Record:
+    """A yes to one order and one amount (FR-929)."""
+    done = await orders_of(request).approve(order_id, body.needed, "operator", datetime.now(UTC))
+    if done.result == "refused":
+        if done.why[0] in REFUSED:
+            raise AppError(409, *REFUSED[done.why[0]])
+        raise _not_now()
+    return await _done(request, order_id, "approve")
+
+
+@router.post("/orders/{order_id}/end")
+async def end(order_id: UUID, request: Request) -> Record:
+    """ "No", or "nothing was bought". Only the operator can know that, from their account."""
+    orders, now = orders_of(request), datetime.now(UTC)
+    order = await orders.one(order_id)
+    if order is None or "end" not in CAN.get(order["state"], []):
+        raise _not_now()
+    no = order["state"] == "waits"
+    # After a no, they are not asked again for a day. If nothing was bought, the need goes on.
+    ended = await orders.give_up(
+        order, "ended", SAID_NO if no else NOTHING, now, DAY if no else timedelta(0)
+    )
+    if not ended:
+        raise _not_now()
+    return await _done(request, order_id, "end")
+
+
+@router.post("/orders/{order_id}/found")
+async def found(order_id: UUID, body: Found, request: Request) -> Record:
+    """ "This is the server". The worker asks the provider about it."""
+    named = await orders_of(request).named(order_id, body.provider_id, datetime.now(UTC))
+    if named == "refused":
+        raise _not_now()
+    if named == "known":
+        raise AppError(
+            409,
+            "server_known",
+            "This server was there before the order.",
+            "Look for the newest one in your account at the provider.",
+        )
+    return await _done(request, order_id, "found")
+
+
+@router.post("/orders/{order_id}/again")
+async def again(order_id: UUID, request: Request) -> Record:
+    """Its setup is tried anew, on the same server."""
+    if not await orders_of(request).again(order_id, datetime.now(UTC)):
+        raise _not_now()
+    return await _done(request, order_id, "again")
 
 
 @router.post("/{server_id}/drain")

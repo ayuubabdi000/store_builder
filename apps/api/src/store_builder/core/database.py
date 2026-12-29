@@ -3050,6 +3050,19 @@ class OrderData:
         except DuplicateKeyError:  # somebody else was faster by a moment
             return Began("refused", ("another_order",))
 
+    async def again(self, order_id: UUID, now: datetime) -> bool:
+        """The operator has looked at the new server, and says that it may be tried again."""
+        found = await self._all.update_one(
+            {"_id": order_id, "state": "needs_owner"},
+            {
+                "$set": {"state": "bought", "setups": 0, "updated_at": now},
+                "$unset": {"why": 1, "look_at": 1},
+            },
+        )
+        if found.matched_count:
+            await ServerData(self._database).test_again(order_id)
+        return found.matched_count == 1
+
     async def lacks(self, wanted: Wanted, offer: Offer, now: datetime) -> int | None:
         """What customers' money lacks for this server, in cents. None if more of it would not
         help, because something else is in the way."""
@@ -3106,10 +3119,11 @@ class OrderData:
 
     async def let_go(self, order: Record, look_at: datetime) -> None:
         """Only our own claim. Another worker may have one by now, if we were too slow."""
-        await self._all.update_one(
-            {"_id": order["_id"], "claimed_until": order["claimed_until"]},
-            {"$set": {"look_at": look_at}, "$unset": {"claimed_until": 1}},
-        )
+        ours = {"_id": order["_id"], "claimed_until": order["claimed_until"]}
+        change: Record = {"$unset": {"claimed_until": 1}}
+        going_on = {**ours, "open": {"$exists": True}}
+        await self._all.update_one(going_on, {**change, "$set": {"look_at": look_at}})
+        await self._all.update_one(ours, change)  # one that is over keeps its rest
 
     async def sending(self, order: Record, known: list[str], now: datetime) -> bool:
         """Written down before anything is sent. True for exactly one caller."""
@@ -3129,14 +3143,20 @@ class OrderData:
             change["$unset"] = {"open": 1}
         await self._all.update_one({"_id": order["_id"], "state": order["state"]}, change)
 
-    async def give_up(self, order: Record, state: str, why: str, now: datetime) -> None:
-        """Surely nothing was bought. The money is free again in the same change."""
+    async def give_up(
+        self, order: Record, state: str, why: str, now: datetime, rest: timedelta = timedelta(0)
+    ) -> bool:
+        """Surely nothing was bought. The money is free again in the same change.
 
-        async def work(session: AsyncClientSession) -> None:
+        For as long as `rest`, no other order is made for the same need. False if the order is in
+        another state by now.
+        """
+
+        async def work(session: AsyncClientSession) -> bool:
             found = await self._all.find_one_and_update(
                 {"_id": order["_id"], "state": order["state"]},
                 {
-                    "$set": {"state": state, "why": why, "updated_at": now},
+                    "$set": {"state": state, "why": why, "updated_at": now, "look_at": now + rest},
                     "$unset": {"open": 1, "held": 1},
                 },
                 session=session,
@@ -3146,15 +3166,70 @@ class OrderData:
                 await self._hosting.change(
                     now, key, lambda book: book.release(held, key, **about), session
                 )
+            return found is not None
 
-        await _together(self._database, work)
+        return await _together(self._database, work)
 
-    async def bought(self, order: Record, total: int, server: Record, now: datetime) -> None:
+    async def rests(self, now: datetime) -> bool:
+        """Whether the provider or the operator has said no lately."""
+        over = {"$in": ["refused", "ended"]}
+        query = {"kind": "buy", "state": over, "look_at": {"$gt": now}}
+        return await self._all.find_one(query, {"_id": 1}) is not None
+
+    async def one(self, order_id: UUID) -> Record | None:
+        return await self._all.find_one({"_id": order_id})
+
+    async def has_script(self, order: Record) -> None:
+        """Written down before it is made, so that none is ever forgotten there."""
+        await self._all.update_one({"_id": order["_id"]}, {"$set": {"script": True}})
+
+    async def old_script(self) -> Record | None:
+        """An order that is over, and whose script was not taken away."""
+        return await self._all.find_one({"script": True, "open": {"$exists": False}})
+
+    async def no_script(self, order: Record) -> None:
+        await self._all.update_one({"_id": order["_id"]}, {"$unset": {"script": 1}})
+
+    async def named(
+        self, order_id: UUID, provider_id: int, now: datetime
+    ) -> Literal["named", "known", "refused"]:
+        """The operator says which server it is. Never one that was there before the order."""
+        order = await self.one(order_id)
+        if order is None or order["state"] != "unclear":
+            return "refused"
+        ours = await self._database["servers"].find_one({"provider_id": provider_id})
+        if ours or str(provider_id) in order["known"]:
+            return "known"
+        change = {"$set": {"provider_id": provider_id, "updated_at": now}, "$unset": {"look_at": 1}}
+        here = {"_id": order_id, "state": "unclear"}
+        found = await self._all.update_one(here, change)
+        return "named" if found.matched_count else "refused"
+
+    async def not_there(self, order: Record, why: str) -> None:
+        """The number that the operator has typed is none."""
+        change = {"$set": {"why": why}, "$unset": {"provider_id": 1}}
+        await self._all.update_one({"_id": order["_id"], "state": order["state"]}, change)
+
+    async def setup_failed(self, order_id: UUID) -> int:
+        """How often it has failed by now."""
+        found = await self._all.find_one_and_update(
+            {"_id": order_id}, {"$inc": {"setups": 1}}, return_document=ReturnDocument.AFTER
+        )
+        return found["setups"] if found else 0
+
+    async def bought(
+        self, order: Record, total: int, server: Record, now: datetime, why: str | None = None
+    ) -> None:
         """The bill in the book, the server, and the order, all or nothing."""
 
         async def work(session: AsyncClientSession) -> None:
+            here = {"_id": order["_id"], "state": order["state"]}
+            if await self._all.find_one(here, {"_id": 1}, session=session) is None:
+                return  # the operator has decided in the meantime
             key = f"spend:{order['_id']}:1"
             about = {"order_id": order["_id"], "server_id": server["_id"]}
+            if why:
+                about["why"] = why
             held = await self._hosting.change(
                 now, key, lambda book: book.spend(total, key, order["held"], **about), session
             )
@@ -3164,7 +3239,8 @@ class OrderData:
             fields |= {
                 name: server[name] for name in ("provider_id", "subscription_id") if name in server
             }
-            await self._all.update_one({"_id": order["_id"]}, {"$set": fields}, session=session)
+            change = {"$set": fields, "$unset": {"why": 1}}
+            await self._all.update_one({"_id": order["_id"]}, change, session=session)
             await self._database["servers"].insert_one(server, session=session)
 
         await _together(self._database, work)
@@ -3281,12 +3357,13 @@ class PlaceData:
         session: AsyncClientSession | None = None,
         *,
         kept: bool = False,
+        waits_on: bool = False,
     ) -> UUID | str:
         """A place for a store that goes online now, or, if `kept`, soon. Raises NoRoom."""
 
         async def work(session: AsyncClientSession) -> UUID | str:
             await self.begin(most, now, session, coming=store_id)
-            server_id = await self.keep(store_id, now, session)
+            server_id = await self.keep(store_id, now, session, waits_on=waits_on)
             if not kept:
                 await self.use(store_id, session)
             return server_id
@@ -3294,7 +3371,12 @@ class PlaceData:
         return await self._in(session, work)
 
     async def keep(
-        self, store_id: UUID, now: datetime, session: AsyncClientSession | None = None
+        self,
+        store_id: UUID,
+        now: datetime,
+        session: AsyncClientSession | None = None,
+        *,
+        waits_on: bool = False,
     ) -> UUID | str:
         """Keeps a place for half an hour, and returns its server. Raises NoRoom.
 
@@ -3315,7 +3397,8 @@ class PlaceData:
             server_id = old["server_id"] if old and old["server_id"] in free else free[0]
             place = {"_id": store_id, "server_id": server_id, "state": "kept", "at": now}
             await places.insert_one({**place, "kept_until": now + KEPT}, session=session)
-            await self._end_waiting(store_id, session)
+            if not waits_on:
+                await self._end_waiting(store_id, session)
             await self._database["servers"].update_one(
                 {"_id": server_id}, {"$inc": {"used": 1}}, session=session
             )
@@ -3353,6 +3436,52 @@ class PlaceData:
             {"_id": account_id}, {"$setOnInsert": {"at": now}, "$set": {"paid": True}}, upsert=True
         )
         return True
+
+    async def wait_to_publish(
+        self, account_id: UUID, store_id: UUID, version_id: UUID, now: datetime
+    ) -> None:
+        """The owner has a plan, and wants this version online. The newest wish counts."""
+        wish = {"store_id": store_id, "version_id": version_id, "at": now}
+        change = {"$setOnInsert": {"at": now}, "$set": {"paid": True, "publish": wish}}
+        await self._database["waiting_owners"].update_one({"_id": account_id}, change, upsert=True)
+
+    async def waits_for(self, store_id: UUID) -> bool:
+        query = {"publish.store_id": store_id}
+        return await self._database["waiting_owners"].find_one(query, {"_id": 1}) is not None
+
+    async def to_publish(self) -> list[Record]:
+        """Those who came first are first."""
+        found = self._database["waiting_owners"].find({"paid": True, "publish": {"$exists": True}})
+        return await found.sort("at", 1).to_list()
+
+    async def do_not_publish(self, account_id: UUID, store_id: UUID | None = None) -> None:
+        """They stay in line for a place."""
+        query: Record = {"_id": account_id}
+        if store_id:
+            query["publish.store_id"] = store_id
+        await self._database["waiting_owners"].update_one(query, {"$unset": {"publish": 1}})
+
+    async def end_waiting(self, account_id: UUID) -> None:
+        await self._database["waiting_owners"].delete_one({"_id": account_id})
+
+    async def waiting_store(
+        self, account_id: UUID, store_id: UUID, now: datetime
+    ) -> StoreData | None:
+        """The store, if it is still theirs, and their plan is not over."""
+        user = await self._database["users"].find_one({"_id": account_id}, {"plan": 1})
+        store = await self._database["stores"].find_one({"_id": store_id}, {"workspace_id": 1})
+        theirs = store and await self._database["workspaces"].find_one(
+            {"_id": store["workspace_id"], "owner_id": account_id}, {"_id": 1}
+        )
+        if not user or not theirs or (user.get("plan") or {"stopped": True})["stopped"]:
+            return None
+        return StoreData(self._database, store_id)
+
+    async def is_on_its_way(self, store_id: UUID) -> bool:
+        """Whether a publication has begun, and is not over."""
+        going = {"$in": ["queued", "running"]}
+        query = {"store_id": store_id, "kind": "publish_store", "status": going}
+        return await self._database["jobs"].find_one(query, {"_id": 1}) is not None
 
     async def tell_waiting(self, now: datetime, mail: bool) -> int:
         """Those who want to know, once each. Returns how many."""
@@ -3499,9 +3628,14 @@ class ServerData:
     async def new(self) -> list[Record]:
         return await self._database["servers"].find({"state": {"$in": self.NEW}}).to_list()
 
-    async def state(self, server_id: UUID) -> str | None:
-        found = await self._database["servers"].find_one({"_id": server_id}, {"state": 1})
-        return found["state"] if found else None
+    async def one(self, server_id: UUID) -> Record | None:
+        return await self._database["servers"].find_one({"_id": server_id})
+
+    async def test_again(self, server_id: UUID) -> None:
+        """The same server gets another chance."""
+        here = {"_id": server_id, "state": "broken", "used": 0}
+        change = {"$set": {"state": "setting_up"}, "$unset": {"trouble": 1}}
+        await self._database["servers"].update_one(here, change)
 
     async def learn(self, server_id: UUID, fields: Record) -> None:
         """What the provider said later about a server that was bought."""

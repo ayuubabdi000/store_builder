@@ -1,10 +1,11 @@
 """A server is bought, from the need to the first store on it (010, FR-911, FR-914, FR-916, FR-930).
 
-The provider is the pretended one, and the new server is a fake behind its door. What can go wrong
-on the way is in the second half (T852).
+The provider is the pretended one, and the new server is a fake behind its door.
 """
 
 import asyncio
+import os
+import random
 from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -23,17 +24,20 @@ from store_builder.core.database import (
     OrderData,
     PlaceData,
     ServerData,
+    connect,
 )
 from store_builder.hosting import orders as orders_program
 from store_builder.hosting.adding import Adder
-from store_builder.hosting.base import Done, Offer, Purchase
+from store_builder.hosting.base import Done, Machine, Offer, Purchase, Subscription
 from store_builder.hosting.hostinger import Hostinger
 from store_builder.hosting.offers import save_offers
 from store_builder.hosting.orders import Buyer, keep_buying, may_buy
 from store_builder.hosting.pretend import MONTH, Pretend
 from store_builder.hosting.watching import Watcher
 from store_builder.sandbox.door import secret_of
+from tests.conftest import ADMIN_URI
 from tests.integration.test_adding_servers import Server
+from tests.integration.test_watching import WELL
 
 NOW = datetime.now(UTC).replace(microsecond=0)
 MINUTE = timedelta(minutes=1)
@@ -462,54 +466,274 @@ async def test_a_price_that_rose_is_not_paid(app_db: Database) -> None:
     assert (order["price"], len(await world.all_orders())) == (1_800, 2)
 
 
-@pytest.mark.parametrize(
-    ("mistake", "state"), [("answer_lost", "unclear"), ("never_arrived", "unclear"),
-                           ("paying", "paying"), ("refused", "refused")],
-)  # fmt: skip
-async def test_no_answer_ever_leads_to_a_second_order(
-    app_db: Database, mistake: Any, state: str
-) -> None:
-    """What becomes of them is built with T853. Until then they wait, and nothing is sent."""
+# Something breaks (T852). Each time: how many servers are there, and what does the book say?
+
+
+async def one_server(world: World, order: dict[str, Any]) -> None:
+    """Bought once, charged once, and nothing of the money is lost or used twice."""
+    assert order["state"] == "done" and len(await world.all_orders()) == 1
+    assert world.provider.charged == [CHARGED] and len(await world.provider.servers()) == 1
+    assert await world.db["servers"].count_documents({"_id": {"$ne": "main"}}) == 1
+    free, reserved = await world.money()
+    spent = await world.db["server_money"].find({"what": "spent"}).to_list()
+    assert len(spent) == 1 and free + reserved + spent[0]["amount"] == NEED
+    for _ in range(4):  # if the provider was away in that moment, the script goes a little later
+        await world.round()
+    assert reserved == order["held"] and world.provider.scripts == {}
+
+
+async def test_a_lost_answer_is_looked_up(app_db: Database) -> None:
     world = World(app_db)
     await world.begin()
-    world.provider.mistakes["buy"] = [mistake]
-    asked = 0
-    real = world.provider.buy
-
-    async def counted(wanted: Purchase) -> Done:
-        nonlocal asked
-        asked += 1
-        return await real(wanted)
-
-    world.provider.buy = counted  # type: ignore[method-assign]
-    await world.round()
-    order = await world.order()
-    assert order["state"] == state and asked == 1
-    assert await world.money() == ((NEED, 0) if state == "refused" else (0, NEED))
-    if state != "refused":
-        for _ in range(10):
-            await world.round()
-        assert asked == 1 and len(await world.all_orders()) == 1
+    world.provider.mistakes["buy"] = ["answer_lost"]
+    order = await world.until("done")
+    await one_server(world, order)
+    # Nobody told us the bill. So the higher price counts, and the book says that it is a guess.
+    [spent] = await app_db["server_money"].find({"what": "spent"}).to_list()
+    assert spent["amount"] == order["total"] == 1_889 and "not told" in spent["why"]
 
 
-async def test_a_worker_that_stops_while_sending(app_db: Database) -> None:
-    """Perhaps it was sent. So nobody sends it again, also not much later."""
-
-    class Stops(Pretend):
-        async def buy(self, wanted: Purchase) -> Done:
-            raise asyncio.CancelledError
-
-    world = World(app_db, Stops())
+async def test_an_order_that_never_arrived(app_db: Database) -> None:
+    """After half an hour the operator decides. The program never sends it again (R3)."""
+    world = World(app_db)
     await world.begin()
-    with pytest.raises(asyncio.CancelledError):
+    world.provider.mistakes["buy"] = ["never_arrived"]
+    for _ in range(29):
         await world.round()
     assert (await world.order())["state"] == "sending"
-    calm = World(app_db)
-    calm.now = world.now + timedelta(hours=2)
-    await save_offers(calm.provider, calm.hosting, calm.now)
-    for _ in range(3):
-        await calm.round()
-    assert calm.provider.charged == [] and await calm.money() == (0, NEED)
+    order = await world.until("unclear", most=5)
+    assert order["why"].endswith(".") and await world.money() == (0, NEED)
+    for _ in range(30):
+        await world.round()
+    assert world.provider.charged == [] and len(await world.all_orders()) == 1
+
+
+async def test_a_server_that_appears_late(app_db: Database) -> None:
+    """It is still looked for while the operator has not decided."""
+
+    class Late(Pretend):
+        hidden = True
+
+        async def servers(self) -> list[Machine]:
+            return [] if self.hidden else await super().servers()
+
+        async def subscriptions(self) -> list[Subscription]:
+            return [] if self.hidden else await super().subscriptions()
+
+    provider = Late()
+    world = World(app_db, provider)
+    await world.begin()
+    provider.mistakes["buy"] = ["answer_lost"]
+    await world.until("unclear", most=40)
+    provider.hidden = False
+    await one_server(world, await world.until("done", most=30))
+
+
+async def test_a_payment_that_takes_its_time(app_db: Database) -> None:
+    """202: paid later, and not set up. Then we set up that same server (R4)."""
+    world = World(app_db)
+    await world.begin()
+    world.provider.mistakes["buy"] = ["paying"]
+    await world.until("paying", most=1)
+    for _ in range(5):
+        await world.round()
+    assert (await world.order())["state"] == "paying" and world.provider.charged == []
+    world.provider.paid()
+    order = await world.until("done")
+    await one_server(world, order)
+    [machine] = await world.provider.servers()
+    assert machine.hostname == order["hostname"]
+
+
+async def test_a_payment_that_never_arrives(app_db: Database) -> None:
+    world = World(app_db)
+    await world.begin()
+    world.provider.mistakes["buy"] = ["payment_failed"]
+    await world.until("paying", most=1)
+    world.now += timedelta(hours=23)
+    await world.round()
+    assert (await world.order())["state"] == "paying"
+    world.now += timedelta(hours=1)
+    await world.until("unclear", most=2)
+    assert world.provider.charged == [] and await world.money() == (0, NEED)
+
+
+async def test_a_server_of_the_operator_is_never_taken(app_db: Database) -> None:
+    """While we look, they buy one for something else."""
+    world = World(app_db)
+    await world.begin()
+    world.provider.mistakes["buy"] = ["never_arrived"]
+    await world.round()
+    script = await world.provider.add_script("private", "x")
+    await Pretend.buy(world.provider, Purchase(MONTH, 1130, 19, "private", script))
+    for _ in range(40):
+        await world.round()
+    assert await world.server() is None and (await world.order())["state"] in ("unclear", "paying")
+
+
+async def test_a_refusal(app_db: Database) -> None:
+    world = World(app_db)
+    await world.begin()
+    world.provider.mistakes["buy"] = ["refused"]
+    await world.round()
+    order = await world.order()
+    assert order["state"] == "refused" and "open" not in order and "held" not in order
+    assert await world.money() == (NEED, 0) and world.provider.scripts == {}
+
+
+async def test_a_refused_need_is_not_asked_every_minute(app_db: Database) -> None:
+    """Otherwise the operator finds hundreds of refused orders, and the provider is angry."""
+    world = World(app_db)
+    await world.begin()
+    world.provider.mistakes["buy"] = ["refused"] * 50
+    for _ in range(50):
+        await world.round()
+    assert len(await world.all_orders()) == 1
+    world.now += timedelta(hours=1)
+    await save_offers(world.provider, world.hosting, world.now)
+    await world.round()
+    assert len(await world.all_orders()) == 2
+
+
+async def test_a_worker_that_stops_anywhere(app_db: Database) -> None:
+    """After every single question to the provider, and before it. Then another one goes on."""
+    asked = [
+        "offers", "servers", "subscriptions", "add_script", "buy", "server", "stop_renewing",
+        "close_doors", "drop_script",
+    ]  # fmt: skip
+    for name in asked:
+        for after in (False, True):
+            world = World(app_db)
+            await clean(app_db)
+            await world.begin()
+            stop_once(world.provider, name, after=after)
+            stopped = 0
+            for _ in range(40):
+                try:
+                    await world.round()
+                except asyncio.CancelledError:
+                    stopped += 1
+                    world.now += timedelta(minutes=11)  # until another worker takes it up
+                    await save_offers(world.provider, world.hosting, world.now)
+                if (await world.order())["state"] in ("done", "unclear"):
+                    break
+            assert stopped == 1, name
+            order = await world.order()
+            if (name, after) == ("buy", False):
+                # Nobody can know that it was not sent. The operator says so.
+                assert order["state"] == "unclear" and world.provider.charged == []
+            else:
+                await one_server(world, order)
+
+
+async def clean(db: Database) -> None:
+    """Only for this file. The book itself can never be emptied by the program."""
+    client = connect(ADMIN_URI)
+    for name in ("servers", "places", "server_looks", "server_orders", "server_money",
+                 "hosting_money", "hosting_limits", "hosting_offers",
+                 "waiting_owners"):  # fmt: skip
+        await client[db.name][name].delete_many({})
+    await client.close()
+
+
+def stop_once(provider: Pretend, name: str, *, after: bool) -> None:
+    real, done = getattr(provider, name), False
+
+    async def stopping(*values: Any) -> Any:
+        nonlocal done
+        if not done and not after:
+            done = True
+            raise asyncio.CancelledError
+        found = await real(*values)
+        if not done:
+            done = True
+            raise asyncio.CancelledError
+        return found
+
+    setattr(provider, name, stopping)
+
+
+async def test_many_random_orders(app_db: Database) -> None:
+    """Whatever goes wrong, in whatever order: never two servers for one order (SC-901)."""
+    rare = random.Random(int(os.environ.get("RANDOM_SEED") or 20261229))  # noqa: S311
+    kinds: list[Any] = ["answer_lost", "never_arrived", "busy"]
+    for _ in range(int(os.environ.get("RANDOM_ORDERS") or 12)):  # more of them by hand
+        await clean(app_db)
+        world = World(app_db)
+        await world.begin()
+        for what in ("offers", "servers", "server", "subscriptions", "add_script", "set_up",
+                     "stop_renewing", "close_doors", "drop_script"):  # fmt: skip
+            world.provider.mistakes[what] = rare.choices(kinds, k=rare.randrange(3))
+        first: list[Any] = rare.choices([*kinds, "paying", "payment_failed"], k=rare.randrange(3))
+        world.provider.mistakes["buy"] = first
+        for number in range(60):
+            await world.round(workers=rare.choice((1, 1, 3)))
+            if number % 7 == 6:
+                world.provider.paid()
+        order = await world.order()
+        servers = len(await world.provider.servers())
+        assert len(await world.all_orders()) == 1 and servers == len(world.provider.charged) <= 1
+        if servers:
+            await one_server(world, order)
+        else:
+            assert await world.money() == (0, NEED)  # held until the operator decides
+            assert order["state"] in ("sending", "unclear", "paying")
+
+
+# Setting up
+
+
+async def test_a_test_that_fails_twice(app_db: Database) -> None:
+    """It is repeated on the same server (FR-915)."""
+    world = World(app_db)
+    await world.begin()
+    world.there.status = 500
+    for _ in range(12):
+        await world.round()
+        if len(world.there.files) == 2:
+            world.there.status = 200
+    await one_server(world, await world.order())
+    assert len(world.there.files) == 3
+
+
+async def test_after_three_times_the_operator_is_asked(app_db: Database) -> None:
+    world = World(app_db)
+    await world.begin()
+    world.there.status = 500
+    order = await world.until("needs_owner")
+    for _ in range(10):
+        await world.round()
+    assert len(world.there.files) == 3 and world.provider.charged == [CHARGED]
+    server = await world.server()
+    assert server and server["state"] == "broken" and order["why"].endswith(".")
+    # They have repaired it, and say so.
+    world.there.status = 200
+    assert await world.orders.again(order["_id"], world.now)
+    await one_server(world, await world.until("done"))
+
+
+async def test_a_new_server_that_stays_silent(app_db: Database) -> None:
+    world = World(app_db)
+    await world.begin()
+    world.there.says = None
+    await world.until("setting_up")
+    for _ in range(55):
+        await world.round()
+    assert (await world.order())["state"] == "setting_up"
+    await world.until("needs_owner")
+    world.there.says = WELL  # it was only slow
+    await one_server(world, await world.until("done"))
+
+
+async def test_a_server_that_was_only_paid_and_refuses_to_be_set_up(app_db: Database) -> None:
+    world = World(app_db)
+    await world.begin()
+    world.provider.mistakes["buy"] = ["paying"]
+    await world.until("paying", most=1)
+    world.provider.paid()
+    world.provider.mistakes["set_up"] = ["refused"] * 3
+    await world.until("needs_owner", most=60)
+    assert world.provider.charged == [CHARGED] and len(await world.provider.servers()) == 1
 
 
 async def test_too_many_requests(app_db: Database) -> None:

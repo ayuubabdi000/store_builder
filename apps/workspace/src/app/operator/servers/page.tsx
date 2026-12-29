@@ -32,6 +32,7 @@ type Order = {
   created_at: string;
   approved_by: string | null;
   approved_at: string | null;
+  can: ("approve" | "end" | "found" | "again")[]; // what only the operator can do now
 };
 type Entry = { turn: number; at: string; what: string; amount: number; free_after: number; why?: string; by?: string };
 type Servers = {
@@ -118,6 +119,38 @@ function OneServer({ one }: { one: Server }) {
   );
 }
 
+/** What only the operator can say. Nothing in here sends an order by itself. */
+function OrderButtons({ one }: { one: Order }) {
+  const path = `/servers/orders/${one.id}`;
+  return (
+    <>
+      {one.can.includes("approve") && (
+        <OperatorForm path={`${path}/approve`} more={{ needed: one.needed }} button={`Yes, buy it for at most ${dollars(one.needed)}`} sure={`This goes past your limits, for this one order: at most ${dollars(one.needed)} for three months. The provider charges the payment method in your account there. Buy it?`} />
+      )}
+      {one.can.includes("found") && (
+        <>
+          <p>Look into your account at the provider. Is there a new server that you did not buy yourself?</p>
+          <OperatorForm path={`${path}/found`} fields={[{ name: "provider_id", label: "Yes, and this is its number", type: "number", hint: "Only digits, as your provider names it." }]} button="This is the server" />
+        </>
+      )}
+      {one.can.includes("end") && (
+        <OperatorForm
+          path={`${path}/end`}
+          button={one.state === "waits" ? "No, do not buy it" : "Nothing was bought"}
+          sure={one.state === "waits" ? "Then nothing is bought, and you are not asked again for a day. Is that right?" : "Have you looked into your account there? If a server was bought after all, another one could be bought now. Was really nothing bought?"}
+          quiet
+        />
+      )}
+      {one.can.includes("again") && (
+        <>
+          <p>Look at the new server first. It is paid already, so nothing is bought again.</p>
+          <OperatorForm path={`${path}/again`} button="Try to set it up again" />
+        </>
+      )}
+    </>
+  );
+}
+
 /** Servers, the book of money for them, and the operator's limits (010). */
 export default async function ServersPage({ searchParams }: { searchParams: Promise<{ before?: string | string[] }> }) {
   const wanted = (await searchParams).before;
@@ -196,6 +229,7 @@ export default async function ServersPage({ searchParams }: { searchParams: Prom
               <strong>{one.kind === "buy" ? "New server" : "Renewal"}: {ORDERS[one.state] ?? one.state}</strong>
               <span>{one.total === null ? `At most ${dollars(one.needed)}` : `Paid ${dollars(one.total)}, agreed ${dollars(one.needed)}`}</span>
               {one.why && <span>{one.why}</span>}
+              <OrderButtons one={one} />
               <span className="hint">{day(one.created_at)}{one.approved_at && ` · allowed by you on ${day(one.approved_at)}`}</span>
             </li>
           ))}
