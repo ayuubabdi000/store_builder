@@ -88,6 +88,11 @@ PARTS = {
         "Emails cannot be sent.",
         "Look at your account at the email service, and at MAIL_ in the settings.",
     ),
+    "hosting": (
+        "The hosting provider does not answer or refuses us. Your servers go on, but none can be "
+        "bought or renewed.",
+        "Look at your account there: is the key still valid? If all is well, wait an hour.",
+    ),
     "payments": (
         "The payment service refuses us, so owners can only pay you by hand.",
         "Look at your account there: is a bill late, a wallet missing, or the key ended?",

@@ -70,6 +70,12 @@ class Hostinger:
     async def offers(self) -> list[Offer]:
         return await self._ask("GET", f"{BILLING}/catalog?category=VPS", _offers)
 
+    async def data_centers(self) -> dict[int, str]:
+        return dict(await self._ask("GET", f"{VPS}/data-centers", _each(_center)))
+
+    async def templates(self) -> dict[int, str]:
+        return dict(await self._ask("GET", f"{VPS}/templates", _each(_template)))
+
     async def servers(self) -> list[Machine]:
         """All or an error. One that is left out would look as if it had not been bought."""
         return await self._ask("GET", f"{VPS}/virtual-machines", _each(_machine))
@@ -248,6 +254,16 @@ def _each[T](read: Callable[[Any], T]) -> Callable[[Any], list[T]]:
 
 def _number(one: Any) -> int:
     return _whole(one["id"])
+
+
+def _center(one: Any) -> tuple[int, str]:
+    number, country = _number(one), _maybe(one["location"], str)
+    name = _maybe(one["city"], str) or _maybe(one["name"], str) or f"Place {number}"
+    return number, f"{name} ({country})" if country else name
+
+
+def _template(one: Any) -> tuple[int, str]:
+    return _number(one), _is(one["name"], str)
 
 
 def _script(one: Any) -> tuple[int, str]:

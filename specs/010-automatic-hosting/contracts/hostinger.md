@@ -7,6 +7,7 @@ Base address `https://developers.hostinger.com`, header `Authorization: Bearer <
 | Ours | Theirs | Repeat it? |
 |------|--------|-----------|
 | `offers()` | `GET /api/billing/v1/catalog?category=VPS` | Yes |
+| `data_centers()`, `templates()` | `GET /api/vps/v1/data-centers`, `…/templates` | Yes |
 | `servers()` | `GET /api/vps/v1/virtual-machines` | Yes |
 | `server(id)` | `GET /api/vps/v1/virtual-machines/{id}` | Yes |
 | `subscriptions()` | `GET /api/billing/v1/subscriptions` | Yes |

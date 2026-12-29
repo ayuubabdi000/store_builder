@@ -103,7 +103,9 @@ async def test_a_renewal_can_fail_too(mistake: str) -> None:
     assert (after.ends != before.ends) == (mistake != "never_arrived")
 
 
-@pytest.mark.parametrize("what", ["offers", "servers", "subscriptions"])
+@pytest.mark.parametrize(
+    "what", ["offers", "data_centers", "templates", "servers", "subscriptions"]
+)
 async def test_where_no_money_is_spent_it_is_only_away(what: str) -> None:
     one, _ = await ready()
     one.mistakes[what] = ["never_arrived"]
@@ -142,7 +144,7 @@ def test_both_can_be_asked_the_same() -> None:
     """Otherwise a test with the pretended one would say nothing about the real one."""
     asked = [name for name, _ in inspect.getmembers(HostingProvider, inspect.isfunction)]
     asked = [name for name in asked if name[0] != "_"]
-    assert len(asked) == 12
+    assert len(asked) == 14
     for name in asked:
         wanted = get_type_hints(getattr(HostingProvider, name))
         for kind in (Hostinger, Pretend):

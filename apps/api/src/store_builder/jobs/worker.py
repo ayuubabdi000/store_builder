@@ -18,6 +18,7 @@ from store_builder.core.database import (
     DatabaseUnavailable,
     DomainData,
     HostedData,
+    HostingData,
     JobQueueData,
     LeavingData,
     PlaceData,
@@ -37,6 +38,8 @@ from store_builder.deployments.providers import open_publisher
 from store_builder.health.outside import Outside
 from store_builder.health.signs import keep_signs
 from store_builder.hosting.adding import Adder, keep_adding
+from store_builder.hosting.offers import keep_offers
+from store_builder.hosting.providers import open_provider
 from store_builder.hosting.watching import Watcher, keep_watching, way_in
 from store_builder.jobs.kinds import JobKind, Waiting
 from store_builder.jobs.queue import ClaimedJob, ClaimLost, JobFailed, claim_next
@@ -258,6 +261,10 @@ async def main() -> None:
                         settings,
                     )
                     beside.append(asyncio.create_task(watch.run()))
+                provider = open_provider(settings)
+                if provider:
+                    saving = keep_offers(provider, HostingData(database), outside)
+                    beside.append(asyncio.create_task(saving))
                 if mail:
                     access = AccessData(database)
                     sender = outside.watch("mail", mail)
@@ -269,6 +276,8 @@ async def main() -> None:
                         await _stop(task)
                     if payments:
                         await payments.close()
+                    if provider:
+                        await provider.close()
         logger.info("worker stopped")
     finally:
         await client.close()

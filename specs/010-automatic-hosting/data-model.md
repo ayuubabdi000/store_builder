@@ -76,7 +76,7 @@ found ─▶ waits (for the owner) ─▶ reserved ─▶ sending ─▶ paying 
 
 ## `hosting_offers`
 
-`at`, and `offers`: `item_id`, `name`, `price`, `first_price`, `months`, `memory_mb`, `disk_mb`, `cpus`; with `data_centers` and `templates`. Written only by the worker. Older than 24 hours counts as missing.
+`at`, and `offers`: `item_id`, `name`, `price`, `first_price`, `months`, `memory_mb`, `disk_mb`, `cpus`; with `data_centers` and `templates` (`id` and `name`). Written only by the worker, all three together or not at all, every hour, and again after 10 minutes if it failed. Older than 24 hours counts as missing. After 5 failures in a row, the operator reads it as `hosting` on the overview.
 
 ## `hosting_limits`
 

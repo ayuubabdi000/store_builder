@@ -27,6 +27,7 @@ from store_builder.hosting.hostinger import Hostinger
 from tests.fakes.hostinger import (
     ACTION,
     CATALOG,
+    CENTER,
     FIREWALL,
     ITEM,
     MACHINE,
@@ -35,6 +36,7 @@ from tests.fakes.hostinger import (
     RULE,
     SCRIPT,
     SUBSCRIPTION,
+    TEMPLATE,
     TOKEN,
     WAITS,
     FakeHostinger,
@@ -57,6 +59,8 @@ ALLOWED = {
     ("GET", rf"{BILLING}/subscriptions"),
     ("POST", rf"{BILLING}/subscriptions/[\w-]+/renew"),
     ("DELETE", rf"{BILLING}/subscriptions/[\w-]+/auto-renewal/disable"),
+    ("GET", rf"{VPS}/data-centers"),
+    ("GET", rf"{VPS}/templates"),
     ("GET", rf"{VPS}/virtual-machines"),
     ("GET", rf"{VPS}/virtual-machines/\d+"),
     ("POST", rf"{VPS}/virtual-machines"),
@@ -72,6 +76,8 @@ ALLOWED = {
 Ask = Callable[[Hostinger], Awaitable[Any]]
 READS: dict[str, Ask] = {
     "offers": lambda one: one.offers(),
+    "data_centers": lambda one: one.data_centers(),
+    "templates": lambda one: one.templates(),
     "servers": lambda one: one.servers(),
     "server": lambda one: one.server(17923),
     "subscriptions": lambda one: one.subscriptions(),
@@ -129,6 +135,19 @@ async def test_a_size_that_is_not_named_is_never_guessed(metadata: Any) -> None:
     one, _ = service([{**CATALOG, "metadata": metadata}])
     [offer] = await one.offers()
     assert (offer.memory_mb, offer.disk_mb, offer.cpus) == (None, None, None)
+
+
+async def test_places_and_systems() -> None:
+    """For people who choose. Each name may be missing, and the number never is."""
+    unnamed = {**CENTER, "id": 5, "city": None, "location": None}
+    one, fake = service(
+        [CENTER, unnamed, {**unnamed, "id": 6, "name": None}], [TEMPLATE], [{"name": "x"}]
+    )
+    assert await one.data_centers() == {19: "Inventedam (nl)", 5: "xyz", 6: "Place 6"}
+    assert await one.templates() == {1130: "Ubuntu"}
+    assert fake.calls == [("GET", f"{VPS}/data-centers"), ("GET", f"{VPS}/templates")]
+    with pytest.raises(ProviderAway):
+        await one.templates()
 
 
 async def test_the_servers() -> None:
@@ -442,7 +461,7 @@ async def test_a_firewall_that_did_not_start() -> None:
 async def everything() -> list[httpx.Request]:
     """Each thing that the adapter can do, once."""
     one, fake = service(
-        [CATALOG], [MACHINE], MACHINE, [SUBSCRIPTION],
+        [CATALOG], [CENTER], [TEMPLATE], [MACHINE], MACHINE, [SUBSCRIPTION],
         {"order": ORDER, "virtual_machine": MACHINE}, ORDER,
         {**SUBSCRIPTION, "is_auto_renewed": False}, paged(), SCRIPT, {"message": "x"},
         paged(), {**FIREWALL, "rules": []}, RULE, ACTION, {**MACHINE, "state": "initial"}, MACHINE,

@@ -92,6 +92,14 @@ class Pretend:
             for item_id, (name, _) in NAMES.items()
         ]
 
+    async def data_centers(self) -> dict[int, str]:
+        self._fail("data_centers")
+        return {19: "Pretended place"}
+
+    async def templates(self) -> dict[int, str]:
+        self._fail("templates")
+        return {1130: "Pretended system"}
+
     async def servers(self) -> list[Machine]:
         self._fail("servers")
         found = list(self._machines.values())

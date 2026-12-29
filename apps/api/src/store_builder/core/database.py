@@ -28,6 +28,7 @@ from store_builder.credits.costs import cost_of, entry_of
 from store_builder.credits.months import months_of, rest_of
 from store_builder.credits.prices import FIRST, NOTICE
 from store_builder.credits.purses import Ledger, NoPlan, split
+from store_builder.hosting.base import Offer
 from store_builder.hosting.capacity import KEPT, MAIN, in_order
 from store_builder.hosting.limits import missing
 from store_builder.hosting.money import Book, share_of
@@ -2816,6 +2817,8 @@ class HostingData:
     Everybody who changes the money changes the same record, so the same cent is never used twice.
     """
 
+    OLDEST = timedelta(hours=24)  # of the prices
+
     def __init__(self, database: Database) -> None:
         self._database = database
 
@@ -2858,6 +2861,17 @@ class HostingData:
     async def money(self, session: AsyncClientSession | None = None) -> Record:
         found = await self._database["hosting_money"].find_one({"_id": "money"}, session=session)
         return found or {"free": 0, "reserved": 0, "turn": 0}
+
+    async def save_offers(self, record: Record) -> None:
+        """Only the worker writes them."""
+        await self._database["hosting_offers"].replace_one({"_id": "offers"}, record, upsert=True)
+
+    async def offers(self, now: datetime) -> Record | None:
+        """What the provider sells, or None if that is not known any more."""
+        found = await self._database["hosting_offers"].find_one({"_id": "offers"})
+        if found is None or not timedelta(0) <= now - found["at"] <= self.OLDEST:
+            return None
+        return {**found, "offers": [Offer(**one) for one in found["offers"]]}
 
     async def sums(self, month: datetime) -> Record:
         """All entries together, and what was spent since `month` began. Read at one moment, so

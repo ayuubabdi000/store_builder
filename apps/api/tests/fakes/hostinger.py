@@ -46,6 +46,10 @@ PRICE = {
 CATALOG = {
     "id": "example-kvm2", "name": "KVM 2", "category": "VPS", "metadata": None, "prices": [PRICE],
 }  # fmt: skip
+CENTER = {
+    "id": 19, "name": "xyz", "location": "nl", "city": "Inventedam", "continent": "Europe",
+}  # fmt: skip
+TEMPLATE = {"id": 1130, "name": "Ubuntu", "description": "Ubuntu", "documentation": None}
 SCRIPT = {
     "id": 325, "name": "sb-0123456789ab", "content": "#!/bin/bash",
     "created_at": "2026-12-29T11:54:22Z", "updated_at": "2026-12-29T11:54:22Z",
