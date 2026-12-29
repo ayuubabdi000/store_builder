@@ -255,6 +255,14 @@ def _page(account: Record, stores: list[Record]) -> str:
         f"<p>Account: {e(account['email'])}, since {e(account['created_at'][:10])}</p>",
         "<p>The same data for programs is in <code>data.json</code>.</p>",
     ]
+    if account["credits"]["changes"]:
+        parts.append(f"<h2>Credits</h2><p>{account['credits']['left']} are left.</p><table>")
+        parts.append("<tr><th>Day</th><th>What</th><th>How many</th><th>Left</th></tr>")
+        for one in account["credits"]["changes"]:
+            about = ", ".join(str(one[k]) for k in ("what", "work", "store", "why") if k in one)
+            row = (one["at"][:10], about, str(one["amount"]), str(one["after"]))
+            parts.append("<tr>" + "".join(f"<td>{e(text)}</td>" for text in row) + "</tr>")
+        parts.append("</table>")
     for store in stores:
         parts.append(f"<h2>{e(store['name'])}</h2>")
         if store["address"]:

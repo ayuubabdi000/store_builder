@@ -45,7 +45,7 @@ OF_NOBODY = {
     "prices",
     "provider_costs",
     "job_costs",
-    # Of an account, but empty until owners can have credits. Deleting them is T780 of 008.
+    # Of an account. What becomes of them is in test_credits_leave.py.
     "credits",
     "credit_changes",
     "credit_months",

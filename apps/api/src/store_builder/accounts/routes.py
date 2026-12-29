@@ -28,10 +28,8 @@ from store_builder.auth.service import User, attempt_key, hash_password, limit_a
 from store_builder.core.config import Settings
 from store_builder.core.database import (
     AccountData,
-    CheckoutData,
     Language,
     LeavingData,
-    PlanData,
     TrustData,
 )
 from store_builder.core.errors import AppError, not_found
@@ -199,16 +197,18 @@ async def download(
     if record is None:
         raise not_found()
     workspaces = await accounts.list_workspaces(user.id)
-    plans: PlanData = request.app.state.plans
-    record["plan_payments"] = [
-        {name: value for name, value in one.items() if name not in ("account_id", "plan_id")}
-        for one in await plans.payments(user.id)
-    ]
-    checkouts: CheckoutData = request.app.state.checkouts
-    record["checkouts"] = [
-        {name: value for name, value in one.items() if name not in ("account_id", "plan_id")}
-        for one in await checkouts.of(user.id)
-    ]
+    state = request.app.state
+    for name, found in (
+        ("plan_payments", await state.plans.payments(user.id)),
+        ("checkouts", await state.checkouts.of(user.id)),
+        ("credit_payments", await state.purchases.payments(user.id)),
+        ("credit_checkouts", await state.credit_checkouts.of(user.id)),
+    ):
+        record[name] = [
+            {key: value for key, value in one.items() if key not in ("account_id", "plan_id")}
+            for one in found
+        ]
+    record["credits"] = await state.credits.everything(user.id, today)
     file = await make_file(record, workspaces, accounts.open_store)
     logger.info("data downloaded", extra={"user_id": user.id})
     return StreamingResponse(

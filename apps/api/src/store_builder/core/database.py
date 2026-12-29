@@ -1736,6 +1736,33 @@ class CreditData:
                 one["state"] = states.get(one["job_id"], "charged")
         return entries
 
+    async def everything(self, account_id: UUID, now: datetime) -> Record:
+        """For the person's own download. All changes, the newest first."""
+        book = await self.read(account_id, now)
+        changes: list[Record] = []
+        while more := await self.listed(account_id, changes[-1]["turn"] if changes else None, 500):
+            changes += more
+        months = self._database["credit_months"].find({"account_id": account_id, "opened": False})
+        shown = ("at", "what", "amount", "after", "work", "store", "state", "why")
+        return {
+            "left": book.left,
+            "purses": [
+                {name: one[name] for name in ("kind", "left", "began", "until")}
+                for one in book.purses
+            ],
+            "months": [
+                {name: one[name] for name in ("amount", "begins", "ends")}
+                for one in await months.sort("begins", 1).to_list()
+            ],
+            "changes": [
+                {
+                    **{name: one[name] for name in shown if one.get(name) is not None},
+                    **({"by_a_helper": one["by"] != account_id} if "by" in one else {}),
+                }
+                for one in changes
+            ],
+        }
+
     async def low(self, account_id: UUID, now: datetime) -> int | None:
         """What is left, if that is less than 20 percent of a month of the running plan."""
         user = await self._database["users"].find_one({"_id": account_id}, {"plan": 1}) or {}
@@ -3366,6 +3393,10 @@ class LeavingData:
         await self._remove("usage", {"account_id": user_id})
         await self._remove("plan_payments", {"account_id": user_id})
         await self._remove("checkouts", {"account_id": user_id})
+        # The months first, so that no timer can open one in between and make purses again.
+        for name in ("credit_months", "credit_payments", "credit_checkouts", "credit_changes"):
+            await self._remove(name, {"account_id": user_id})
+        await self._remove("credits", {"_id": user_id})
         await self._remove("sessions", {"user_id": user_id})
         # In stores of others, what they did stays, without their address.
         await self._database["helpers"].update_many(
