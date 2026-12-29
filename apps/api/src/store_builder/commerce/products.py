@@ -360,6 +360,8 @@ async def view_catalog(store: StoreData) -> CatalogView:
         if "size" in product.get("needs", []):
             questions.setdefault(product["category"], []).append(product["name"])
     currency = plan.get("currency") or brief.get("currency") or "USD"
+    # Without a plan, the owner has said already what kind of products it is.
+    said = [{"name": brief["category"], "count": 0}] if brief.get("category") else []
     return CatalogView(
         version=catalog_version(products),
         currency=currency,
@@ -373,7 +375,7 @@ async def view_catalog(store: StoreData) -> CatalogView:
                 planned=c["count"],
                 found=sum(p["category"].casefold() == c["name"].casefold() for p in staying),
             )
-            for c in plan.get("categories", [])
+            for c in plan.get("categories") or said
         ],
         questions=[SizeQuestion(category=c, products=names) for c, names in questions.items()],
         blocked_by=_blockers(staying, bool(questions), currency),

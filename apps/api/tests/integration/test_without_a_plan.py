@@ -22,7 +22,7 @@ from tests.integration.test_deployments import created, deploy, publish, shopper
 from tests.integration.test_helpers import join
 from tests.integration.test_operator import OP, boss, inside, secret
 from tests.integration.test_table import file
-from tests.shop import API, Shop
+from tests.shop import API, BRIEF, Shop
 
 OWN = {"name": "Morning candle", "description": "Made at home.", "category": "Candles",
        "price_minor": 1250}  # fmt: skip
@@ -120,7 +120,12 @@ def test_a_new_account_prepares_everything_by_hand(shop: Shop) -> None:
     seen = shop.client.get(f"{shop.path}/prices").json()
     assert (seen["on"], seen["runs"], seen["left"]) == (True, False, 0)
 
-    # Products by hand need no business plan, which only the AI can make.
+    # Products by hand need no business plan, which only the AI can make. What was said already is
+    # not asked again.
+    steps = shop.client.get(f"{shop.path}/steps").json()["steps"]
+    assert next(one["state"] for one in steps if one["id"] == "products") == "open"
+    [kind] = shop.catalog()["categories"]
+    assert kind["name"] == BRIEF["category"] and kind["planned"] == 0
     made = shop.post("products", OWN)
     assert made.status_code == 201, made.text
     [product] = made.json()["products"]

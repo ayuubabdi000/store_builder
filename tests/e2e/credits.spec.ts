@@ -111,6 +111,7 @@ test("without a plan, everything by hand works, and the rest leads to the plans"
   await page.getByRole("button", { name: "Add a product" }).click();
   await page.getByLabel("Name", { exact: true }).fill("My own candle");
   await page.getByLabel("Description").fill("Made at home.");
+  await expect(page.getByLabel("Category")).toHaveValue("Candles"); // from the business idea
   await page.getByLabel("Price (USD)").fill("12");
   await page.getByRole("button", { name: "Save product" }).click();
   await expect(page.locator(".product", { hasText: "My own candle" })).toBeVisible();

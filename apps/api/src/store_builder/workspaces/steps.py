@@ -4,9 +4,10 @@ Calculated for each request from the same records that the pages use. The rules 
 specs/002-workspace-redesign/data-model.md.
 """
 
+from datetime import UTC, datetime
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from store_builder.agents.edit_steps import CHANGES
 from store_builder.agents.schemas import Strict
@@ -16,7 +17,7 @@ from store_builder.commerce.order_states import in_state
 from store_builder.commerce.products import view_catalog
 from store_builder.commerce.provisioning import approvals_needed, offers_update
 from store_builder.commerce.stock import running_out
-from store_builder.core.database import Record, StoreData
+from store_builder.core.database import CreditData, Record, StoreData
 from store_builder.deployments.service import DEPLOYMENTS
 from store_builder.images.storage import IMAGES
 from store_builder.workspaces.access import Workspace
@@ -50,14 +51,17 @@ class StepsView(Strict):
 
 
 @router.get("")
-async def read(workspace: Workspace) -> StepsView:
+async def read(workspace: Workspace, request: Request) -> StepsView:
     store = workspace.store
+    credits: CreditData = request.app.state.credits
+    # Once credits are on, products by hand do not need a plan by the AI (008, US2).
+    by_hand = await credits.prices(datetime.now(UTC)) is not None
     brand = await latest_brand(store)
     out, _ = await running_out(store)
     return StepsView(
         name=brand["name"] if brand else workspace.record["name"],
         steps=[
-            *await _plans(store, brand),
+            *await _plans(store, brand, by_hand),
             *await _store(store),
             Step(id="stock", state=_waiting(out > 0, "open"), count=out or None),
         ],
@@ -68,7 +72,7 @@ def _waiting(waiting: bool, otherwise: State = "done") -> State:
     return "waiting" if waiting else otherwise
 
 
-async def _plans(store: StoreData, brand: Record | None) -> list[Step]:
+async def _plans(store: StoreData, brand: Record | None, by_hand: bool) -> list[Step]:
     """The steps before there is a store."""
     brief = await store.find_one("briefs", {}) or {}
     submitted = bool(brief.get("submitted_at"))
@@ -84,7 +88,7 @@ async def _plans(store: StoreData, brand: Record | None) -> list[Step]:
         look = "locked"
     products: State = _waiting(not catalog.approved)
     if not confirmed and not catalog.products:
-        products = "locked"
+        products = "open" if by_hand else "locked"
     pictures: State = _waiting(drafts > 0, "open") if brand else "locked"
     return [
         Step(id="brief", state=_waiting(not submitted)),
