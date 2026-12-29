@@ -94,7 +94,8 @@ def test_what_it_brings_in(kind: str, status: str, used: dict, reserved: dict | 
     assert entry["credits"] == credits and entry["month"] == "2027-01"
     # Neither the store nor the account may ever be in it.
     assert set(entry) == {
-        "_id", "month", "kind", "ended", "credits", "input", "output", "searches", "pictures", "agents",
+        "_id", "month", "kind", "ended", "credits", "input", "output", "searches", "pictures",
+        "agents",
     }  # fmt: skip
 
 
