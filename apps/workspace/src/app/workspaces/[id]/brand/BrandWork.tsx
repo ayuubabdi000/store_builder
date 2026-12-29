@@ -9,6 +9,7 @@ import { Progress } from "@/components/Progress";
 import { failureOf, isUnfinished, type Brand, type Job } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
 import { BrandForm } from "./BrandForm";
+import { DownloadBrand } from "./DownloadBrand";
 
 type Props = {
   path: string;
@@ -83,6 +84,8 @@ export function BrandWork({ path, planConfirmed, firstJob, firstBrand }: Props) 
           approve={() => act("POST", "/brand/approve", { revision: brand.revision })}
         />
       )}
+
+      {brand && !working && !changed && <DownloadBrand path={path} />}
 
       {!unfinished &&
         (!planConfirmed ? (
