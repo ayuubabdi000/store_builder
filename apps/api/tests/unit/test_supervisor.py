@@ -19,7 +19,9 @@ from store_builder.agents.supervisor import (
 def later_steps(monkeypatch: pytest.MonkeyPatch) -> None:
     """Finer inputs than today's, to show that only what depends on a change runs again."""
     monkeypatch.setitem(supervisor.READS, "brand", ["business.identity", "confirm_business.ok"])
-    monkeypatch.setitem(supervisor.READS, "product", ["business.plan", "confirm_business.ok"])
+    monkeypatch.setitem(
+        supervisor.READS, "product", ["business.plan", "confirm_business.ok", "brand.id"]
+    )
 
 
 def finish(state: State, step: str, **value: Any) -> None:
@@ -27,7 +29,7 @@ def finish(state: State, step: str, **value: Any) -> None:
     state["results"][step] = {"rev": rev, "value": value, "read": snapshot(state, step)}
 
 
-def test_order_parallel_steps_and_partial_reruns() -> None:
+def test_order_and_partial_reruns() -> None:
     state = start()
     assert ready_steps(state) == ["business"]
     finish(state, "business", identity="a", plan="a")
@@ -35,9 +37,9 @@ def test_order_parallel_steps_and_partial_reruns() -> None:
     finish(state, "confirm_business", ok=False)
     assert ready_steps(state) == []
     finish(state, "confirm_business", ok=True)
-    assert ready_steps(state) == ["brand", "product"]
-    finish(state, "brand")
-    assert ready_steps(state) == ["product"]  # the review waits for both
+    assert ready_steps(state) == ["brand"]  # the products follow its tone and words
+    finish(state, "brand", id="a")
+    assert ready_steps(state) == ["product"]
     finish(state, "product")
     assert ready_steps(state) == ["review_content"]
     finish(state, "review_content")
@@ -46,17 +48,23 @@ def test_order_parallel_steps_and_partial_reruns() -> None:
     state["results"]["business"]["value"] = {"identity": "a", "plan": "b"}
     assert ready_steps(state) == ["product"]
 
+    finish(state, "product")
+    finish(state, "review_content")
+    finish(state, "brand", id="b")
+    assert ready_steps(state) == ["product"]  # another brand needs other texts
+
 
 def test_work_is_sent_back_twice_and_then_left_to_the_owner() -> None:
     state = start()
     finish(state, "business", identity="a", plan="a")
     finish(state, "confirm_business", ok=True)
+    finish(state, "brand", id="a")
     for _ in range(2):
         finish(state, "product")
         request = send_back(state, "product", "supervisor", "claim is not in the source")
         assert request
         state["requests"].append(request)
-        assert ready_steps(state) == ["brand", "product"]
+        assert ready_steps(state) == ["product"]
     finish(state, "product")
     assert send_back(state, "product", "supervisor", "still wrong") is None
     assert send_back(state, "product", "owner", "I want fewer")

@@ -15,7 +15,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from pydantic import BaseModel, Field
 
 from store_builder.agents.asking import ask_model
-from store_builder.agents.brand import read_business_spec
+from store_builder.agents.brand import for_agents, read_business_spec
 from store_builder.agents.schemas import Line, Name, NameValue, Text
 from store_builder.agents.tools import Toolbox
 from store_builder.commerce.products import (
@@ -76,6 +76,7 @@ Rules:
 - Use only the IDs in "results". Choose at most "most" of them, and no near-duplicates.
 - Leave out anything that does not fit. If nothing fits, reply {"picks": []}.
 - If "change_request" is not null, prefer results that match it.
+- "brand" is the store that sells them. Between equal results, prefer what fits its style.
 """
 ECHO = "two plain sentences"  # small models sometimes copy the example instead of writing
 WRITE = """\
@@ -85,10 +86,13 @@ Reply with one JSON object only, with one item for each listing:
 {"products": [{"id": "p1", "name": "short product name", "description": "two plain sentences",
 "needs_size": false, "translations": {"foreign words": "English words"}}]}
 Rules:
-- Write in the store's "language", in plain and neutral words.
+- Write in the store's "language", in plain words.
+- "brand" is the store's own identity, or null. Write in its "tone". Prefer its "words_to_use" where
+  they are true for the product, and never write its "words_to_avoid". It has no facts about
+  products.
 - Use only facts from the same listing. Never add a material, number, promise, or certificate.
 - Never say organic, eco-friendly, non-toxic, smokeless, or certified, even if the listing does.
-- Do not mention suppliers, wholesale, minimum orders, prices, or brands.
+- Do not mention suppliers, wholesale, minimum orders, prices, brands, or the name of the store.
 - Give each product its own name. Use what makes the listing different, such as its material.
 - "needs_size" is true only for things that people wear in different sizes.
 - "translations" has every item of the listing's "translate" list, in the store's language.
@@ -104,6 +108,8 @@ Rules:
 - Give exactly "count" different products. Do not repeat a name from "existing".
 - Every price is between "price_low" and "price_high".
 - Write in the store's "language". Do not claim certificates, awards, discounts, or delivery.
+- "brand" is the store's own identity, or null. Write in its "tone", prefer its "words_to_use", and
+  never write its "words_to_avoid".
 """
 
 
@@ -201,10 +207,17 @@ class Found:
 class Buyer:
     """The agent's work on one job."""
 
-    def __init__(self, job: ClaimedJob, spec: Record, change_request: str | None = None) -> None:
+    def __init__(
+        self,
+        job: ClaimedJob,
+        spec: Record,
+        brand: Record | None,
+        change_request: str | None = None,
+    ) -> None:
         self.job = job
         self.plan: Record = spec["plan"]
         self.identity: Record = spec["identity"]
+        self.brand = brand and for_agents(brand)  # none in a store that has only products
         self.change_request = change_request
         self.tools = Toolbox(
             "product",
@@ -324,6 +337,7 @@ class Buyer:
             PICK,
             {
                 "task": "pick",
+                "brand": self.brand,
                 "customers": self.identity["customers"],
                 "category": {"name": category["name"], "features": category["features"]},
                 "change_request": self.change_request,
@@ -409,6 +423,7 @@ class Buyer:
             WRITE,
             {
                 "task": "write",
+                "brand": self.brand,
                 "language": self.identity["language"],
                 "category": category["name"],
                 "listings": [
@@ -546,8 +561,14 @@ async def open_buyer(job: ClaimedJob, change_request: str | None = None) -> Buye
     async def read() -> Record:
         return await read_business_spec(job.store)
 
-    spec = await Toolbox("product", job, {"read_business_spec": read}).use("read_business_spec")
-    return Buyer(job, spec, change_request)
+    async def read_brand() -> Record | None:
+        """The newest one, also if the owner has not approved it yet."""
+        found = await job.store.find("brand_profiles", {}, sort=[("revision", -1)], limit=1)
+        return found[0] if found else None
+
+    tools = Toolbox("product", job, {"read_business_spec": read, "read_brand": read_brand})
+    spec, brand = await tools.use("read_business_spec"), await tools.use("read_brand")
+    return Buyer(job, spec, brand, change_request)
 
 
 async def suggest_products(job: ClaimedJob, change_request: str | None) -> list[Record]:
@@ -729,6 +750,7 @@ async def _samples(buyer: Buyer, category: Record, count: int, names: set[str]) 
         SAMPLES,
         {
             "task": "samples",
+            "brand": buyer.brand,
             "language": buyer.identity["language"],
             "customers": buyer.identity["customers"],
             "category": category["name"],

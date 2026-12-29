@@ -81,8 +81,8 @@ def test_from_brief_to_confirmed_plan(shop: Shop) -> None:
         ("business", 2, "complete"),
         ("business", 3, "complete"),
     ]
-    # Side by side, so in any order. This plan's prices are too low for anything on sale.
-    assert sorted(handoffs[3:]) == [
+    # The brand comes first. This plan's prices are too low for anything on sale.
+    assert handoffs[3:] == [
         ("brand", 1, "complete"),
         ("product", 1, "needs_information"),
     ]

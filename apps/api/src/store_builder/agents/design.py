@@ -8,6 +8,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from store_builder.agents.asking import ask_model
+from store_builder.agents.brand import for_agents
 from store_builder.agents.schemas import DesignSpec, Name, Reason, SectionDesign
 from store_builder.agents.tools import Toolbox
 from store_builder.core.database import Record
@@ -51,9 +52,10 @@ Rules:
 - Everything stays usable from 360 pixels wide and with a keyboard. Buttons and links in menus stay
   at least 44 pixels high.
 - An empty "request" means a new store that still has the standard design. Give it a look of its own
-  that fits "brand", so that it cannot be mistaken for another store. Change the look of
-  the header, hero, product cards, and footer with src/styles/store.css alone. "files" names only
-  that one, "sections" has at most four, and "checks" at most five.
+  that fits all of "brand": its tone, its "style_words", and its "reason". It cannot be mistaken for
+  another store. Change the look of the header, hero, product cards, and footer with
+  src/styles/store.css alone. "files" names only that one, "sections" has at most four, and
+  "checks" at most five.
 """
 
 
@@ -95,13 +97,7 @@ async def run_design(
     data: dict[str, Any] = {
         "task": "design",
         "request": request,
-        "brand": {
-            "description": brand["description"],
-            "style_words": brand["details"]["style_words"],
-            "tone": brand["tone"],
-            "colors": brand["colors"],
-            "font": brand["font"],
-        },
+        "brand": for_agents(brand),
         "home_sections": [
             {"type": one["type"], "has_picture": one["image"] is not None} for one in config["home"]
         ],

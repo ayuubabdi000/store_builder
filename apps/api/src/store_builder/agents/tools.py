@@ -14,6 +14,7 @@ PERMITTED: dict[Agent, frozenset[str]] = {
     "product": frozenset(
         {
             "read_business_spec",
+            "read_brand",
             "search_products_by_text",
             "search_products_by_image",
             "get_product_details",

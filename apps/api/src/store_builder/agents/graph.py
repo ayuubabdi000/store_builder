@@ -34,7 +34,7 @@ VERSION = 1
 NEW_STORE = Plan(
     request="create_store",
     artifacts=["business_spec", "brand", "catalog"],
-    reason="The owner confirms a plan first. The brand and the products follow from it.",
+    reason="The owner confirms a plan first. The brand follows from it, and then the products.",
 )
 NEW_BRAND = Plan(
     request="revise",

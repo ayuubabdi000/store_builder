@@ -112,6 +112,21 @@ def look_problems(colors: Mapping[str, str], font: Name) -> dict[str, str]:
     return problems
 
 
+def for_agents(brand: Record) -> Record:
+    """All of a saved brand, as every later AI reads it (009, FR-816)."""
+    tone, details = brand["tone"], brand["details"]
+    return {
+        **{name: brand[name] for name in ("name", "tagline", "description")},
+        "tone": tone["tone"],
+        "words_to_use": tone["use"],
+        "words_to_avoid": tone["avoid"],
+        "colors": brand["colors"],
+        "font": brand["font"],
+        "style_words": details["style_words"],
+        "reason": details["reason"],
+    }
+
+
 async def read_business_spec(store: StoreData) -> Record:
     """The plan that the owner confirmed."""
     brief = await store.find_one("briefs", {})

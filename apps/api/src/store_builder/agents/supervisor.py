@@ -15,7 +15,8 @@ READS: dict[str, list[str]] = {
     "business": ["brief.*", "answers.business"],
     "confirm_business": ["business.*"],
     "brand": ["business.id", "confirm_business.ok"],
-    "product": ["business.id", "confirm_business.ok"],
+    # After the brand, because its texts follow the tone and the words of it (009, L5).
+    "product": ["business.id", "confirm_business.ok", "brand.id"],
     "review_content": ["brand.*", "product.*"],
 }
 MAX_RETURNS = 2  # for each agent and job, not counting what the owner asks for
