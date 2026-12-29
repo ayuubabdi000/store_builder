@@ -273,6 +273,16 @@ async def confirmed_plan(store: StoreData) -> Record:
     return plan
 
 
+async def currency_by_hand(store: StoreData) -> str:
+    """The currency for products that the owner writes. Once credits are on, that needs no business
+    plan, because only the AI can make one, and somebody without a paid plan has none (008, US2)."""
+    if store.allowance is not None and store.allowance.prices is not None:
+        brief = await store.find_one("briefs", {}) or {}
+        if not brief.get("summary_confirmed_at"):
+            return str(brief.get("currency") or "USD")
+    return str((await confirmed_plan(store))["currency"])
+
+
 async def check_not_making(store: StoreData) -> None:
     job = await unfinished_job(store)
     if job and job["kind"] in MAKES_PRODUCTS:
@@ -421,8 +431,8 @@ async def read(workspace: Workspace) -> CatalogView:
 async def add(body: Content, workspace: Workspace) -> CatalogView:
     store = workspace.store
     await check_not_making(store)
-    plan = await confirmed_plan(store)
-    product = new_product(uuid4(), body, plan["currency"], await check_room(store))
+    currency = await currency_by_hand(store)
+    product = new_product(uuid4(), body, currency, await check_room(store))
     await give_slugs(store, [product])
     try:
         await store.insert("products", product)
@@ -437,7 +447,7 @@ async def edit(product_id: str, body: Edit, workspace: Workspace, user: CurrentU
     store = workspace.store
     await check_not_making(store)
     old = await find_product_of(store, product_id)
-    plan = await confirmed_plan(store)
+    currency = await currency_by_hand(store)
     needs = [] if body.no_sizes or has_size(o.model_dump() for o in body.options) else old["needs"]
     fields = fields_of(body, old)
     lowered, prices = old.get("lowered"), own_prices(fields)
@@ -452,7 +462,7 @@ async def edit(product_id: str, body: Edit, workspace: Workspace, user: CurrentU
     now = datetime.now(UTC)
     changes = {
         **fields,
-        "currency": plan["currency"],
+        "currency": currency,
         "needs": needs,
         "notes": [],
         "revision": body.revision + 1,

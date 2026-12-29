@@ -23,7 +23,7 @@ from store_builder.commerce.products import (
     active_products,
     catalog_version,
     check_not_making,
-    confirmed_plan,
+    currency_by_hand,
     fields_of,
     give_slugs,
     new_product,
@@ -285,7 +285,7 @@ def _rows(products: Sequence[Record], pieces: Pieces) -> list[list[object]]:
 async def look(request: Request, workspace: Workspace) -> LookView:
     """Shows what would be saved. Nothing is."""
     store = workspace.store
-    plan = await confirmed_plan(store)
+    currency = await currency_by_hand(store)
     data = await _body(request)
     table, pairs, products, pieces = await _look(store, data)
     shown = []
@@ -307,7 +307,7 @@ async def look(request: Request, workspace: Workspace) -> LookView:
         )
     return LookView(
         mark=_mark(data, products, pieces),
-        currency=plan["currency"],
+        currency=currency,
         room=MOST - len(products),
         products=shown,
         mistakes=[MistakeView(row=o.row, column=o.column, text=o.text) for o in table.mistakes],
@@ -326,7 +326,7 @@ async def save(
     """Saves the right rows. New products are suggestions, which the owner still approves."""
     store, now = workspace.store, datetime.now(UTC)
     await check_not_making(store)
-    plan = await confirmed_plan(store)
+    currency = await currency_by_hand(store)
     data = await _body(request)
     _, pairs, products, pieces = await _look(store, data)
     if _mark(data, products, pieces) != mark:
@@ -344,12 +344,12 @@ async def save(
     records, stock, changes = [], [], []
     for number, found in enumerate(fresh, start=1):
         more = {"item_number": found.number} if found.number else {}
-        record = new_product(uuid4(), found.content, plan["currency"], position + number, **more)
+        record = new_product(uuid4(), found.content, currency, position + number, **more)
         records.append(record)
         stock += [{"product_id": record["_id"], **one} for one in _stock(found, record)]
     updates = [(f, o) for f, o in pairs if o and known == "change" and _differs(f, o, pieces)]
     for found, old in updates:
-        change, counted = _update(found, old, plan["currency"], pieces, now, user.id)
+        change, counted = _update(found, old, currency, pieces, now, user.id)
         changes += change
         stock += counted
     if records:
