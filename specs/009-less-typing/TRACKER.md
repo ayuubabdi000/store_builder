@@ -7,7 +7,7 @@
 | Part | State | Tasks | Your points |
 |------|-------|-------|-------------|
 | Specification | ✅ | | All nine |
-| Plan and tasks | 🙋 your yes | | |
+| Plan and tasks | ✅ | | Approved on 2026-12-28 |
 | Final checks of credits (008) | 🔨 | | They come first |
 | One text is enough | ⬜ | 0 of 6 | 1, 4, 6 |
 | Nothing twice | ⬜ | 0 of 3 | 8, 9 |
