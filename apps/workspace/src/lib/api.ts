@@ -183,6 +183,7 @@ export type Account = {
 
 /** What an owner pays the people who run Store Builder. They pay them directly. */
 export type Plan = {
+  credits_from: string | null; // a day that was announced, and has not come
   credits_on: boolean; // then AI work and publishing need a plan, and AI work costs credits
   state: "none" | "runs" | "late" | "stopped";
   name: string | null;

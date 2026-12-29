@@ -18,6 +18,7 @@ type OnePlan = {
   limits: Limits;
 };
 type Pack = { credits: number; price_minor: number; currency: string };
+type Selling = { pack: Pack | null; begins: string | null; earliest: string; without_plan: number };
 type Plans = { plans: OnePlan[]; how_to_pay: string | null; normal: Limits };
 type Waiting = {
   id: string;
@@ -60,11 +61,13 @@ export default async function PlansPage() {
     askOperator<Plans>("/plans"),
     askOperator<Waiting[]>("/plan-payments"),
     askOperator<Checkout[]>("/checkouts"),
-    askOperator<{ pack: Pack | null }>("/credits"),
+    askOperator<Selling>("/credits"),
   ]);
   if ("needs" in found || "needs" in payments || "needs" in checkouts || "needs" in selling) return <ProofPage />;
   const { plans, how_to_pay, normal } = found.data;
-  const { pack } = selling.data;
+  const { pack, begins, earliest, without_plan } = selling.data;
+  const begun = begins !== null && new Date(begins) <= new Date();
+  const people = without_plan === 1 ? "1 owner has" : `${without_plan} owners have`;
   return (
     <Overview here="Plans" title="Plans">
       <section className="card" aria-labelledby="payments">
@@ -138,6 +141,28 @@ export default async function PlansPage() {
           button={pack ? "Save this offer" : "Sell them"}
         />
         {pack && <OperatorForm method="PUT" path="/credits" more={{ pack: null }} button="Do not sell any more" quiet />}
+      </section>
+      <section className="card" aria-labelledby="day">
+        <h2 id="day">The day on which credits begin</h2>
+        {begun ? (
+          <p>Credits began on {date(begins)}. There is no way back, because people have paid for them.</p>
+        ) : (
+          <>
+            <p>
+              {begins ? <strong>Credits begin on {date(begins)}. </strong> : "No day is chosen, so everything stays as it is. "}
+              From that day on, AI work and publishing need a paid plan. {people} a store and no plan. Their stores then stay online for 14 more days.
+            </p>
+            <p>Owners read about it at once in their workspace. If you have an email service, they also get a message 30, 7, and 1 day before.</p>
+            <OperatorForm
+              method="PUT"
+              path="/credits/day"
+              fields={[{ name: "day", label: begins ? "Another day" : "The day", type: "date", hint: `At the earliest ${date(earliest)}. It begins at midnight UTC.`, value: begins?.slice(0, 10) ?? earliest }]}
+              button={begins ? "Move it" : "Announce this day"}
+              sure="Every owner reads this day at once. Is it right?"
+            />
+            {begins && <OperatorForm method="DELETE" path="/credits/day" button="Stop it" sure="Then nothing begins, and owners read nothing about it any more. Stop it?" quiet />}
+          </>
+        )}
       </section>
       <p className="hint">Today is {date(new Date().toISOString())}. The days are counted from the hour in which a plan begins.</p>
     </Overview>

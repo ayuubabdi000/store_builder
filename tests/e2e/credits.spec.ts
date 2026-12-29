@@ -211,3 +211,51 @@ test("the operator changes prices and gives credits, and the owner reads it", as
   await check(page, "credits-prices");
   expect(problems).toEqual([]);
 });
+
+test("the operator announces the day, and owners read what changes", async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  page.setDefaultTimeout(15_000);
+  credits("off");
+  await submitBrief(page);
+  const boss = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
+  boss.setDefaultTimeout(15_000);
+  boss.on("dialog", (dialog) => dialog.accept());
+  await asOperator(boss);
+  await boss.goto("/operator/plans");
+  const day = boss.getByRole("region", { name: "The day on which credits begin" });
+  await day.getByRole("button", { name: "Announce this day" }).click();
+  await expect(day.getByText("No plan with credits is offered.")).toBeVisible();
+  const made = boss.getByRole("region", { name: "A new plan" });
+  await made.getByLabel("Name").fill("Starter");
+  await made.getByLabel("Price").fill("9.99");
+  await made.getByLabel("Currency").fill("USD");
+  await made.getByLabel("For how many months?").fill("1");
+  await made.getByLabel("Credits a month").fill("300");
+  await made.getByRole("button", { name: "Offer this plan" }).click();
+  await expect(boss.getByText("Starter: $9.99 for 1 month, 300 credits a month")).toBeVisible();
+
+  await day.getByLabel("The day").fill(new Date().toISOString().slice(0, 10));
+  await day.getByRole("button", { name: "Announce this day" }).click();
+  await expect(day.getByText("Owners need at least 30 days to read about it.")).toBeVisible();
+  const later = new Date(Date.now() + 45 * 86_400_000).toISOString().slice(0, 10);
+  await day.getByLabel("The day").fill(later);
+  await day.getByRole("button", { name: "Announce this day" }).click();
+  await expect(day.getByText("Credits begin on")).toBeVisible();
+  await check(boss, "operator-day");
+
+  await page.reload();
+  await expect(page.getByText("AI work and publishing need a plan.")).toBeVisible();
+  await page.getByRole("link", { name: "See what changes" }).click();
+  await expect(page.getByRole("heading", { name: /^What changes on/ })).toBeVisible();
+  await expect(page.getByText("300 credits a month for AI work.")).toBeVisible();
+  await check(page, "what-changes");
+  await page.context().addCookies([{ name: "language", value: "so", url: "http://localhost:3100" }]);
+  await page.reload();
+  await check(page, "what-changes-so");
+
+  await day.getByRole("button", { name: "Stop it" }).click();
+  await expect(day.getByText("No day is chosen, so everything stays as it is.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /^Waxa isbeddelaya/ })).toBeHidden();
+  expect(problems).toEqual([]);
+});

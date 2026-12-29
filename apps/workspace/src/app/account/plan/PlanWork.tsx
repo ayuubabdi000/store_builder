@@ -33,7 +33,7 @@ export function PlanWork({ plan, language }: { plan: Plan; language: Language })
                 <strong>{one.name}</strong>:{" "}
                 {fill(one.months === 1 ? t.forMonth : t.forMonths, { price: priced(one.price_minor, one.currency), months: String(one.months) })}
                 <br />
-                <span className="hint">{fill(plan.credits_on ? t.withCredits.a : t.a, Object.fromEntries(Object.entries({ ...one.limits, credits: one.credits ?? 0 }).map(([name, value]) => [name, String(value)])))}</span>
+                <span className="hint">{fill(plan.credits_on || (plan.credits_from && one.credits) ? t.withCredits.a : t.a, Object.fromEntries(Object.entries({ ...one.limits, credits: one.credits ?? 0 }).map(([name, value]) => [name, String(value)])))}</span>
               </span>
             </label>
           ))}

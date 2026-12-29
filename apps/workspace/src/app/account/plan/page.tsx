@@ -24,6 +24,12 @@ export default async function PlanPage() {
       <main className="page products-page slim" lang={language}>
         <h1>{words.title}</h1>
         <p>{fill(plan.credits_on && (plan.state === "none" || plan.state === "late") ? words.withCredits[plan.state] : words[plan.state], values)}</p>
+        {plan.credits_from && (
+          <section className="card" aria-labelledby="changes">
+            <h2 id="changes">{fill(t.credits.changesTitle, { date: dayIn(language, plan.credits_from) })}</h2>
+            <ul>{t.credits.changes.map((one) => <li key={one}>{one}</li>)}</ul>
+          </section>
+        )}
         {plan.checkout && <CheckoutCard key={plan.checkout.id} checkout={plan.checkout} language={language} />}
         <PlanWork plan={plan} language={language} />
         {plan.payments.length > 0 && (

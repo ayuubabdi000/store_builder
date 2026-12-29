@@ -9,7 +9,7 @@ import { micro, minor } from "@/lib/money";
 export type Field = {
   name: string;
   label: string;
-  type?: "text" | "email" | "number" | "long" | "money" | "dollars" | "whole"; // money is typed as 9.99, and sent as 999. Dollars become millionths. "whole" can be less than 0.
+  type?: "text" | "email" | "number" | "long" | "money" | "dollars" | "whole" | "date"; // money is typed as 9.99, and sent as 999. Dollars become millionths. "whole" can be less than 0.
   hint?: string;
   value?: string | number;
   optional?: boolean;
