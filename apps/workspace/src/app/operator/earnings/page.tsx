@@ -1,0 +1,123 @@
+import Link from "next/link";
+import { cost, dollars, priced } from "@/lib/money";
+import { askOperator } from "@/lib/operator";
+import { date } from "@/lib/texts";
+import { OperatorForm } from "../OperatorForm";
+import { Overview, ProofPage } from "../Overview";
+
+type Provider = Record<"input" | "output" | "search" | "picture", number> & { begins: string };
+type Kind = {
+  kind: string;
+  price: number;
+  average: number | null;
+  highest: number | null;
+} & Record<
+  "count" | "failed" | "cost" | "failed_cost" | "without_cost" | "text" | "average_text" | "most_text" | "searches" | "pictures" | "credits" | "brings",
+  number
+>;
+type Earnings = {
+  month: string;
+  provider: Provider | null;
+  kinds: Kind[];
+  cost: number;
+  brings: number;
+  without_cost: number;
+  money: { currency: string; minor: number }[];
+  left: number;
+};
+
+const NAMES: Record<string, string> = {
+  create_store: "New store: plan, brand, products",
+  create_brand: "Brand again",
+  create_products: "All products again",
+  create_samples: "Example products",
+  search_products: "Product search",
+  add_product: "One found product",
+  create_image: "New picture",
+  change_image: "Changed picture",
+  create_missing_images: "All missing pictures",
+  build_store: "Building a store",
+  update_store: "Making a store newer",
+  edit_store: "Design change",
+};
+const count = (value: number) => value.toLocaleString("en");
+
+function beside(month: string, step: number) {
+  const [year, number] = month.split("-").map(Number);
+  return new Date(Date.UTC(year!, number! - 1 + step, 1)).toISOString().slice(0, 7);
+}
+
+/** What AI work costs the operator, and what it brings in. */
+export default async function EarningsPage({ searchParams }: { searchParams: Promise<{ month?: string | string[] }> }) {
+  const wanted = (await searchParams).month;
+  const month = typeof wanted === "string" && /^20\d\d-(0[1-9]|1[0-2])$/.test(wanted) ? wanted : "";
+  const found = await askOperator<Earnings>(`/earnings${month && `?month=${month}`}`);
+  if ("needs" in found) return <ProofPage />;
+  const { provider, kinds, money, ...all } = found.data;
+  const name = new Date(`${all.month}-01T00:00:00Z`).toLocaleDateString("en", { month: "long", year: "numeric", timeZone: "UTC" });
+  const failed = kinds.reduce((sum, one) => sum + one.failed_cost, 0);
+  return (
+    <Overview here="Earnings" title="Earnings">
+      {!provider && <p className="notice"><strong>Your providers’ prices are missing.</strong> Type them below. The work is counted already, and gets its cost then.</p>}
+      <section className="card" aria-labelledby="month">
+        <h2 id="month">{name}</h2>
+        <p>
+          <Link href={`/operator/earnings?month=${beside(all.month, -1)}`} prefetch={false}>The month before</Link>{" · "}
+          <Link href={`/operator/earnings?month=${beside(all.month, 1)}`} prefetch={false}>The month after</Link>
+        </p>
+        <ul className="numbers">
+          <li><strong>{money.map((one) => priced(one.minor, one.currency)).join(" + ") || "$0"}</strong> Paid by owners</li>
+          <li><strong>{cost(all.cost)}</strong> Cost of AI work</li>
+          <li><strong>{cost(all.left)}</strong> Left, before the server and taxes</li>
+          <li><strong>{cost(failed)}</strong> Of the cost: failed work</li>
+        </ul>
+        {money.some((one) => one.currency !== "USD") && <p className="hint">“Left” counts only what was paid in dollars.</p>}
+        {provider && all.without_cost > 0 && <p className="hint">{count(all.without_cost)} without a cost, so the sum is too low.</p>}
+      </section>
+
+      <section className="card" aria-labelledby="kinds">
+        <h2 id="kinds">Each kind of work</h2>
+        {kinds.length === 0 && <p>No AI work in this month.</p>}
+        {kinds.length > 0 && <p>Credits are not switched on yet. The prices show what the work <em>would</em> bring in, at one cent for a credit.</p>}
+        {kinds.map((one) => (
+          <details key={one.kind}>
+            <summary>
+              {NAMES[one.kind] ?? one.kind}: {count(one.count)} {one.count === 1 ? "time" : "times"}
+              {one.average !== null && `, ${cost(one.average)} on average`}
+            </summary>
+            <table className="bill">
+              <tbody>
+                <tr><th scope="row">Price</th><td>{one.price} {one.price === 1 ? "credit" : "credits"}</td></tr>
+                <tr><th scope="row">Highest cost</th><td>{one.highest === null ? "Not known" : cost(one.highest)}</td></tr>
+                <tr><th scope="row">All of them together</th><td>{cost(one.cost)}</td></tr>
+                <tr><th scope="row">Would bring in<span className="hint">Without your own and failed work</span></th><td>{cost(one.brings)}</td></tr>
+                <tr><th scope="row">Failed</th><td>{count(one.failed)}</td></tr>
+                <tr><th scope="row">Text on average<span className="hint">In tokens, the units of your AI provider</span></th><td>{count(one.average_text)}</td></tr>
+                <tr><th scope="row">Most text</th><td>{count(one.most_text)}</td></tr>
+                <tr><th scope="row">Searches</th><td>{count(one.searches)}</td></tr>
+                <tr><th scope="row">Pictures</th><td>{count(one.pictures)}</td></tr>
+              </tbody>
+            </table>
+          </details>
+        ))}
+        <p className="hint">Answers that never arrived are missing here, because nobody told us what they used. Compare with your provider’s bill.</p>
+      </section>
+
+      <section className="card" aria-labelledby="provider">
+        <h2 id="provider">What your providers charge</h2>
+        <p>In dollars. New prices count from now, and work that already has a cost keeps it.{provider && ` These count since ${date(provider.begins)}.`}</p>
+        <OperatorForm
+          method="PUT"
+          path="/provider-costs"
+          fields={[
+            { name: "input", label: "A million tokens that the AI reads", type: "dollars", hint: "Like 0.15. Often called “input”.", value: provider ? dollars(provider.input) : undefined },
+            { name: "output", label: "A million tokens that the AI writes", type: "dollars", hint: "Like 0.60. Often called “output”.", value: provider ? dollars(provider.output) : undefined },
+            { name: "search", label: "One product search", type: "dollars", hint: "Like 0.001", value: provider ? dollars(provider.search) : undefined },
+            { name: "picture", label: "One picture", type: "dollars", hint: "Like 0.0011. Type 0 if it is free.", value: provider ? dollars(provider.picture) : undefined },
+          ]}
+          button="Save these prices"
+        />
+      </section>
+    </Overview>
+  );
+}

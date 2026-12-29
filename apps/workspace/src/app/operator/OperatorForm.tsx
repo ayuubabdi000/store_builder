@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError } from "@/lib/api";
-import { minor } from "@/lib/money";
+import { micro, minor } from "@/lib/money";
 
 export type Field = {
   name: string;
   label: string;
-  type?: "text" | "email" | "number" | "long" | "money"; // money is typed as 9.99, and sent as 999
+  type?: "text" | "email" | "number" | "long" | "money" | "dollars"; // money is typed as 9.99, and sent as 999. Dollars become millionths.
   hint?: string;
   value?: string | number;
   optional?: boolean;
@@ -38,6 +38,8 @@ const NO_PRICE: ApiError = {
   work_saved: false,
 };
 
+const NO_DOLLARS: ApiError = { ...NO_PRICE, next_action: "Type dollars, like 0.15, with at most six digits after the point." };
+
 /** One form for everything that the operator does. The page loads again afterwards. */
 export function OperatorForm({ method = "POST", path, fields = [], more, inside, button, quiet, sure }: Props) {
   const router = useRouter();
@@ -56,9 +58,9 @@ export function OperatorForm({ method = "POST", path, fields = [], more, inside,
       const value = String(data.get(name) ?? "").trim();
       if (type === "number") {
         if (value !== "") given[name] = Number(value);
-      } else if (type === "money") {
-        const amount = minor(value);
-        if (Number.isNaN(amount)) return setError(NO_PRICE);
+      } else if (type === "money" || type === "dollars") {
+        const amount = type === "money" ? minor(value) : micro(value);
+        if (Number.isNaN(amount)) return setError(type === "money" ? NO_PRICE : NO_DOLLARS);
         given[name] = amount;
       } else given[name] = value;
     }
@@ -90,7 +92,7 @@ export function OperatorForm({ method = "POST", path, fields = [], more, inside,
             ) : type === "long" ? (
               <textarea {...common} rows={3} minLength={least} maxLength={500} defaultValue={value} />
             ) : (
-              <input {...common} type={type === "money" ? "text" : type} inputMode={type === "money" ? "decimal" : undefined} min={type === "number" ? 0 : undefined} minLength={type === "number" ? undefined : least} defaultValue={value} autoComplete="off" />
+              <input {...common} type={type === "money" || type === "dollars" ? "text" : type} inputMode={type === "money" || type === "dollars" ? "decimal" : undefined} min={type === "number" ? 0 : undefined} minLength={type === "number" ? undefined : least} defaultValue={value} autoComplete="off" />
             )}
             {hint && <p id={`${common.id}-hint`} className="hint">{hint}</p>}
           </div>
