@@ -12,7 +12,7 @@ export type Limits = {
   most_places: number | null;
   grace_days: number;
 };
-type Typed = Record<"share" | "tax" | "highest_price" | "highest_month" | "most_places", string>;
+type Typed = Record<"share" | "tax" | "highest_price" | "highest_month" | "most_places" | "grace_days", string>;
 export type TypedSize = Record<keyof Size, string>;
 
 const WHOLE: ["share" | "tax" | "most_places", string, number, number][] = [
@@ -22,8 +22,10 @@ const WHOLE: ["share" | "tax" | "most_places", string, number, number][] = [
 ];
 
 /** Empty means "not decided", and is never replaced by a number of ours. Returns a text if something makes no sense. */
-export function readLimits(typed: Typed, sizes: TypedSize[], grace_days: number): Limits | string {
-  const found = { grace_days, allowed: null } as Limits;
+export function readLimits(typed: Typed, sizes: TypedSize[]): Limits | string {
+  const days = typed.grace_days.trim(); // never undecided, because owners are told a day
+  if (!/^\d{1,2}$/.test(days) || Number(days) > 60) return "The number of days is a whole number from 0 to 60.";
+  const found = { grace_days: Number(days), allowed: null } as Limits;
   for (const [name, label, least, most] of WHOLE) {
     const text = typed[name].trim();
     const value = /^\d{1,3}$/.test(text) ? Number(text) : NaN;

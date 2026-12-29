@@ -177,7 +177,7 @@ export const en = {
     states: { waiting: "being checked", confirmed: "arrived", refused: "not found" },
     why: "The reason: {why}",
     noteEnds: "Your plan ends on {date}.",
-    noteLate: "Your plan has ended. After 14 days your stores go offline.",
+    noteLate: "Your plan has ended. Your stores go offline soon.",
     noteStopped: "Your plan has ended, so your stores are offline.",
   },
   credits: {
@@ -208,7 +208,7 @@ export const en = {
     changes: [
       "AI work and publishing need a paid plan. Until that day, everything stays as it is.",
       "AI work costs credits. They come with each plan, and the price is on every button.",
-      "Without a plan, nothing is deleted. Stores that are online stay online for 14 more days.",
+      "Without a plan, nothing is deleted. Stores that are online stay online for some more days, and you read the exact day under “Your plan”.",
       "Work by hand, open orders, downloading, and leaving go on without a plan.",
       "If your paid time goes on after that day, your plan brings credits for the rest of it.",
     ],

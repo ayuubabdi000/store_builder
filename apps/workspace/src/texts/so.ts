@@ -217,7 +217,7 @@ export const so: Texts = {
     states: { waiting: "waa la hubinayaa", confirmed: "way timid", refused: "lama helin" },
     why: "Sababta: {why}",
     noteEnds: "Qorshahaagu wuxuu dhammaanayaa {date}.",
-    noteLate: "Qorshahaagu wuu dhammaaday. 14 maalmood kaddib dukaamadaadu way xirmayaan.",
+    noteLate: "Qorshahaagu wuu dhammaaday. Dukaamadaadu dhowaan way xirmayaan.",
     noteStopped: "Qorshahaagu wuu dhammaaday, markaa dukaamadaadu way xiran yihiin.",
   },
   credits: {
@@ -248,7 +248,7 @@ export const so: Texts = {
     changes: [
       "Shaqada AI iyo daabacaaddu waxay u baahan yihiin qorshe la bixiyay. Ilaa maalintaas wax walba sidoodii ayay ahaanayaan.",
       "Shaqada AI waxay ku kacdaa dhibco. Waxay la yimaadaan qorshe kasta, qiimuhuna wuxuu ku qoran yahay badhan kasta.",
-      "Qorshe la'aan waxba lama tirtiro. Dukaamada online ka ah waxay sii ahaanayaan 14 maalmood oo kale.",
+      "Qorshe la'aan waxba lama tirtiro. Dukaamada online ka ah waxay sii ahaanayaan dhowr maalmood oo kale, maalinta saxda ahna waxaad ka akhrinaysaa “Qorshahaaga”.",
       "Shaqada gacanta, dalabyada furan, soo dejinta, iyo ka tagiddu way socdaan qorshe la'aan.",
       "Haddii wakhtigaaga la bixiyay uu maalintaas ka dib sii socdo, qorshahaagu wuxuu keenayaa dhibco inta ka hadhay.",
     ],

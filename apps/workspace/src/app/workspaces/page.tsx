@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "Your stores" };
 const progress = (store: WorkspaceListItem) => {
   if (store.delete_at) return `Deleted on ${date(store.delete_at)}`;
   if (store.closed_for.length > 0) return "Offline";
+  if (store.server_lost) return "Cannot be opened now";
   if (store.store_status === "live") return "Online";
   if (store.store_status !== "draft") return "Store created";
   return store.brief_submitted ? "Brief submitted" : "Brief not finished";

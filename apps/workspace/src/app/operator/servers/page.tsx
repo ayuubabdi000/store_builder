@@ -34,7 +34,7 @@ type Order = {
   approved_at: string | null;
   can: ("approve" | "end" | "found" | "again")[]; // what only the operator can do now
 };
-type Entry = { turn: number; at: string; what: string; amount: number; free_after: number; why?: string; by?: string };
+type Entry = { turn: number; at: string; what: string; amount: number; free_after: number; why?: string; by?: string; can_give_back: boolean };
 type Servers = {
   provider: "off" | "pretend" | "hostinger";
   on: boolean;
@@ -45,6 +45,7 @@ type Servers = {
   costs: Record<"each_month" | "this_month", number>;
   orders: Order[];
   waiting: { email: string; at: string; paid: boolean }[];
+  unpaid: { email: string; days: number }[]; // full days online that nobody has paid for
   entries: Entry[];
 };
 
@@ -60,7 +61,7 @@ const STATES: Record<Server["state"], string> = {
 const TROUBLES: Record<string, string> = {
   memory: "Its memory is more than 80 percent full, so it gets no new stores.",
   disk: "Its disk is more than 80 percent full, so it gets no new stores.",
-  silent: "It has not answered for more than 5 minutes, so it gets no new stores. Look at it with your provider.",
+  silent: "It has not answered for more than 5 minutes, so it gets no new stores. After 15 minutes, its stores move to free places on other servers. Look at it with your provider.",
   size: "It has less memory than you typed. Add the same address again with the right number.",
   test: "The invented store did not work there. Add the same address again, and run its script once more.",
 };
@@ -122,10 +123,12 @@ function OneServer({ one }: { one: Server }) {
 /** What only the operator can say. Nothing in here sends an order by itself. */
 function OrderButtons({ one }: { one: Order }) {
   const path = `/servers/orders/${one.id}`;
+  const renewal = one.kind === "renew";
+  const most = dollars(one.needed);
   return (
     <>
       {one.can.includes("approve") && (
-        <OperatorForm path={`${path}/approve`} more={{ needed: one.needed }} button={`Yes, buy it for at most ${dollars(one.needed)}`} sure={`This goes past your limits, for this one order: at most ${dollars(one.needed)} for three months. The provider charges the payment method in your account there. Buy it?`} />
+        <OperatorForm path={`${path}/approve`} more={{ needed: one.needed }} button={`Yes, ${renewal ? "renew" : "buy"} it for at most ${most}`} sure={`This goes past your limits, for this one order: at most ${most} for ${renewal ? "one more month" : "three months"}. The provider charges the payment method in your account there. ${renewal ? "Renew" : "Buy"} it?`} />
       )}
       {one.can.includes("found") && (
         <>
@@ -136,8 +139,8 @@ function OrderButtons({ one }: { one: Order }) {
       {one.can.includes("end") && (
         <OperatorForm
           path={`${path}/end`}
-          button={one.state === "waits" ? "No, do not buy it" : "Nothing was bought"}
-          sure={one.state === "waits" ? "Then nothing is bought, and you are not asked again for a day. Is that right?" : "Have you looked into your account there? If a server was bought after all, another one could be bought now. Was really nothing bought?"}
+          button={one.state === "waits" ? `No, do not ${renewal ? "renew" : "buy"} it` : `Nothing was ${renewal ? "paid" : "bought"}`}
+          sure={renewal ? (one.state === "waits" ? "Then this server and its stores end on the day until which it is paid, unless you renew it yourself. Is that right?" : "Have you looked into your account there? If it was renewed after all, it could be paid twice now. Was really nothing paid?") : one.state === "waits" ? "Then nothing is bought, and you are not asked again for a day. Is that right?" : "Have you looked into your account there? If a server was bought after all, another one could be bought now. Was really nothing bought?"}
           quiet
         />
       )}
@@ -157,7 +160,7 @@ export default async function ServersPage({ searchParams }: { searchParams: Prom
   const before = typeof wanted === "string" && /^[1-9]\d{0,8}$/.test(wanted) ? wanted : "";
   const found = await askOperator<Servers>(`/servers${before && `?before=${before}`}`);
   if ("needs" in found) return <ProofPage />;
-  const { provider, on, missing, limits, servers, money, costs, orders, waiting, entries } = found.data;
+  const { provider, on, missing, limits, servers, money, costs, orders, waiting, unpaid, entries } = found.data;
   const last = entries.at(-1);
   return (
     <Overview here="Servers" title="Servers">
@@ -175,6 +178,16 @@ export default async function ServersPage({ searchParams }: { searchParams: Prom
             {waiting.map((one) => (
               <li key={one.email}><strong>{one.email}</strong><span>{one.paid ? "Has paid" : "Has not paid yet"}, waits since {day(one.at)}</span></li>
             ))}
+          </ul>
+        </section>
+      )}
+
+      {unpaid.length > 0 && (
+        <section className="card" aria-labelledby="unpaid">
+          <h2 id="unpaid">Time that nobody has paid for</h2>
+          <p>Stores stayed online after the plan had ended. It is only for you to know, and nobody is charged for it.</p>
+          <ul className="plain-list">
+            {unpaid.map((one) => <li key={one.email}><strong>{one.email}</strong><span>{one.days} {one.days === 1 ? "day" : "days"}</span></li>)}
           </ul>
         </section>
       )}
@@ -203,6 +216,7 @@ export default async function ServersPage({ searchParams }: { searchParams: Prom
                 <strong>{ENTRIES[one.what] ?? one.what}: {dollars(one.amount)}</strong>
                 {one.why && <span>{one.why}</span>}
                 <span className="hint">{day(one.at)} · {dollars(one.free_after)} free afterwards</span>
+                {one.can_give_back && <OperatorForm path={`/servers/money/${one.turn}/back`} button="I gave this payment back" sure={`Only this note changes: ${dollars(one.amount)} are taken out of the money for servers. Store Builder sends no money. Have you given the payment back to the owner yourself?`} quiet />}
               </li>
             ))}
           </ul>
@@ -254,7 +268,6 @@ export default async function ServersPage({ searchParams }: { searchParams: Prom
         <h3>Your limits</h3>
         <p>You decide each of them. Nothing outside of them is bought without your yes. An empty field means “not decided”.</p>
         <LimitsForm limits={limits} on={on} />
-        <p className="hint">After a plan ends, its stores stay online for {limits.grace_days} more days.</p>
       </section>
 
       <section className="card" aria-labelledby="add">

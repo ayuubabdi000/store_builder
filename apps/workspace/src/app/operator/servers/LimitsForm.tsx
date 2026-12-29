@@ -13,6 +13,7 @@ const FIELDS = [
   ["highest_price", "At most for one server in a month, in dollars", "With tax, like 24.99."],
   ["highest_month", "At most for all servers in one calendar month, in dollars", "With tax, new servers and renewals together."],
   ["most_places", "At most how many stores on one server", "1 to 50. A smaller server gets fewer. One with 8 GB has room for 6."],
+  ["grace_days", "How many days stores stay online after a plan has ended", "0 to 60. It also moves the day for plans that have ended already. Owners get an email 7 days and 1 day before."],
 ] as const;
 const SIZE = [
   ["item_id", "Name of the server’s size and price"],
@@ -36,14 +37,15 @@ export function LimitsForm({ limits, on }: { limits: Limits; on: boolean }) {
     highest_price: limits.highest_price === null ? "" : money(limits.highest_price),
     highest_month: limits.highest_month === null ? "" : money(limits.highest_month),
     most_places: String(limits.most_places ?? ""),
+    grace_days: String(limits.grace_days),
   };
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const text = (name: string) => String(data.get(name) ?? "");
-    const typed = { share: text("share"), tax: text("tax"), highest_price: text("highest_price"), highest_month: text("highest_month"), most_places: text("most_places") };
-    const body = readLimits(typed, sizes, limits.grace_days);
+    const typed = { share: text("share"), tax: text("tax"), highest_price: text("highest_price"), highest_month: text("highest_month"), most_places: text("most_places"), grace_days: text("grace_days") };
+    const body = readLimits(typed, sizes);
     if (typeof body === "string") {
       setState("");
       return setError({ code: "invalid_input", message: "Nothing was saved.", next_action: body, work_saved: false });

@@ -84,11 +84,11 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
       {content.url && (
         <section className="card" aria-labelledby="online">
           <h2 id="online" ref={headline} tabIndex={-1}>
-            {closed ? "Your store is offline" : content.is_example ? "Published as practice" : "Your store is online"}
+            {closed ? "Your store is offline" : content.server_lost ? "Your store cannot be opened now" : content.is_example ? "Published as practice" : "Your store is online"}
           </h2>
           {!closed && !content.is_example ? (
             <>
-              <p>Version {content.live_version} is open to everybody. This is its link:</p>
+              <p>{content.server_lost ? "Its link stays the same:" : `Version ${content.live_version} is open to everybody. This is its link:`}</p>
               <StoreLink url={content.url} name={name} />
             </>
           ) : (
@@ -162,6 +162,16 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
                 <button type="button" className="quiet" onClick={() => setClosing(true)}>Take offline…</button>
               </div>
             ))}
+        </section>
+      )}
+
+      {content.server_lost && !closed && (
+        <section className="card" aria-labelledby="server-lost">
+          <h2 id="server-lost">What has happened</h2>
+          <p role="status">
+            <strong>Its server does not answer.</strong> All places on our other servers are taken. Your store opens again by itself, as
+            soon as its server is back or there is a place. Nothing is lost, and you do not have to do anything.
+          </p>
         </section>
       )}
 

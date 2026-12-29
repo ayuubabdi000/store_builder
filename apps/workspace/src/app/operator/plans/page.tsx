@@ -150,7 +150,7 @@ export default async function PlansPage() {
           <>
             <p>
               {begins ? <strong>Credits begin on {date(begins)}. </strong> : "No day is chosen, so everything stays as it is. "}
-              From that day on, AI work and publishing need a paid plan. {people} a store and no plan. Their stores then stay online for 14 more days.
+              From that day on, AI work and publishing need a paid plan. {people} a store and no plan. Their stores then stay online for as many days as you set under “Servers”.
             </p>
             <p>Owners read about it at once in their workspace. If you have an email service, they also get a message 30, 7, and 1 day before.</p>
             <OperatorForm

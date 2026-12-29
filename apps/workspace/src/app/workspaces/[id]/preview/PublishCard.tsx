@@ -40,6 +40,13 @@ export function PublishCard({ path, name, version, online, publishing, problem }
       </section>
     );
   if (!online?.url || online.closed_for.length > 0) return null;
+  if (online.server_lost)
+    return (
+      <section className="card" aria-labelledby="server-lost">
+        <h2 id="server-lost">Your store cannot be opened now</h2>
+        <p role="status"><strong>Its server does not answer.</strong> It opens again by itself, and its link stays the same. <Link href={`${path}/deploy`}>Read more</Link></p>
+      </section>
+    );
   const newest = online.live_version === version;
   return (
     <section className="card" aria-labelledby="online">
