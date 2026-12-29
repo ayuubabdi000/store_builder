@@ -19,7 +19,7 @@
 | You set prices and give credits | ✅ | 2 of 2 | With a warning when work costs more than 30 percent of what it brings in |
 | Owners from before | ✅ | 2 of 2 | You choose the day on your page "Plans", at least 30 days ahead |
 | Prices and an example for everybody | ✅ | 2 of 2 | The example takes one of your 6 places |
-| Final checks | ⬜ | 0 of 6 | |
+| Final checks | 🔨 | 2 of 6 | Download, deleting, and speed are done. The browser tests did not run completely. |
 
 ## Proven or Not
 
