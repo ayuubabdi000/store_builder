@@ -335,7 +335,7 @@ operator can change without a new version.
 
 | ID | Requirement | It is met when | Story |
 |----|-------------|----------------|-------|
-| **FR-301** | An owner MUST confirm their email address before they can publish a store. | Without it, publishing is refused on the server too. | 1 |
+| **FR-301** | An owner MUST confirm their email address before they can publish a store. | Without it, publishing is refused on the server too. **Ends on the day of credits (009, FR-808).** | 1 |
 | **FR-302** | An owner MUST be able to set a new password with a link that works once and for ***60 minutes***. | A used or old link is refused, and says so. | 1 |
 | **FR-303** | No public page may reveal whether an email address has an account. | Registering and asking for a link give the same answer for a used and an unused address. | 1 |
 | **FR-304** | An owner MUST be able to change the password and the email address, after typing the present password. | A wrong password changes nothing. A new address counts only after it is confirmed. | 1 |
