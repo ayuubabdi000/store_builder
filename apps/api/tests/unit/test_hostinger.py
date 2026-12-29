@@ -1,6 +1,6 @@
 """What we use of Hostinger, and each way in which it can fail (010, FR-912, NFR-901, NFR-904).
 
-Written before the adapter (T843), from the official description 11.2.0. Nothing here has a key,
+Written from the official description 11.2.0. Nothing here has a key,
 reaches the internet, or can buy anything.
 """
 
@@ -16,9 +16,7 @@ from typing import Any
 import httpx
 import pytest
 
-# T844 builds it, and takes this line away. Then a missing adapter is an error again.
-pytest.importorskip("store_builder.hosting.hostinger", reason="T844 is not built yet")
-
+from store_builder.hosting import hostinger
 from store_builder.hosting.base import (
     ProviderAway,
     ProviderRefused,
@@ -26,8 +24,6 @@ from store_builder.hosting.base import (
     Unclear,
 )
 from store_builder.hosting.hostinger import Hostinger
-
-from store_builder.hosting import hostinger
 from tests.fakes.hostinger import (
     ACTION,
     CATALOG,
@@ -355,6 +351,26 @@ async def test_a_name_on_a_later_page_is_found() -> None:
     assert [dict(asked.url.params).get("page", "1") for asked in fake.asked] == ["1", "2"]
 
 
+@pytest.mark.parametrize("change", [{"name": None}, {"content": None}, {"id": "325"}, {"id": -1}])
+async def test_a_script_that_cannot_be_read(change: dict[str, Any]) -> None:
+    for wrong in (paged({**SCRIPT, **change}), paged("x"), {"data": [SCRIPT]}, {"meta": {}}):
+        one, fake = service(wrong)
+        with pytest.raises(ProviderAway):
+            await one.add_script("sb-0123456789ab", "#!/bin/bash")
+        assert len(fake.asked) == 1  # nothing is added on top of what is not understood
+    missing = {name: value for name, value in SCRIPT.items() if name not in change}
+    one, _ = service(paged(missing))
+    with pytest.raises(ProviderAway):
+        await one.add_script("sb-0123456789ab", "#!/bin/bash")
+
+
+async def test_a_list_that_never_ends() -> None:
+    one, fake = service(paged(total=5))
+    with pytest.raises(ProviderAway):
+        await one.add_script("sb-0123456789ab", "#!/bin/bash")
+    assert len(fake.asked) == 1
+
+
 async def test_a_script_that_is_too_long() -> None:
     one, fake = service()
     with pytest.raises(ProviderRefused):
@@ -401,6 +417,14 @@ async def test_a_firewall_with_other_doors_is_not_used() -> None:
     for rules in ([ssh], [RULE, ssh], [{**RULE, "source_detail": "198.51.100.1"}]):
         one, fake = service(paged({**FIREWALL, "rules": rules}))
         with pytest.raises(ProviderRefused):
+            await one.close_doors(17923, MAIN)
+        assert len(fake.asked) == 1
+
+
+async def test_a_firewall_that_cannot_be_read() -> None:
+    for change in ({"rules": None}, {"rules": ["x"]}, {"rules": {}}, {"name": 5}, {"id": None}):
+        one, fake = service(paged({**FIREWALL, **change}))
+        with pytest.raises(ProviderAway):
             await one.close_doors(17923, MAIN)
         assert len(fake.asked) == 1
 

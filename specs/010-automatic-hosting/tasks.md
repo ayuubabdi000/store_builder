@@ -52,7 +52,7 @@ description: "Tasks for automatic hosting"
 ## Phase 5: A Server Is Bought, User Story 2 (P1)
 
 - [x] T843 [P] [US2] Write tests for the adapter against answers written as in the official description: each answer in `contracts/hostinger.md`, 429, and that no other call exists, in `TESTS/unit/test_hostinger.py` · FR-912, NFR-901, NFR-904
-- [ ] T844 [US2] Build `API/hosting/base.py`, `API/hosting/hostinger.py`, and `API/hosting/pretend.py` with mistakes on demand, and take the line `importorskip` out of `TESTS/unit/test_hostinger.py` · FR-912, NFR-904 · *After* T823, T843 · *Then*: tests cannot reach the real address
+- [x] T844 [US2] Build `API/hosting/base.py`, `API/hosting/hostinger.py`, and `API/hosting/pretend.py` with mistakes on demand · FR-912, NFR-904 · *After* T823, T843 · *Then*: tests cannot reach the real address
 - [ ] T845 [P] [US2] Write tests for the six conditions, each broken alone, and for a yes with and without money, in `TESTS/integration/test_hosting_limits.py` · FR-913, FR-929
 - [ ] T872 [US2] Save the provider's offers every hour in DM `hosting_offers`, in `API/hosting/offers.py` and the worker · FR-908, FR-910 · *After* T844 · *Then*: no page needs the token, and old prices are not used
 - [ ] T846 [US2] Build `API/hosting/approval.py` and the cost of 3 months with taxes · FR-910, FR-913, FR-929 · *After* T831, T845, T872
