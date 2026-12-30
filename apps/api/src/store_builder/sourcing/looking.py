@@ -114,7 +114,9 @@ def after_answer(
         return Found({"$set": {"look_at": NEVER}, "$unset": there}, {"changed": {}})
     if listing.price_minor is None or listing.currency != source["cost_currency"]:
         return Found({"$set": {"look_at": now + EVERY}, "$unset": there})
-    known = {name: value for name, value in (source.get("facts") or {}).items() if name != "at"}
+    # A day of delivery from an earlier answer would be wrong by now.
+    kept = (source.get("facts") or {}).items()
+    known = {name: value for name, value in kept if name not in ("at", "delivery")}
     facts = listing.facts.or_else(Facts.model_validate(known)).model_dump(exclude_none=True)
     fresh: Record = {
         "looked_at": now,

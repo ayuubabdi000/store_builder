@@ -306,3 +306,31 @@ def test_a_weight_is_read_and_never_guessed() -> None:
     assert [grams(one) for one in (0.35, 2, 0.0001)] == [350, 2000, 1]
     for unknown in (None, 0, -1, "0.35", True, 1001, float("nan")):
         assert grams(unknown) is None
+
+
+async def test_the_smallest_order_in_a_search_of_1688() -> None:
+    """Seen in real answers on 2026-12-30. So nobody pays for the details of what is too much."""
+    offers = [
+        {**OFFER, "offer_id": str(number), "min_order": least}
+        for number, least in enumerate((1, 200, None), start=1)
+    ]
+    found = await answering({"items": offers}).search_text("1688", "case", None)
+    assert [one.min_quantity for one in found] == [1, 200, None]
+    few = await answering({"items": offers}).search_text("1688", "case", 100)
+    assert [one.listing_id for one in few] == ["1", "3"]  # what is not known stays
+
+
+async def test_a_supplier_without_reviews_is_unknown_and_not_bad() -> None:
+    """As real answers write it: zero stars from nobody, and nothing at all."""
+    reviews = {"reviews": {"score": 0, "count": 0}, "delivery_estimate": None}
+    [found] = await answering({"products": [{**FULL, **reviews}]}).search_text(
+        "alibaba", "case", None
+    )
+    assert found.facts.score is None and found.facts.count is None
+    details = {
+        **ANSWERS["/alibaba/v1/product"],
+        "supplier": {"name": "S", "rating": None, "rated_orders": None},
+        "packaging": {"size_cm": None, "weight_kg": None, "volume": None},
+    }
+    listing = await answering(details).get_details("alibaba", "1")
+    assert listing and listing.facts == Facts() and listing.weight_grams is None
