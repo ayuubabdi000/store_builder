@@ -36,7 +36,7 @@ description: "Tasks for better sourcing"
 - [x] T882 [US1] Add `only_verified` and `only_ready` with `not_searched` to the search in `API/marketplace/routes.py` and `jobs.py` · FR-1004 · *After* T881
 - [x] T883 [US1] Show facts, reason, both choices, "not known", and "The marketplace says this, and we have not checked it" in `PAGES/products/search/` and `PAGES/products/ProductCard.tsx` · FR-1001, FR-1004 to FR-1006 · *After* T882
 - [x] T884 [US1] Keep answers for 24 hours (DM `search_answers`), and count paid calls (DM `search_use`), with tests in `TESTS/integration/test_kept_searches.py` · FR-1019, FR-1020 · *After* T873, T878 · *Then*: two owners with the same words cause one call, and neither can notice the other
-- [ ] T885 [US1] **Needs the owner's yes**, because it needs real answers: up to 40 calls. Prepare 20 recorded searches, with the old and the new order side by side and unnamed, in `docs/scores/`, for a person to choose from · SC-1001 · *After* T880
+- [x] T885 [US1] **Needs the owner's yes**, because it needs real answers: up to 40 calls. Prepare 20 recorded searches, with the old and the new order side by side and unnamed, in `docs/scores/`, for a person to choose from · SC-1001 · *After* T880 · **Prepared on 2026-12-30** with 40 calls. SC-1001 stays open until a person has chosen.
 
 **Checkpoint**: can go to GitHub by itself.
 
