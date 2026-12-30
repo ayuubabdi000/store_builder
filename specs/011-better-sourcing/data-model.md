@@ -22,6 +22,14 @@ Migration `0042_sourcing.py`. It only adds, so the version before still works. A
 | `now_minor` | above 0 | The newest supplier's price. `cost_minor` stays what it was when the owner last agreed. |
 | `gone_since` | date | The first 404 |
 
+Migration `0043_looks.py` adds three more:
+
+| Field | Rule | What |
+|-------|------|------|
+| `title` | 1 to 300 characters | In the marketplace, for R7. Missing for products from before: the first look writes it down. |
+| `asking` | true, or missing | The owner waits for a look now |
+| `now_variant_costs` | as `variant_costs` | The newest prices of the versions, as far as their names are still the same |
+
 ## New collections that belong to a store
 
 They go into `STORE_COLLECTIONS`, the owner's download, and deleting (FR-1021).
@@ -76,5 +84,7 @@ They go into `STORE_COLLECTIONS`, the owner's download, and deleting (FR-1021).
 | Not found again, on another day | `gone`, and no more looks until the owner asks |
 | Another product (R7) | `changed`, and nothing is compared |
 | No answer | Nothing changes. The next look is in 6 hours. |
+| An answer that nobody can read | Nothing changes. The next look is in 7 days, because it was paid for. |
+| Something that was told before does not hold any more | Its open note goes away |
 
-"I have seen it" for `dearer` takes `now_minor` over into `cost_minor`. The selling price stays.
+What a product costs is always counted with `now_minor`. "I have seen it" for `dearer` and `loss` takes it over into `cost_minor`, with which the next looks are compared. For `changed`, it means that the product is right, so its new title counts. After `gone` or `changed`, nothing is looked at before the owner acts. The selling price always stays.

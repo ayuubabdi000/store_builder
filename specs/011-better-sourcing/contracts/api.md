@@ -4,10 +4,10 @@
 
 | Call | Does |
 |------|------|
-| `GET /sourcing` | `margin`, `kilo_minor`, `kilo_currency`, `customs`, `currencies`, `rates_day`, and `changes` that are not seen |
+| `GET /sourcing` | `margin`, `kilo_minor`, `kilo_currency`, `customs`, `currencies`, `revision`, and `rates_day` |
 | `PUT /sourcing` | The first four, each a number or nothing, with `revision`. 409 `changed_elsewhere`. |
 | `PUT /products/{product_id}/costs` | `own_minor`, `own_currency`, `shipping_minor`, `shipping_currency`, `customs`, `other_minor`, `weight_grams`. Nothing means: as for the whole store. |
-| `POST /products/{product_id}/look` | Looks now. 409 `looked_today`, `looks_used_up`, or `no_supplier`; 503 `search_unavailable`, and then it does not count as today's. |
+| `POST /products/{product_id}/look` | Asks for a look now, and answers 202 with all products. Only the worker reaches the marketplace, so the page waits while `looking` is true. 409 `looked_today`, `looks_used_up`, `no_supplier`, or `no_plan`. Without an answer of the marketplace, it does not count as today's. |
 | `POST /sourcing/changes/{change_id}/seen` | Also takes the new supplier's price over (data-model.md) |
 
 `GET /products` gets, for the owner only, in `private`: `facts`, `reason`, and `looked_at`. Beside it is `costs`, because a product without a supplier can have costs too. For helpers, it is `null`. `given` is what the owner said about this product:
@@ -17,6 +17,8 @@
  "price_without_tax": 1500, "earned": null, "at_least_lost": null, "first_order": 48000,
  "suggested": 1440, "weight_grams": 300, "weight_from": "marketplace", "rate": "0.149009", "rate_day": "2026-12-29", "price": 1500, "given": {"own_minor": null}}
 ```
+
+`costs` also has `changes` that are not seen (`id`, `what`, `because`, `before_minor`, `after_minor`, `currency`, `at`), `looked_at`, `gone_since`, `looking`, and `can_look`. `GET /notes` has `suppliers`: how many changes each store of this owner has.
 
 `null` means "not known", and never zero. For helpers, `private` has only `photo_url` and `photo_rights_confirmed`, which they need for pictures.
 
@@ -41,7 +43,7 @@ A helper who is not the owner gets no amount: 409 `below_cost_for_owner`, "Ask t
 
 | Call | Does |
 |------|------|
-| `GET /search-use` | `searches`, `looks`, `looks_a_month`, and the same of last month |
+| `GET /search-use` | `now` and `before` (last month), each with `month`, `searches`, `looks`, and `looks_a_month` |
 | `PUT /search-use` | `looks_a_month`. 0 switches the looks off. |
 
 ## Emails

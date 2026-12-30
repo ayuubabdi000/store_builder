@@ -61,12 +61,12 @@ description: "Tasks for better sourcing"
 
 **Goal**: the owner hears about it before it costs money. **Independent test**: one price rises, one product disappears, one message.
 
-- [ ] T896 [P] [US3] Write tests for dearer, a loss through the supplier or the money, gone once and twice, another product, no answer, credits used up, two workers, a stop in the middle, offline stores, and the monthly limit, in `TESTS/integration/test_price_looks.py` · FR-1014 to FR-1019, SC-1004, SC-1005
-- [ ] T897 [US3] Build the weekly look in `API/sourcing/looking.py` and the worker, with DM `product_sources.look_at`, `.looked_at`, `.now_minor`, `.gone_since` and `source_changes.what`, `.because`, `.before_minor`, `.after_minor` · FR-1014 to FR-1017 · *After* T884, T889, T892, T896 · *Then*: no selling price and no product ever changes by it
-- [ ] T898 [US3] Build "look now" and "seen" in `API/sourcing/routes.py`, with DM `product_sources.asked_at` and `source_changes.seen_at` · FR-1018 · *After* T897
-- [ ] T899 [US3] Send `supplier_changed` at most once a day (DM `source_changes.told_at`), in `API/mail/texts.py` and `API/sourcing/looking.py`, and add the texts to `docs/somali-texts.md` · FR-1015 · *After* T897
-- [ ] T900 [US3] Show changes, "last looked at", and "look now" in `PAGES/products/`, and a note in the frame through `GET /notes` · FR-1015, FR-1018 · *After* T898
-- [ ] T901 [US3] Let the operator read the use and set DM `settings.looks_a_month`, in `API/operator/searching.py` and on the page `apps/workspace/src/app/operator/earnings/` · FR-1019 · *After* T884, T897
+- [x] T896 [P] [US3] Write tests for dearer, a loss through the supplier or the money, gone once and twice, another product, no answer, credits used up, two workers, a stop in the middle, offline stores, and the monthly limit, in `TESTS/integration/test_price_looks.py` · FR-1014 to FR-1019, SC-1004, SC-1005
+- [x] T897 [US3] Build the weekly look in `API/sourcing/looking.py` and the worker, with DM `product_sources.look_at`, `.looked_at`, `.now_minor`, `.gone_since` and `source_changes.what`, `.because`, `.before_minor`, `.after_minor` · FR-1014 to FR-1017 · *After* T884, T889, T892, T896 · *Then*: no selling price and no product ever changes by it
+- [x] T898 [US3] Build "look now" and "seen" in `API/sourcing/routes.py`, with DM `product_sources.asked_at` and `source_changes.seen_at` · FR-1018 · *After* T897
+- [x] T899 [US3] Send `supplier_changed` at most once a day (DM `source_changes.told_at`), in `API/mail/texts.py` and `API/sourcing/looking.py`, and add the texts to `docs/somali-texts.md` · FR-1015 · *After* T897
+- [x] T900 [US3] Show changes, "last looked at", and "look now" in `PAGES/products/`, and a note in the frame through `GET /notes` · FR-1015, FR-1018 · *After* T898
+- [x] T901 [US3] Let the operator read the use and set DM `settings.looks_a_month`, in `API/operator/searching.py` and on the page `apps/workspace/src/app/operator/earnings/` · FR-1019 · *After* T884, T897
 
 ## Phase 6: Final checks
 

@@ -80,6 +80,8 @@ earned   = selling price now, without its tax - cost
 
 - **Decision**: a side loop in the worker, every 10 minutes, at most ***5*** products each time. It takes approved products of stores that are online and whose plan runs, longest ago first, and writes down that it took one **before** it asks. So two workers never pay for the same look, and a stop loses at most one.
 - If the service says that the credits are used up, it rests for a day. The alarm "search" exists already.
+- A loss is news only if there was none with the price that the owner knows and the rates of the last look. If it is the money and not the supplier, rates older than 7 days are not believed.
+- The operator's own stores need no plan.
 - "Look now" of an owner asks for a fresh answer (`fresh=1`). The weekly look does not need it.
 
 ## R10. The same search twice
