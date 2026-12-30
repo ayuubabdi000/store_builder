@@ -372,7 +372,7 @@ operator can change without a new version.
 | **FR-335** | The operator MUST be able to invite people and to open or close sign-up without a new version. | It works within a minute. "Closed" is the setting at the start. | 7 |
 | **FR-336** | With open sign-up, accounts that are not confirmed MUST NOT start AI work, searches, or pictures, and are deleted after ***7 days***. | A test makes 100 of them, and nothing is used. | 7 |
 | **FR-337** | Protection against fake accounts MUST NOT shut out people who share one internet address. | 50 people from one address within an hour can sign up. | 7 |
-| **FR-338** | The sign-up page MUST say that shoppers cannot pay yet, and that orders are tests. | It is visible before the first field. | 7 |
+| **FR-338** | The sign-up page MUST say that a new store takes only test orders, and that shoppers can pay once the operator has allowed it (changed on 2026-12-30, because allowed stores take real orders). | It is visible before the first field. | 7 |
 | **FR-339** | Sign-up, sign-in, account, legal pages, and emails MUST exist in Somali and English. A person can switch at any time, and the choice is remembered. | Each of these pages and emails exists in both languages, and a Somali speaker has approved the Somali text. | 1, 4 |
 | **FR-340** | A store's contact page MUST be able to show a phone or WhatsApp number, only if the owner enters one. | It says that Store Builder takes no part in a sale agreed there. Removing the number removes it from the store within a minute. | 4 |
 
