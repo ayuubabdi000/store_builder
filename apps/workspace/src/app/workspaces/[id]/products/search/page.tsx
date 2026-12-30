@@ -20,7 +20,7 @@ export default async function SearchPage({ params }: { params: Promise<{ id: str
         Your products
       </Link>
       <h1>Find products</h1>
-      <p className="lead">Search Alibaba and 1688, and choose what you want to sell.</p>
+      <p className="lead">Search Alibaba, and choose what you want to sell.</p>
       {catalog.plan_confirmed ? (
         <SearchWork
           path={path}

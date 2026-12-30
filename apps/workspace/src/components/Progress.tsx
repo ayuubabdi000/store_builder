@@ -12,7 +12,7 @@ const stepNames: Record<string, string> = {
   product: "Finding products and writing about them",
   review_content: "Checking that everything fits together",
   samples: "Writing example products",
-  search: "Searching the marketplaces",
+  search: "Searching Alibaba",
   add_product: "Preparing this product",
   create_image: "Creating a picture. This can take a minute.",
   create_missing_images: "Creating your pictures one by one. They appear below.",

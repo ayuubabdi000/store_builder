@@ -23,6 +23,7 @@ type Props = {
 };
 
 const KINDS = ["search_products", "add_product"];
+// Searches from before 2026-12-30 can still show products of 1688. New ones ask only Alibaba.
 const places = { alibaba: "Alibaba", "1688": "1688" };
 
 export function SearchWork({ path, currency, categories, firstJob, firstSearch }: Props) {
@@ -36,7 +37,6 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
   const [byPhoto, setByPhoto] = useState(false);
   const [words, setWords] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
-  const [place, setPlace] = useState("");
   const [price, setPrice] = useState("");
   const [quantity, setQuantity] = useState("");
   const [verified, setVerified] = useState(false);
@@ -46,7 +46,6 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
   const { latest, photo_search } = content;
   const unfinished = Boolean(isUnfinished(job));
   const failure = failureOf(job, KINDS);
-  const never1688 = place === "1688"; // it says neither of the two
   const searchFailed = latest?.status === "failed" || latest?.status === "cancelled";
 
   async function search(event: FormEvent) {
@@ -61,22 +60,17 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
     setProblems(wrong);
     if (Object.keys(wrong).length > 0) return;
     const filters = {
-      ...(place && { marketplaces: place }),
       ...(price.trim() && { highest_price_minor: minor(price) }),
       ...(quantity.trim() && { max_quantity: Number(quantity) }),
-      ...(verified && !never1688 && { only_verified: true }),
-      ...(ready && !never1688 && { only_ready: true }),
+      ...(verified && { only_verified: true }),
+      ...(ready && { only_ready: true }),
     };
     const query = new URLSearchParams(
       Object.entries(filters).map(([key, value]) => [key, String(value)]),
     );
     const failed = byPhoto
       ? await act("POST", `/product-searches/photo?${query}`, photo, priceOf("search_products"))
-      : await act("POST", "/product-searches", {
-          ...filters,
-          ...(place && { marketplaces: [place] }),
-          words,
-        }, priceOf("search_products"));
+      : await act("POST", "/product-searches", { ...filters, words }, priceOf("search_products"));
     setProblems(failed?.fields ?? {});
   }
 
@@ -150,14 +144,6 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
           <p>Searching with a photo is not available right now. You can search with words.</p>
         )}
         <div className="pair filters">
-          <div className="field">
-            <label htmlFor="place">Marketplace</label>
-            <select id="place" value={place} onChange={(event) => setPlace(event.target.value)}>
-              <option value="">Alibaba and 1688</option>
-              <option value="alibaba">Alibaba</option>
-              <option value="1688">1688</option>
-            </select>
-          </div>
           {filter("price", `Supplier’s price up to (${currency})`, price, setPrice, "decimal")}
           {filter("quantity", "Smallest order up to", quantity, setQuantity, "numeric")}
           <button type="submit" disabled={busy || unfinished || (byPhoto && !photo_search)}>
@@ -165,11 +151,10 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
             <Price kind="search_products" />
           </button>
         </div>
-        <fieldset className="checks" disabled={never1688} aria-describedby="only-hint">
+        <fieldset className="checks">
           <legend>Only show</legend>
-          <label className="check"><input type="checkbox" checked={verified && !never1688} onChange={(event) => setVerified(event.target.checked)} /> Verified suppliers</label>
-          <label className="check"><input type="checkbox" checked={ready && !never1688} onChange={(event) => setReady(event.target.checked)} /> Products that are ready to ship</label>
-          <p id="only-hint" className="hint">Only Alibaba says this. If you choose one of them, 1688 is not searched.</p>
+          <label className="check"><input type="checkbox" checked={verified} onChange={(event) => setVerified(event.target.checked)} /> Verified suppliers</label>
+          <label className="check"><input type="checkbox" checked={ready} onChange={(event) => setReady(event.target.checked)} /> Products that are ready to ship</label>
         </fieldset>
       </form>
 
@@ -193,7 +178,7 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
         <p className="card" role="status">
           <span>
             <strong>Nothing was found.</strong> Try fewer or simpler words, a higher price, or a
-            larger first order.{latest.not_searched.length > 0 && " You can also search without “Only show”, and then 1688 is searched too."}
+            larger first order.
           </span>
         </p>
       )}
@@ -211,9 +196,8 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
             </div>
           </div>
           <p className="hint">
-            The best come first: how well they fit your search, and what is known about the supplier. The marketplaces say these
+            The best come first: how well they fit your search, and what is known about the supplier. Alibaba says these
             things, and <strong>we have not checked them</strong>. Only you see them.
-            {latest.not_searched.length > 0 && " 1688 was not searched, because it does not say what you asked for."}
           </p>
           <RatesNote day={latest.rates_day} />
           <ul className="products finds">
