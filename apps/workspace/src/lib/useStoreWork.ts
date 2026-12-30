@@ -56,7 +56,8 @@ export function useStoreWork<T>(path: string, address: string, firstJob: Job | u
     const result = await callApi(method, `${path}${target}`, body, price);
     // A store that waits for a place has done what was asked. The page then says so.
     if (result.ok || result.error.code === "waiting_for_server") await refresh();
-    else if (!result.error.fields) setError(result.error);
+    // What would be lost is a question, which the page asks where the button was.
+    else if (!result.error.fields && !result.error.losses) setError(result.error);
     setBusy(false);
     return result.ok ? null : result.error;
   }

@@ -1,6 +1,8 @@
 """The one error format every API response uses (FR-036)."""
 
 import logging
+from collections.abc import Sequence
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -18,6 +20,7 @@ class ErrorBody(BaseModel):
     next_action: str
     job_id: str | None = None
     fields: dict[str, str] | None = None
+    losses: list[dict[str, Any]] | None = None  # what the owner would lose. Only for them.
 
 
 class AppError(Exception):
@@ -33,6 +36,7 @@ class AppError(Exception):
         work_saved: bool = False,
         job_id: str | None = None,
         fields: dict[str, str] | None = None,
+        losses: Sequence[dict[str, Any]] | None = None,
     ) -> None:
         super().__init__(code)
         self.status = status
@@ -43,6 +47,7 @@ class AppError(Exception):
             work_saved=work_saved,
             job_id=job_id,
             fields=fields,
+            losses=list(losses) if losses else None,
         )
 
 

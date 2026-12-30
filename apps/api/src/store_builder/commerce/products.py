@@ -8,7 +8,7 @@ import hashlib
 import re
 import unicodedata
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
@@ -30,6 +30,7 @@ from store_builder.core.errors import AppError, not_found
 from store_builder.core.events import new_event
 from store_builder.images.storage import placeholder, supplier_photo_withdrawn
 from store_builder.jobs.queue import FAILURES, job_running, unfinished_job
+from store_builder.marketplace.base import Facts
 from store_builder.marketplace.catalog import (
     MAX_OPTIONS,
     MAX_VARIANTS,
@@ -38,6 +39,8 @@ from store_builder.marketplace.catalog import (
     has_size,
     read_sizes,
 )
+from store_builder.sourcing.costs import Numbers, first_order, suggested, worst
+from store_builder.sourcing.losses import ask_before_loss, by_product, numbers_of, price_changed
 from store_builder.trust.checking import check_products
 from store_builder.workspaces.access import Workspace
 from store_builder.workspaces.names import ChangedBy, Names, changed_by, names_of
@@ -45,6 +48,7 @@ from store_builder.workspaces.names import ChangedBy, Names, changed_by, names_o
 router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["products"])
 MAKES_PRODUCTS = ("create_store", "create_products", "create_samples", "add_product")
 MOST = 100
+A_DAY = timedelta(hours=24)
 ACTIVE: Record = {"status": {"$ne": "archived"}}
 ARCHIVE: Record = {"$set": {"status": "archived"}}
 Availability = Literal["available", "unavailable"]
@@ -101,6 +105,7 @@ class Content(Strict):
 class Edit(Content):
     revision: int  # the one on screen, so that a newer change is never overwritten
     no_sizes: bool = False  # the owner says that no size is needed
+    loss_agreed: int | None = None  # the sum of all losses that they have read
 
 
 class Sizes(Strict):
@@ -115,6 +120,7 @@ class PhotoRights(Strict):
 
 class Approval(Strict):
     version: str = Field(max_length=64)  # what was on screen
+    loss_agreed: int | None = None
 
 
 # What an owner sees
@@ -124,8 +130,15 @@ class VariantView(Variant):
     id: UUID
 
 
-class SourceView(Strict):
-    """Private. No public route may return it."""
+class PhotoView(Strict):
+    """What helpers need for pictures. Who sells it, and for how much, is only for the owner."""
+
+    photo_url: str | None
+    photo_rights_confirmed: bool
+
+
+class SourceView(PhotoView):
+    """Private. No public route may return it, and no helper gets it."""
 
     marketplace: str
     listing_id: str
@@ -134,8 +147,59 @@ class SourceView(Strict):
     cost_minor: int
     cost_currency: str
     min_quantity: int | None
-    photo_url: str | None
-    photo_rights_confirmed: bool
+    facts: Facts
+    reason: str | None  # why it was chosen, if the owner did not choose it
+
+
+class OwnCosts(Strict):
+    """What the owner says about one product. It comes before everything else (011, FR-1008)."""
+
+    own_minor: Annotated[int, Field(ge=0, le=100_000_000)] | None = None
+    own_currency: str | None = None
+    shipping_minor: Annotated[int, Field(ge=0, le=100_000_000)] | None = None  # for one piece
+    shipping_currency: str | None = None
+    customs: Annotated[int, Field(ge=0, le=200)] | None = None
+    other_minor: Annotated[int, Field(ge=0, le=100_000_000)] | None = None
+    weight_grams: Annotated[int, Field(ge=1, le=1_000_000)] | None = None
+
+
+class SourceChange(Strict):
+    """Something at the supplier that the owner has not seen yet (011, FR-1015)."""
+
+    id: UUID
+    what: Literal["dearer", "loss", "gone", "changed"]
+    because: Literal["supplier", "money"] | None = None
+    before_minor: int | None = None
+    after_minor: int | None = None
+    currency: str | None = None
+    at: datetime
+
+
+class CostView(Strict):
+    """Of one piece of the version that earns least. None means "not known", and never zero."""
+
+    piece: int | None
+    shipping: int | None
+    customs: int | None
+    other: int
+    known: int  # all known parts together
+    complete: bool
+    price: int  # what a shopper pays now
+    price_without_tax: int
+    earned: int | None  # only if everything is known. Below zero, it is lost.
+    at_least_lost: int | None  # if the known parts alone are more than the price
+    first_order: int | None  # what the supplier wants for the smallest order
+    suggested: int | None
+    weight_grams: int | None
+    weight_from: Literal["marketplace", "owner"] | None
+    rate: str | None
+    rate_day: str | None
+    given: OwnCosts
+    changes: list[SourceChange]
+    looked_at: datetime | None  # the last clear answer of the marketplace
+    gone_since: datetime | None  # the marketplace did not find it any more
+    looking: bool  # the owner waits for one now
+    can_look: bool  # it has a supplier, and nobody has asked today
 
 
 class Lowered(Strict):
@@ -169,7 +233,8 @@ class ProductView(Strict):
     needs_size: bool
     notes: list[str]
     image_id: UUID | None  # a picture that the owner kept
-    private: SourceView | None
+    private: SourceView | PhotoView | None
+    costs: CostView | None  # only for the owner
 
 
 class CategoryView(Strict):
@@ -311,16 +376,84 @@ def catalog_version(products: Sequence[Record]) -> str:
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()
 
 
-def _source_view(source: Record) -> SourceView:
-    names = set(SourceView.model_fields) - {"photo_rights_confirmed"}
+def _facts_of(source: Record) -> Facts:
+    """All unknown for products from before."""
+    kept = source.get("facts") or {}
+    return Facts.model_validate({name: kept.get(name) for name in Facts.model_fields})
+
+
+def may_ask(source: Record, now: datetime) -> bool:
+    """Whether the owner may have this supplier's price looked at again: once a day (FR-1018)."""
+    last = source.get("asked_at")
+    return last is None or last <= now - A_DAY
+
+
+def _source_view(source: Record, helper: Record | None) -> SourceView | PhotoView:
+    kind = PhotoView if helper else SourceView
+    names = set(kind.model_fields) - {"photo_rights_confirmed"}
     confirmed = source.get("photo_rights_confirmed_at") is not None
-    return SourceView.model_validate(
-        {**{name: source.get(name) for name in names}, "photo_rights_confirmed": confirmed}
+    now = source.get("now_minor", source["cost_minor"])
+    return kind.model_validate(
+        {
+            **{name: source.get(name) for name in names},
+            "photo_rights_confirmed": confirmed,
+            **({} if helper else {"facts": _facts_of(source), "cost_minor": now}),
+        }
     )
 
 
-def _product_view(product: Record, source: Record | None, names: Names) -> ProductView:
-    costs = asked(product)[None]
+def _cost_view(
+    product: Record,
+    source: Record | None,
+    own: Record | None,
+    numbers: Numbers,
+    changes: Sequence[Record],
+) -> CostView:
+    now = {key: one.now for key, one in asked(product).items()}
+    left, currency = worst(product, source, own, numbers, now), product["currency"]
+    costs, given = left.costs, own or {}
+    count = (source or {}).get("min_quantity")
+    same = ("piece", "shipping", "customs", "other", "known", "complete", "weight_grams")
+    return CostView(
+        **{name: getattr(costs, name) for name in same},
+        weight_from=costs.weight_from,
+        rate=costs.rate,
+        rate_day=costs.rate_day,
+        price=left.price,
+        price_without_tax=left.net,
+        earned=left.left if costs.complete else None,
+        at_least_lost=-left.left if left.left < 0 and not costs.complete else None,
+        first_order=first_order(numbers, currency, left.amount, count) if count else None,
+        suggested=(
+            suggested(
+                numbers, currency, left.amount, costs, tax_free=product.get("tax_free", False)
+            )
+            if left.amount
+            else None
+        ),
+        given=OwnCosts(**{name: given[name] for name in OwnCosts.model_fields if name in given}),
+        changes=[
+            SourceChange(
+                id=one["_id"],
+                **{k: one[k] for k in SourceChange.model_fields if k in one},
+            )
+            for one in changes
+        ],
+        looked_at=(source or {}).get("looked_at"),
+        gone_since=(source or {}).get("gone_since"),
+        looking=(source or {}).get("asking", False),
+        can_look=source is not None and may_ask(source, datetime.now(UTC)),
+    )
+
+
+def _product_view(
+    product: Record,
+    source: Record | None,
+    names: Names,
+    helper: Record | None,
+    costs: CostView | None,
+) -> ProductView:
+    price = asked(product)[None]
     same = ("name", "description", "category", "price_minor", "currency", "availability", "source")
     return ProductView(
         **{key: product[key] for key in same},
@@ -333,24 +466,31 @@ def _product_view(product: Record, source: Record | None, names: Names) -> Produ
         changed=changed_by(product, names),
         tax_free=product.get("tax_free", False),
         lowered=Lowered(**product["lowered"]) if "lowered" in product else None,
-        now_minor=costs.now,
-        usual_minor=costs.usual,
+        now_minor=price.now,
+        usual_minor=price.usual,
         needs_size="size" in product.get("needs", []),
         image_id=product["image"]["ref"] if product["image"].get("kind") == "image" else None,
-        private=_source_view(source) if source else None,
+        private=_source_view(source, helper) if source else None,
+        costs=costs,
     )
 
 
-async def view_catalog(store: StoreData) -> CatalogView:
+async def view_catalog(store: StoreData, helper: Record | None) -> CatalogView:
+    """`helper` is the person who asks, if they are not the owner. It has to be said each time, so
+    that no new page shows them a supplier by accident (FR-047)."""
     brief = await store.find_one("briefs", {}) or {}
     plan = (brief.get("summary") or {}).get("plan") or {}
     products = await active_products(store)
-    sources = {
-        s["product_id"]: s
-        for s in await store.find(
-            "product_sources", {"product_id": {"$in": [p["_id"] for p in products]}}, limit=MOST * 3
-        )
-    }
+    sources = await by_product(store, "product_sources", products)
+    costs: dict[UUID, CostView] = {}
+    if helper is None:
+        numbers, own = await numbers_of(store), await by_product(store, "product_costs", products)
+        news: dict[UUID, list[Record]] = {}
+        for one in await store.find("source_changes", {"open": True}, limit=MOST * 4):
+            news.setdefault(one["product_id"], []).append(one)
+        for one in products:
+            key = one["_id"]
+            costs[key] = _cost_view(one, sources.get(key), own.get(key), numbers, news.get(key, []))
     names = await names_of(store)
     drafts = [p for p in products if p["status"] == "draft"]
     retiring = _retired(products)
@@ -379,7 +519,10 @@ async def view_catalog(store: StoreData) -> CatalogView:
         ],
         questions=[SizeQuestion(category=c, products=names) for c, names in questions.items()],
         blocked_by=_blockers(staying, bool(questions), currency),
-        products=[_product_view(p, sources.get(p["_id"]), names) for p in products],
+        products=[
+            _product_view(p, sources.get(p["_id"]), names, helper, costs.get(p["_id"]))
+            for p in products
+        ],
     )
 
 
@@ -426,7 +569,7 @@ async def find_product_of(store: StoreData, product_id: str) -> Record:
 
 @router.get("/products")
 async def read(workspace: Workspace) -> CatalogView:
-    return await view_catalog(workspace.store)
+    return await view_catalog(workspace.store, workspace.helper)
 
 
 @router.post("/products", status_code=201)
@@ -441,7 +584,7 @@ async def add(body: Content, workspace: Workspace) -> CatalogView:
     except DuplicateRecord:
         raise _changed() from None  # another product took the same address just now
     await check_products(store)
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)
 
 
 @router.patch("/products/{product_id}")
@@ -461,6 +604,9 @@ async def edit(product_id: str, body: Edit, workspace: Workspace, user: CurrentU
             "End the discount first, or choose a higher price.",
             work_saved=True,
         )
+    new = {**old, **fields, "currency": currency}
+    if price_changed(old, new):
+        await ask_before_loss(store, [new], helper=workspace.helper, agreed=body.loss_agreed)
     now = datetime.now(UTC)
     changes = {
         **fields,
@@ -479,7 +625,7 @@ async def edit(product_id: str, body: Edit, workspace: Workspace, user: CurrentU
     if saved is None:
         raise _changed()
     await check_products(store)
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)
 
 
 @router.delete("/products/{product_id}")
@@ -488,7 +634,7 @@ async def remove(product_id: str, workspace: Workspace) -> CatalogView:
     await check_not_making(store)
     product = await find_product_of(store, product_id)
     await store.update_one("products", {"_id": product["_id"]}, ARCHIVE)
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)
 
 
 @router.post("/products/sizes")
@@ -514,7 +660,7 @@ async def answer_sizes(body: Sizes, workspace: Workspace) -> CatalogView:
         same = {"_id": product["_id"], "revision": product["revision"]}
         if await store.update_one("products", same, {"$set": changes}) is None:
             raise _changed()
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)
 
 
 def with_sizes(product: Record, sizes: list[str]) -> Record:
@@ -551,7 +697,7 @@ async def confirm_photo(product_id: str, body: PhotoRights, workspace: Workspace
         )
     except ConditionFailed:
         raise _changed() from None
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)
 
 
 @router.post("/catalog/approve")
@@ -563,9 +709,9 @@ async def approve(body: Approval, workspace: Workspace, user: CurrentUser) -> Ca
     products = await active_products(store)
     if catalog_version(products) != body.version:
         if await store.find_one("approvals", {"subject_type": "catalog", "subject_id": subject}):
-            return await view_catalog(store)  # approved by an earlier click
+            return await view_catalog(store, workspace.helper)  # approved by an earlier click
         raise _changed()
-    view = await view_catalog(store)
+    view = await view_catalog(store, workspace.helper)
     if view.blocked_by:
         raise AppError(
             409,
@@ -576,6 +722,8 @@ async def approve(body: Approval, workspace: Workspace, user: CurrentUser) -> Ca
         )
     if view.approved:
         return view
+    drafts = [one for one in products if one["status"] == "draft"]
+    await ask_before_loss(store, drafts, helper=workspace.helper, agreed=body.loss_agreed)
     now = datetime.now(UTC)
     approval = {
         "_id": uuid4(),
@@ -597,8 +745,7 @@ async def approve(body: Approval, workspace: Workspace, user: CurrentUser) -> Ca
             {"$set": {"status": "approved", "replaces": False}},
             required=True,
         )
-        for p in products
-        if p["status"] == "draft"
+        for p in drafts
     ]
     try:
         await store.save_together(
@@ -612,4 +759,4 @@ async def approve(body: Approval, workspace: Workspace, user: CurrentUser) -> Ca
     except ConditionFailed:
         raise _changed() from None
     await check_products(store)
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)

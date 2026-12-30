@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { RuleNotes } from "@/components/RuleNotes";
-import type { Catalog, Job, RuleQuestion, Workspace } from "@/lib/api";
+import type { Catalog, Job, RuleQuestion, Sourcing, Workspace } from "@/lib/api";
 import { load, loadIfPossible, requireUser } from "@/lib/session";
 import { ProductsWork } from "./ProductsWork";
 
@@ -15,6 +15,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ id: s
     load<Catalog>(`${path}/products`),
     loadIfPossible<RuleQuestion[]>(`${path}/reviews`),
   ]);
+  const sourcing = workspace.helps === null ? await load<Sourcing>(`${path}/sourcing`) : null;
   return (
     <main className="page products-page">
       <h1>Products</h1>
@@ -23,7 +24,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ id: s
         that.
       </p>
       <RuleNotes path={path} first={questions} />
-      <ProductsWork path={path} helps={workspace.helps !== null} firstJob={jobs[0]} firstCatalog={catalog} />
+      <ProductsWork path={path} helps={workspace.helps !== null} firstJob={jobs[0]} firstCatalog={catalog} sourcing={sourcing} />
     </main>
   );
 }

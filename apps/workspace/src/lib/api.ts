@@ -39,6 +39,74 @@ export type Receipts = {
   }[];
 };
 
+/** What an owner would lose. They are asked before it is saved. */
+export type Loss = {
+  product_id: string;
+  name: string;
+  currency: string;
+  lost_minor: number;
+  pieces: number; // of the order on which so much is lost
+  complete: boolean; // if not, it is at least so much
+  rate_day: string | null;
+};
+
+/** The owner's numbers for a whole store. Nothing means "not known", and zero means free. */
+export type Sourcing = {
+  margin: number | null;
+  kilo_minor: number | null;
+  kilo_currency: string | null;
+  customs: number | null;
+  revision: number;
+  currencies: string[];
+  rates_day: string;
+};
+
+/** Something at a supplier that the owner has not seen yet. */
+export type SupplierChange = {
+  id: string;
+  what: "dearer" | "loss" | "gone" | "changed";
+  because: "supplier" | "money" | null; // of a loss
+  before_minor: number | null;
+  after_minor: number | null;
+  currency: string | null;
+  at: string;
+};
+
+/** Of one piece of the version that earns least. Nothing means "not known", and never zero. */
+export type Costs = {
+  piece: number | null;
+  shipping: number | null;
+  customs: number | null;
+  other: number;
+  known: number;
+  complete: boolean;
+  price: number;
+  price_without_tax: number;
+  earned: number | null;
+  at_least_lost: number | null;
+  first_order: number | null;
+  suggested: number | null;
+  weight_grams: number | null;
+  weight_from: "marketplace" | "owner" | null;
+  rate: string | null;
+  rate_day: string | null;
+  changes: SupplierChange[];
+  looked_at: string | null; // the last clear answer
+  gone_since: string | null; // the marketplace did not find it any more
+  looking: boolean; // the owner waits for an answer now
+  can_look: boolean;
+  /** What the owner said about this product. It comes before everything else. */
+  given: {
+    own_minor: number | null;
+    own_currency: string | null;
+    shipping_minor: number | null;
+    shipping_currency: string | null;
+    customs: number | null;
+    other_minor: number | null;
+    weight_grams: number | null;
+  };
+};
+
 export type Codes = { currency: string; codes: DiscountCode[]; lowered: number };
 
 /** What a table would change. Nothing is saved yet. */
@@ -400,16 +468,32 @@ export type Product = ProductContent & {
   held: boolean; // kept from shoppers, because of our rules
   notes: string[];
   image_id: string | null;
-  private: {
-    marketplace: string;
-    url: string | null;
-    supplier_name: string | null;
-    cost_minor: number;
-    cost_currency: string;
-    min_quantity: number | null;
-    photo_url: string | null;
-    photo_rights_confirmed: boolean;
-  } | null;
+  /** Helpers only get what they need for pictures. */
+  private: ((Supplier | object) & { photo_url: string | null; photo_rights_confirmed: boolean }) | null;
+  costs: Costs | null; // nothing for helpers
+};
+
+/** What the marketplace says. Nothing (null) means "not known", and never "no". */
+export type SupplierFacts = {
+  verified: boolean | null;
+  ready_to_ship: boolean | null;
+  years: number | null;
+  score: number | null; // stars in hundredths
+  count: number | null;
+  response: number | null; // percent
+  on_time: number | null;
+  delivery: string | null;
+};
+
+export type Supplier = {
+  facts: SupplierFacts;
+  reason: string | null; // why it was chosen, if the owner did not choose it
+  marketplace: string;
+  url: string | null;
+  supplier_name: string | null;
+  cost_minor: number;
+  cost_currency: string;
+  min_quantity: number | null;
 };
 
 export type Catalog = {
@@ -435,6 +519,7 @@ export type SearchResult = {
   suggested_price_minor: number | null;
   min_quantity: number | null;
   supplier_name: string | null;
+  facts: SupplierFacts;
   url: string | null;
   photo_url: string | null;
   added: boolean;
@@ -449,6 +534,8 @@ export type ProductSearch = {
     by_photo: boolean;
     is_example: boolean;
     currency: string;
+    rates_day: string;
+    not_searched: ("alibaba" | "1688")[]; // it does not say what was asked for
     results: SearchResult[];
   } | null;
 };
@@ -684,6 +771,7 @@ export type ApiError = {
   work_saved: boolean;
   job_id?: string;
   fields?: Record<string, string>;
+  losses?: Loss[]; // with "below_cost"
 };
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };

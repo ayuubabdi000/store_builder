@@ -7,6 +7,7 @@ from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 
+from store_builder.core.database import AnswerData
 from store_builder.deployments.base import Publisher
 from store_builder.images.download import fetch_photo
 from store_builder.marketplace.base import MarketplaceSearch
@@ -34,6 +35,7 @@ class Services:
     design_usage_limit: int = 250_000  # for a job that changes how a store looks
     search_limit: int = 30  # marketplace calls for each job, because each one costs money
     public_api_url: str = ""
+    answers: AnswerData | None = None  # searches of today, and how many were paid for
     images: ImageModel | None = None  # None while pictures are turned off
     fetch_photo: Callable[[str], Awaitable[bytes]] = fetch_photo
     sandboxes: SandboxProvider | None = None  # where a store is built and checked

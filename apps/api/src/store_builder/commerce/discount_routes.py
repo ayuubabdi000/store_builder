@@ -11,12 +11,20 @@ from store_builder.agents.schemas import Strict
 from store_builder.auth.routes import CurrentUser
 from store_builder.commerce.codes import plain_word
 from store_builder.commerce.lowering import lowest, pushed
-from store_builder.commerce.products import ACTIVE, CatalogView, find_product_of, view_catalog
+from store_builder.commerce.products import (
+    ACTIVE,
+    CatalogView,
+    active_products,
+    find_product_of,
+    view_catalog,
+)
 from store_builder.core.database import DuplicateRecord, Record
 from store_builder.core.errors import AppError, not_found
+from store_builder.sourcing.losses import ask_before_loss
 from store_builder.workspaces.access import Workspace
 
 router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["discounts"])
+LOSS = {"loss_agreed"}  # the sum of all losses that the owner has read. It is not kept.
 LONGEST = timedelta(days=366)
 MOST_CODES = 100
 
@@ -26,6 +34,7 @@ class Time(Strict):
     value: int = Field(ge=1, le=100_000_000)
     begins: AwareDatetime
     ends: AwareDatetime
+    loss_agreed: int | None = None
 
     @model_validator(mode="after")
     def fits(self) -> Self:
@@ -53,18 +62,20 @@ async def lower_price(
             "Choose a sum that is smaller than the price.",
             fields={"value": "Choose a sum that is smaller than the price."},
         )
+    new = {**product, "lowered": body.model_dump(exclude=LOSS)}
+    await ask_before_loss(store, [new], helper=workspace.helper, agreed=body.loss_agreed)
     await store.update_one(
         "products",
         {"_id": product["_id"], **ACTIVE},
         {
             "$set": {
-                "lowered": body.model_dump(),
+                "lowered": new["lowered"],
                 "changed": {"user_id": user.id, "at": now},
             },
             "$push": pushed(product, now),
         },
     )
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)
 
 
 @router.delete("/products/{product_id}/lowered")
@@ -77,7 +88,7 @@ async def usual_price(product_id: str, workspace: Workspace) -> CatalogView:
             {"_id": product["_id"], **ACTIVE},
             {"$unset": {"lowered": ""}, "$push": pushed(product, datetime.now(UTC))},
         )
-    return await view_catalog(store)
+    return await view_catalog(store, workspace.helper)
 
 
 class Rules(Time):
@@ -132,6 +143,19 @@ async def _view(workspace: Workspace) -> CodesView:
     )
 
 
+async def _ask(workspace: Workspace, body: Rules) -> None:
+    """A code counts for every product, so all of them are looked at."""
+    if body.on:
+        products = await active_products(workspace.store)
+        await ask_before_loss(
+            workspace.store,
+            products,
+            helper=workspace.helper,
+            agreed=body.loss_agreed,
+            code=body.model_dump(),
+        )
+
+
 @router.get("/codes")
 async def codes(workspace: Workspace) -> CodesView:
     return await _view(workspace)
@@ -145,8 +169,9 @@ async def add_code(body: NewCode, workspace: Workspace) -> CodesView:
             409, "too_many_codes", f"A store can have at most {MOST_CODES} codes.",
             "Change an old one instead.", work_saved=True,
         )  # fmt: skip
+    await _ask(workspace, body)
     record: Record = {
-        "_id": uuid4(), **body.model_dump(), "used": 0, "revision": 1,
+        "_id": uuid4(), **body.model_dump(exclude=LOSS), "used": 0, "revision": 1,
         "created_at": datetime.now(UTC),
     }  # fmt: skip
     try:
@@ -165,10 +190,11 @@ async def change_code(code_id: UUID, body: ChangedCode, workspace: Workspace) ->
     store = workspace.store
     if await store.find_one("codes", {"_id": code_id}) is None:
         raise not_found()
+    await _ask(workspace, body)
     saved = await store.update_one(
         "codes",
         {"_id": code_id, "revision": body.revision},
-        {"$set": {**body.model_dump(), "revision": body.revision + 1}},
+        {"$set": {**body.model_dump(exclude=LOSS), "revision": body.revision + 1}},
     )
     if saved is None:
         raise AppError(

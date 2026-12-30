@@ -36,6 +36,7 @@ KINDS = (
     "credits_7",
     "credits_1",
     "room",
+    "supplier_changed",
 )
 # kind: (subject, text). {link} is a one-time link, and {home} the address of Store Builder.
 TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
@@ -202,6 +203,12 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Hello,\n\nthe web address of one of your stores has led elsewhere for a day. Shoppers "
             "find your store at its old address again. Did you forget to pay for the address, or "
             "change where it leads?\n\nLook at it under “Publish”: {home}/workspaces\n",
+        ),
+        "supplier_changed": (
+            "Something has changed at your suppliers",
+            "Hello,\n\nsomething has changed at the supplier of at least one of your products. "
+            "Open your store, and look at “Products”: {home}/workspaces\n\nWe have changed nothing "
+            "in your store. You decide what to do. This message comes at most once a day.\n",
         ),
         "real_decided": (
             "An answer about real orders",
@@ -387,6 +394,13 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "hagayay. Macaamiishu waxay mar kale dukaankaaga ka helayaan ciwaankiisii hore. Ma "
             "ilowday inaad bixiso, mise waad beddeshay halka uu u hagayo?\n\nKa eeg “Publish”: "
             "{home}/workspaces\n",
+        ),
+        "supplier_changed": (
+            "Wax baa iska beddelay alaab-qeybiyeyaashaada",
+            "Salaan,\n\nwax baa iska beddelay alaab-qeybiyaha ugu yaraan mid ka mid ah "
+            "alaabtaada. Fur dukaankaaga oo eeg “Products”: {home}/workspaces\n\nWaxba kama "
+            "beddelin dukaankaaga. Adiga ayaa go'aansanaya waxa la samaynayo. Farriintani ugu "
+            "badnaan hal mar ayay maalintii timaaddaa.\n",
         ),
         "real_decided": (
             "Jawaab ku saabsan dalabyada dhabta ah",

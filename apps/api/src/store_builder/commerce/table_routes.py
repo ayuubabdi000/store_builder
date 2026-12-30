@@ -51,6 +51,7 @@ from store_builder.core.database import (
     StoreData,
 )
 from store_builder.core.errors import AppError
+from store_builder.sourcing.losses import ask_before_loss, price_changed
 from store_builder.trust.checking import check_products
 from store_builder.workspaces.access import Workspace
 
@@ -322,6 +323,7 @@ async def save(
     mark: Annotated[str, Query(pattern=r"^[0-9a-f]{64}$")],
     known: Literal["change", "leave"],
     user: CurrentUser,
+    loss_agreed: Annotated[int | None, Query(ge=1)] = None,
 ) -> Saved:
     """Saves the right rows. New products are suggestions, which the owner still approves."""
     store, now = workspace.store, datetime.now(UTC)
@@ -348,6 +350,10 @@ async def save(
         records.append(record)
         stock += [{"product_id": record["_id"], **one} for one in _stock(found, record)]
     updates = [(f, o) for f, o in pairs if o and known == "change" and _differs(f, o, pieces)]
+    # What new products cost is not known yet. They are asked about before they are approved.
+    news = [{**old, **fields_of(found.content, old)} for found, old in updates]
+    repriced = [new for new, (_, old) in zip(news, updates, strict=True) if price_changed(old, new)]
+    await ask_before_loss(store, repriced, helper=workspace.helper, agreed=loss_agreed)
     for found, old in updates:
         change, counted = _update(found, old, currency, pieces, now, user.id)
         changes += change

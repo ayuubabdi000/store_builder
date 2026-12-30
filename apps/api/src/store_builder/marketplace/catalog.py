@@ -5,6 +5,7 @@ Code does the arithmetic and checks every claim. No model is used here.
 
 import re
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from itertools import product as combinations
 from statistics import median
@@ -17,7 +18,7 @@ ODD_PRICE = 3  # times the usual price of the category
 MAX_VARIANTS, MAX_OPTIONS, MAX_ATTRIBUTES = 50, 3, 20
 SIZE = "Size"
 
-# Units for one US dollar. Good enough for a suggestion that the owner checks.
+# Units for one US dollar. They count until sourcing/rates.py has read newer ones.
 RATES_DATE = "2026-12-23"
 RATES = {
     "USD": Decimal(1),
@@ -33,23 +34,52 @@ RATES = {
     "CNY": Decimal("6.711"),
 }
 
+
+@dataclass(frozen=True)
+class Rates:
+    """What one US dollar was worth on one day."""
+
+    day: str
+    units: Mapping[str, Decimal]
+
+    def exact(self, minor: int, source: str, target: str) -> Decimal | None:
+        """Not rounded, because only the caller knows in which direction."""
+        if source not in self.units or target not in self.units:
+            return None
+        if source == target:
+            return Decimal(minor)
+        return minor * self.units[target] / self.units[source]
+
+    def text(self, source: str, target: str) -> str | None:
+        """For reading, with six digits that count."""
+        rate = self.exact(1, source, target)
+        return None if rate is None else f"{rate:.6g}"
+
+
+FIRST_RATES = Rates(RATES_DATE, RATES)
+
 # Prices
 
 
-def exchange_rate(source: str, target: str) -> Decimal | None:
-    if source not in RATES or target not in RATES:
-        return None
-    return (RATES[target] / RATES[source]).quantize(Decimal("0.000001"))
+def exchange_rate(source: str, target: str, rates: Rates = FIRST_RATES) -> Decimal | None:
+    rate = rates.exact(1, source, target)
+    return None if rate is None else rate.quantize(Decimal("0.000001"))
 
 
-def convert(minor: int, source: str, target: str) -> int | None:
-    rate = exchange_rate(source, target)
+def convert(minor: int, source: str, target: str, rates: Rates = FIRST_RATES) -> int | None:
+    rate = exchange_rate(source, target, rates)
     return None if rate is None else _whole(minor * rate)
 
 
-def suggest_price(cost_minor: int, source: str, target: str, lowest_minor: int = 1) -> int | None:
+def suggest_price(
+    cost_minor: int,
+    source: str,
+    target: str,
+    lowest_minor: int = 1,
+    rates: Rates = FIRST_RATES,
+) -> int | None:
     """The supplier's price x the multiplier, raised to the bottom of the planned range."""
-    rate = exchange_rate(source, target)
+    rate = exchange_rate(source, target, rates)
     return None if rate is None else max(_whole(cost_minor * rate * MULTIPLIER), lowest_minor, 1)
 
 
@@ -85,6 +115,7 @@ def suitable(
     currency: str,
     highest_minor: int | None = None,
     max_quantity: int | None = None,
+    rates: Rates = FIRST_RATES,
 ) -> list[Candidate]:
     """Leaves out duplicates and everything that breaks the owner's limits."""
     kept: list[Candidate] = []
@@ -95,7 +126,7 @@ def suitable(
         if (
             same in seen
             or listing in seen
-            or not within_limits(item, currency, highest_minor, max_quantity)
+            or not within_limits(item, currency, highest_minor, max_quantity, rates)
         ):
             continue
         seen |= {same, listing}
@@ -104,11 +135,15 @@ def suitable(
 
 
 def within_limits(
-    item: Candidate, currency: str, highest_minor: int | None, max_quantity: int | None
+    item: Candidate,
+    currency: str,
+    highest_minor: int | None,
+    max_quantity: int | None,
+    rates: Rates = FIRST_RATES,
 ) -> bool:
     if item.price_minor is None:
         return False
-    price = suggest_price(item.price_minor, item.currency, currency)
+    price = suggest_price(item.price_minor, item.currency, currency, rates=rates)
     if price is None or (highest_minor is not None and price > highest_minor):
         return False
     return max_quantity is None or (item.min_quantity or 1) <= max_quantity

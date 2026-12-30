@@ -8,6 +8,8 @@ import { Notice } from "@/components/Notice";
 import { Photo } from "@/components/Photo";
 import { Price, usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
+import { RatesNote } from "@/components/RatesNote";
+import { SupplierFacts } from "@/components/SupplierFacts";
 import { failureOf, isUnfinished, type Job, type ProductSearch, type SearchResult } from "@/lib/api";
 import { minor, money } from "@/lib/money";
 import { useStoreWork } from "@/lib/useStoreWork";
@@ -37,11 +39,14 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
   const [place, setPlace] = useState("");
   const [price, setPrice] = useState("");
   const [quantity, setQuantity] = useState("");
+  const [verified, setVerified] = useState(false);
+  const [ready, setReady] = useState(false);
   const [category, setCategory] = useState(categories[0] ?? "");
   const [problems, setProblems] = useState<Record<string, string>>({});
   const { latest, photo_search } = content;
   const unfinished = Boolean(isUnfinished(job));
   const failure = failureOf(job, KINDS);
+  const never1688 = place === "1688"; // it says neither of the two
   const searchFailed = latest?.status === "failed" || latest?.status === "cancelled";
 
   async function search(event: FormEvent) {
@@ -59,6 +64,8 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
       ...(place && { marketplaces: place }),
       ...(price.trim() && { highest_price_minor: minor(price) }),
       ...(quantity.trim() && { max_quantity: Number(quantity) }),
+      ...(verified && !never1688 && { only_verified: true }),
+      ...(ready && !never1688 && { only_ready: true }),
     };
     const query = new URLSearchParams(
       Object.entries(filters).map(([key, value]) => [key, String(value)]),
@@ -158,6 +165,12 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
             <Price kind="search_products" />
           </button>
         </div>
+        <fieldset className="checks" disabled={never1688} aria-describedby="only-hint">
+          <legend>Only show</legend>
+          <label className="check"><input type="checkbox" checked={verified && !never1688} onChange={(event) => setVerified(event.target.checked)} /> Verified suppliers</label>
+          <label className="check"><input type="checkbox" checked={ready && !never1688} onChange={(event) => setReady(event.target.checked)} /> Products that are ready to ship</label>
+          <p id="only-hint" className="hint">Only Alibaba says this. If you choose one of them, 1688 is not searched.</p>
+        </fieldset>
       </form>
 
       {error && <Notice error={error} />}
@@ -180,7 +193,7 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
         <p className="card" role="status">
           <span>
             <strong>Nothing was found.</strong> Try fewer or simpler words, a higher price, or a
-            larger first order.
+            larger first order.{latest.not_searched.length > 0 && " You can also search without “Only show”, and then 1688 is searched too."}
           </span>
         </p>
       )}
@@ -197,7 +210,12 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
               </select>
             </div>
           </div>
-          <p className="hint">Supplier details are private. Shoppers never see them.</p>
+          <p className="hint">
+            The best come first: how well they fit your search, and what is known about the supplier. The marketplaces say these
+            things, and <strong>we have not checked them</strong>. Only you see them.
+            {latest.not_searched.length > 0 && " 1688 was not searched, because it does not say what you asked for."}
+          </p>
+          <RatesNote day={latest.rates_day} />
           <ul className="products finds">
             {latest.results.map((result) => (
               <li key={`${result.marketplace}/${result.listing_id}`} className="product">
@@ -218,6 +236,7 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
                   )}
                   <p className="hint">Smallest order: {result.min_quantity ?? "not listed"}</p>
                   <p className="hint">Supplier: {result.supplier_name ?? "not listed"}</p>
+                  <SupplierFacts facts={result.facts} />
                   {result.url && (
                     <a href={result.url} target="_blank" rel="noreferrer">See the listing</a>
                   )}

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
+import { LossQuestion } from "@/components/LossQuestion";
 import { Notice } from "@/components/Notice";
-import { callApi, type ApiError, type Codes, type DiscountCode } from "@/lib/api";
+import { callApi, type ApiError, type Codes, type DiscountCode, type Loss } from "@/lib/api";
 import { minor, money, priced } from "@/lib/money";
 import { date } from "@/lib/texts";
 import { fromMoment, TimeFields, timeFrom } from "../TimeFields";
@@ -88,11 +89,13 @@ type FormProps = { path: string; currency: string; code?: DiscountCode; done: (s
 
 function CodeForm({ path, currency, code, done, cancel }: FormProps) {
   const [error, setError] = useState<ApiError | null>(null);
+  const [losses, setLosses] = useState<Loss[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
 
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
+  async function save(agreed?: number) {
+    if (!form.current) return;
+    const data = new FormData(form.current);
     const text = (name: string) => String(data.get(name) ?? "").trim();
     const time = timeFrom(data);
     if (typeof time === "string") return setError(fromMoment(time));
@@ -104,19 +107,22 @@ function CodeForm({ path, currency, code, done, cancel }: FormProps) {
       most_uses: text("most") ? Number(text("most")) : null,
       once_each: data.get("once") === "on",
       on: code ? data.get("on") === "on" : true,
+      ...(agreed !== undefined && { loss_agreed: agreed }),
       ...(code ? { revision: code.revision } : { word: text("word") }),
     };
     setBusy(true);
     const result = await callApi<Codes>(code ? "PUT" : "POST", `${path}/codes${code ? `/${code.id}` : ""}`, body);
     setBusy(false);
     if (result.ok) return done(result.data);
+    setLosses(result.error.losses ?? null);
+    if (result.error.losses) return setError(null);
     const wrong = result.error.fields;
     setError(wrong?.word ? fromMoment("Use 3 to 20 letters and digits for the code, without spaces.") : result.error);
   }
 
   const id = code?.id ?? "new";
   return (
-    <form className="confirm" onSubmit={save}>
+    <form ref={form} className="confirm" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       {error && <Notice error={error} />}
       {!code && (
         <>
@@ -134,6 +140,7 @@ function CodeForm({ path, currency, code, done, cancel }: FormProps) {
       <p id={`${id}-most-hint`} className="hint">Empty means without a limit. A canceled order gives its use back.</p>
       <label className="check"><input type="checkbox" name="once" defaultChecked={code?.once_each} /> Only once for each phone number</label>
       {code && <label className="check"><input type="checkbox" name="on" defaultChecked={code.on} /> This code is switched on</label>}
+      {losses && <LossQuestion losses={losses} busy={busy} agree={save} back={() => setLosses(null)} />}
       <div className="actions">
         <button type="submit" disabled={busy}>{busy ? "Saving…" : code ? "Save" : "Add this code"}</button>
         <button type="button" className="quiet" onClick={cancel}>Cancel</button>

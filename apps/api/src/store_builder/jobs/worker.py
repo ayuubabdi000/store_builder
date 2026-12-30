@@ -14,6 +14,7 @@ from store_builder.commerce.retention import forget_old_shoppers
 from store_builder.core.config import get_settings
 from store_builder.core.database import (
     AccessData,
+    AnswerData,
     CreditData,
     DatabaseUnavailable,
     DomainData,
@@ -21,9 +22,11 @@ from store_builder.core.database import (
     HostingData,
     JobQueueData,
     LeavingData,
+    LookData,
     OrderData,
     PlaceData,
     PlanData,
+    RateData,
     RetentionData,
     ServerData,
     SignData,
@@ -34,7 +37,8 @@ from store_builder.core.database import (
 from store_builder.core.logging import configure_logging
 from store_builder.credits.keeping import keep_credits
 from store_builder.credits.start import look_after_start
-from store_builder.deployments.domains import RealNames, keep_looking
+from store_builder.deployments.domains import RealNames
+from store_builder.deployments.domains import keep_looking as keep_looking_at_domains
 from store_builder.deployments.providers import open_publisher
 from store_builder.deployments.waiting import keep_publishing
 from store_builder.health.outside import Outside
@@ -58,6 +62,8 @@ from store_builder.models_gateway.providers import open_coding_model
 from store_builder.payments.providers import open_payments
 from store_builder.payments.watching import Watch, desks
 from store_builder.sandbox.provider import MOST_SHOPS, open_sandboxes
+from store_builder.sourcing.looking import Looker, keep_looking
+from store_builder.sourcing.rates import keep_rates
 
 logger = logging.getLogger(__name__)
 
@@ -215,6 +221,7 @@ async def main() -> None:
                     outside.watch("search", search),
                     settings.job_usage_limit,
                     public_api_url=settings.public_api_url,
+                    answers=AnswerData(client[settings.mongodb_database]),
                     images=outside.watch("pictures", images) if images else None,
                     sandboxes=open_sandboxes(settings),
                     publisher=publisher,
@@ -242,8 +249,19 @@ async def main() -> None:
                     asyncio.create_task(keep_credits(CreditData(database), SignData(database))),
                     asyncio.create_task(keep_signs(SignData(database), "worker", outside.trouble)),
                 ]
+                looks = LookData(database)
+                looker = Looker(
+                    looks,
+                    AnswerData(database),
+                    services.marketplace,
+                    settings.operator_account.strip().lower(),
+                )
+                prices = keep_looking(looker, looks, mail=mail is not None)
+                beside.append(asyncio.create_task(prices))
+                if settings.marketplace_provider != "fake":  # invented prices need no real rates
+                    beside.append(asyncio.create_task(keep_rates(RateData(database))))
                 if settings.own_addresses == "on":
-                    looking = keep_looking(DomainData(database), settings, RealNames())
+                    looking = keep_looking_at_domains(DomainData(database), settings, RealNames())
                     beside.append(asyncio.create_task(looking))
                 if settings.deployment_provider == "server":
                     watcher = Watcher(

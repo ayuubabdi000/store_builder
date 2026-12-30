@@ -13,6 +13,7 @@ from store_builder.commerce.lowering import Asked, asked, remember
 from tests.integration.test_operator import boss, owner, secret
 from tests.integration.test_orders import (
     Shopper,
+    agreeing,
     edit,
     gateway,
     products,
@@ -37,7 +38,8 @@ def time(begins: float = -1, ends: float = 5, **more: Any) -> dict[str, Any]:
 
 
 def lower(shop: Shop, product: dict, **more: Any) -> Any:
-    return shop.client.put(f"{shop.path}/products/{product['id']}/lowered", json=time(**more))
+    path = f"{shop.path}/products/{product['id']}/lowered"
+    return agreeing(lambda body: shop.client.put(path, json=body), time(**more))
 
 
 def public(shop: Shop, product: dict) -> dict:
@@ -48,7 +50,7 @@ def public(shop: Shop, product: dict) -> dict:
 
 def new_code(shop: Shop, word: str = "EID10", **more: Any) -> dict:
     body = time(**{"value": 10, "word": word, **more})
-    made = shop.client.post(f"{shop.path}/codes", json=body)
+    made = agreeing(lambda one: shop.client.post(f"{shop.path}/codes", json=one), body)
     assert made.status_code == 201, made.text
     return next(one for one in made.json()["codes"] if one["word"] == word.upper())
 
@@ -168,7 +170,8 @@ def test_wrong_times_and_values(shop: Shop, products: list[dict]) -> None:
         {"ends": 400}, {"begins": -9, "ends": -1}, {"kind": "free"},
     ):  # fmt: skip
         assert lower(shop, products[0], **wrong).status_code == 422, wrong
-    lower(shop, products[0], kind="sum", value=products[0]["price_minor"] - 1)
+    less = lower(shop, products[0], kind="sum", value=products[0]["price_minor"] - 1)
+    assert less.status_code == 200
     now_ = next(p for p in shop.catalog()["products"] if p["id"] == products[0]["id"])
     fields = ("name", "description", "category", "availability", "attributes")
     body = {name: now_[name] for name in fields}

@@ -72,12 +72,14 @@ async def _store(
     brands = await store.find("brand_profiles", {}, sort=[("revision", -1)], limit=1)
     live = await store.find_one("deployments", {"status": "live"})
     sources = {one["product_id"]: one for one in await _all(store, "product_sources")}
+    costs = {one["product_id"]: one for one in await _all(store, "product_costs")}
     pieces = await pieces_of(store)
     products = [
         {
             **_plain(one),
             "price": _money(one["price_minor"]),
             "supplier": _plain(sources.get(one["_id"])),
+            "own_costs": _plain(costs.get(one["_id"])),
             "pieces": [
                 {"version": label, "pieces": pieces[one["_id"], variant]}
                 for variant, label in _versions(one)
@@ -115,6 +117,8 @@ async def _store(
         "address": live["url"] if live else None,
         "contact": _plain(workspace["store"].get("contact")),
         "payment_and_delivery": _plain(await store.find_one("selling", {})),
+        "shipping_and_customs": _plain(await store.find_one("sourcing", {})),
+        "changes_at_suppliers": [_plain(one) for one in await _all(store, "source_changes")],
         "brief": _plain(brief),
         "brand": _plain(brands[0]) if brands else None,
         "products": products,

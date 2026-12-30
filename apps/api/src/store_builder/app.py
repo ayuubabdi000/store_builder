@@ -76,6 +76,7 @@ from store_builder.payments.providers import open_payments
 from store_builder.payments.routes import router as checkout_router
 from store_builder.payments.webhook import router as message_router
 from store_builder.previews.routes import router as preview_router
+from store_builder.sourcing.routes import router as sourcing_router
 from store_builder.trust.contact import router as contact_router
 from store_builder.trust.reviews import public_router as rules_router
 from store_builder.trust.reviews import router as review_router
@@ -214,6 +215,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         review_router,
         discount_router,
         table_router,
+        sourcing_router,  # after it, or "table" would be taken for the ID of a product
         receipt_router,
         visitor_router,
         helper_router,

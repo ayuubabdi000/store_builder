@@ -77,7 +77,7 @@ async def _plans(store: StoreData, brand: Record | None, by_hand: bool) -> list[
     brief = await store.find_one("briefs", {}) or {}
     submitted = bool(brief.get("submitted_at"))
     confirmed = bool(brief.get("summary_confirmed_at"))
-    catalog = await view_catalog(store)
+    catalog = await view_catalog(store, None)  # only the numbers of products are used
     drafts = await _count(store, IMAGES, {"status": "draft"})
 
     plan: State = _waiting(not confirmed)

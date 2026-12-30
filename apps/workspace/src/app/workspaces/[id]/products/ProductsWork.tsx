@@ -1,26 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ExampleNote } from "@/components/ExampleNote";
+import { LossQuestion } from "@/components/LossQuestion";
 import { Notice } from "@/components/Notice";
 import { Price, useCreditsOn, usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
-import { failureOf, isUnfinished, type Catalog, type Job, type Product } from "@/lib/api";
+import { failureOf, isUnfinished, type Catalog, type Job, type Loss, type Product, type Sourcing } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
 import { ProductCard } from "./ProductCard";
 import { ProductForm } from "./ProductForm";
 import { SizeQuestion } from "./SizeQuestion";
+import { SourcingForm } from "./SourcingForm";
 
-type Props = { path: string; /** For somebody else. Then nothing is made by the AI. */ helps: boolean; firstJob: Job | undefined; firstCatalog: Catalog };
+type Props = { path: string; /** For somebody else. Then nothing is made by the AI. */ helps: boolean; firstJob: Job | undefined; firstCatalog: Catalog; /** Only for the owner. */ sourcing: Sourcing | null };
 
 const KINDS = ["create_store", "create_products", "create_samples", "add_product"];
 const ATTENTION = "attention";
-const needsAttention = (product: Product) => product.needs_size || product.notes.length > 0;
+const needsAttention = (product: Product) => product.needs_size || product.notes.length > 0 || Boolean(product.costs?.changes.length);
+const ASK_AGAIN = 3000;
 const count = (n: number) => (n === 1 ? "1 product" : `${n} products`);
 
-export function ProductsWork({ path, helps, firstJob, firstCatalog }: Props) {
-  const { job, content: catalog, error, busy, working, act } = useStoreWork(
+export function ProductsWork({ path, helps, firstJob, firstCatalog, sourcing }: Props) {
+  const { job, content: catalog, error, busy, working, act, refresh } = useStoreWork(
     path,
     "/products",
     firstJob,
@@ -31,7 +34,14 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog }: Props) {
   const [editing, setEditing] = useState<string | null>(null); // a product's ID, or "new"
   const [show, setShow] = useState("");
   const [request, setRequest] = useState("");
+  const [losses, setLosses] = useState<Loss[] | null>(null); // to read before approving
   const { products } = catalog;
+  const looking = products.some((product) => product.costs?.looking);
+  useEffect(() => {
+    if (!looking) return;
+    const timer = setInterval(() => void refresh(), ASK_AGAIN);
+    return () => clearInterval(timer);
+  }, [looking, refresh]);
   const making = working && KINDS.includes(working.kind) ? working : null;
   const unfinished = Boolean(isUnfinished(job));
   const failure = failureOf(job, KINDS);
@@ -59,6 +69,11 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog }: Props) {
         />
       </>
     );
+  }
+
+  async function approve(agreed?: number) {
+    const failed = await act("POST", "/catalog/approve", { version: catalog.version, ...(agreed !== undefined && { loss_agreed: agreed }) });
+    setLosses(failed?.losses ?? null);
   }
 
   async function suggest(event?: FormEvent) {
@@ -161,12 +176,14 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog }: Props) {
                 type="button"
                 disabled={busy || catalog.blocked_by.length > 0}
                 aria-describedby="approve-hint"
-                onClick={() => act("POST", "/catalog/approve", { version: catalog.version })}
+                onClick={() => approve()}
               >
                 {busy ? "One moment…" : `Approve ${count(catalog.waiting)}`}
               </button>
             )}
           </div>
+          {losses && !catalog.approved && <LossQuestion losses={losses} busy={busy} agree={approve} back={() => setLosses(null)} />}
+          {sourcing && <SourcingForm path={path} currency={catalog.currency} first={sourcing} refresh={refresh} />}
           {catalog.questions.map((question) => (
             <SizeQuestion
               key={question.category}
@@ -190,7 +207,7 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog }: Props) {
             ))}
           </div>
           <p className="hint">
-            Prices are suggestions. They leave out shipping, customs, and returns.
+            Prices are suggestions. {helps ? "They leave out returns." : "What you earn leaves out returns, and what a payment costs you."}
           </p>
           <ul className="products">
             {shown.map((product) => (
@@ -204,6 +221,7 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog }: Props) {
                 remove={() => act("DELETE", `/products/${product.id}`)}
                 act={act}
                 helps={helps}
+                currencies={sourcing?.currencies ?? []}
               />
             ))}
           </ul>

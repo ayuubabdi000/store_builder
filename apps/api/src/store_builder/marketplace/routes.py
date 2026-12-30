@@ -2,11 +2,11 @@
 
 import asyncio
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Query, Request, Response
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from store_builder.agents.schemas import Line, Minor, Name, Strict
 from store_builder.auth.routes import CurrentUser
@@ -20,8 +20,8 @@ from store_builder.core.config import Settings
 from store_builder.core.database import PhotoLinkData, Record, StoreData
 from store_builder.core.errors import AppError, not_found
 from store_builder.jobs.queue import FAILURES, enqueue
-from store_builder.marketplace.base import MARKETPLACES, Marketplace
-from store_builder.marketplace.catalog import convert, suggest_price
+from store_builder.marketplace.base import MARKETPLACES, Facts, Marketplace
+from store_builder.marketplace.catalog import convert
 from store_builder.marketplace.fake import NAME as FAKE
 from store_builder.marketplace.jobs import ADD_PRODUCT, SEARCH_PRODUCTS
 from store_builder.marketplace.photos import (
@@ -30,6 +30,8 @@ from store_builder.marketplace.photos import (
     clean_photo,
     hash_token,
 )
+from store_builder.sourcing.costs import cost_of, suggested
+from store_builder.sourcing.losses import numbers_of
 from store_builder.workspaces.access import Workspace
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/product-searches", tags=["product search"])
@@ -42,6 +44,14 @@ class Filters(Strict):
     marketplaces: list[Marketplace] = Field(default=list(MARKETPLACES), min_length=1, max_length=2)
     highest_price_minor: Minor | None = None  # the supplier's price, in the store's currency
     max_quantity: Quantity | None = None
+    only_verified: bool = False
+    only_ready: bool = False
+
+    @model_validator(mode="after")
+    def somebody_can_say_it(self) -> Self:
+        if (self.only_verified or self.only_ready) and "alibaba" not in self.marketplaces:
+            raise ValueError("1688 does not say this about its products. Choose Alibaba too.")
+        return self
 
 
 class Search(Filters):
@@ -64,6 +74,7 @@ class ResultView(Strict):
     suggested_price_minor: int | None
     min_quantity: int | None
     supplier_name: str | None
+    facts: Facts
     url: str | None
     photo_url: str | None
     added: bool
@@ -76,6 +87,8 @@ class SearchView(Strict):
     by_photo: bool
     is_example: bool
     currency: str
+    rates_day: str  # of the exchange rates
+    not_searched: list[Marketplace]  # because it does not say what was asked for
     results: list[ResultView]
 
 
@@ -95,19 +108,22 @@ async def _view(store: StoreData, job: Record) -> SearchView:
     sources = await store.find("product_sources", {"product_id": {"$in": active}}, limit=300)
     added = {(s["marketplace"], s["listing_id"]) for s in sources}
     wanted = job["input"]
-    currency = wanted["currency"]
+    currency, numbers = wanted["currency"], await numbers_of(store)
     results = []
     for record in kept:
         item = record["details"]["candidate"]
-        cost = item["price_minor"], item["currency"], currency
+        cost = item["price_minor"], item["currency"]
         results.append(
             ResultView(
                 **{key: item[key] for key in ("marketplace", "listing_id", "title", "url")},
                 **{key: item[key] for key in ("min_quantity", "supplier_name", "photo_url")},
+                facts=Facts.model_validate(item.get("facts") or {}),
                 cost_minor=item["price_minor"],
                 cost_currency=item["currency"],
-                cost_in_store_currency=convert(*cost),
-                suggested_price_minor=suggest_price(*cost),
+                cost_in_store_currency=convert(*cost, currency, numbers.rates),
+                suggested_price_minor=suggested(
+                    numbers, currency, cost, cost_of(numbers, currency, cost)
+                ),
                 added=(item["marketplace"], item["listing_id"]) in added,
             )
         )
@@ -118,6 +134,12 @@ async def _view(store: StoreData, job: Record) -> SearchView:
         by_photo=wanted.get("by_photo", False),
         is_example=any(r["details"]["provider"] == FAKE for r in kept),
         currency=currency,
+        rates_day=numbers.rates.day,
+        not_searched=(
+            [one for one in wanted["marketplaces"] if one != "alibaba"]
+            if wanted.get("only_verified") or wanted.get("only_ready")
+            else []
+        ),
         results=results,
     )
 

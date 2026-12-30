@@ -9,8 +9,10 @@ import re
 from store_builder.marketplace.base import (
     CURRENCY,
     Candidate,
+    Facts,
     Listing,
     ListingAttribute,
+    ListingGone,
     ListingOption,
     Marketplace,
     SearchPhoto,
@@ -56,6 +58,30 @@ def _words(text: str) -> set[str]:
     return {word.rstrip("s") for word in re.findall(r"\w{3,}", text.casefold())}
 
 
+def _facts(marketplace: Marketplace, listing_id: str) -> Facts:
+    """Always the same for one product. As in reality, 1688 says much less."""
+    number = int(hashlib.sha256(listing_id.encode()).hexdigest()[:6], 16)
+    if marketplace == "1688":
+        return Facts(years=number % 12)
+    if number % 5 == 0:
+        return Facts(verified=False, years=number % 3)  # somebody new
+    return Facts(
+        verified=number % 3 != 0,
+        ready_to_ship=number % 2 == 0,
+        years=number % 14,
+        score=400 + number % 100,
+        count=1 + number % 400,
+        response=80 + number % 20,
+        delivery="Delivery by Jan 08" if number % 2 == 0 else None,
+    )
+
+
+def _weight(marketplace: Marketplace, listing_id: str) -> int | None:
+    """As in reality, only some listings say it."""
+    number = int(hashlib.sha256(listing_id.encode()).hexdigest()[6:12], 16)
+    return None if marketplace == "1688" or number % 4 == 0 else 100 + number % 900
+
+
 def _listing(row: Row) -> Listing:
     marketplace, listing_id, title, price, quantity, attributes, options = row
     return Listing(
@@ -66,8 +92,10 @@ def _listing(row: Row) -> Listing:
         currency=CURRENCY[marketplace],
         min_quantity=quantity,
         supplier_name="Example supplier",
+        facts=_facts(marketplace, listing_id),
         attributes=[ListingAttribute(name=n, value=v) for n, v in attributes.items()],
         options=[ListingOption(name=n, values=v) for n, v in options.items()],
+        weight_grams=_weight(marketplace, listing_id),
     )
 
 
@@ -94,7 +122,13 @@ class FakeSearch:
     name = NAME
 
     async def search_text(
-        self, marketplace: Marketplace, words: str, max_quantity: int | None
+        self,
+        marketplace: Marketplace,
+        words: str,
+        max_quantity: int | None,
+        *,
+        verified: bool = False,
+        ready: bool = False,
     ) -> list[Candidate]:
         wanted = _words(words)
         if OFFLINE in wanted:
@@ -102,19 +136,38 @@ class FakeSearch:
         if NOTHING in wanted:
             return []
         rows = [row for row in ROWS if wanted & _words(row[2])] or _all_made_up(words)
-        return _results([row for row in rows if row[0] == marketplace], max_quantity)
+        rows = [row for row in rows if row[0] == marketplace]
+        return _only(_results(rows, max_quantity), verified, ready)
 
     async def search_image(
-        self, marketplace: Marketplace, photo: SearchPhoto, max_quantity: int | None
+        self,
+        marketplace: Marketplace,
+        photo: SearchPhoto,
+        max_quantity: int | None,
+        *,
+        verified: bool = False,
+        ready: bool = False,
     ) -> list[Candidate] | None:
         if marketplace != "alibaba":
             return None
         rows = [row for row in ROWS if row[1] in ("F-103", "F-105", "F-106")]
-        return _results(rows, max_quantity)
+        return _only(_results(rows, max_quantity), verified, ready)
 
-    async def get_details(self, marketplace: Marketplace, listing_id: str) -> Listing | None:
+    async def get_details(
+        self, marketplace: Marketplace, listing_id: str, *, fresh: bool = False
+    ) -> Listing | None:
         row = next((row for row in ROWS if row[1] == listing_id), None) or _made_up(listing_id)
-        return _listing(row) if row and row[0] == marketplace else None
+        if row is None or row[0] != marketplace:
+            raise ListingGone
+        return _listing(row)
+
+
+def _only(found: list[Candidate], verified: bool, ready: bool) -> list[Candidate]:
+    return [
+        one
+        for one in found
+        if (one.facts.verified or not verified) and (one.facts.ready_to_ship or not ready)
+    ]
 
 
 def _results(rows: list[Row], max_quantity: int | None) -> list[Candidate]:

@@ -2,6 +2,8 @@ import { Photo } from "@/components/Photo";
 import type { ApiError, Product } from "@/lib/api";
 import { money } from "@/lib/money";
 import { date } from "@/lib/texts";
+import { CostForm } from "./CostForm";
+import { SupplierNews } from "./SupplierNews";
 import { LowerPrice } from "./LowerPrice";
 
 type Props = {
@@ -12,12 +14,13 @@ type Props = {
   edit: () => void;
   remove: () => void;
   helps: boolean; // for somebody else, so without discounts
+  currencies: string[]; // for what the owner says about costs
   act: (method: string, path: string, body?: unknown) => Promise<ApiError | null>;
 };
 
 const sources = { found: "Marketplace find", generated: "Sample", manual: "Added by you" };
 
-export function ProductCard({ path, product, replacing, busy, edit, remove, act, helps }: Props) {
+export function ProductCard({ path, product, replacing, busy, edit, remove, act, helps, currencies }: Props) {
   const prices = product.variants.map((variant) => variant.price_minor);
   const lowest = prices.length > 0 ? Math.min(...prices) : product.price_minor;
   const varies = prices.some((price) => price !== lowest);
@@ -60,6 +63,9 @@ export function ProductCard({ path, product, replacing, busy, edit, remove, act,
         <p className="hint">Now {money(product.now_minor)} {product.currency}, before {money(product.usual_minor)} {product.currency}</p>
       )}
       {product.changed && <p className="hint" suppressHydrationWarning>Changed by {product.changed.who} on {date(product.changed.at)}</p>}
+      {!product.approved && product.private && "reason" in product.private && product.private.reason && <p className="hint">Why this one: {product.private.reason}</p>}
+      {product.costs && <SupplierNews product={product} costs={product.costs} busy={busy} act={act} />}
+      {product.costs && <CostForm key={product.revision} product={product} costs={product.costs} currencies={currencies} busy={busy} act={act} />}
       {product.approved && !helps && <LowerPrice product={product} busy={busy} act={act} />}
       <div className="actions">
         <button type="button" className="quiet" disabled={busy} onClick={edit}>

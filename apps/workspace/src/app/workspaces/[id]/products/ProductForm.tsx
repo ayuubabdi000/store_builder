@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { LossQuestion } from "@/components/LossQuestion";
 import { Photo } from "@/components/Photo";
-import type { ApiError, Availability, Product } from "@/lib/api";
+import { SupplierFacts } from "@/components/SupplierFacts";
+import type { ApiError, Availability, Loss, Product } from "@/lib/api";
 import { minor, money } from "@/lib/money";
 
 type Act = Promise<ApiError | null>;
@@ -55,6 +57,7 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
   });
   const [changed, setChanged] = useState(false);
   const [problems, setProblems] = useState<Record<string, string>>({});
+  const [losses, setLosses] = useState<Loss[] | null>(null);
   const found = product?.private;
 
   useEffect(() => title.current?.focus(), []);
@@ -119,14 +122,14 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
     return wrong;
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function submit(agreed?: number) {
     const wrong = check();
     setProblems(wrong);
     if (Object.keys(wrong).length > 0) return;
     const names = options.map((option) => option.name.trim());
     const failed = await save({
       ...(product && { revision: product.revision }),
+      ...(agreed !== undefined && { loss_agreed: agreed }),
       name: text.name,
       description: text.description,
       category: text.category,
@@ -142,6 +145,7 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
         return [{ choices, price_minor: minor(price), availability: state }];
       }),
     });
+    setLosses(failed?.losses ?? null);
     if (!failed) close();
     else if (failed.fields) {
       const known: Record<string, string> = { price_minor: "price" };
@@ -154,6 +158,11 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
         ),
       );
     }
+  }
+
+  function send(event: FormEvent) {
+    event.preventDefault();
+    void submit();
   }
 
   function leave() {
@@ -225,7 +234,7 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
     setOptions(options.map((option) => (option.key === key ? { ...option, ...change } : option)));
 
   return (
-    <form ref={form} className="product-form" onSubmit={submit} noValidate>
+    <form ref={form} className="product-form" onSubmit={send} noValidate>
       <div className="head">
         <h2 className="big" ref={title} tabIndex={-1}>
           {product ? `Edit ${product.name}` : "Add a product"}
@@ -375,24 +384,29 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
           </section>
         </div>
 
-        {found && (
+        {found && ("marketplace" in found || found.photo_url) && (
           <section className="card private">
             <div className="field">
-              <h3>Only you can see this</h3>
-              <p className="hint">Check the price, sizes, and quality with the supplier before you sell.</p>
+              <h3>{"marketplace" in found ? "Only you can see this" : "Photo of the supplier"}</h3>
+              {"marketplace" in found && <p className="hint">Check the price, sizes, and quality with the supplier before you sell.</p>}
             </div>
-            <dl>
-              <dt>Marketplace</dt>
-              <dd>{found.marketplace === "alibaba" ? "Alibaba" : "1688"}</dd>
-              <dt>Supplier</dt>
-              <dd>{found.supplier_name ?? "Not listed"}</dd>
-              <dt>Supplier’s price</dt>
-              <dd>{money(found.cost_minor)} {found.cost_currency}</dd>
-              <dt>Smallest order</dt>
-              <dd>{found.min_quantity ?? "Not listed"}</dd>
-            </dl>
-            {found.url && (
-              <a href={found.url} target="_blank" rel="noreferrer">See the supplier’s listing</a>
+            {"marketplace" in found && (
+              <>
+                <dl>
+                  <dt>Marketplace</dt>
+                  <dd>{found.marketplace === "alibaba" ? "Alibaba" : "1688"}</dd>
+                  <dt>Supplier</dt>
+                  <dd>{found.supplier_name ?? "Not listed"}</dd>
+                  <dt>Supplier’s price</dt>
+                  <dd>{money(found.cost_minor)} {found.cost_currency}</dd>
+                  <dt>Smallest order</dt>
+                  <dd>{found.min_quantity ?? "Not listed"}</dd>
+                </dl>
+                {found.reason && <p>Why this one: {found.reason}</p>}
+                <SupplierFacts facts={found.facts} />
+                <p className="hint">The marketplace says this about the supplier. We have not checked it.</p>
+                {found.url && <a href={found.url} target="_blank" rel="noreferrer">See the supplier’s listing</a>}
+              </>
             )}
             {found.photo_url && (
               <>
@@ -418,6 +432,7 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
       </div>
 
       {problems.form && <p className="problem" role="alert">{problems.form}</p>}
+      {losses && <LossQuestion losses={losses} busy={busy} agree={submit} back={() => setLosses(null)} />}
       <div className="finish end">
         <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save product"}</button>
         <button type="button" className="quiet" onClick={leave}>Cancel</button>
