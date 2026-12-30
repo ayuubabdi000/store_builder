@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { askOperator, type OperatorAccount } from "@/lib/operator";
 import { date } from "@/lib/texts";
 import { Overview, ProofPage } from "../Overview";
 import { FindAccount } from "./FindAccount";
+
+export const metadata: Metadata = { title: "Accounts" };
 
 export default async function AccountsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const page = Math.max(1, Number.parseInt((await searchParams).page ?? "1", 10) || 1);

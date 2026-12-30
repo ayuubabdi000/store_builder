@@ -16,6 +16,7 @@ test("an owner sees what they earn, and is asked before a loss", async ({ page }
   await expect(page.getByText(/^You earn at most .* Not known yet: shipping and customs$/).first()).toBeVisible();
 
   // Once for the whole store.
+  await page.getByText("Shipping, customs, and what you want to keep").click();
   await page.getByLabel("Shipping for one kilo").fill("a lot");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Write the price for one kilo like 8.50")).toBeVisible();
@@ -38,6 +39,7 @@ test("an owner sees what they earn, and is asked before a loss", async ({ page }
   await page.goto(products);
   const spoon = page.locator(".product").filter({ has: page.getByRole("heading", { name }) });
   await expect(spoon.getByText(/^You earn [\d.]+ USD on each piece$/)).toBeVisible();
+  await spoon.locator("details.more > summary").click();
   await spoon.getByRole("button", { name: `Costs of ${name}` }).click();
   const costs = spoon.getByRole("form", { name: `Costs of ${name}` });
   await expect(costs.getByText("The marketplace says 206 grams with packing.")).toBeVisible();
@@ -60,9 +62,10 @@ test("an owner sees what they earn, and is asked before a loss", async ({ page }
   await expect(spoon.getByText("You lose 1.43 USD on each piece")).toBeVisible();
 
   // The invented marketplace answers with the same price.
-  await spoon.getByRole("button", { name: `Look at the price now of ${name}` }).click();
+  await spoon.locator("details.more > summary").click();
+  await spoon.getByRole("button", { name: `Check the supplier’s price of ${name}` }).click();
   await expect(spoon.getByText(/^Supplier’s price looked at on /)).toBeVisible({ timeout: 30_000 });
-  await expect(spoon.getByRole("button", { name: /^Look at the price now/ })).toBeHidden();
+  await expect(spoon.getByRole("button", { name: /^Check the supplier’s price/ })).toBeHidden();
   expect(problems, problems.join("\n")).toEqual([]);
 });
 

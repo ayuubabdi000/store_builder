@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/lib/ask";
 import { useState, type FormEvent } from "react";
 import { Notice } from "@/components/Notice";
 import { PasswordForm } from "@/components/PasswordForm";
@@ -87,8 +88,8 @@ export function HelpersWork({ path, first }: { path: string; first: Helpers }) {
                       type="button"
                       className="quiet"
                       disabled={busy}
-                      onClick={() => {
-                        if (confirm(`Remove ${one.email}? They have no access from this moment.`)) void send("DELETE", `/${one.id}`);
+                      onClick={async () => {
+                        if (await ask(`Remove ${one.email}? They have no access from this moment.`, "Yes, remove", "No", true)) void send("DELETE", `/${one.id}`);
                       }}
                     >
                       Remove<span className="hidden-label"> {one.email}</span>

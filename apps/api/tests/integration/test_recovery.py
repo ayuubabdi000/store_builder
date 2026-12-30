@@ -189,7 +189,7 @@ def test_half_of_a_search_is_never_taken_for_all_of_it(shop: Shop) -> None:
             JobQueueData(shop.db), timedelta(minutes=1), shop.services(StandInModel())
         )
         assert job
-        found = await shop.search.search_text("alibaba", "candle", None)
+        found = await shop.search.search_text("candle", None)
         assert len(found) > 3
 
         def stopped() -> Iterator[Candidate]:

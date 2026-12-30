@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { askOperator } from "@/lib/operator";
 import { OperatorForm } from "../OperatorForm";
 import { Overview, ProofPage } from "../Overview";
+
+export const metadata: Metadata = { title: "Settings" };
 
 const NAMES: Record<string, string> = {
   stores: "Stores",

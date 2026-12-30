@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { askOperator, type OperatorAccountDetails } from "@/lib/operator";
 import { date, day } from "@/lib/texts";
 import { WORKS } from "@/lib/works";
 import { OperatorForm, type Field } from "../../OperatorForm";
-import { Overview, ProofPage } from "../../Overview";
+import { Overview, ProofPage } from "../../Overview";
+
+export const metadata: Metadata = { title: "One account" };
 
 const LIMITS: [string, string][] = [
   ["stores", "Stores"],
@@ -25,21 +28,6 @@ export default async function OneAccountPage({ params }: { params: Promise<{ acc
         Since {date(one.created_at)}. {one.confirmed ? "The address is confirmed." : "The address is not confirmed."}
         {one.delete_at && ` It will be deleted on ${date(one.delete_at)}.`}
       </p>
-
-      <section className="card" aria-labelledby="block">
-        <h2 id="block">{one.blocked ? "This account is blocked" : "Block this account"}</h2>
-        {one.blocked ? (
-          <>
-            <p>The reason: {one.blocked}</p>
-            <OperatorForm method="DELETE" path={`/accounts/${one.id}/block`} button="Lift the block" />
-          </>
-        ) : (
-          <>
-            <p>All its stores go offline, and nothing new can be made. The person can still download their data and delete the account.</p>
-            <OperatorForm path={`/accounts/${one.id}/block`} fields={[REASON]} button="Block this account" sure={`Block ${one.email}?`} />
-          </>
-        )}
-      </section>
 
       <section className="card" aria-labelledby="stores">
         <h2 id="stores">Stores</h2>
@@ -70,7 +58,7 @@ export default async function OneAccountPage({ params }: { params: Promise<{ acc
         <section className="card" aria-labelledby="second">
           <h2 id="second">Second step</h2>
           <p>On since {date(one.second_step)}. Remove it only for somebody who has lost the phone and the spare codes, and make sure first who it is. The person gets a message.</p>
-          <OperatorForm path={`/accounts/${one.id}/second-step/remove`} fields={[{ ...REASON, label: "Reason (for your record)" }]} button="Remove the second step" sure={`Remove it for ${one.email}?`} />
+          <OperatorForm path={`/accounts/${one.id}/second-step/remove`} fields={[{ ...REASON, label: "Reason (for your record)" }]} button="Remove the second step" danger sure={`Remove it for ${one.email}?`} />
         </section>
       )}
 
@@ -135,6 +123,21 @@ export default async function OneAccountPage({ params }: { params: Promise<{ acc
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="card" aria-labelledby="block">
+        <h2 id="block">{one.blocked ? "This account is blocked" : "Block this account"}</h2>
+        {one.blocked ? (
+          <>
+            <p>The reason: {one.blocked}</p>
+            <OperatorForm method="DELETE" path={`/accounts/${one.id}/block`} button="Lift the block" />
+          </>
+        ) : (
+          <>
+            <p>All its stores go offline, and nothing new can be made. The person can still download their data and delete the account.</p>
+            <OperatorForm path={`/accounts/${one.id}/block`} fields={[REASON]} button="Block this account" danger sure={`Block ${one.email}?`} />
+          </>
+        )}
       </section>
     </Overview>
   );

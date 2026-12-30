@@ -39,6 +39,7 @@ export type Cart = {
   price_check: string;
   /** Only in a store with real orders. */
   delivery_from_minor?: number | null;
+  delivery_to_minor?: number | null; // of the dearest area
   collect?: boolean;
 };
 export type Order = {

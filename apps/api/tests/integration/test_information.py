@@ -65,6 +65,7 @@ def test_what_a_shopper_reads(
     found = summary(shop, client).json()
     assert found == {
         "delivery_from_minor": 0,
+        "delivery_to_minor": 150,  # so nobody reads "free" and then pays
         "areas": 2,
         "collect": True,
         "ways_to_pay": ["EVC Plus", "cash"],
@@ -73,7 +74,8 @@ def test_what_a_shopper_reads(
     }
     shopper.put(products[0])
     cart = shopper.get()
-    assert cart["delivery_from_minor"] == 0 and cart["collect"] is True
+    assert (cart["delivery_from_minor"], cart["delivery_to_minor"]) == (0, 150)
+    assert cart["collect"] is True
 
 
 def test_a_store_in_its_sandbox_reads_the_same(shop: Shop, products: list[dict]) -> None:

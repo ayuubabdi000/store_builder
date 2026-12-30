@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { askOperator } from "@/lib/operator";
 import { day } from "@/lib/texts";
 import { OperatorForm } from "../OperatorForm";
 import { Overview, ProofPage } from "../Overview";
+
+export const metadata: Metadata = { title: "Reported reviews" };
 
 type Reported = {
   id: string;

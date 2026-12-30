@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { sayYes } from "./check";
 import { approveAll, sayWho } from "./steps";
 
 const BUILDING = 200_000;
@@ -292,7 +293,7 @@ test("a shopper places a test order, which only that store's owner sees", async 
 
   // Removing the product from the store does not change the order.
   await page.goto(`${store}/products`);
-  page.on("dialog", (dialog) => dialog.accept());
+  await sayYes(page);
   await page.getByRole("button", { name: "Remove Morning candle" }).click();
   await expect(page.getByRole("heading", { name: "Morning candle" })).toBeHidden();
   expect((await shopper.goto(product))!.status()).toBe(404);

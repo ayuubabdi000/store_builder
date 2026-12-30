@@ -146,6 +146,7 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
                 <div className="actions">
                   <button
                     type="button"
+                    className="danger"
                     autoFocus
                     disabled={busy}
                     onClick={() => move("/offline")}
@@ -159,7 +160,7 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
               </div>
             ) : (
               <div className="actions">
-                <button type="button" className="quiet" onClick={() => setClosing(true)}>Take offline…</button>
+                <button type="button" className="quiet danger" onClick={() => setClosing(true)}>Take offline…</button>
               </div>
             ))}
         </section>

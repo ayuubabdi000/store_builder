@@ -25,6 +25,7 @@ async function read<T>(path: string): Promise<T | null> {
 /** What a shopper should know before buying. Only a store with real orders has it. */
 export type Selling = {
   delivery_from_minor: number | null;
+  delivery_to_minor?: number | null; // of the dearest area
   areas: number;
   collect: boolean;
   ways_to_pay: string[]; // names of services, or "cash"

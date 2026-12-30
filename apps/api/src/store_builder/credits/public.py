@@ -64,6 +64,16 @@ def _example(settings: Settings, found: Record | None) -> Example | None:
     )
 
 
+@router.get("/example")
+async def example(request: Request) -> Example:
+    """For the front page, as soon as the operator has chosen a store. It needs no prices."""
+    credits: CreditData = request.app.state.credits
+    found = _example(request.app.state.settings, await credits.shown_example())
+    if found is None:
+        raise not_found()
+    return found
+
+
 @router.get("/prices")
 async def prices(request: Request) -> OpenPrices:
     """Not there before the operator has chosen a day, because until then nothing is sold."""

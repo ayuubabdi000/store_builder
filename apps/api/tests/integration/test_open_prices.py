@@ -108,6 +108,7 @@ def test_choosing_the_example(boss: Shop, anybody: TestClient, products: list[di
     assert choose(boss, mine["id"]).status_code == 200
     assert boss.client.get(f"{OP}/credits").json()["example"] == mine["id"]
     shown = prices(anybody).json()["example"]
+    assert anybody.get(f"{API}/example").json() == shown  # for the front page
     assert shown["url"].endswith("://bee.shops.localhost:8003") and shown["name"] == "Shop"
     assert shown["idea"] == "Hand-poured candles made from local beeswax."
     assert "example_store_chosen" in boss.client.get(f"{OP}/log").text
@@ -122,6 +123,7 @@ def test_an_example_that_is_closed_is_not_shown(
     choose(boss, store_id(boss))
     assert boss.client.post(f"{boss.path}/offline").status_code == 200
     assert prices(anybody).json()["example"] is None
+    assert anybody.get(f"{API}/example").status_code == 404
 
 
 def test_only_an_own_store_that_is_online(boss: Shop) -> None:

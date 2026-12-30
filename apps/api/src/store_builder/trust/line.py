@@ -12,18 +12,21 @@ import re
 # A store's own code may not contain the name (sandbox/code_policy.py).
 NAME = "sb-line"
 BODY = re.compile(rb"<body\b[^>]*>", re.IGNORECASE)
+END = b"</body>"
 STYLE = f"""<style>@layer locked {{
 {NAME}, {NAME} :not(style) {{ all: initial !important; }}
 {NAME} {{ display: block !important; position: relative !important; z-index: 2147483647 !important;
   padding: 4px 16px !important; background: #fff !important; color: #26302c !important;
-  border-bottom: 1px solid #d5dad7 !important; text-align: center !important;
+  border-top: 1px solid #d5dad7 !important; text-align: center !important;
   font: 14px/1.5 system-ui, sans-serif !important; }}
 {NAME} span {{ color: #26302c !important; font: 14px/1.5 system-ui, sans-serif !important; }}
-{NAME} a {{ display: inline-block !important; padding: 5px 8px !important;
+{NAME} a {{ display: inline-block !important; padding: 12px 8px !important;
   cursor: pointer !important;
   color: #0b4f8a !important; font: 14px/1.5 system-ui, sans-serif !important;
   text-decoration: underline !important; }}
 {NAME} a:focus-visible {{ outline: 3px solid #0b4f8a !important; outline-offset: 1px !important; }}
+html, body {{ height: auto !important; max-height: none !important;
+  overflow-y: visible !important; }}
 {NAME}::before, {NAME}::after, {NAME} *::before, {NAME} *::after {{ content: none !important; }}
 }}</style>"""
 # The Somali words must be approved by a Somali speaker, like all others.
@@ -86,7 +89,14 @@ def line(*, privacy: bool, links: bool = True, language: str = "en", real: bool 
 
 
 def with_line(page: bytes, added: Lines) -> bytes:
-    """Directly after the beginning of the page, only once, and in the page's own language."""
+    """At the end of the page, only once, and in the page's own language.
+
+    The store's own name comes first (design review of 2026-12-30). Its style also keeps the page
+    long enough to scroll to it. A page without an end gets it at the beginning.
+    """
     start = page[:2000]
     mine = added["so" if SOMALI.search(start) else "en", bool(REAL.search(start))]
+    rest, end, after = page.rpartition(END)
+    if end:
+        return rest + mine + end + after
     return BODY.sub(lambda found: found[0] + mine, page, count=1)

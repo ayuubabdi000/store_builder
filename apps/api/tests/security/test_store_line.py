@@ -10,9 +10,10 @@ from store_builder.trust.line import NAME, line, lines, with_line
 PAGE = b"<!DOCTYPE html><html><head></head><body class='x'><a>Skip</a></body></html>"
 
 
-def test_it_comes_first_and_once() -> None:
-    page = with_line(PAGE + b"<body>", lines(privacy=True)).decode()
-    assert page.index("<body class='x'>") < page.index(f"<{NAME}") < page.index("<a>Skip")
+def test_it_comes_last_and_once() -> None:
+    page = with_line(b"<!-- </body> -->" + PAGE, lines(privacy=True)).decode()
+    assert page.index("<a>Skip") < page.index(f"<{NAME}") < page.rindex("</body></html>")
+    assert with_line(b"<body><p>x", lines(privacy=True)).startswith(b"<body><sb-line")
     assert page.count(f"<{NAME} ") == 1
     for name in ("contact", "privacy", "report"):
         assert f'href="/-/{name}"' in page

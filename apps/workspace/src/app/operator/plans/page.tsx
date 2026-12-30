@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { money, priced } from "@/lib/money";
 import { askOperator } from "@/lib/operator";
@@ -5,6 +6,8 @@ import { date, day } from "@/lib/texts";
 import { OperatorForm, type Field } from "../OperatorForm";
 import { Overview, ProofPage } from "../Overview";
 import { Checkouts, type Checkout } from "./Checkouts";
+
+export const metadata: Metadata = { title: "Plans" };
 
 type Limits = Record<"stores" | "online" | "ai" | "searches" | "pictures", number>;
 type OnePlan = {
@@ -120,7 +123,10 @@ export default async function PlansPage() {
 
       <section className="card" aria-labelledby="new">
         <h2 id="new">A new plan</h2>
-        <OperatorForm path="/plans" fields={[...paidFields(), ...limitFields(normal)]} button="Offer this plan" />
+        <details open={plans.length === 0}>
+          <summary>Write a new plan</summary>
+          <OperatorForm path="/plans" fields={[...paidFields(), ...limitFields(normal)]} button="Offer this plan" />
+        </details>
       </section>
 
       <section className="card" aria-labelledby="extra">
@@ -129,18 +135,21 @@ export default async function PlansPage() {
           {pack ? `You sell ${pack.credits} credits for ${priced(pack.price_minor, pack.currency)}.` : "You sell none."} Owners can buy them only while
           their plan runs, and only once credits have begun. They last 12 months.
         </p>
-        <OperatorForm
-          method="PUT"
-          path="/credits"
-          inside="pack"
-          fields={[
-            { name: "credits", label: "How many credits", type: "number", value: pack?.credits ?? 500 },
-            { name: "price_minor", label: "Price for all of them", type: "money", hint: "Like 5", value: money(pack?.price_minor ?? 500) },
-            { name: "currency", label: "Currency for them", hint: "Three large letters. Coins only work with USD.", least: 3, value: pack?.currency ?? "USD" },
-          ]}
-          button={pack ? "Save this offer" : "Sell them"}
-        />
-        {pack && <OperatorForm method="PUT" path="/credits" more={{ pack: null }} button="Do not sell any more" quiet />}
+        <details>
+          <summary>Change this offer</summary>
+          <OperatorForm
+            method="PUT"
+            path="/credits"
+            inside="pack"
+            fields={[
+              { name: "credits", label: "How many credits", type: "number", value: pack?.credits ?? 500 },
+              { name: "price_minor", label: "Price for all of them", type: "money", hint: "Like 5", value: money(pack?.price_minor ?? 500) },
+              { name: "currency", label: "Currency for them", hint: "Three large letters. Coins only work with USD.", least: 3, value: pack?.currency ?? "USD" },
+            ]}
+            button={pack ? "Save this offer" : "Sell them"}
+          />
+          {pack && <OperatorForm method="PUT" path="/credits" more={{ pack: null }} button="Do not sell any more" quiet />}
+        </details>
       </section>
       <section className="card" aria-labelledby="day">
         <h2 id="day">The day on which credits begin</h2>
@@ -168,7 +177,7 @@ export default async function PlansPage() {
         <h2 id="example">An example for everybody</h2>
         <p>
           One of your own stores can show people what they would pay for. The page <Link href="/prices" prefetch={false}>Prices</Link> then shows it, together
-          with the business idea that you wrote for it. That page is there as soon as you have chosen the day above.
+          with the business idea that you wrote for it, as soon as you have chosen the day above. The front page shows it at once.
         </p>
         <p className="notice">It takes no orders while it is the example, and it uses one of the 6 places for stores on your server.</p>
         {example && <p><strong>Now: {stores.find((one) => one.id === example)?.name ?? "a store that is not online, so nobody sees it"}.</strong></p>}

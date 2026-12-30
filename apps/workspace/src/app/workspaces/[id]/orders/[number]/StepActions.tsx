@@ -103,7 +103,7 @@ export function StepActions({ path, order, real }: { path: string; order: Order;
             </label>
           )}
           <div className="does">
-            <button type="submit" disabled={busy}>
+            <button type="submit" className={asks === "canceled" ? "danger" : undefined} disabled={busy}>
               {asks === "canceled" ? "Yes, cancel it" : asks === "to_pay" ? "Ask the shopper" : "Yes, it arrived"}
             </button>
             {asks === "delivered" && (
@@ -117,7 +117,7 @@ export function StepActions({ path, order, real }: { path: string; order: Order;
       ) : (
         <div className="does">
           {choices.map((one, index) => (
-            <button key={one} type="button" className={index === 0 && step !== "delivered" ? undefined : "quiet"} disabled={busy} onClick={() => ask(one)}>
+            <button key={one} type="button" className={one === "canceled" ? "quiet danger" : index === 0 && step !== "delivered" ? undefined : "quiet"} disabled={busy} onClick={() => ask(one)}>
               {names[one]}
             </button>
           ))}

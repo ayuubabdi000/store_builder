@@ -7,6 +7,7 @@ All below `/api/v1`, with the present sign-in, origin check, and form of errors.
 | Address | Answer |
 |---------|--------|
 | `GET /prices` | Plans, extra credits, the credits for each work, new prices with their day, and the example store with its business idea. Nothing about costs. 404 before a day is chosen, because until then nothing is sold. |
+| `GET /example` | The same example store, for the front page. It does not need the day on which credits begin. 404 while none is chosen, or while it is closed. |
 
 ## Owners
 

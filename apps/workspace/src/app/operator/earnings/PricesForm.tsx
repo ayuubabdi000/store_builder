@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/lib/ask";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Notice } from "@/components/Notice";
@@ -29,7 +30,7 @@ export function PricesForm({ prices, costs }: { prices: Prices; costs: List }) {
     const changes = Object.entries(credits).filter(([kind, price]) => price !== saved[kind]);
     if (changes.length === 0) return;
     const lines = changes.map(([kind, price]) => `${WORKS[kind] ?? kind}: ${saved[kind]} becomes ${price}, which brings in ${cost(price * CREDIT)}`);
-    if (!window.confirm(`${lines.join("\n")}\n\nIs that right?`)) return;
+    if (!(await ask(`${lines.join("\n")}\n\nIs that right?`))) return;
     setBusy(true);
     const result = await callApi("PUT", "/operator/prices", { credits });
     setBusy(false);

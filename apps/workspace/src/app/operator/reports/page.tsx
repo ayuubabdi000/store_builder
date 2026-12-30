@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { askOperator } from "@/lib/operator";
 import type { Step } from "@/lib/api";
@@ -5,6 +6,8 @@ import { day } from "@/lib/texts";
 import { STEPS } from "../../workspaces/[id]/orders/OrderCard";
 import { OperatorForm } from "../OperatorForm";
 import { Overview, ProofPage } from "../Overview";
+
+export const metadata: Metadata = { title: "Reported stores" };
 
 /** Without anything about the shopper, and without written words. */
 type ReportedOrder = { number: number; paid: boolean; steps: { step: Step; at: string; by: "shopper" | "owner" | "time" }[] };
@@ -21,7 +24,7 @@ export default async function ReportsPage() {
   const found = await askOperator<Reported[]>("/reports");
   if ("needs" in found) return <ProofPage />;
   return (
-    <Overview here="Reports" title="Reports">
+    <Overview here="Reports" title="Reported stores">
       {found.data.length === 0 && <p className="empty">There are no new reports.</p>}
       {found.data.map((store) => (
         <section key={store.store_id} className="card" aria-labelledby={`store-${store.store_id}`}>

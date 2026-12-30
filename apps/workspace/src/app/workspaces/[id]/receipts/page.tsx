@@ -23,7 +23,7 @@ export default async function ReceiptsPage({ params, searchParams }: Props) {
   const months = [...new Set([month, now, ...found.months])].sort().reverse();
   const money = (minor: number) => priced(minor, found.currency);
   return (
-    <main className="page products-page">
+    <main className="page products-page slim">
       <h1>Receipts</h1>
       <p>
         Each paid real order gets one, and money that went back gets its own. They never change, and no number is missing. They have no name of

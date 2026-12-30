@@ -1,6 +1,6 @@
 # Tracker: Better Sourcing
 
-**Last changed**: 2026-12-30 | **State**: 🙋 everything is built. One task is left. It asks API.SH up to 40 real questions that cost credits, so it needs your yes.
+**Last changed**: 2026-12-30 | **State**: 🙋 everything is built, and all 35 tasks are done. Whether the new order of suppliers is better waits for a person who chooses.
 
 ⬜ not begun | 🔨 in work | ✅ built, server tests green, pages not tried in a browser here | 🙋 needs you
 
@@ -9,7 +9,7 @@
 | Specification, plan, tasks | ✅ | | |
 | Setup | ✅ | 2 of 2 | API.SH was asked 6 times, and answers as described |
 | 1. Close the gap | ✅ | 2 of 2 | Helpers do not see suppliers or purchase prices |
-| 2. Better suppliers first | 🙋 | 8 of 9 | Facts, a fixed order, filters, and one sentence that says why. **T885** compares 20 real searches. |
+| 2. Better suppliers first | 🙋 | 9 of 9 | Facts, a fixed order, filters, and one sentence that says why. The 20 real searches wait for somebody who chooses. |
 | 3. The real cost | ✅ | 10 of 10 | What you earn on one piece, and a question before every loss |
 | 4. Weekly looks | ✅ | 6 of 6 | Dearer, lost money, gone, or another product, with one message a day |
 | Final checks | ✅ | 6 of 6 | |
@@ -25,7 +25,7 @@
 | Is a price that rose told within 8 days? | Yes in the tests, while the monthly limit is not used up (SC-1004) |
 | How many looks do 20 products need? | At most 89 in a month of 31 days (SC-1005) |
 | Do the real answers of API.SH have these facts? | **Yes**, seen on 2026-12-30 in one search and one product of each marketplace (research.md, R1). A weight was not seen yet. A missing fact is shown as "not known". |
-| Is the new order better than the old one? | **Not known** before T885 (SC-1001). |
+| Is the new order better than the old one? | **Not known** until a person has chosen between the 20 pairs of lists. At least 14 must be for the new order (SC-1001). |
 | Do the exchange rates really come? | One real answer was read on 2026-12-30, and the program could use it. Reading it every day on the server was not seen yet. |
 | Does a new owner understand it within a minute? | **Not known.** It needs five people (SC-1007). |
 | Do the pages look right? | Not tried in a browser on this computer. GitHub tries the journey "numbers, search, cost, loss, look now" (`tests/e2e/costs.spec.ts`). |
@@ -34,7 +34,7 @@
 
 | What | Cost |
 |------|------|
-| **T885**: a yes for up to 40 calls, and then somebody who chooses between two lists 20 times | At most 8 cents |
+| Somebody who chooses between two lists 20 times, on the page in `docs/scores/`, which is not in the repository | Nothing |
 | Asking API.SH in writing whether their data and photos may be used commercially | Before the first real customers |
 | Five people who have never sold anything | |
 | An email service. Without one, owners read changes only on their pages. | |
@@ -52,3 +52,5 @@
 | 2026-12-30 | GitHub found a browser test with an old sum in it. The order of suppliers from part 2 had put another product second. The page was right. |
 | 2026-12-30 | All 2,745 server tests green on this computer. |
 | 2026-12-30 | Each of 58 safeguards was taken out once. No test noticed 8 of them. 6 have tests of their own now: the monthly limit, two workers at once, and one message a day. "Told only once" and a wrong exchange rate are each guarded twice, so one of the two alone changes nothing. No mistake in the program was found by it. |
+| 2026-12-30 | 20 real searches made with 40 calls, for comparing the old and the new order. |
+| 2026-12-30 | You decided that 1688 is not searched any more. Products that stores already took from it stay. The page for comparing both orders was made again with Alibaba only, without new calls. |

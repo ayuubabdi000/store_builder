@@ -13,6 +13,13 @@ export function watchPolicy(page: Page) {
   });
 }
 
+/** Says yes to every question that the page asks, and passes on what it said. */
+export const sayYes = (page: Page, read: (question: string) => void = () => {}) =>
+  page.addLocatorHandler(page.locator("dialog.question"), async (question) => {
+    read(await question.innerText());
+    await question.getByRole("button").first().click();
+  });
+
 /** What is too small to press or to read. Links inside a sentence are as high as their line. */
 function sizes(): string[] {
   const found: string[] = [];

@@ -29,6 +29,7 @@ export default async function AccountPage() {
           <h1>{t.account.title}</h1>
           <LanguageSwitch language={language} languages={languages} signedIn />
         </div>
+        {language !== "en" && <p className="hint">{t.onlyEnglish}</p>}
         <p>
           <span className="address">{account.email}</span>,{" "}
           {fill(t.account.since, { date: dayIn(language, account.created_at) })}

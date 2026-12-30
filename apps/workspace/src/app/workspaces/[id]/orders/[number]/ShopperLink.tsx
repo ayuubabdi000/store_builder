@@ -24,7 +24,7 @@ export function ShopperLink({ path, number }: { path: string; number: number }) 
     return (
       <>
         {error && <Notice error={error} />}
-        <div className="does"><button type="button" className="quiet" onClick={show}>The shopper lost their page</button></div>
+        <div className="does"><button type="button" className="quiet" onClick={show}>Get a link for the shopper</button></div>
       </>
     );
   return (

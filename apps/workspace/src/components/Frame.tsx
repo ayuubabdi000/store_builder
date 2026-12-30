@@ -8,7 +8,7 @@ import { Icon } from "@/components/Icon";
 import { Menu, MenuTop } from "@/components/Menu";
 import { callApi, type StoreSteps, type User, type WorkspaceListItem } from "@/lib/api";
 import { dayIn, fill, textsFor, type Language } from "@/lib/language";
-import { ADMIN, onNews, STEPS } from "@/lib/steps";
+import { adminPages, isRunning, onNews, STEPS } from "@/lib/steps";
 import { NEAR, TROUBLE } from "@/lib/texts";
 
 const TOGETHER = 150; // several pieces of news at once need only one look
@@ -106,9 +106,10 @@ export function Frame({ user, stores, store, language, title, children }: Props)
   const page = path.split("/")[3];
   const at = id ? STEPS.findIndex((step) => page === step.page || page === step.also) : -1;
   const step = STEPS[at];
-  const admin = id ? ADMIN.find((one) => page === one.page) : undefined; // the address decides which menu is shown
   const name = state?.name ?? stores.find((one) => one.id === id)?.name ?? "Your store";
   const helps = stores.find((one) => one.id === id)?.helps ?? null;
+  const runs = isRunning(state?.steps);
+  const admin = id ? adminPages(runs && !helps).find((one) => page === one.page) : undefined; // the address decides which menu is shown
   const open = id ? { id, name, helps, here: (admin ?? step)?.id, admin: Boolean(admin), steps: state?.steps ?? null } : null;
   const close = () => phone.current?.close();
 
@@ -117,7 +118,7 @@ export function Frame({ user, stores, store, language, title, children }: Props)
       <a href="#content" className="skip pill">Skip to content</a>
       <aside className="side" aria-label="Menu">
         <MenuTop />
-        <Menu user={user} stores={stores} open={open} elsewhere={Boolean(title)} />
+        <Menu user={user} stores={stores} open={open} elsewhere={Boolean(title)} help={path === "/help"} />
       </aside>
       <div className="work">
         <header className="top">
@@ -126,7 +127,7 @@ export function Frame({ user, stores, store, language, title, children }: Props)
           </button>
           {open && <span className="tag open-store">{name}</span>}
           <strong>{(admin ?? step)?.name ?? title ?? "Your stores"}</strong>
-          {step && !helps && <span className="hint">Step {at + 1} of {STEPS.length}</span>}
+          {step && !helps && !runs && <span className="hint">Step {at + 1} of {STEPS.length}</span>}
         </header>
         <div id="content" tabIndex={-1}>
           <div role="status">
@@ -184,7 +185,7 @@ export function Frame({ user, stores, store, language, title, children }: Props)
           <MenuTop>
             <button type="button" className="quiet" onClick={close}>Close</button>
           </MenuTop>
-          <Menu user={user} stores={stores} open={open} elsewhere={Boolean(title)} chosen={close} />
+          <Menu user={user} stores={stores} open={open} elsewhere={Boolean(title)} help={path === "/help"} chosen={close} />
         </div>
       </dialog>
     </div>

@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { askOperator } from "@/lib/operator";
 import { day } from "@/lib/texts";
 import { Overview, ProofPage } from "../Overview";
+
+export const metadata: Metadata = { title: "Real orders" };
 
 type RealStore = { store_id: string; email: string | null; address: string | null; asked_at: string | null; orders: number };
 
@@ -25,7 +28,7 @@ export default async function RequestsPage() {
     </ul>
   );
   return (
-    <Overview here="Requests" title="Requests">
+    <Overview here="Requests" title="Real orders">
       <section className="card" aria-labelledby="asked">
         <h2 id="asked">Stores that want real orders</h2>
         {asked.length === 0 ? <p>Nobody is waiting.</p> : list(asked, "Look at it and decide")}

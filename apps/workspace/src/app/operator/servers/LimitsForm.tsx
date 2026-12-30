@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { Notice } from "@/components/Notice";
+import { ask } from "@/lib/ask";
 import { callApi, type ApiError } from "@/lib/api";
 import { money } from "@/lib/money";
 import { readLimits, type Limits, type TypedSize } from "@/lib/servers";
@@ -51,7 +52,7 @@ export function LimitsForm({ limits, on }: { limits: Limits; on: boolean }) {
       return setError({ code: "invalid_input", message: "Nothing was saved.", next_action: body, work_saved: false });
     }
     const missing = Object.values(body).some((value) => value === null);
-    if (on && missing && !window.confirm("One decision would be missing, so buying is switched off. Is that right?")) return;
+    if (on && missing && !(await ask("One decision would be missing, so buying is switched off. Is that right?"))) return;
     setState("busy");
     const result = await callApi("PUT", "/operator/servers/limits", body);
     setError(result.ok ? null : result.error);

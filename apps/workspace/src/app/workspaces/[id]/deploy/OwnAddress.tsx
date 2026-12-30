@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/lib/ask";
 import { useState } from "react";
 import { Notice } from "@/components/Notice";
 import { PasswordForm } from "@/components/PasswordForm";
@@ -87,7 +88,7 @@ export function OwnAddress({ path, first }: { path: string; first: Domain }) {
           {seen.looked_at && <p className="hint" suppressHydrationWarning>We looked last on {day(seen.looked_at)}.</p>}
           <div className="actions">
             {!(state === "works" && !problem) && <button type="button" disabled={busy} onClick={() => send("POST", "/look")}>{busy ? "Looking…" : "Look now"}</button>}
-            <button type="button" className="quiet" disabled={busy} onClick={() => confirm(`Disconnect ${address}? Your store stays at its old address.`) && void send("DELETE", "")}>
+            <button type="button" className="quiet" disabled={busy} onClick={async () => (await ask(`Disconnect ${address}? Your store stays at its old address.`, "Yes, disconnect it", "No", true)) && void send("DELETE", "")}>
               Disconnect it
             </button>
           </div>

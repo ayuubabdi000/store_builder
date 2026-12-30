@@ -21,13 +21,26 @@ export const ADMIN: { id: Step["id"] | "overview" | "customers" | "selling" | "d
   { id: "overview", name: "Dashboard", page: "overview", icon: "computer" },
   { id: "orders", name: "Orders", page: "orders", icon: "orders" },
   { id: "customers", name: "Customers", page: "customers", icon: "customers" },
-  { id: "stock", name: "Stock", page: "stock", icon: "products" },
+  { id: "stock", name: "Stock", page: "stock", icon: "stock" },
   { id: "discounts", name: "Discounts", page: "discounts", icon: "discount" },
   { id: "receipts", name: "Receipts", page: "receipts", icon: "brief" },
-  { id: "reviews", name: "Reviews", page: "reviews", icon: "check" },
-  { id: "helpers", name: "Helpers", page: "helpers", icon: "customers" },
+  { id: "reviews", name: "Reviews", page: "reviews", icon: "star" },
+  { id: "helpers", name: "Helpers", page: "helpers", icon: "helpers" },
   { id: "selling", name: "Payment and delivery", page: "selling", icon: "payment" },
 ];
+
+/** Once a store was published, these belong to running it, and not to making it. */
+const DAILY = ["products", "images"];
+
+/** Whether the store was published, so that it can have orders. */
+export const isRunning = (steps: StoreSteps["steps"] | null | undefined) => {
+  const orders = steps?.find((one) => one.id === "orders");
+  return orders !== undefined && orders.state !== "locked";
+};
+
+/** The menu for running a store, with its products as soon as it was published. */
+export const adminPages = (runs: boolean) =>
+  runs ? [...ADMIN.slice(0, 2), ...STEPS.filter((one) => DAILY.includes(one.page)), ...ADMIN.slice(2)] : ADMIN;
 
 /** What a number beside a step means. */
 export const COUNTED: Partial<Record<Step["id"], (count: number) => string>> = {
@@ -41,8 +54,9 @@ export const COUNTED: Partial<Record<Step["id"], (count: number) => string>> = {
 const HELP = { orders: ["overview", "orders", "customers", "receipts", "reviews"], products: ["products", "images", "stock"] };
 
 /** The pages that somebody may open. Helpers have one short menu, and owners two. */
-export function pagesFor(helps: WorkspaceListItem["helps"], admin: boolean) {
-  if (!helps) return admin ? ADMIN : STEPS;
+export function pagesFor(helps: WorkspaceListItem["helps"], admin: boolean, runs: boolean) {
+  if (!helps && admin) return adminPages(runs);
+  if (!helps) return runs ? STEPS.filter((one) => !DAILY.includes(one.page)) : STEPS;
   const open = [...(helps.orders ? HELP.orders : []), ...(helps.products ? HELP.products : [])];
   return [...ADMIN, ...STEPS].filter((one) => open.includes(one.page));
 }

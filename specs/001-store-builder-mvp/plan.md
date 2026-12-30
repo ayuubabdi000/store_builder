@@ -99,7 +99,7 @@ flowchart TB
     end
 
     subgraph TB3["3: External providers"]
-        market["Marketplace search<br/>Alibaba and 1688"]
+        market["Marketplace search<br/>Alibaba"]
         llm["Coding model service<br/>Qwen2.5-Coder-3B on Kaggle"]
         img["Image model service<br/>FLUX.2 klein 4B on Kaggle"]
     end

@@ -155,6 +155,7 @@ def test_quantities_and_totals(shop: Shop, shopper: Shopper, products: list[dict
         "can_order": False,
         "price_check": "empty",
         "delivery_from_minor": None,
+        "delivery_to_minor": None,
         "collect": False,
     }
     added = shopper.put(first, 2)

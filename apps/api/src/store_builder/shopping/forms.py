@@ -137,8 +137,11 @@ def details_form(
     if details.problems:
         alert = f'<p class="problem" role="alert">{words["fix"]}</p>'
     address_wrong, address_text = _problem(details, "address")
+    so_far = (words["before_delivery"], money(cart.total_minor, cart.currency))
+    bought = rows([*_bought(cart, words), so_far], "sum")
     return (
-        f'<p class="soft">{words["why"]}</p>{alert}'
+        f'{alert}<section class="box" aria-label="{words["products"]}">{bought}</section>'
+        f'<p class="soft">{words["why"]}</p>'
         f'<form method="post" action="/-/order?lang={language}">'
         + _field(details, "name", words["name"], "", 'autocomplete="name" required', 80)
         + _field(
@@ -210,16 +213,8 @@ def check_page(
     """The full sum, before anything is ordered."""
     words, delivery, currency = WORDS[language], details.delivery, cart.currency
     total = money(details.total(cart), currency)
-    lines = [
-        (
-            f"{one.quantity} {TIMES} {one.name}{f' ({one.label})' if one.label else ''}",
-            money(one.line_total_minor, currency),
-        )
-        for one in cart.items
-    ]
+    lines = _bought(cart, words)
     cost = delivery["price_minor"]
-    if cart.code and not cart.code_trouble:
-        lines.append(_discount(cart.code, cart.discount_minor, currency, words))
     lines += [
         (_delivery_line(delivery, words), money(cost, currency) if cost else words["free"]),
         (words["total"], total),
@@ -246,6 +241,19 @@ def check_page(
         f'<button class="plain" name="do" value="change">{words["change"]}</button>'
         f"{_in_other(language, known, 'check')}</form>"
     )
+
+
+def _bought(cart: CartView, words: dict[str, Any]) -> list[tuple[str, str]]:
+    lines = [
+        (
+            f"{one.quantity} {TIMES} {one.name}{f' ({one.label})' if one.label else ''}",
+            money(one.line_total_minor, cart.currency),
+        )
+        for one in cart.items
+    ]
+    if cart.code and not cart.code_trouble:
+        lines.append(_discount(cart.code, cart.discount_minor, cart.currency, words))
+    return lines
 
 
 def _discount(code: str, minor: int, currency: str, words: dict[str, Any]) -> tuple[str, str]:
@@ -339,7 +347,8 @@ def next_words(order: Record, words: dict[str, Any], currency: str) -> tuple[str
         if delivery["kind"] == COLLECT:
             text += " " + words["collect_at"].format(name=delivery["name"])
         if delivery["time"]:
-            text += " " + words["way_time"].format(time=delivery["time"])
+            time = words["collect_time" if delivery["kind"] == COLLECT else "way_time"]
+            text += " " + time.format(time=delivery["time"])
     return title, text
 
 

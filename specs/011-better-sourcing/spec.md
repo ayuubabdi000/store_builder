@@ -10,7 +10,7 @@
 
 ## In Short
 
-Today, Store Builder finds products on Alibaba and 1688 and suggests three times the supplier's price. It looks only at the price and the smallest order. An owner cannot see whether the supplier is any good, what the product costs once it has arrived, or whether the supplier's price has changed since.
+Today, Store Builder finds products on Alibaba (and until 2026-12-30 on 1688) and suggests three times the supplier's price. It looks only at the price and the smallest order. An owner cannot see whether the supplier is any good, what the product costs once it has arrived, or whether the supplier's price has changed since.
 
 With this feature, an owner sees **who** sells it, **what it really costs them**, and **when that changes**.
 
@@ -58,7 +58,7 @@ An owner searches for products, or lets the AI find them. Good suppliers come fi
 
 1. **Given** two similar products, **When** one supplier is verified, has many years and good reviews, and the other has none, **Then** the first one is higher, also if it costs a little more.
 2. **Given** a result, **Then** the owner reads the years, whether it is verified, its reviews with their number, how often it answers, and whether the product is ready to ship. What is missing says "not known".
-3. **Given** a search, **When** the owner chooses "only verified suppliers", **Then** only those are shown, and 1688 results say that this is not known there.
+3. **Given** a search, **When** the owner chooses "only verified suppliers", **Then** only those are shown, and nobody about whom it is not known.
 4. **Given** that the AI chooses products, **Then** it uses the same order, and the owner can read why each product was chosen.
 5. **Given** a rating of 5.0 from one review, **Then** it does not beat 4.7 from 300 reviews.
 
@@ -186,7 +186,7 @@ Numbers in ***bold italics*** are proposals, and are approved together with this
 - API.SH stays the search service. A second or an official source is a later specification. The fields that it promises are checked with real answers before anything is built, because each missing one becomes "not known".
 - Asking API.SH in writing whether its data may be used commercially, and what it does with photos, is a task of the owner. It does not stop this work, but it does stop the first real customers.
 - Exchange rates come from a free public source without a contract, which also has the currencies of East Africa. Which one is decided in the plan.
-- "Ready to ship" and "verified" do not remove other products by themselves, because 1688 does not say them.
+- "Ready to ship" and "verified" do not remove other products by themselves, because many listings do not say them.
 - Messages to owners use the email service, as today. Without one, the note is only on their page.
 - The notes about a store's health, credits (008), and plans (006) are reused.
 

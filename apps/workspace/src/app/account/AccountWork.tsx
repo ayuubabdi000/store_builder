@@ -33,7 +33,7 @@ export function AccountWork({ account, language, deleteDay, secondStep, creditsO
   }
 
   /** A button that opens a form, and what became of it. */
-  function part(name: Part, ask: string, form: (cancel: () => void) => ReactNode) {
+  function part(name: Part, ask: string, form: (cancel: () => void) => ReactNode, danger = false) {
     return (
       <>
         {done?.part === name && <p className="success" role="status">{done.text}</p>}
@@ -41,7 +41,7 @@ export function AccountWork({ account, language, deleteDay, secondStep, creditsO
           form(() => setOpen(null))
         ) : (
           <div className="actions">
-            <button type="button" className="quiet" onClick={() => { setOpen(name); setDone(null); }}>{ask}</button>
+            <button type="button" className={danger ? "quiet danger" : "quiet"} onClick={() => { setOpen(name); setDone(null); }}>{ask}</button>
           </div>
         )}
       </>
@@ -187,6 +187,7 @@ export function AccountWork({ account, language, deleteDay, secondStep, creditsO
           {part("delete", t.delete, (cancel) => (
             <PasswordForm
               button={t.deleteButton}
+              danger
               words={words}
               cancel={cancel}
               send={async (password) => {
@@ -197,7 +198,7 @@ export function AccountWork({ account, language, deleteDay, secondStep, creditsO
                 return null;
               }}
             />
-          ))}
+          ), true)}
         </section>
       )}
     </>

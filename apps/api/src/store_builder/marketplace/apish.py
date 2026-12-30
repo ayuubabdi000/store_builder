@@ -1,10 +1,11 @@
-"""Searches Alibaba and 1688 through API.SH (https://api.sh/alibaba-api, https://api.sh/1688-api).
+"""Searches Alibaba through API.SH (https://api.sh/alibaba-api).
+
+It still reads single products of 1688 (https://api.sh/1688-api), which stores took before.
 
 Written from its published documentation, and checked against live answers on 2026-12-23 (T114)
 and 2026-12-30 (T874).
 """
 
-import math
 import re
 from typing import Any
 from urllib.parse import urlsplit
@@ -86,40 +87,29 @@ class ApishSearch:
 
     async def search_text(
         self,
-        marketplace: Marketplace,
         words: str,
         max_quantity: int | None,
         *,
         verified: bool = False,
         ready: bool = False,
     ) -> list[Candidate]:
-        if marketplace == "alibaba":
-            only = _only(verified, ready)
-            answer = await self._get("/alibaba/v1/search", q=words, max_moq=max_quantity, **only)
-            return _read_all(answer.get("products"), _alibaba_result)
-        if verified or ready:
-            return []  # 1688 says neither, so asking would only cost money
-        # 1688 has no filter for the smallest order, but most answers name it.
-        answer = await self._get("/1688/v1/search", q=words)
-        found = _read_all(answer.get("items"), _1688_result)
-        return [one for one in found if (one.min_quantity or 1) <= (max_quantity or math.inf)]
+        only = _only(verified, ready)
+        answer = await self._get("/alibaba/v1/search", q=words, max_moq=max_quantity, **only)
+        return _read_all(answer.get("products"))
 
     async def search_image(
         self,
-        marketplace: Marketplace,
         photo: SearchPhoto,
         max_quantity: int | None,
         *,
         verified: bool = False,
         ready: bool = False,
-    ) -> list[Candidate] | None:
-        if marketplace != "alibaba":
-            return None
+    ) -> list[Candidate]:
         only = _only(verified, ready)
         answer = await self._get(
             "/alibaba/v1/image-search", url=photo.link, max_moq=max_quantity, **only
         )
-        return _read_all(answer.get("products"), _alibaba_result)
+        return _read_all(answer.get("products"))
 
     async def get_details(
         self, marketplace: Marketplace, listing_id: str, *, fresh: bool = False
@@ -158,12 +148,12 @@ def _said(value: Any) -> str | None:
     return value if isinstance(value, str) and value.strip() else None
 
 
-def _read_all(items: Any, read: Any) -> list[Candidate]:
+def _read_all(items: Any) -> list[Candidate]:
     """One unusable result does not spoil the others."""
     found = []
     for item in _dicts(items):
         try:
-            found.append(Candidate.model_validate(read(item)))
+            found.append(Candidate.model_validate(_alibaba_result(item)))
         except ValidationError:
             continue
     return found
@@ -236,23 +226,6 @@ def _alibaba_result(item: Json) -> Json:
             "delivery": _said(item.get("delivery_estimate")),
             **stars(reviews.get("score"), reviews.get("count")),
         },
-    }
-
-
-def _1688_result(item: Json) -> Json:
-    return {
-        "marketplace": "1688",
-        "listing_id": str(item.get("offer_id")),
-        "title": item.get("title"),
-        "price_minor": to_minor(item.get("price")),
-        "currency": item.get("currency") or CURRENCY["1688"],
-        "min_quantity": _quantity(item.get("min_order")),
-        "supplier_name": _dict(item.get("shop")).get("name"),
-        "url": _address(item.get("url"), LISTING_HOSTS),
-        "photo_url": _photo(item.get("image")),
-        "paid_place": item.get("sponsored") is True,
-        # It also names "powerful merchants", which is not the same as verified.
-        "facts": {"years": _years(item.get("years_on_platform"))},
     }
 
 

@@ -64,7 +64,7 @@ Every night everything is copied. Copies are deleted after 14 days.
 | Hostinger (more servers, **off until you switch it on**) | The published stores that run there, and what a page of them needs. **No database, no backup, no orders kept, no key, and no email address.** When a server is ordered: its size, place, and a name without meaning, such as `sb-` and a number. | **The place that you allow in your limits** | **Open**, the same as above |
 | AI service for texts | Briefs, brands, products, wishes. No email addresses, no shoppers. | **Open: the service is not decided** | **Open** |
 | Cloudflare (pictures) | A description of a picture, or a picture to change | Several countries | **Open** |
-| API.SH (product search), which asks Alibaba and 1688 | Search words, or a photo by a secret link. Once a week, the numbers of products whose prices are looked at again. Never whose they are. | **Not known** | **Open** |
+| API.SH (product search), which asks Alibaba, and 1688 about products that a store already has | Search words, or a photo by a secret link. Once a week, the numbers of products whose prices are looked at again. Never whose they are. | **Not known** | **Open** |
 | ExchangeRate-API (exchange rates) | Only the internet address of the server, once a day. **Nothing about anybody.** | **Not known** | Not needed for personal data |
 | Email service | Address and text of a message | **Open: not decided** | **Open** |
 | Let's Encrypt (certificates) | The addresses of stores, which become public | United States | Not needed for personal data |

@@ -92,9 +92,11 @@ export function CartContents() {
         </p>
         {typeof cart.delivery_from_minor === "number" && (
           <p>
-            {cart.delivery_from_minor === 0
-              ? t.deliveryFree
-              : t.deliveryFrom(price(cart.delivery_from_minor, cart.currency))}
+            {cart.delivery_from_minor > 0
+              ? t.deliveryFrom(price(cart.delivery_from_minor, cart.currency))
+              : cart.delivery_to_minor
+                ? t.deliveryUpTo(price(cart.delivery_to_minor, cart.currency))
+                : t.deliveryFree}
             {cart.collect && `, ${t.orCollect}`}
           </p>
         )}

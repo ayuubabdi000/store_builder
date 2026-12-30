@@ -16,10 +16,12 @@ export function StorePreview({ path, change }: { path: string; change?: string }
   const [address, setAddress] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [size, setSize] = useState<(typeof SIZES)[number]>(SIZES[2]);
+  const [shown, setShown] = useState(false); // whether the store has answered
   const started = useRef(false);
 
   const open = useCallback(async () => {
     setError(null);
+    setShown(false);
     const made = await callApi<{ address: string }>("POST", `${path}/previews`, {
       change_id: change ?? null,
     });
@@ -57,11 +59,13 @@ export function StorePreview({ path, change }: { path: string; change?: string }
           Open again
         </button>
       </div>
+      {!shown && !error && <p className="opening" role="status">Opening your store…</p>}
       {address && (
         // The store may run its own scripts, but it cannot leave the frame or open windows.
         <iframe
           key={address}
-          className="store-frame"
+          className={shown ? "store-frame" : "store-frame waits"}
+          onLoad={() => setShown(true)}
           style={{ width: size.width }}
           title={change ? "Your store with this change" : "Your store"}
           src={address}

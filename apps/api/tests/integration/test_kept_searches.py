@@ -21,11 +21,11 @@ PLAN = {"categories": category(count=6, search_terms=["nothing"])}
 
 class Counted(FakeSearch):
     def __init__(self) -> None:
-        self.asked: list[tuple[str, str]] = []
+        self.asked: list[str] = []
 
-    async def search_text(self, marketplace: Any, words: str, *rest: Any, **only: Any) -> Any:
-        self.asked.append((marketplace, words))
-        return await super().search_text(marketplace, words, *rest, **only)
+    async def search_text(self, words: str, *rest: Any, **only: Any) -> Any:
+        self.asked.append(words)
+        return await super().search_text(words, *rest, **only)
 
 
 @pytest.fixture
@@ -48,8 +48,8 @@ def test_the_page_shows_the_best_first(shop: Shop, counted: Counted) -> None:
             shop.records("product_candidates")}  # fmt: skip
     order = [points(Candidate.model_validate(kept[one["listing_id"]])) for one in found]
     assert len(order) > 4 and order == sorted(order, reverse=True) and len(set(order)) > 2
-    of_1688 = next(one for one in found if one["marketplace"] == "1688")["facts"]
-    assert of_1688["verified"] is None and of_1688["years"] is not None
+    quiet = next(one for one in found if one["min_quantity"] is None)["facts"]
+    assert quiet["verified"] is None and quiet["years"] is not None
 
 
 def test_only_verified_and_only_ready(shop: Shop, counted: Counted) -> None:
@@ -58,11 +58,6 @@ def test_only_verified_and_only_ready(shop: Shop, counted: Counted) -> None:
         found = search(shop, **{name: True})
         want = {one["listing_id"] for one in everything if one["facts"][fact]}
         assert want and {one["listing_id"] for one in found["results"]} == want
-        assert found["not_searched"] == ["1688"]
-    # 1688 is not even asked, because each question costs money.
-    assert [place for place, _ in counted.asked].count("1688") == 1
-    wrong = {"words": "candle", "marketplaces": ["1688"], "only_verified": True}
-    assert shop.post("product-searches", wrong).status_code == 422
 
 
 def test_the_same_search_is_paid_for_once(
@@ -70,7 +65,7 @@ def test_the_same_search_is_paid_for_once(
 ) -> None:
     [before] = shop.records("search_use")
     first = search(shop, "Beeswax  Candle")
-    assert len(counted.asked) == 2
+    assert len(counted.asked) == 1
     visitor = TestClient(app, headers=dict(shop.client.headers))
     visitor.portal = shop.client.portal
     other = Shop(app, visitor, checkpoints, "other@example.com")
@@ -83,7 +78,7 @@ def test_the_same_search_is_paid_for_once(
                                                            first["results"]]  # fmt: skip
     # Other limits are another search.
     search(other, "beeswax candle", max_quantity=15)
-    assert len(counted.asked) == asked + 2
+    assert len(counted.asked) == asked + 1
     [after] = shop.records("search_use")
     assert after["_id"] == f"{datetime.now(UTC):%Y-%m}" and after["searches"] > before["searches"]
 
@@ -108,7 +103,7 @@ def test_it_ends_after_a_day(shop: Shop, counted: Counted) -> None:
 
     shop.call(older)
     search(shop)
-    assert len(counted.asked) == 4
+    assert len(counted.asked) == 2
 
 
 def test_a_failure_is_not_kept(shop: Shop, counted: Counted) -> None:

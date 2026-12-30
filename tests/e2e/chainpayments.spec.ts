@@ -14,6 +14,7 @@ test("an owner pays with a coin, and only a proven payment begins the plan", asy
   await asOperator(boss);
   await boss.goto("/operator/plans");
   const made = boss.getByRole("region", { name: "A new plan" });
+  await made.locator("details").first().evaluate((one: HTMLDetailsElement) => void (one.open = true));
   await made.getByLabel("Name").fill("Small");
   await made.getByLabel("Price").fill("9.99");
   await made.getByLabel("Currency").fill("USD");

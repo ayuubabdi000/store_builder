@@ -51,7 +51,7 @@ Words in braces, such as `{email}`, are filled in by the website and must stay. 
 | 27 | Creating account… | Akoonka waa la samaynayaa… | |
 | 28 | Already have an account? | Hore ma u leedahay akoon? | |
 | 29 | Sign in | Soo gal | |
-| 30 | Shoppers cannot pay yet. Every order in your store is only a test. | Macaamiishu weli lacag ma bixin karaan. Dalab kasta oo dukaankaaga ku yimaadda waa tijaabo keliya. | |
+| 30 | A new store takes only test orders: nobody pays. Shoppers can pay you once we have allowed it. | Dukaan cusub wuxuu qaataa dalabyo tijaabo ah oo keliya: qofna lacag ma bixiyo. Macaamiishu lacag way ku siin karaan markaan oggolaanno. | |
 | 31 | You are invited with this address: | Waxaa lagugu casuumay ciwaankan: | |
 | 32 | At the moment you need an invitation to make an account. | Hadda waxaad u baahan tahay casuumaad si aad akoon u samayso. | |
 
@@ -1017,3 +1017,9 @@ Also new: the problems `payment_seen` and `payments_away` in `apps/workspace/src
 | 850 | Hello,<br><br>your plan has ended, so your stores are offline now. Nothing is deleted. You can still finish open orders, download your data, and leave.<br><br>With a plan, your stores come back by themselves: {home}/account/plan<br> | Salaan,<br><br>qorshahaagu wuu dhammaaday, markaa dukaamadaadu hadda way xiran yihiin. Waxba lama tirtirin. Weli waad dhammaystiri kartaa dalabyada furan, soo dejisan kartaa xogtaada, oo bixi kartaa.<br><br>Markaad qorshe haysato, dukaamadaadu iskood ayay u soo noqdaan: {home}/account/plan<br> | |
 | 851 | Something has changed at your suppliers | Wax baa iska beddelay alaab-qeybiyeyaashaada | |
 | 852 | Hello,<br><br>something has changed at the supplier of at least one of your products. Open your store, and look at “Products”: {home}/workspaces<br><br>We have changed nothing in your store. You decide what to do. This message comes at most once a day.<br> | Salaan,<br><br>wax baa iska beddelay alaab-qeybiyaha ugu yaraan mid ka mid ah alaabtaada. Fur dukaankaaga oo eeg “Products”: {home}/workspaces<br><br>Waxba kama beddelin dukaankaaga. Adiga ayaa go'aansanaya waxa la samaynayo. Farriintani ugu badnaan hal mar ayay maalintii timaaddaa.<br> | |
+| 853 | When you can collect it: {time}. | Goorta aad qaadan karto: {time}. | |
+| 854 | Delivery is free in some areas, and up to {price} in others | Gaarsiintu meelaha qaar waa bilaash, meelaha kalena waa ilaa {price} | |
+| 855 | Without the delivery | Gaarsiinta la'aanteed | |
+| 856 | The pages of your store are only in English for now. | Bogagga dukaankaaga hadda waxay ku qoran yihiin Ingiriisi oo keliya. | |
+| 857 | Show | Muuji | |
+| 858 | Hide | Qari | |

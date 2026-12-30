@@ -23,15 +23,19 @@ export default async function WorkspacesPage() {
   const user = await requireUser();
   const stores = await load<WorkspaceListItem[]>("/workspaces");
   const { language } = await thisLanguage();
+  // Whoever has stores already comes for them, and not for another one.
+  const idea = (
+    <div className="glow hero compact" id="new">
+      <main>
+        <h1>What will you sell?</h1>
+        <p>Describe your idea in your own words. The AI suggests the rest, and you can change it.</p>
+        <IdeaBox signedIn />
+      </main>
+    </div>
+  );
   return (
     <Frame user={user} stores={stores} language={language}>
-      <div className="glow hero compact" id="new">
-        <main>
-          <h1>What will you sell?</h1>
-          <p>Describe your idea in your own words. The AI suggests the rest, and you can change it.</p>
-          <IdeaBox signedIn />
-        </main>
-      </div>
+      {stores.length === 0 && idea}
       <section className="page" aria-labelledby="stores">
         <h2 id="stores" className="big">Your stores</h2>
         {stores.length === 0 ? (
@@ -54,6 +58,7 @@ export default async function WorkspacesPage() {
           </ul>
         )}
       </section>
+      {stores.length > 0 && idea}
     </Frame>
   );
 }

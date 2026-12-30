@@ -75,13 +75,13 @@ export function RealOrders({ path, selling }: { path: string; selling: Selling }
         {(state === "given" || state === "asked") &&
           (sure ? (
             <>
-              <button type="button" disabled={busy} onClick={() => send("DELETE", "/real")}>
+              <button type="button" className="danger" disabled={busy} onClick={() => send("DELETE", "/real")}>
                 {state === "given" ? "Yes, stop real orders" : "Yes, take it back"}
               </button>
               <button type="button" className="quiet" onClick={() => setSure(false)}>Cancel</button>
             </>
           ) : (
-            <button type="button" className="quiet" onClick={() => setSure(true)}>
+            <button type="button" className="quiet danger" onClick={() => setSure(true)}>
               {state === "given" ? "Stop real orders…" : "Take my question back…"}
             </button>
           ))}

@@ -34,12 +34,10 @@ async def _search(job: ClaimedJob) -> None:
         try:
             if wanted.get("by_photo"):
                 photo = await _photo(job)
-                found = await finding.search_image(
-                    job, photo, wanted["max_quantity"], wanted["marketplaces"], **only
-                )
+                found = await finding.search_image(job, photo, wanted["max_quantity"], **only)
             else:
                 found = await finding.search_text(
-                    job, wanted["words"], wanted["max_quantity"], wanted["marketplaces"], **only
+                    job, wanted["words"], wanted["max_quantity"], **only
                 )
         except finding.LimitReached:
             raise JobFailed("search_unavailable") from None

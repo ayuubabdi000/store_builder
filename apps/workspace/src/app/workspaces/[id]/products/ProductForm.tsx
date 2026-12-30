@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/lib/ask";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LossQuestion } from "@/components/LossQuestion";
 import { Photo } from "@/components/Photo";
@@ -165,8 +166,8 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
     void submit();
   }
 
-  function leave() {
-    if (!changed || confirm("Leave without saving your changes?")) close();
+  async function leave() {
+    if (!changed || (await ask("Leave without saving your changes?", "Yes, leave", "Stay here"))) close();
   }
 
   function problemOf(key: string, id: string) {

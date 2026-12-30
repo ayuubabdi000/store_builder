@@ -10,11 +10,13 @@ type Props = {
   /** The product, and its size or color, for people who hear the page. */
   name: string;
   line: StockLine;
+  /** The owner wants to count everything. */
+  all: boolean;
   save: (quantity: number | null, seen: number | null) => Promise<ApiResult<Stock>>;
 };
 
 /** One number. It is saved by itself, a moment after the last change. */
-export function Pieces({ name, line, save }: Props) {
+export function Pieces({ name, line, all, save }: Props) {
   const [text, setText] = useState(line.quantity === null ? "" : String(line.quantity));
   const [counts, setCounts] = useState(line.quantity !== null);
   const [wrong, setWrong] = useState(false);
@@ -23,6 +25,10 @@ export function Pieces({ name, line, save }: Props) {
   const sending = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const field = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (all) setCounts(true);
+  }, [all]);
 
   // An order, or another window, changed the number.
   useEffect(() => {

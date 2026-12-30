@@ -173,6 +173,8 @@ def test_cash_has_a_highest_sum(shop: Shop, shopper: Shopper, products: list[dic
     edit(shop, products[0], price_minor=2_425)
     shopper.put(products[0], 2)
     given = details(shop, pay="cash")
+    first = text_of(shopper.client.get("/-/order"))
+    assert "<dt>Without the delivery</dt><dd>$48.50</dd>" in first  # before typing anything
     # 48.50 and 1.50 for the delivery are exactly what the owner allows.
     assert send(shopper, "/-/order", {**given, "do": "check"}).status_code == 200
     shopper.put(products[0], 3)
@@ -189,6 +191,17 @@ def test_cash_has_a_highest_sum(shop: Shop, shopper: Shopper, products: list[dic
     assert "received your money" not in page
     send(shopper, place, {"do": "paid", "reference": "AB12345"})
     assert real_orders(shop) == [order]
+
+
+def test_opening_hours_are_not_a_waiting_time(
+    shop: Shop, shopper: Shopper, products: list[dict]
+) -> None:
+    go_real(shop)
+    sent = order_now(shop, shopper, products[0], pay="cash")
+    collected = order_now(shop, shopper, products[0], pay="cash", way="collect")
+    first, second = (text_of(shopper.client.get(place)) for place in (sent, collected))
+    assert "It takes: 1 day." in first and "When you can collect" not in first
+    assert "When you can collect it: 9 to 17." in second and "It takes" not in second
 
 
 def test_a_change_in_between_is_shown_first(

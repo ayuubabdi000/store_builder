@@ -7,9 +7,9 @@ import { t } from "./text";
 export async function BeforeBuying({ slug }: { slug: string }) {
   const selling = await getSelling();
   if (!selling) return null;
-  const { delivery_from_minor: from, collect, ways_to_pay, return_days, currency } = selling;
+  const { delivery_from_minor: from, delivery_to_minor: to, collect, ways_to_pay, return_days, currency } = selling;
   const delivery = [
-    from === null ? null : from === 0 ? t.deliveryFree : t.deliveryFrom(price(from, currency)),
+    from === null ? null : from > 0 ? t.deliveryFrom(price(from, currency)) : to ? t.deliveryUpTo(price(to, currency)) : t.deliveryFree,
     collect ? t.orCollect : null,
   ].filter((one) => one !== null);
   const ways = ways_to_pay.map((one) => (one === "cash" ? t.cash : one));

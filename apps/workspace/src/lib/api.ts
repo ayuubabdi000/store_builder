@@ -535,7 +535,6 @@ export type ProductSearch = {
     is_example: boolean;
     currency: string;
     rates_day: string;
-    not_searched: ("alibaba" | "1688")[]; // it does not say what was asked for
     results: SearchResult[];
   } | null;
 };

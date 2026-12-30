@@ -52,7 +52,7 @@ export async function enterAsOperator(page: Page) {
 export async function asOperator(page: Page) {
   const { outputDir } = test.info().project; // emptied when a new run begins
   const kept = join(outputDir, "operator.json");
-  const requests = page.getByRole("heading", { level: 1, name: "Requests" });
+  const requests = page.getByRole("heading", { level: 1, name: "Real orders" });
   if (existsSync(kept)) {
     await page.context().addCookies(JSON.parse(readFileSync(kept, "utf8")));
     await page.goto("/operator/requests");

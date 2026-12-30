@@ -160,7 +160,7 @@ listing. For a supplier's photo: a checkbox "I confirm that I may use this photo
 
 SCREEN 10: PRODUCT SEARCH
 Two tabs: "Use words" and "Use a photo".
-Words: a search box, plus filters for marketplace (Alibaba, 1688), price, and smallest order.
+Words: a search box, plus filters for price and smallest order. Only Alibaba is searched.
 Photo: an upload area, with this notice above the button: "Your photo is shared with an outside search service. We delete
 our copy after 24 hours."
 Results: cards with a photo, title, price, currency, smallest order, supplier, and marketplace, with a button "Add to my

@@ -20,6 +20,7 @@ test("the operator types prices, and reads what work cost", async ({ page, brows
   await boss.goto("/operator/earnings");
   await expect(boss.getByRole("heading", { name: "Earnings", level: 1 })).toBeVisible();
   const prices = boss.getByRole("region", { name: "What your providers charge" });
+  await prices.locator("details").first().evaluate((one: HTMLDetailsElement) => void (one.open = true));
   await prices.getByLabel("A million tokens that the AI reads").fill("a lot");
   await prices.getByLabel("A million tokens that the AI writes").fill("0.60");
   await prices.getByLabel("One product search").fill("0.001");

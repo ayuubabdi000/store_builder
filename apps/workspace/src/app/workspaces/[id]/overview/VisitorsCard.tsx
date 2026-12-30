@@ -5,7 +5,6 @@ import { Chart } from "@/components/Chart";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type Visitors } from "@/lib/api";
 
-const PERIODS = [7, 30, 90] as const;
 const said = (day: string, how: Intl.DateTimeFormatOptions) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en", { ...how, timeZone: "UTC" });
 const people = (count: number) => (count === 1 ? "1 person" : `${count} people`);
@@ -21,8 +20,7 @@ function advice({ visitors, looked, carts, orders }: Visitors): string {
 }
 
 /** How many people looked, and how far they went. */
-export function VisitorsCard({ path }: { path: string }) {
-  const [days, setDays] = useState<(typeof PERIODS)[number]>(7);
+export function VisitorsCard({ path, days }: { path: string; days: 7 | 30 }) {
   const [seen, setSeen] = useState<Visitors | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -47,14 +45,7 @@ export function VisitorsCard({ path }: { path: string }) {
 
   return (
     <section className="card visitors" aria-labelledby="visitors">
-      <div className="title-row">
-        <h2 id="visitors">Visitors</h2>
-        <div className="choices" role="group" aria-label="Days of visitors">
-          {PERIODS.map((one) => (
-            <button key={one} type="button" className="choice" aria-pressed={days === one} onClick={() => setDays(one)}>{one} days</button>
-          ))}
-        </div>
-      </div>
+      <h2 id="visitors">Visitors</h2>
       {error && <Notice error={error} />}
       {!seen || !steps ? (
         !error && <p role="status">One moment…</p>
@@ -71,7 +62,7 @@ export function VisitorsCard({ path }: { path: string }) {
                   short:
                     index === seen.by_day.length - 1 ? "Today"
                     : seen.days === 7 ? said(one.day, { weekday: "short" })
-                    : index % (seen.days === 30 ? 7 : 30) === 1 ? said(one.day, { month: "short", day: "numeric" })
+                    : index % 7 === 1 ? said(one.day, { month: "short", day: "numeric" })
                     : "",
                   value: one.visitors,
                   label: String(one.visitors),

@@ -9,6 +9,7 @@ import { failureOf, isUnfinished, type Job, type StoreChange } from "@/lib/api";
 import { day } from "@/lib/texts";
 import { useStoreWork } from "@/lib/useStoreWork";
 import { Questions } from "../generate/Questions";
+import { StorePreview } from "../preview/StorePreview";
 
 type Props = {
   path: string;
@@ -45,6 +46,7 @@ export function EditWork({ path, ownDesign, firstJob, firstChanges }: Props) {
   );
   const [request, setRequest] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  const [seen, setSeen] = useState(false); // the store is opened only when somebody asks for it
   const mine = job?.kind === KIND ? job : undefined;
   const failure = failureOf(job, [KIND]);
   const made = changes.find((one) => one.job_id === mine?.id);
@@ -130,6 +132,7 @@ export function EditWork({ path, ownDesign, firstJob, firstChanges }: Props) {
               id="request"
               rows={3}
               maxLength={300}
+              placeholder="Make the header darker, with a larger name…"
               value={request}
               aria-invalid={Boolean(problem)}
               aria-describedby={problem ? "request-problem request-hint" : "request-hint"}
@@ -160,6 +163,14 @@ export function EditWork({ path, ownDesign, firstJob, firstChanges }: Props) {
             <Link href={`${path}/brand`}>brand page</Link>.
           </p>
         </form>
+      )}
+
+      {seen ? (
+        <StorePreview path={path} />
+      ) : (
+        <div className="actions">
+          <button type="button" className="quiet" onClick={() => setSeen(true)}>Show my store here</button>
+        </div>
       )}
 
       {changes.length > 0 && (

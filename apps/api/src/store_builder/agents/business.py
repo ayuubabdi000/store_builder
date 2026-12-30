@@ -38,7 +38,7 @@ BRIEF_FIELDS = (
     "currency",
     "country",
 )
-NOT_SUPPORTED = "Real payments and delivery. The store takes test orders only."
+NOT_SUPPORTED = "Take real orders at once. You can ask for it under “Payment and delivery”."
 
 INSTRUCTIONS = f"""\
 You are the business analyst for a tool that builds online stores.

@@ -18,7 +18,7 @@ async function looksRight(page: Page, name: string) {
 
 async function register(page: Page, email: string) {
   await page.goto("/register");
-  await expect(page.getByText("Shoppers cannot pay yet.")).toBeVisible();
+  await expect(page.getByText("A new store takes only test orders")).toBeVisible();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();

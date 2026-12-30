@@ -2,11 +2,11 @@
 
 import asyncio
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Query, Request, Response
-from pydantic import Field, model_validator
+from pydantic import Field
 
 from store_builder.agents.schemas import Line, Minor, Name, Strict
 from store_builder.auth.routes import CurrentUser
@@ -20,7 +20,7 @@ from store_builder.core.config import Settings
 from store_builder.core.database import PhotoLinkData, Record, StoreData
 from store_builder.core.errors import AppError, not_found
 from store_builder.jobs.queue import FAILURES, enqueue
-from store_builder.marketplace.base import MARKETPLACES, Facts, Marketplace
+from store_builder.marketplace.base import Facts, Marketplace
 from store_builder.marketplace.catalog import convert
 from store_builder.marketplace.fake import NAME as FAKE
 from store_builder.marketplace.jobs import ADD_PRODUCT, SEARCH_PRODUCTS
@@ -41,17 +41,10 @@ Quantity = Annotated[int, Field(ge=1, le=100_000)]
 
 
 class Filters(Strict):
-    marketplaces: list[Marketplace] = Field(default=list(MARKETPLACES), min_length=1, max_length=2)
     highest_price_minor: Minor | None = None  # the supplier's price, in the store's currency
     max_quantity: Quantity | None = None
     only_verified: bool = False
     only_ready: bool = False
-
-    @model_validator(mode="after")
-    def somebody_can_say_it(self) -> Self:
-        if (self.only_verified or self.only_ready) and "alibaba" not in self.marketplaces:
-            raise ValueError("1688 does not say this about its products. Choose Alibaba too.")
-        return self
 
 
 class Search(Filters):
@@ -88,7 +81,6 @@ class SearchView(Strict):
     is_example: bool
     currency: str
     rates_day: str  # of the exchange rates
-    not_searched: list[Marketplace]  # because it does not say what was asked for
     results: list[ResultView]
 
 
@@ -135,11 +127,6 @@ async def _view(store: StoreData, job: Record) -> SearchView:
         is_example=any(r["details"]["provider"] == FAKE for r in kept),
         currency=currency,
         rates_day=numbers.rates.day,
-        not_searched=(
-            [one for one in wanted["marketplaces"] if one != "alibaba"]
-            if wanted.get("only_verified") or wanted.get("only_ready")
-            else []
-        ),
         results=results,
     )
 

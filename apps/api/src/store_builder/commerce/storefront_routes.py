@@ -65,6 +65,7 @@ class PublicSelling(Strict):
     """What shoppers should know before they buy (FR-439). No number that receives money."""
 
     delivery_from_minor: int | None  # of the cheapest area
+    delivery_to_minor: int | None  # of the dearest one
     areas: int
     collect: bool
     ways_to_pay: list[str]  # such as "EVC Plus", or "cash"
@@ -81,6 +82,7 @@ async def public_selling(store: StoreData) -> PublicSelling | None:
     prices = [area["price_minor"] for area in selling["areas"]]
     return PublicSelling(
         delivery_from_minor=min(prices, default=None),
+        delivery_to_minor=max(prices, default=None),
         areas=len(prices),
         collect=selling["collect"]["on"],
         ways_to_pay=[one.get("service", "cash") for one in selling["methods"] if one["on"]],
