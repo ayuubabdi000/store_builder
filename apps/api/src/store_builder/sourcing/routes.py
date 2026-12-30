@@ -1,21 +1,38 @@
-"""The owner's numbers for shipping, customs, and their margin (011, FR-1008, FR-1009, FR-1025).
+"""The owner's numbers for shipping, customs, and their margin, and what changed at suppliers
+(011, FR-1008, FR-1009, FR-1015, FR-1018, FR-1025).
 
 Nothing here is in the list of what helpers may do, so all of it is only for the owner.
 """
 
 from datetime import UTC, datetime
 from typing import Annotated, Self
-from uuid import uuid4
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import Field, model_validator
 
 from store_builder.agents.schemas import Strict
-from store_builder.commerce.products import CatalogView, OwnCosts, find_product_of, view_catalog
-from store_builder.core.database import DuplicateRecord, Record, StoreData
-from store_builder.core.errors import AppError
+from store_builder.commerce.products import (
+    A_DAY,
+    CatalogView,
+    OwnCosts,
+    find_product_of,
+    view_catalog,
+)
+from store_builder.core.config import Settings
+from store_builder.core.database import (
+    AnswerData,
+    Change,
+    ConditionFailed,
+    DuplicateRecord,
+    Record,
+    StoreData,
+)
+from store_builder.core.errors import AppError, not_found
 from store_builder.marketplace.catalog import RATES
+from store_builder.sourcing.looking import seen
 from store_builder.sourcing.rates import rates_now
+from store_builder.usage.limits import no_plan
 from store_builder.workspaces.access import Workspace
 
 router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["sourcing"])
@@ -114,4 +131,57 @@ async def write_costs(product_id: str, body: ProductNumbers, workspace: Workspac
             )
         except DuplicateRecord:  # another window was faster by a moment
             await store.update_one("product_costs", same, _exactly(body, updated_at=now))
+    return await view_catalog(store, workspace.helper)
+
+
+def _refused(code: str, message: str, next_action: str) -> AppError:
+    return AppError(409, code, message, next_action, work_saved=True)
+
+
+@router.post("/products/{product_id}/look", status_code=202)
+async def look_now(product_id: str, workspace: Workspace, request: Request) -> CatalogView:
+    """Asks the worker, because only it reaches the marketplace. The page then waits for it."""
+    settings: Settings = request.app.state.settings
+    store, now = workspace.store, datetime.now(UTC)
+    product = await find_product_of(store, product_id)
+    same = {"product_id": product["_id"], "provider": settings.marketplace_provider}
+    if await store.find_one("product_sources", same) is None:
+        raise _refused(
+            "no_supplier", "This product has no supplier here.", "You can say what it costs you."
+        )
+    if store.allowance is not None and store.allowance.needs_plan:
+        raise no_plan()
+    if not await AnswerData(request.app.state.mongo[settings.mongodb_database]).may_look(now):
+        raise _refused(
+            "looks_used_up",
+            "Suppliers' prices cannot be looked at any more in this month.",
+            "Open the supplier's page yourself, or try again next month.",
+        )
+    free = {**same, "$or": [{"asked_at": {"$exists": False}}, {"asked_at": {"$lte": now - A_DAY}}]}
+    asked = {"$set": {"asking": True, "asked_at": now}}
+    if await store.update_one("product_sources", free, asked) is None:
+        raise _refused(
+            "looked_today", "You have looked at this price today already.", "Try again tomorrow."
+        )
+    return await view_catalog(store, workspace.helper)
+
+
+@router.post("/sourcing/changes/{change_id}/seen")
+async def mark_seen(change_id: UUID, workspace: Workspace) -> CatalogView:
+    """The supplier's new price counts from now on. The selling price stays as it is."""
+    store, now = workspace.store, datetime.now(UTC)
+    change = await store.find_one("source_changes", {"_id": change_id})
+    if change is None:
+        raise not_found()
+    source = await store.find_one("product_sources", {"product_id": change["product_id"]})
+    done = {"$set": {"seen_at": now}, "$unset": {"open": ""}}
+    parts = [Change("source_changes", {"_id": change_id, "open": True}, done, required=True)]
+    if source and (update := seen(change, source, now)):
+        same = {"_id": source["_id"], "now_minor": source.get("now_minor")}
+        parts.append(Change("product_sources", same, update, required=True))
+    try:
+        await store.save_together(*parts)
+    except ConditionFailed:
+        # Seen already in another window, or looked at in this moment. The page shows which.
+        pass
     return await view_catalog(store, workspace.helper)

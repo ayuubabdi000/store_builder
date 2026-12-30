@@ -595,6 +595,7 @@ class Buyer:
             "listing_id": listing.listing_id,
             "url": listing.url,
             "supplier_name": listing.supplier_name,
+            "title": listing.title,
             "cost_minor": listing.price_minor,
             "cost_currency": listing.currency,
             "min_quantity": listing.min_quantity,

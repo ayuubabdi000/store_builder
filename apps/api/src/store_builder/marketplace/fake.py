@@ -153,7 +153,9 @@ class FakeSearch:
         rows = [row for row in ROWS if row[1] in ("F-103", "F-105", "F-106")]
         return _only(_results(rows, max_quantity), verified, ready)
 
-    async def get_details(self, marketplace: Marketplace, listing_id: str) -> Listing | None:
+    async def get_details(
+        self, marketplace: Marketplace, listing_id: str, *, fresh: bool = False
+    ) -> Listing | None:
         row = next((row for row in ROWS if row[1] == listing_id), None) or _made_up(listing_id)
         if row is None or row[0] != marketplace:
             raise ListingGone

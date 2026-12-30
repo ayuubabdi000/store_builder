@@ -8,7 +8,7 @@ import hashlib
 import re
 import unicodedata
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
@@ -48,6 +48,7 @@ from store_builder.workspaces.names import ChangedBy, Names, changed_by, names_o
 router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["products"])
 MAKES_PRODUCTS = ("create_store", "create_products", "create_samples", "add_product")
 MOST = 100
+A_DAY = timedelta(hours=24)
 ACTIVE: Record = {"status": {"$ne": "archived"}}
 ARCHIVE: Record = {"$set": {"status": "archived"}}
 Availability = Literal["available", "unavailable"]
@@ -162,6 +163,18 @@ class OwnCosts(Strict):
     weight_grams: Annotated[int, Field(ge=1, le=1_000_000)] | None = None
 
 
+class SourceChange(Strict):
+    """Something at the supplier that the owner has not seen yet (011, FR-1015)."""
+
+    id: UUID
+    what: Literal["dearer", "loss", "gone", "changed"]
+    because: Literal["supplier", "money"] | None = None
+    before_minor: int | None = None
+    after_minor: int | None = None
+    currency: str | None = None
+    at: datetime
+
+
 class CostView(Strict):
     """Of one piece of the version that earns least. None means "not known", and never zero."""
 
@@ -182,6 +195,11 @@ class CostView(Strict):
     rate: str | None
     rate_day: str | None
     given: OwnCosts
+    changes: list[SourceChange]
+    looked_at: datetime | None  # the last clear answer of the marketplace
+    gone_since: datetime | None  # the marketplace did not find it any more
+    looking: bool  # the owner waits for one now
+    can_look: bool  # it has a supplier, and nobody has asked today
 
 
 class Lowered(Strict):
@@ -364,21 +382,32 @@ def _facts_of(source: Record) -> Facts:
     return Facts.model_validate({name: kept.get(name) for name in Facts.model_fields})
 
 
+def may_ask(source: Record, now: datetime) -> bool:
+    """Whether the owner may have this supplier's price looked at again: once a day (FR-1018)."""
+    last = source.get("asked_at")
+    return last is None or last <= now - A_DAY
+
+
 def _source_view(source: Record, helper: Record | None) -> SourceView | PhotoView:
     kind = PhotoView if helper else SourceView
     names = set(kind.model_fields) - {"photo_rights_confirmed"}
     confirmed = source.get("photo_rights_confirmed_at") is not None
+    now = source.get("now_minor", source["cost_minor"])
     return kind.model_validate(
         {
             **{name: source.get(name) for name in names},
             "photo_rights_confirmed": confirmed,
-            **({} if helper else {"facts": _facts_of(source)}),
+            **({} if helper else {"facts": _facts_of(source), "cost_minor": now}),
         }
     )
 
 
 def _cost_view(
-    product: Record, source: Record | None, own: Record | None, numbers: Numbers
+    product: Record,
+    source: Record | None,
+    own: Record | None,
+    numbers: Numbers,
+    changes: Sequence[Record],
 ) -> CostView:
     now = {key: one.now for key, one in asked(product).items()}
     left, currency = worst(product, source, own, numbers, now), product["currency"]
@@ -403,6 +432,17 @@ def _cost_view(
             else None
         ),
         given=OwnCosts(**{name: given[name] for name in OwnCosts.model_fields if name in given}),
+        changes=[
+            SourceChange(
+                id=one["_id"],
+                **{k: one[k] for k in SourceChange.model_fields if k in one},
+            )
+            for one in changes
+        ],
+        looked_at=(source or {}).get("looked_at"),
+        gone_since=(source or {}).get("gone_since"),
+        looking=(source or {}).get("asking", False),
+        can_look=source is not None and may_ask(source, datetime.now(UTC)),
     )
 
 
@@ -445,9 +485,12 @@ async def view_catalog(store: StoreData, helper: Record | None) -> CatalogView:
     costs: dict[UUID, CostView] = {}
     if helper is None:
         numbers, own = await numbers_of(store), await by_product(store, "product_costs", products)
+        news: dict[UUID, list[Record]] = {}
+        for one in await store.find("source_changes", {"open": True}, limit=MOST * 4):
+            news.setdefault(one["product_id"], []).append(one)
         for one in products:
             key = one["_id"]
-            costs[key] = _cost_view(one, sources.get(key), own.get(key), numbers)
+            costs[key] = _cost_view(one, sources.get(key), own.get(key), numbers, news.get(key, []))
     names = await names_of(store)
     drafts = [p for p in products if p["status"] == "draft"]
     retiring = _retired(products)

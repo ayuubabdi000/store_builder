@@ -21,6 +21,7 @@ from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
     Client,
     CreditData,
+    LookData,
     OrderData,
     PlanData,
     ServerData,
@@ -221,6 +222,9 @@ async def notes(user: CurrentUser, request: Request) -> dict[str, object]:
     dearer = {"begins": told.begins} if told else None
     begins = await credits.begins() if share else None
     coming = {"begins": begins} if begins and begins > now else None
+    suppliers = await LookData(request.app.state.mongo[settings.mongodb_database]).open_changes(
+        user.id
+    )
     return {
         "trouble": trouble,
         "near": near,
@@ -228,6 +232,7 @@ async def notes(user: CurrentUser, request: Request) -> dict[str, object]:
         "credits": few,
         "dearer": dearer,
         "credits_from": coming,
+        "suppliers": suppliers,
     }
 
 

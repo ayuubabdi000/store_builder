@@ -168,13 +168,16 @@ def _paid(source: Record, own: Record, choices: Record | None) -> Amount | None:
         return said
     if not source:
         return None
-    known = source.get("variant_costs", []) if choices is not None else []
+    now = source.get("now_minor", source["cost_minor"])  # from the last look, if there was one
+    known: list[Record] = []
+    if choices is not None:
+        known = [*source.get("now_variant_costs", []), *source.get("variant_costs", [])]
     if known:
         same = (one["cost_minor"] for one in known if one["choices"] == choices)
         # If the owner has renamed it, nobody knows which one it was. Then the dearest counts.
-        dearest = max(source["cost_minor"], *(one["cost_minor"] for one in known))
+        dearest = max(now, *(one["cost_minor"] for one in known))
         return next(same, dearest), source["cost_currency"]
-    return source["cost_minor"], source["cost_currency"]
+    return now, source["cost_currency"]
 
 
 def worst(

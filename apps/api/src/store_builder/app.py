@@ -194,7 +194,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         summary_router,
         brand_router,
         product_router,
-        sourcing_router,
         search_router,
         photo_router,
         image_router,
@@ -216,6 +215,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         review_router,
         discount_router,
         table_router,
+        sourcing_router,  # after it, or "table" would be taken for the ID of a product
         receipt_router,
         visitor_router,
         helper_router,

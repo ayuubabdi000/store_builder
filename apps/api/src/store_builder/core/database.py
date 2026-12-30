@@ -4146,6 +4146,11 @@ class RateData:
     async def newest(self) -> Record | None:
         return await self._database["exchange_rates"].find_one({}, sort=[("_id", -1)])
 
+    async def before(self, day: str) -> Record | None:
+        """The newest ones of this day or an earlier one."""
+        query = {"_id": {"$lte": day}}
+        return await self._database["exchange_rates"].find_one(query, sort=[("_id", -1)])
+
     async def save(self, record: Record) -> None:
         """Two workers may read the same day. Then it is saved once."""
         same = {"_id": record["_id"]}
@@ -4157,6 +4162,7 @@ class AnswerData:
     (011, FR-1019, FR-1020). It knows no owner and no store."""
 
     MOST = 200
+    LOOKS = 500  # a month, until the operator says something else
 
     def __init__(self, database: Database) -> None:
         self._database = database
@@ -4174,6 +4180,151 @@ class AnswerData:
     async def count(self, what: Literal["searches", "looks"], now: datetime) -> None:
         month = {"_id": f"{now:%Y-%m}"}
         await self._database["search_use"].update_one(month, {"$inc": {what: 1}}, upsert=True)
+
+    async def used(self, month: str) -> Record:
+        found = await self._database["search_use"].find_one({"_id": month}) or {}
+        return {name: found.get(name, 0) for name in ("searches", "looks")}
+
+    async def most_looks(self) -> int:
+        """In one month, for all stores together. Searches of owners are never held up by it."""
+        found = await self._database["settings"].find_one({"_id": "owners"}) or {}
+        return int(found.get("looks_a_month", self.LOOKS))
+
+    async def set_most_looks(self, most: int) -> None:
+        change = {"$set": {"looks_a_month": most, "updated_at": datetime.now(UTC)}}
+        await self._database["settings"].update_one({"_id": "owners"}, change, upsert=True)
+
+    async def may_look(self, now: datetime) -> bool:
+        return bool((await self.used(f"{now:%Y-%m}"))["looks"] < await self.most_looks())
+
+    async def take_look(self, now: datetime) -> bool:
+        """Counts it before it is made. False if the month is used up."""
+        most = await self.most_looks()
+        if most < 1:
+            return False
+        free = {"_id": f"{now:%Y-%m}", "looks": {"$not": {"$gte": most}}}
+        try:
+            await self._database["search_use"].update_one(free, {"$inc": {"looks": 1}}, upsert=True)
+        except DuplicateKeyError:  # the month is there already, and it is full
+            return False
+        return True
+
+    async def give_look_back(self, now: datetime) -> None:
+        """The service does not charge for its own failures."""
+        used = {"_id": f"{now:%Y-%m}", "looks": {"$gt": 0}}
+        await self._database["search_use"].update_one(used, {"$inc": {"looks": -1}})
+
+
+class LookData:
+    """Finds what has to be looked at again at suppliers, in all stores, and tells their owners
+    (011, FR-1014, FR-1015). What it finds is changed only through the store that it belongs to."""
+
+    A_DAY = timedelta(hours=24)
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def _stores(self, now: datetime, operator: str) -> list[UUID]:
+        """Those that are online, and whose owner's plan runs. The operator needs none."""
+        runs = {"plan.paid_until": {"$gt": now}, "plan.stopped": False}
+        whose = {"$or": [runs, {"email": operator}]} if operator else runs
+        owners = [one["_id"] async for one in self._database["users"].find(whose, {"_id": 1})]
+        mine = self._database["workspaces"].find({"owner_id": {"$in": owners}}, {"_id": 1})
+        query = {**_OPEN, "workspace_id": {"$in": [one["_id"] async for one in mine]}}
+        return [one["_id"] async for one in self._database["stores"].find(query, {"_id": 1})]
+
+    async def due(
+        self, now: datetime, added_before: datetime, provider: str, operator: str, most: int
+    ) -> list[tuple[StoreData, Record]]:
+        first = {"look_at": {"$exists": False}, "found_at": {"$lte": added_before}}
+        found = await self._database["product_sources"].aggregate(
+            [
+                {
+                    "$match": {
+                        "store_id": {"$in": await self._stores(now, operator)},
+                        "provider": provider,
+                        "$or": [{"look_at": {"$lte": now}}, first],
+                    }
+                },
+                {"$sort": {"look_at": 1, "found_at": 1, "_id": 1}},
+                *_with_product("approved"),
+                {"$limit": most},
+                {"$unset": "product"},
+            ]
+        )
+        return [(self._store(one), one) for one in await found.to_list()]
+
+    def _store(self, record: Record) -> StoreData:
+        return StoreData(self._database, record["store_id"])
+
+    async def take(self, source: Record, until: datetime) -> bool:
+        """False if somebody else was faster."""
+        same = {"_id": source["_id"], "look_at": source.get("look_at")}  # None: there is none
+        change = {"$set": {"look_at": until}}
+        changed = await self._database["product_sources"].update_one(same, change)
+        return bool(changed.modified_count)
+
+    async def take_asked(self, provider: str, until: datetime) -> tuple[StoreData, Record] | None:
+        """One that an owner wants to be looked at now."""
+        found = await self._database["product_sources"].find_one_and_update(
+            {"asking": True, "provider": provider},
+            {"$set": {"look_at": until}, "$unset": {"asking": ""}},
+            return_document=ReturnDocument.AFTER,
+        )
+        return (self._store(found), found) if found else None
+
+    async def open_changes(self, owner_id: UUID) -> list[Record]:
+        """How many each store of this owner has, by the ID of the workspace."""
+        found = []
+        for store in await LeavingData(self._database)._stores_of(owner_id):
+            query = {"store_id": store["_id"], "open": True}
+            pipeline = [{"$match": query}, *_with_product(None), {"$count": "count"}]
+            counted = await self._database["source_changes"].aggregate(pipeline)
+            for one in await counted.to_list():
+                found.append({"store": store["workspace_id"], "count": one["count"]})
+        return found
+
+    async def tell_owners(self, now: datetime) -> int:
+        """One message for everything that is new, and at most one a day. Returns how many."""
+        changes = self._database["source_changes"]
+        fresh = {"open": True, "told_at": {"$exists": False}}
+        pipeline = [{"$match": fresh}, *_with_product(None)]
+        owners: dict[UUID, list[UUID]] = {}
+        for one in await (await changes.aggregate(pipeline)).to_list():
+            owner = await OperatorData(self._database).owner_of(one["store_id"])
+            if owner:
+                owners.setdefault(owner, []).append(one["_id"])
+        told = 0
+        for owner_id, new in owners.items():
+            stores = [one["_id"] for one in await LeavingData(self._database)._stores_of(owner_id)]
+            lately = {"store_id": {"$in": stores}, "told_at": {"$gt": now - self.A_DAY}}
+            user = await self._database["users"].find_one({"_id": owner_id}, {"email": 1})
+            if user is None or await changes.find_one(lately):
+                continue
+            mark = {"_id": {"$in": new}, "told_at": {"$exists": False}}
+            marked = await changes.update_many(mark, {"$set": {"told_at": now}})
+            if marked.modified_count:  # and not by another worker
+                about = AccessData(self._database)
+                await about.tell("supplier_changed", user["email"], owner_id)
+                told += 1
+        return told
+
+
+def _with_product(status: str | None) -> list[Record]:
+    """Leaves out what belongs to a product that is not in the store any more."""
+    wanted: Record = {"status": status} if status else {"status": {"$ne": "archived"}}
+    return [
+        {
+            "$lookup": {
+                "from": "products",
+                "localField": "product_id",
+                "foreignField": "_id",
+                "pipeline": [{"$match": wanted}, {"$project": {"_id": 1}}],
+                "as": "product",
+            }
+        },
+        {"$match": {"product.0": {"$exists": True}}},
+    ]
 
 
 class PhotoLinkData:

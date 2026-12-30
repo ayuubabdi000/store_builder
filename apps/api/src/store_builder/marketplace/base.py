@@ -143,8 +143,11 @@ class MarketplaceSearch(Protocol):
         """None means that this marketplace cannot be searched with a photo."""
         ...
 
-    async def get_details(self, marketplace: Marketplace, listing_id: str) -> Listing | None:
-        """Raises ListingGone only if the marketplace clearly says so."""
+    async def get_details(
+        self, marketplace: Marketplace, listing_id: str, *, fresh: bool = False
+    ) -> Listing | None:
+        """Raises ListingGone only if the marketplace clearly says so. `fresh` asks the marketplace
+        itself, and not what the service still knows from today."""
         ...
 
 

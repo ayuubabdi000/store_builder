@@ -118,12 +118,15 @@ class ApishSearch:
         )
         return _read_all(answer.get("products"), _alibaba_result)
 
-    async def get_details(self, marketplace: Marketplace, listing_id: str) -> Listing | None:
+    async def get_details(
+        self, marketplace: Marketplace, listing_id: str, *, fresh: bool = False
+    ) -> Listing | None:
+        only = {"fresh": 1} if fresh else {}
         if marketplace == "alibaba":
-            answer = await self._get("/alibaba/v1/product", id=listing_id)
+            answer = await self._get("/alibaba/v1/product", id=listing_id, **only)
             read = _alibaba_listing
         else:
-            answer = await self._get("/1688/v1/product", offer_id=listing_id)
+            answer = await self._get("/1688/v1/product", offer_id=listing_id, **only)
             read = _1688_listing
         try:
             return Listing.model_validate(read(answer)) if answer else None

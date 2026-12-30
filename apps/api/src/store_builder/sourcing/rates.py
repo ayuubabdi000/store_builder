@@ -94,6 +94,11 @@ async def rates_now(data: RateData) -> Rates:
     return _kept(await data.newest())
 
 
+async def rates_before(data: RateData, moment: datetime) -> Rates:
+    """Those that counted at an earlier moment."""
+    return _kept(await data.before(f"{moment:%Y-%m-%d}"))
+
+
 async def renew(data: RateData, client: httpx.AsyncClient, now: datetime) -> bool:
     """Whether there are new ones. Raises WrongRates or httpx.HTTPError if they stay as they are."""
     record = await data.newest()
