@@ -43,7 +43,9 @@ It gets the first 16 of this order for each category, as today it gets the first
 
 - **Decision**: `https://open.er-api.com/v6/latest/USD`, once a day, by the worker. No key and no cost, all ten currencies of the briefs and the yuan, also Somali, Ethiopian, Ugandan, and Tanzanian money for later. It allows business use and keeping, and tells when it was made and when it ends (`time_last_update_unix`, `time_eol_unix`).
 - **Its conditions**: a link "Rates By Exchange Rate API" on each page that uses the rates. Not to be passed on by a program: we show amounts to people only. It calls itself unsuitable for real transactions, so our pages say "about".
-- **Checked before use**: a success, a date that is newer, all of our currencies, and no rate that moved by more than ***25 percent*** since the last one. Otherwise the old rate stays, and it is written in the log.
+- **Checked before use**: a success, a date that is newer, all of our currencies, and no rate that moved by more than ***25 percent*** since the last one. Otherwise the old rate stays, and it is written in the log. **After 7 days without fresh rates, up to three times as much is believed.** Otherwise, a currency that really lost its value would never be renewed again.
+- It is not read while the marketplace is the invented one, so no test reaches the internet.
+- One real answer was read on 2026-12-30, and the program could use it.
 - The table in `catalog.py` stays as the first rate, with its date 2026-12-23.
 - **Refused**: `fawazahmed0/exchange-api` (free of all conditions, but nobody promises what is in it), and the European Central Bank (no East African money).
 
@@ -70,7 +72,8 @@ earned   = selling price now, without its tax - cost
 
 - With several versions, each has its own price and its own supplier's price, if it is known. The one that earns least is shown and counts for warnings.
 - If a part is not known, the page says "at least", and never shows the sum as complete. If the known parts alone are above the price, the warning comes all the same.
-- **Suggested price**: `cost / (1 - margin)`, with tax on top. Without a margin: three times the piece as today, but not less than the cost with its tax. It is raised to the bottom of the planned range, as today.
+- **Suggested price**: `cost / (1 - margin)`, with tax on top. Without a margin: three times the piece as today, but not less than the cost with its tax. While a part is not known, it is also with a margin not less than three times the piece, because shipping would be missing in it. It is raised to the bottom of the planned range, as today.
+- If the owner has renamed the versions, nobody knows which one is which. Then the dearest supplier's price counts.
 - Discount codes that take a sum from the whole order are compared with the least that a product earns.
 
 ## R9. When prices are looked at

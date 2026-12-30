@@ -44,16 +44,16 @@ description: "Tasks for better sourcing"
 
 **Goal**: the owner sees what they earn on one piece, and never loses money unnoticed. **Independent test**: a sum worked out by hand, to the cent.
 
-- [ ] T886 [P] [US2] Write tests for 20 sums worked out by hand, unknown parts, versions, tax, and the suggested price, in `TESTS/unit/test_real_cost.py` · FR-1007 to FR-1009, FR-1011, FR-1012, FR-1025, FR-1026, SC-1002
-- [ ] T887 [P] [US2] Write tests for the rates: wrong, old, missing, a strange jump, and no answer, in `TESTS/unit/test_exchange_rates.py` · FR-1013
-- [ ] T888 [US2] Build `API/sourcing/costs.py` · FR-1007 to FR-1009, FR-1011, FR-1012, FR-1025, FR-1026 · *After* T886
-- [ ] T889 [US2] Read, check, and keep the rates (DM `exchange_rates`) once a day in `API/sourcing/rates.py` and the worker, use them in `API/marketplace/catalog.py`, and take the present table as the first one · FR-1013 · *After* T873, T887 · *Then*: without the internet, everything works as today
-- [ ] T890 [US2] Save weight and prices of versions (DM `product_sources.weight_grams`, `product_sources.variant_costs`) when a product is added, in `API/marketplace/apish.py`, `jobs.py`, and `API/agents/product.py` · FR-1025 · *After* T878
-- [ ] T891 [P] [US2] Write tests for the owner's numbers, and for the question before a loss in all seven places, in `TESTS/integration/test_sourcing.py` · FR-1008, FR-1010, SC-1003
-- [ ] T892 [US2] Build `GET` and `PUT /sourcing` and `PUT /products/{id}/costs` in `API/sourcing/routes.py`, with DM `sourcing.margin`, `sourcing.kilo_minor`, `sourcing.kilo_currency`, `sourcing.customs`, `product_costs.own_minor`, `.own_currency`, `.shipping_minor`, `.shipping_currency`, `.customs`, `.other_minor`, `.weight_grams` · FR-1008, FR-1009, FR-1025 · *After* T888, T891
-- [ ] T893 [US2] Build the question in `API/sourcing/losses.py`, and use it in `API/commerce/products.py`, `discount_routes.py`, and `table_routes.py` · FR-1010 · *After* T892 · *Then*: whoever agrees has read exactly this loss
-- [ ] T894 [US2] Take the suggested price from the real cost in `API/marketplace/routes.py` and `API/agents/product.py` · FR-1009 · *After* T889, T892 · *Then*: without the owner's numbers, prices are as today
-- [ ] T895 [US2] Show cost, what is earned, the first order, and the question before a loss in `PAGES/products/` (`ProductCard.tsx`, `CostForm.tsx`, `SourcingForm.tsx`, `LowerPrice.tsx`) and `PAGES/discounts/`, with the day of the rate and the link that the source asks for · FR-1007 to FR-1011, FR-1013, FR-1026 · *After* T893, T894
+- [x] T886 [P] [US2] Write tests for 20 sums worked out by hand, unknown parts, versions, tax, and the suggested price, in `TESTS/unit/test_real_cost.py` · FR-1007 to FR-1009, FR-1011, FR-1012, FR-1025, FR-1026, SC-1002
+- [x] T887 [P] [US2] Write tests for the rates: wrong, old, missing, a strange jump, and no answer, in `TESTS/unit/test_exchange_rates.py` · FR-1013
+- [x] T888 [US2] Build `API/sourcing/costs.py` · FR-1007 to FR-1009, FR-1011, FR-1012, FR-1025, FR-1026 · *After* T886
+- [x] T889 [US2] Read, check, and keep the rates (DM `exchange_rates`) once a day in `API/sourcing/rates.py` and the worker, use them in `API/marketplace/catalog.py`, and take the present table as the first one · FR-1013 · *After* T873, T887 · *Then*: without the internet, everything works as today
+- [x] T890 [US2] Save weight and prices of versions (DM `product_sources.weight_grams`, `product_sources.variant_costs`) when a product is added, in `API/marketplace/apish.py`, `jobs.py`, and `API/agents/product.py` · FR-1025 · *After* T878
+- [x] T891 [P] [US2] Write tests for the owner's numbers, and for the question before a loss in all places, in `TESTS/integration/test_sourcing.py` · FR-1008, FR-1010, SC-1003
+- [x] T892 [US2] Build `GET` and `PUT /sourcing` and `PUT /products/{id}/costs` in `API/sourcing/routes.py`, with DM `sourcing.margin`, `sourcing.kilo_minor`, `sourcing.kilo_currency`, `sourcing.customs`, `product_costs.own_minor`, `.own_currency`, `.shipping_minor`, `.shipping_currency`, `.customs`, `.other_minor`, `.weight_grams` · FR-1008, FR-1009, FR-1025 · *After* T888, T891
+- [x] T893 [US2] Build the question in `API/sourcing/losses.py`, and use it in `API/commerce/products.py`, `discount_routes.py`, and `table_routes.py` · FR-1010 · *After* T892 · *Then*: whoever agrees has read exactly this loss
+- [x] T894 [US2] Take the suggested price from the real cost in `API/marketplace/routes.py` and `API/agents/product.py` · FR-1009 · *After* T889, T892 · *Then*: without the owner's numbers, prices are as today
+- [x] T895 [US2] Show cost, what is earned, the first order, and the question before a loss in `PAGES/products/` (`ProductCard.tsx`, `CostForm.tsx`, `SourcingForm.tsx`, `LowerPrice.tsx`) and `PAGES/discounts/`, with the day of the rate and the link that the source asks for · FR-1007 to FR-1011, FR-1013, FR-1026 · *After* T893, T894
 
 **Checkpoint**: can go to GitHub by itself.
 
