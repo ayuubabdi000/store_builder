@@ -13,6 +13,7 @@ from store_builder.commerce.lowering import Asked, asked, remember
 from tests.integration.test_operator import boss, owner, secret
 from tests.integration.test_orders import (
     Shopper,
+    agreeing,
     edit,
     gateway,
     products,
@@ -34,15 +35,6 @@ def time(begins: float = -1, ends: float = 5, **more: Any) -> dict[str, Any]:
     """In days from now."""
     start = {"begins": (now() + begins * DAY).isoformat(), "ends": (now() + ends * DAY).isoformat()}
     return {"kind": "percent", "value": 20, **start, **more}
-
-
-def agreeing(send: Any, body: dict[str, Any]) -> Any:
-    """An owner who reads what they would lose, and wants it all the same (011, FR-1010)."""
-    answer = send(body)
-    if answer.status_code != 409 or answer.json()["error"]["code"] != "below_cost":
-        return answer
-    lost = sum(one["lost_minor"] for one in answer.json()["error"]["losses"])
-    return send({**body, "loss_agreed": lost})
 
 
 def lower(shop: Shop, product: dict, **more: Any) -> Any:

@@ -93,6 +93,15 @@ def shopper(gateway: TestClient, products: list[dict]) -> Shopper:
     return Shopper(gateway, "bee")
 
 
+def agreeing(send: Any, body: dict[str, Any]) -> Any:
+    """An owner who reads what they would lose, and wants it all the same (011, FR-1010)."""
+    answer = send(body)
+    if answer.status_code != 409 or answer.json()["error"]["code"] != "below_cost":
+        return answer
+    lost = sum(one["lost_minor"] for one in answer.json()["error"]["losses"])
+    return send({**body, "loss_agreed": lost})
+
+
 def edit(shop: Shop, product: dict, **changes: Any) -> dict:
     fields = (
         "name",
@@ -106,7 +115,8 @@ def edit(shop: Shop, product: dict, **changes: Any) -> dict:
     )
     now = next(p for p in shop.catalog()["products"] if p["id"] == product["id"])
     body = {**{key: now[key] for key in fields}, "revision": now["revision"], **changes}
-    saved = shop.client.patch(f"{shop.path}/products/{product['id']}", json=body)
+    path = f"{shop.path}/products/{product['id']}"
+    saved = agreeing(lambda one: shop.client.patch(path, json=one), body)
     assert saved.status_code == 200, saved.text
     return saved.json()
 
