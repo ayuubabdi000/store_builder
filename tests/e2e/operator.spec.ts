@@ -57,7 +57,7 @@ test("the operator helps, limits, and blocks, and nobody else finds the overview
   await page.getByRole("button", { name: "Make an invitation" }).click();
   await expect(page.getByText(/\/link#/)).toBeVisible();
 
-  await page.getByRole("link", { name: "Accounts" }).click();
+  await page.getByRole("navigation", { name: "Overview" }).getByRole("link", { name: "Accounts" }).click();
   await page.getByLabel("Part of the email address").fill(email.slice(0, 12));
   await page.getByRole("button", { name: "Find" }).click();
   await expect(page.getByText("1 account found")).toBeVisible();
