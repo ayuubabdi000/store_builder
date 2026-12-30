@@ -251,6 +251,45 @@ def test_the_limit_of_the_month(watched: Watched, inside: Owner) -> None:
     assert watched.shop.client.get(f"{OP}/search-use").status_code in (403, 404)
 
 
+def test_the_limit_counts_when_a_look_is_taken(watched: Watched) -> None:
+    """Also for two workers that have asked at the same moment whether there is one left."""
+    take = watched.answers.take_look
+
+    async def several() -> list[bool]:
+        await watched.answers.set_most_looks(2)
+        return list(await asyncio.gather(*(take(NOW) for _ in range(5))))
+
+    assert sorted(watched.shop.call(several)) == [False, False, False, True, True]
+    assert watched.looks() == 2
+    watched.shop.call(watched.answers.set_most_looks, 0)
+    # A new month has no number yet, and is closed all the same.
+    assert watched.shop.call(take, NOW + 40 * DAY) is False and watched.looks() == 2
+
+
+def test_a_month_that_is_used_up_moves_no_date(watched: Watched) -> None:
+    watched.shop.call(watched.answers.set_most_looks, 0)
+    assert watched.round() == 0
+    assert not any("look_at" in one for one in watched.shop.records("product_sources"))
+
+
+def test_only_one_worker_gets_a_product(watched: Watched) -> None:
+    [first, _] = watched.shop.records("product_sources")
+    until = NOW + DAY
+    taken = [watched.shop.call(watched.data.take, first, until + n * DAY) for n in range(2)]
+    assert taken == [True, False]
+
+
+def test_a_late_answer_does_not_replace_a_newer_one(watched: Watched) -> None:
+    """The owner had it looked at while the weekly look was still waiting for its answer."""
+    [(store, old), _] = watched.shop.call(watched.data.due, NOW, NOW - 7 * DAY, "fake", "", 5)
+    watched.shop.call(watched.data.take, old, NOW + DAY)
+    listing = next(p for p in products(watched.shop) if p["id"] == str(old["product_id"]))
+    watched.market.prices = {listing["private"]["listing_id"]: 2_000}
+    watched.shop.call(watched.looker.look, store, {**old, "look_at": NOW + 2 * DAY}, NOW)
+    [after] = watched.shop.records("product_sources", {"_id": old["_id"]})
+    assert "now_minor" not in after and watched.shop.records("source_changes") == []
+
+
 def test_twenty_products_cause_at_most_ninety_looks() -> None:
     assert 20 * 31 / 7 < 90  # SC-1005
 
@@ -312,6 +351,16 @@ def test_one_message_a_day_without_amounts(watched: Watched, app: FastAPI, tmp_p
     letters = [one for one in box.letters(user["email"]) if "suppliers" in one["subject"]]
     assert len(letters) == 2
     assert "20" not in letters[0]["text"].replace("/workspaces", "")
+
+
+def test_more_on_the_same_day_waits_until_tomorrow(watched: Watched) -> None:
+    watched.market.prices = {watched.ids[0]: 700}
+    watched.shop.call(watched.looker.round, NOW)
+    assert watched.tell() == 1
+    watched.set("product_sources", look_at=NOW)
+    watched.market.prices = {watched.ids[0]: 700, watched.ids[1]: 700}
+    assert watched.round(0.5) == 2 and watched.news(1) == ["dearer"]
+    assert watched.tell(0.5) == 0 and watched.tell(1.1) == 1 and watched.tell(2.2) == 0
 
 
 def test_a_note_for_the_owner_only(app: FastAPI, watched: Watched) -> None:
