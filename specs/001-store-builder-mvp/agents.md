@@ -151,7 +151,7 @@ guessing.
 | **Decides alone** | Search wording, which results match, which products to propose, and their names, descriptions, categories, attributes, options, and photo choices |
 | **Does not decide** | The product plan, final selling price, page layout, or whether a product goes live |
 | **Tools** | `read_business_spec`, `search_products_by_text` (code), `search_products_by_image` (code), `get_product_details` (code), `suggest_price` (code), `propose_catalog` |
-| **Model and APIs** | The coding model for search terms, selection, and writing. The [marketplace interface](#product-discovery) for Alibaba and 1688. The image model, through the worker, for photos. |
+| **Model and APIs** | The coding model for search terms, selection, and writing. The [marketplace interface](#product-discovery) for Alibaba. The image model, through the worker, for photos. |
 | **Produces** | `Catalog` and, for each product, a private `SourceRecord` |
 | **Works with** | Gives work to the Store Builder agent. Asks Business when a category cannot be filled. |
 | **Runs** | After the owner confirms the specification, in parallel with Brand. Also when the owner searches for more products. |
@@ -251,16 +251,15 @@ build settings, or secrets. The file policy and sandbox enforce this, not the pr
 | **Starts from** | The product plan, or words typed by the owner | A photo uploaded by the owner |
 | **Example** | "oversized cotton t-shirt" | A photo of a jacket they like |
 | **Alibaba.com** | Yes | Yes |
-| **1688** | Yes | Indirect. API.SH has no image search for 1688, so the titles of the best Alibaba matches become text searches. |
+| **1688** | No, since 2026-12-30 | No |
 | **Finds** | Products that match a description | Products that look similar |
 
 ```mermaid
 flowchart TB
     plan["Product plan or<br/>owner's words"] --> words["Model writes search terms"]
     photo["Owner's photo"] --> clean["Code checks, shrinks, and<br/>removes hidden data"]
-    words --> text["Text search<br/>Alibaba and 1688"]
+    words --> text["Text search<br/>Alibaba"]
     clean --> image["Image search<br/>Alibaba"]
-    image -->|"titles of best matches"| text
     text --> hard["Code removes duplicates and results<br/>that break the owner's limits"]
     image --> hard
     hard --> pick["Model picks matches<br/>from the listed IDs"]
@@ -277,24 +276,24 @@ The Product agent uses one replaceable interface, `MarketplaceSearch`, in the sa
 
 | Operation | Returns |
 |-----------|---------|
-| `search_text(marketplace, words, max_quantity)` | Short candidates |
-| `search_image(marketplace, photo, max_quantity)` | Short candidates, or "not supported" |
+| `search_text(words, max_quantity)` | Short candidates |
+| `search_image(photo, max_quantity)` | Short candidates |
 | `get_details(marketplace, listing_id)` | Full listing, including options, price levels, and photos |
 
 | Adapter | Use | Text | Image |
 |---------|-----|------|-------|
-| `apish` | Real results, from [API.SH](https://api.sh/alibaba-api) | Alibaba and 1688 | Alibaba |
+| `apish` | Real results, from [API.SH](https://api.sh/alibaba-api) | Alibaba | Alibaba |
 | `fake` | Automated tests, and development without a key. Recorded good, empty, and hostile results. Refused in production. | Yes | Yes |
 
 | Operation | API.SH call |
 |-----------|-------------|
-| Text search | `GET /alibaba/v1/search`, `GET /1688/v1/search` |
+| Text search | `GET /alibaba/v1/search` |
 | Image search | `GET /alibaba/v1/image-search`, with a link to the photo |
-| Details | `GET /alibaba/v1/product`, `GET /1688/v1/product` |
+| Details | `GET /alibaba/v1/product`, `GET /1688/v1/product` for products that stores took from there before 2026-12-30 |
 
 - **Key**: sent in the `x-api-key` header, by the worker only.
 - **Cost**: one credit for each call. A limit on calls per job (30, proposed) stops a mistake from using them up.
-- **Quantity limit**: Alibaba searches use `max_moq`. 1688 has no such filter, so code removes unsuitable results.
+- **Quantity limit**: searches use `max_moq`.
 - **Currency**: Alibaba prices are in US dollars, and 1688 prices are in Chinese yuan.
 - **Photo link**: API.SH fetches the photo from a public address, so uploading a photo works only once the API is hosted.
   On a development computer, photo search uses recorded results.
@@ -432,7 +431,7 @@ flowchart TB
     g1 -->|"change"| biz
     g1 --> brand["Brand Agent<br/>identity"]
     g1 --> prod["Product Agent<br/>find and prepare products"]
-    prod <-->|"text and image search"| market[("Alibaba<br/>and 1688")]
+    prod <-->|"text and image search"| market[("Alibaba")]
     brand --> r1["Supervisor<br/>reviews the content"]
     prod --> r1
     r1 -->|"brand problem"| brand
@@ -496,7 +495,7 @@ flowchart LR
 | Steps | Can they overlap? | Why |
 |-------|-------------------|-----|
 | Brand and Product | **Yes** | Both need only the confirmed specification. Product descriptions are neutral, so they do not need the brand's voice. |
-| Alibaba and 1688 searches | **Yes** | Separate requests |
+| Searches for different words | **Yes** | Separate requests |
 | Text work and picture jobs | **Yes** | Separate models on separate GPUs. The store never waits for pictures. |
 | Store Builder agent and Design | No | Design needs to know which sections exist |
 | Design and Code | No | Code builds what Design describes |

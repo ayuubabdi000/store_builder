@@ -51,7 +51,7 @@ People who visit a deployed store are **shoppers**. They do not have Store Build
 | Accounts and store workspaces | External commerce platforms (Shopify, Amazon, and others) |
 | Business brief capture | Market or trend research agents |
 | Basic brand profile generation | Production-grade payment processing |
-| Product discovery on Alibaba and 1688, by text or photo, read-only | Supplier orders, supplier messages, and stock syncing |
+| Product discovery on Alibaba, by text or photo, read-only | Supplier orders, supplier messages, and stock syncing |
 | Product catalog preparation, with samples as a fallback | Advanced analytics |
 | Storefront provisioning from one universal repository | Mobile apps |
 | Store Builder-owned commerce backend | Autonomous backend or database changes |
@@ -276,8 +276,8 @@ acceptance criteria.
 | **FR-017** | Every product MUST have a name, description, price, currency, category, image, and availability. | A record that lacks any field, or has a price of zero or less, is rejected. | AX-03 |
 | **FR-018** | Users MUST be able to add, edit, remove, regenerate, and approve products. | Each action works, and manual edits pass the same validation as generated products. | AX-03 |
 | **FR-019** | Every generated product MUST be identified to the user as either a sample or a marketplace find to review before publishing. | The review screen displays the correct label and notice for each product before approval. | AX-03 |
-| **FR-044** | Users and the Product agent MUST be able to find Alibaba and 1688 products from a text description. | A search returns matching listings from each marketplace, with title, price, currency, minimum quantity, and supplier. | AX-03 |
-| **FR-045** | Users MUST be able to upload a photo and find visually similar products. | A valid photo returns similar Alibaba listings, and related 1688 listings found through their titles. The upload page says that the photo is sent to an outside service. | AX-03 |
+| **FR-044** | Users and the Product agent MUST be able to find Alibaba products from a text description. | A search returns matching listings, with title, price, currency, minimum quantity, and supplier. | AX-03 |
+| **FR-045** | Users MUST be able to upload a photo and find visually similar products. | A valid photo returns similar Alibaba listings. The upload page says that the photo is sent to an outside service. | AX-03 |
 | **FR-046** | Product details MUST be put into one standard form, including category, attributes, and options such as size and color. Missing facts MUST NOT be invented. | Listings from both marketplaces produce records with the same fields. A listing without sizes leads to a question, not made-up sizes. | AX-03 |
 | **FR-047** | The source and supplier price of a found product MUST be recorded and kept private. Suggested prices MUST be calculated by application code. A supplier's photo MUST NOT be published until the user confirms that they may use it. | No public response contains a source or supplier price. A suggested price matches the rule. An unconfirmed photo is never public. | AX-03, AX-05 |
 
@@ -521,3 +521,4 @@ These defaults fill gaps in the assignment. Confirm or change each one in the fi
 | 2026-12-24 | On the server, only listed emails can create an account, and publishing stays off until hosting is ready | The first server is for the owner. Strangers must not be able to use up the owner's AI time and search credits. |
 | 2026-12-25 | An online service may supply the text model, and pictures are off until an image service is chosen | Project decision. Kaggle did not work for the owner. The service may share what it receives, so it is only for invented businesses. |
 | 2026-12-23 | API.SH supplies marketplace results, replacing the mock marketplace and the plan to compare providers | Project decision. It finds similar products from a photo on Alibaba, not on 1688, so FR-045 changed. |
+| 2026-12-30 | 1688 is not searched any more | Decided by the project owner. FR-044 and FR-045 changed. Its titles are in Chinese, and each search there cost a second credit. Products that stores already took from it stay, and their prices are still looked at. |

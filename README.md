@@ -11,7 +11,7 @@ puts it online on your own server.
 ## How it works
 
 1. The user creates a workspace and submits a business brief.
-2. AI agents propose a brand, and find products on Alibaba and 1688 by text or photo. The user reviews and approves them.
+2. AI agents propose a brand, and find products on Alibaba by text or photo. The user reviews and approves them.
 3. Store Builder provisions a storefront from one universal codebase and shows a private preview.
 4. The user requests design changes in plain language. Each change is made in an isolated sandbox, checked,
    and shown as a diff before the user accepts it.

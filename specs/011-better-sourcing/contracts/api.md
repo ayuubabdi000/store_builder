@@ -37,7 +37,7 @@ A helper who is not the owner gets no amount: 409 `below_cost_for_owner`, "Ask t
 
 ## Searching
 
-`GET /product-searches…` gets for each result `facts`. `POST /product-searches` takes `only_verified` and `only_ready`. 1688 says neither, so it is then not asked, which saves money, and `not_searched` names it. Choosing only 1688 with one of them is refused with 422.
+`GET /product-searches…` gets for each result `facts`. `POST /product-searches` takes `only_verified` and `only_ready`. Only Alibaba is searched (2026-12-30), so `marketplaces` and `not_searched` are gone, and sending `marketplaces` is refused with 422.
 
 ## For you (`/api/v1/operator`)
 

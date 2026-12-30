@@ -53,3 +53,4 @@
 | 2026-12-30 | All 2,745 server tests green on this computer. |
 | 2026-12-30 | Each of 58 safeguards was taken out once. No test noticed 8 of them. 6 have tests of their own now: the monthly limit, two workers at once, and one message a day. "Told only once" and a wrong exchange rate are each guarded twice, so one of the two alone changes nothing. No mistake in the program was found by it. |
 | 2026-12-30 | 20 real searches made with 40 calls, for comparing the old and the new order. |
+| 2026-12-30 | You decided that 1688 is not searched any more. Products that stores already took from it stay. The page for comparing both orders was made again with Alibaba only, without new calls. |
