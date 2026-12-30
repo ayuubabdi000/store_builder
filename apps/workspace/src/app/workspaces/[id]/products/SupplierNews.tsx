@@ -12,8 +12,21 @@ type Props = {
   act: (method: string, path: string, body?: unknown) => Promise<ApiError | null>;
 };
 
-/** What has changed at the supplier, and when it was last looked at. Nothing here changes the store by itself. */
+/** What has changed at the supplier. It is always shown, and nothing here changes the store by itself. */
 export function SupplierNews({ product, costs, busy, act }: Props) {
+  if (!product.private || !("facts" in product.private)) return null;
+  return costs.changes.map((change) => (
+    <div key={change.id} className="supplier-news">
+      <p className="problem">{changeText(change)}</p>
+      <button type="button" className="quiet" disabled={busy} onClick={() => void act("POST", `/sourcing/changes/${change.id}/seen`)}>
+        I have seen it<span className="hidden-label">: {product.name}</span>
+      </button>
+    </div>
+  ));
+}
+
+/** When the supplier's price was last looked at, and a way to do it now. */
+export function SupplierLook({ product, costs, busy, act }: Props) {
   // When it had been looked at, at the moment of asking. So the page notices that no answer came.
   const [before, setBefore] = useState<string | null | undefined>(undefined);
   if (!product.private || !("facts" in product.private)) return null;
@@ -26,14 +39,6 @@ export function SupplierNews({ product, costs, busy, act }: Props) {
 
   return (
     <>
-      {costs.changes.map((change) => (
-        <div key={change.id} className="supplier-news">
-          <p className="problem">{changeText(change)}</p>
-          <button type="button" className="quiet" disabled={busy} onClick={() => void act("POST", `/sourcing/changes/${change.id}/seen`)}>
-            I have seen it<span className="hidden-label">: {product.name}</span>
-          </button>
-        </div>
-      ))}
       <p className="hint" role="status" suppressHydrationWarning>
         {costs.looking
           ? "Asking the supplier’s marketplace…"
@@ -48,7 +53,7 @@ export function SupplierNews({ product, costs, busy, act }: Props) {
       {costs.can_look && !costs.looking && (
         <div className="actions">
           <button type="button" className="quiet" disabled={busy} onClick={() => void look()}>
-            Look at the price now<span className="hidden-label"> of {product.name}</span>
+            Check the supplier’s price<span className="hidden-label"> of {product.name}</span>
           </button>
         </div>
       )}

@@ -37,6 +37,12 @@ export const openPrices = cache(async (): Promise<OpenPrices | null> => {
   return response?.ok ? ((await response.json()) as OpenPrices) : null;
 });
 
+/** A finished store that the operator shows to everybody, once one was chosen. */
+export const openExample = cache(async (): Promise<OpenPrices["example"]> => {
+  const response = await request("/example").catch(() => null);
+  return response?.ok ? ((await response.json()) as OpenPrices["example"]) : null;
+});
+
 /** For pages that anyone can open. */
 export async function read<T>(path: string): Promise<T> {
   const response = await request(path);

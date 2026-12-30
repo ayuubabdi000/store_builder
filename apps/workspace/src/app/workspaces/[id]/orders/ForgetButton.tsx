@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/lib/ask";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { callApi } from "@/lib/api";
@@ -10,7 +11,7 @@ export function ForgetButton({ path, number }: { path: string; number: number })
   const [state, setState] = useState<"ready" | "busy" | "failed">("ready");
 
   async function forget() {
-    if (!window.confirm(`Delete the name and email address of order ${number}? The order stays.`)) return;
+    if (!(await ask(`Delete the name and email address of order ${number}? The order stays.`, "Yes, delete", "No", true))) return;
     setState("busy");
     const result = await callApi("POST", `${path}/orders/${number}/forget`);
     if (!result.ok) return setState("failed");

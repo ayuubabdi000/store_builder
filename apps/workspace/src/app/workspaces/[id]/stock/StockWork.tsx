@@ -14,6 +14,9 @@ export function StockWork({ path, first }: { path: string; first: Stock }) {
   // Shown at the product, because the list can be long.
   const [news, setNews] = useState<{ product: string; error?: ApiError; said?: string } | null>(null);
 
+  const [all, setAll] = useState(false); // every product shows its field
+  const open = stock.products.flatMap((product) => product.lines).filter((line) => line.quantity === null).length;
+
   const save = useCallback(
     async (product_id: string, variant_id: string | null, name: string, quantity: number | null, seen: number | null) => {
       const result = await callApi<Stock>("PUT", `${path}/stock`, { product_id, variant_id, quantity, seen });
@@ -30,12 +33,18 @@ export function StockWork({ path, first }: { path: string; first: Stock }) {
 
   const mark = (line: StockLine) => MARKS[line.level] && <span className="tag warn">{MARKS[line.level]}</span>;
   return (
+    <>
+    {open > 1 && !all && (
+      <div className="actions">
+        <button type="button" className="quiet" onClick={() => setAll(true)}>Count all products</button>
+      </div>
+    )}
     <ul className="rows">
         {stock.products.map((product) => {
           const here = news?.product === product.product_id ? news : null;
           const alone = product.lines[0]?.variant_id === null ? product.lines[0] : undefined;
           const field = (line: StockLine, name: string) => (
-            <Line key={line.variant_id} name={name} line={line} product={product.product_id} save={save} />
+            <Line key={line.variant_id} name={name} line={line} product={product.product_id} all={all} save={save} />
           );
           return (
             <li key={product.product_id} className="row">
@@ -62,15 +71,16 @@ export function StockWork({ path, first }: { path: string; first: Stock }) {
           );
         })}
     </ul>
+    </>
   );
 }
 
 type Save = (product: string, variant: string | null, name: string, quantity: number | null, seen: number | null) => ReturnType<typeof callApi<Stock>>;
 
-function Line({ name, line, product, save }: { name: string; line: StockLine; product: string; save: Save }) {
+function Line({ name, line, product, all, save }: { name: string; line: StockLine; product: string; all: boolean; save: Save }) {
   const mine = useCallback(
     (quantity: number | null, seen: number | null) => save(product, line.variant_id, name, quantity, seen),
     [save, product, line.variant_id, name],
   );
-  return <Pieces name={name} line={line} save={mine} />;
+  return <Pieces name={name} line={line} all={all} save={mine} />;
 }

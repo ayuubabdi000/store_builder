@@ -88,7 +88,7 @@ export function Progress({ job }: { job: Job }) {
       </ul>
       <p className="hint">
         {late
-          ? "This is taking longer than usual. The background worker may not be running."
+          ? "This is taking longer than usual. Your work is saved, and you can close this page."
           : "You can close this page. The work continues."}
       </p>
       <CancelPrice job={job} />

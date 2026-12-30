@@ -4,6 +4,8 @@ export const en = {
   language: "Language",
   problems: {} as Record<string, readonly [string, string]>, // the server's own words are English
   form: {
+    show: "Show",
+    hide: "Hide",
     email: "Email",
     password: "Password",
     newPassword: "New password",
@@ -33,13 +35,14 @@ export const en = {
     forgot: "Forgot your password?",
     first: "Is your account new? Then open the link in our message first.",
   },
+  onlyEnglish: "The pages of your store are only in English for now.",
   register: {
     title: "Create your account",
     button: "Create account",
     busy: "Creating account…",
     question: "Already have an account?",
     link: "Sign in",
-    honest: "Shoppers cannot pay yet. Every order in your store is only a test.",
+    honest: "A new store takes only test orders: nobody pays. Shoppers can pay you once we have allowed it.",
     invited: "You are invited with this address:",
     byInvitation: "At the moment you need an invitation to make an account.",
     sent: "We send a message to {email}. Open the link in it to finish.",

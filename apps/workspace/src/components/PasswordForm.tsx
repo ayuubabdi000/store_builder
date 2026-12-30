@@ -6,6 +6,8 @@ import type { ApiError } from "@/lib/api";
 
 type Props = {
   button: string;
+  /** It takes something away. */
+  danger?: boolean;
   /** The other words, if the page is not in English. */
   words?: { label: string; cancel: string; busy: string };
   /** Returns what went wrong, if anything did. */
@@ -17,7 +19,7 @@ type Props = {
 const ENGLISH = { label: "Your password", cancel: "Cancel", busy: "One moment…" };
 
 /** Asks for the password once more, before something important. */
-export function PasswordForm({ button, words = ENGLISH, send, cancel, children }: Props) {
+export function PasswordForm({ button, danger, words = ENGLISH, send, cancel, children }: Props) {
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const id = useId();
@@ -45,7 +47,7 @@ export function PasswordForm({ button, words = ENGLISH, send, cancel, children }
       <label htmlFor={id}>{words.label}</label>
       <input id={id} name="password" type="password" required maxLength={128} autoComplete="current-password" />
       <div className="actions">
-        <button type="submit" disabled={busy}>{busy ? words.busy : button}</button>
+        <button type="submit" className={danger ? "danger" : undefined} disabled={busy}>{busy ? words.busy : button}</button>
         {cancel && <button type="button" className="quiet" onClick={cancel}>{words.cancel}</button>}
       </div>
     </form>

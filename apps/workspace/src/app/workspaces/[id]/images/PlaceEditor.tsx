@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/lib/ask";
 import { useEffect, useRef, useState } from "react";
 import { Price, usePrice } from "@/components/Prices";
 import type { ApiError, ImagePlace } from "@/lib/api";
@@ -48,8 +49,8 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }:
     void send(`/images/${latest?.id}/change`, { request }, price("change_image"));
   }
 
-  function discard(id: string, question?: string) {
-    if (!question || confirm(question)) void act("POST", `/images/${id}/discard`);
+  async function discard(id: string, question?: string) {
+    if (!question || (await ask(question))) void act("POST", `/images/${id}/discard`);
   }
 
   return (

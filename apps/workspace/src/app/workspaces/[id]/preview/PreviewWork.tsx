@@ -35,6 +35,7 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
   const [online, setOnline] = useState<Deployments | null>(null);
   const [contact, setContact] = useState<StoreContact["contact"]>(null);
   const [asking, setAsking] = useState(false);
+  const [sure, setSure] = useState(false); // the question before a store is public for the first time
   const [refused, setRefused] = useState<ApiError | null>(null);
   const publishing = working?.kind === PUBLISH ? working : null;
   const isPublishing = publishing !== null;
@@ -50,6 +51,7 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
 
   /** Pressing "Publish" is the owner's yes to exactly the version that they see below. */
   async function publish() {
+    setSure(false);
     setAsking(true);
     setRefused(null);
     const versions = await callApi<StoreVersion[]>("GET", `${path}/versions`);
@@ -89,14 +91,29 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
             <Link className="pill light" href={`${path}/edit`}>
               Change the look
             </Link>
-            {canPublish && (
-              <button type="button" disabled={busy || asking || Boolean(isUnfinished(job))} onClick={publish}>
+            {canPublish && !sure && (
+              <button type="button" disabled={busy || asking || Boolean(isUnfinished(job))} onClick={() => (online.url ? publish() : setSure(true))}>
                 {publishing || asking ? "Publishing…" : "Publish"}
                 <Price kind={PUBLISH} />
               </button>
             )}
           </div>
         </div>
+        {canPublish && sure && (
+          <section className="card" aria-labelledby="sure">
+            <div role="group" aria-labelledby="sure">
+              <h2 id="sure">Make this store public?</h2>
+              <p>Anyone with the address will see your store, its products, and its prices. We test it first, and it only goes online if everything works.</p>
+              <div className="actions">
+                <button type="button" autoFocus disabled={busy || asking} onClick={publish}>
+                  Yes, make it public
+                  <Price kind={PUBLISH} />
+                </button>
+                <button type="button" className="quiet" onClick={() => setSure(false)}>Not yet</button>
+              </div>
+            </div>
+          </section>
+        )}
         {canPublish && !publishing && contact && (
           <p className="hint">
             “Publish” lets everybody open your store. Shoppers then also see who is behind it: <strong>{contact.name}</strong>, {contact.email}
@@ -125,6 +142,7 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
             </button>
           </section>
         )}
+        <StorePreview key={store.version} path={path} />
         {!store.own_design && (
           <p className="hint">
             Your store has the standard design, because making one of its own did not work this time. Choose
@@ -146,7 +164,6 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
         )}
         <Language store={store} busy={busy} act={act} />
         <Listed store={store} busy={busy} act={act} />
-        <StorePreview key={store.version} path={path} />
       </>
     );
   const count = store.products === 1 ? "1 product" : `${store.products} products`;

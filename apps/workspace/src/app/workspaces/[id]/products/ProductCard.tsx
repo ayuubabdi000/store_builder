@@ -1,9 +1,11 @@
+import { ask } from "@/lib/ask";
 import { Photo } from "@/components/Photo";
 import type { ApiError, Product } from "@/lib/api";
+import { earnLine } from "@/lib/costs";
 import { money } from "@/lib/money";
 import { date } from "@/lib/texts";
 import { CostForm } from "./CostForm";
-import { SupplierNews } from "./SupplierNews";
+import { SupplierLook, SupplierNews } from "./SupplierNews";
 import { LowerPrice } from "./LowerPrice";
 
 type Props = {
@@ -24,8 +26,11 @@ export function ProductCard({ path, product, replacing, busy, edit, remove, act,
   const prices = product.variants.map((variant) => variant.price_minor);
   const lowest = prices.length > 0 ? Math.min(...prices) : product.price_minor;
   const varies = prices.some((price) => price !== lowest);
+  const { costs } = product;
+  const earn = costs && earnLine(costs, product.currency);
+  const canLower = product.approved && !helps;
   return (
-    <li className="product">
+    <li className="product mine">
       <Photo
         url={
           product.image_id
@@ -64,9 +69,16 @@ export function ProductCard({ path, product, replacing, busy, edit, remove, act,
       )}
       {product.changed && <p className="hint" suppressHydrationWarning>Changed by {product.changed.who} on {date(product.changed.at)}</p>}
       {!product.approved && product.private && "reason" in product.private && product.private.reason && <p className="hint">Why this one: {product.private.reason}</p>}
-      {product.costs && <SupplierNews product={product} costs={product.costs} busy={busy} act={act} />}
-      {product.costs && <CostForm key={product.revision} product={product} costs={product.costs} currencies={currencies} busy={busy} act={act} />}
-      {product.approved && !helps && <LowerPrice product={product} busy={busy} act={act} />}
+      {costs && <SupplierNews product={product} costs={costs} busy={busy} act={act} />}
+      {earn && <p className={earn.look === "bad" ? "problem" : "hint"}>{earn.look === "good" ? <strong>{earn.text}</strong> : earn.text}</p>}
+      {(costs || canLower) && (
+        <details className="more">
+          <summary>{costs && canLower ? "Costs and discount" : costs ? "Costs" : "Discount"}<span className="hidden-label"> for {product.name}</span></summary>
+          {costs && <SupplierLook product={product} costs={costs} busy={busy} act={act} />}
+          {costs && <CostForm key={product.revision} product={product} costs={costs} currencies={currencies} busy={busy} act={act} />}
+          {canLower && <LowerPrice product={product} busy={busy} act={act} />}
+        </details>
+      )}
       <div className="actions">
         <button type="button" className="quiet" disabled={busy} onClick={edit}>
           Edit<span className="hidden-label"> {product.name}</span>
@@ -75,8 +87,8 @@ export function ProductCard({ path, product, replacing, busy, edit, remove, act,
           type="button"
           className="quiet"
           disabled={busy}
-          onClick={() => {
-            if (confirm(`Remove “${product.name}” from your store?`)) remove();
+          onClick={async () => {
+            if (await ask(`Remove “${product.name}” from your store?`, "Yes, remove it", "No", true)) remove();
           }}
         >
           Remove<span className="hidden-label"> {product.name}</span>

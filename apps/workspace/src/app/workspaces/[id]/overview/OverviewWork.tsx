@@ -7,6 +7,7 @@ import { Notice } from "@/components/Notice";
 import { When } from "@/components/When";
 import { callApi, type ApiError, type Overview } from "@/lib/api";
 import { PlaceTag, price } from "../orders/OrderCard";
+import { VisitorsCard } from "./VisitorsCard";
 
 type Period = 7 | 30;
 
@@ -50,7 +51,7 @@ export function OverviewWork({ path }: { path: string }) {
     <>
       <div className="title-row">
         <h1>Dashboard</h1>
-        {seen && seen.latest.length > 0 && (
+        {seen && (seen.published || seen.latest.length > 0) && (
           <div className="choices" role="group" aria-label="Days">
             {([7, 30] as const).map((one) => (
               <button key={one} type="button" className="choice" aria-pressed={days === one} onClick={() => setDays(one)}>
@@ -68,6 +69,7 @@ export function OverviewWork({ path }: { path: string }) {
       ) : (
         <Numbers path={path} seen={seen} />
       )}
+      <VisitorsCard path={path} days={days} />
     </>
   );
 }
@@ -122,7 +124,7 @@ function Numbers({ path, seen }: { path: string; seen: Overview }) {
           </h2>
           <p>{compared} {seen.tests ? "All of it is a test: nobody paid." : "Only paid orders count."}</p>
         </div>
-        <Chart
+        {seen.orders.now > 0 && <Chart
           title={`Sales in the last ${days} days`}
           columns={["Day", "Sales", "Orders"]}
           bars={list.map((one, index) => ({
@@ -137,7 +139,7 @@ function Numbers({ path, seen }: { path: string; seen: Overview }) {
             words: money(one.sales),
             more: orders(one.orders),
           }))}
-        />
+        />}
       </section>
       <div className="two">
         <section className="card" aria-labelledby="needs">

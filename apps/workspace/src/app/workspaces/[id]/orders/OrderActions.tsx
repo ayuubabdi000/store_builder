@@ -52,7 +52,7 @@ export function OrderActions({ path, order, changed }: Props) {
             <strong>Cancel order {number}?</strong> It stays canceled for good. Pieces that you count go back into your stock.
           </p>
           <div className="does">
-            <button type="button" disabled={busy} onClick={() => to("canceled")}>Yes, cancel it</button>
+            <button type="button" className="danger" disabled={busy} onClick={() => to("canceled")}>Yes, cancel it</button>
             <button type="button" className="quiet" ref={keep} disabled={busy} onClick={() => setAsks(false)}>No, keep it</button>
           </div>
         </div>

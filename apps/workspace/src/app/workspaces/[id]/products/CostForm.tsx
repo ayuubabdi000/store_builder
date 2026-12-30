@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Notice } from "@/components/Notice";
 import { RatesNote } from "@/components/RatesNote";
 import type { ApiError, Costs, Product } from "@/lib/api";
-import { costRows, earnLine } from "@/lib/costs";
+import { costRows } from "@/lib/costs";
 import { minor, money } from "@/lib/money";
 import { fromMoment } from "../TimeFields";
 
@@ -26,7 +26,6 @@ export function CostForm({ product, costs, currencies, busy, act }: Props) {
   const [error, setError] = useState<ApiError | null>(null);
   const { currency } = product;
   const { given } = costs;
-  const line = earnLine(costs, currency);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -63,7 +62,6 @@ export function CostForm({ product, costs, currencies, busy, act }: Props) {
 
   return (
     <>
-      <p className={line.look === "bad" ? "problem" : "hint"}>{line.look === "good" ? <strong>{line.text}</strong> : line.text}</p>
       {!open ? (
         <div className="actions">
           <button type="button" className="quiet" disabled={busy} onClick={() => setOpen(true)}>

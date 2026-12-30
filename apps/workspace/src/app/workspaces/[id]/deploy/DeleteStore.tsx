@@ -54,6 +54,7 @@ export function DeleteStore({ path, name, deleteAt }: Props) {
       {asking ? (
         <PasswordForm
           button="Delete this store"
+          danger
           cancel={() => setAsking(false)}
           send={async (password, form) => {
             const body = { name: String(form.get("name")), password };
@@ -70,7 +71,7 @@ export function DeleteStore({ path, name, deleteAt }: Props) {
         </PasswordForm>
       ) : (
         <div className="actions">
-          <button type="button" className="quiet" onClick={() => setAsking(true)}>Delete this store…</button>
+          <button type="button" className="quiet danger" onClick={() => setAsking(true)}>Delete this store…</button>
         </div>
       )}
     </section>

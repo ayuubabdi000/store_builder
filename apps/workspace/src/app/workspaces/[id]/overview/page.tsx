@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import type { Workspace } from "@/lib/api";
 import { loadIfPossible, requireUser } from "@/lib/session";
 import { OverviewWork } from "./OverviewWork";
-import { VisitorsCard } from "./VisitorsCard";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -16,7 +15,6 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
   return (
     <main className="page products-page">
       <OverviewWork path={path} />
-      <VisitorsCard path={path} />
     </main>
   );
 }

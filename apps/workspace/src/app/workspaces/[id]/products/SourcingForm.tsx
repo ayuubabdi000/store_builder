@@ -47,8 +47,10 @@ export function SourcingForm({ path, currency, first, refresh }: Props) {
   }
 
   return (
-    <details className="card" open={nothing}>
-      <summary>Shipping, customs, and what you want to keep</summary>
+    <details className="card">
+      <summary>
+        Shipping, customs, and what you want to keep {nothing && !saved && <span className="tag">Not filled in yet</span>}
+      </summary>
       <form className="confirm" onSubmit={save}>
         <p>
           Say it once, and see for each product what you really earn. Only you see these numbers. Leave empty what you do not know, and write 0 only if it is

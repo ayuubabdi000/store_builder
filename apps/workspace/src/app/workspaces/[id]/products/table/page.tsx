@@ -9,7 +9,7 @@ export default async function TablePage({ params }: { params: Promise<{ id: stri
   await requireUser();
   const path = `/workspaces/${encodeURIComponent((await params).id)}`;
   return (
-    <main className="page products-page">
+    <main className="page products-page slim">
       <Link className="back" href={`${path}/products`}>All products</Link>
       <h1>Products from a table</h1>
       <p>Bring in up to 100 products at once. You see everything before anything is saved, and shoppers see new products only after your yes.</p>

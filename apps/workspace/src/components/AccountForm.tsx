@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { TermsBox } from "@/components/AgreeTerms";
 import { CodeForm } from "@/components/CodeForm";
 import { Notice } from "@/components/Notice";
+import { SecretField } from "@/components/SecretField";
 import { callApi, type ApiError, type User } from "@/lib/api";
 import { explain, fill, textsFor, type Language } from "@/lib/language";
 
@@ -105,6 +106,7 @@ export function AccountForm({ mode, language, invitation, byInvitation, open, te
   return (
     <div className="account">
       <h1>{words.title}</h1>
+      {language !== "en" && <p className="hint">{t.onlyEnglish}</p>}
       {!isNew && open && <p className="hint">{t.signIn.first}</p>}
       {isNew && (
         <p className="success">
@@ -134,10 +136,10 @@ export function AccountForm({ mode, language, invitation, byInvitation, open, te
         )}
 
         <label htmlFor="password">{t.form.password}</label>
-        <input
+        <SecretField
+          words={t.form}
           id="password"
           name="password"
-          type="password"
           maxLength={128}
           autoComplete={isNew ? "new-password" : "current-password"}
           aria-invalid={Boolean(fields.password)}

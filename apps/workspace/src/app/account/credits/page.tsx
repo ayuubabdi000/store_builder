@@ -40,7 +40,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
             ))}
             {next && <li>{fill(words.next, { amount: String(next.amount), date: dayIn(language, next.begins) })}</li>}
           </ul>
-          <p className="hint">{words.fair}</p>
+          {found.on && <p className="hint">{words.fair}</p>}
           <p><Link href="/account/plan" prefetch={false}>{words.plans}</Link></p>
         </section>
         {found.checkout && (

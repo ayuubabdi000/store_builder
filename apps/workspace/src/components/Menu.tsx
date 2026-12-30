@@ -4,7 +4,7 @@ import { Logo } from "@/components/Logo";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import type { StoreSteps, User, WorkspaceListItem } from "@/lib/api";
-import { ADMIN, COUNTED, nextPage, pagesFor } from "@/lib/steps";
+import { ADMIN, COUNTED, isRunning, nextPage, pagesFor } from "@/lib/steps";
 
 type Props = {
   user: User;
@@ -21,6 +21,8 @@ type Props = {
   } | null;
   /** On a page that is neither a store nor the list of stores. */
   elsewhere?: boolean;
+  /** The help page is open. */
+  help?: boolean;
   /** Called after a choice, also when that page is open already. */
   chosen?: () => void;
 };
@@ -28,17 +30,18 @@ type Props = {
 const WORDS = { done: "done", waiting: "waiting for you", locked: "not possible yet", open: "" };
 
 /** The same menu for computers and for phones. Steps that are not possible yet explain themselves on their page. */
-export function Menu({ user, stores, open, elsewhere, chosen }: Props) {
+export function Menu({ user, stores, open, elsewhere, help, chosen }: Props) {
   const others = stores.filter((store) => store.id !== open?.id);
   // Possible once the store was published.
   const orders = open?.steps?.find((one) => one.id === "orders");
-  const runs = open && !open.helps && !open.admin && orders !== undefined && orders.state !== "locked";
+  const published = isRunning(open?.steps);
+  const runs = open && !open.helps && !open.admin && published;
   return (
     <>
       {runs && (
         <Link href={`/workspaces/${open.id}/${ADMIN[0]!.page}`} className="pill" prefetch={false} onClick={chosen}>
           <Icon name="shop" /> Run your store
-          {orders.count !== null && <span className="news">{COUNTED.orders?.(orders.count)}</span>}
+          {orders?.count != null && <span className="news">{COUNTED.orders?.(orders.count)}</span>}
         </Link>
       )}
       {!open?.admin && (
@@ -50,7 +53,7 @@ export function Menu({ user, stores, open, elsewhere, chosen }: Props) {
         <nav aria-label={open.admin || open.helps ? "Admin" : "Steps"}>
           <span className="over">{open.name}</span>
           <ol>
-            {pagesFor(open.helps, open.admin).map(({ id, name, page, icon }) => {
+            {pagesFor(open.helps, open.admin, published).map(({ id, name, page, icon }) => {
               const step = open.steps?.find((one) => one.id === id);
               const count = step?.count != null ? COUNTED[step.id]?.(step.count) : undefined;
               const state = step?.state ?? "open";
@@ -67,7 +70,7 @@ export function Menu({ user, stores, open, elsewhere, chosen }: Props) {
                     <span>{name}</span>
                     <span className="sign">
                       {count}
-                      {state === "done" && <Icon name="check" />}
+                      {state === "done" && !open.admin && <Icon name="check" />}
                       {state === "locked" && <Icon name="lock" />}
                       {state === "waiting" && <span className="dot" />}
                       {WORDS[state] && <span className="hidden-label">{WORDS[state]}</span>}
@@ -89,6 +92,11 @@ export function Menu({ user, stores, open, elsewhere, chosen }: Props) {
           <li>
             <Link href="/workspaces" prefetch={false} aria-current={open || elsewhere ? undefined : "page"} onClick={chosen}>
               <Icon name="home" /> <span>All stores</span>
+            </Link>
+          </li>
+          <li>
+            <Link href="/help" prefetch={false} aria-current={help ? "page" : undefined} onClick={chosen}>
+              <Icon name="help" /> <span>Help</span>
             </Link>
           </li>
         </ul>
@@ -117,7 +125,7 @@ export function Menu({ user, stores, open, elsewhere, chosen }: Props) {
           className="email"
           title={user.email}
           prefetch={false}
-          aria-current={elsewhere ? "page" : undefined}
+          aria-current={elsewhere && !help ? "page" : undefined}
           onClick={chosen}
         >
           <strong>Your account</strong>

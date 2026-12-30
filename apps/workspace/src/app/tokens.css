@@ -49,6 +49,8 @@
   --deep-b: #146a72;
   --deep-c: #0f6e5a;
   --focus: #2c7be5;
+  /* A button that takes something away, with white text in both modes. */
+  --danger: #b4232b;
 
   /* Light in the background, and shadows */
   --glow-a: light-dark(rgb(120 170 245 / 18%), rgb(44 123 229 / 13%));

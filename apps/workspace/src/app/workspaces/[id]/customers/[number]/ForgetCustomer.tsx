@@ -46,12 +46,12 @@ export function ForgetCustomer({ path, number, orders }: { path: string; number:
         <div className="sure" role="group" aria-label="Forget this shopper">
           <p><strong>Forget this shopper?</strong> This cannot be undone.</p>
           <div className="does">
-            <button type="button" disabled={busy} onClick={forget}>Yes, forget</button>
+            <button type="button" className="danger" disabled={busy} onClick={forget}>Yes, forget</button>
             <button type="button" className="quiet" ref={no} disabled={busy} onClick={() => setAsks(false)}>No, keep them</button>
           </div>
         </div>
       ) : (
-        <button type="button" className="quiet" ref={begin} onClick={() => setAsks(true)}>Forget this shopper…</button>
+        <button type="button" className="quiet danger" ref={begin} onClick={() => setAsks(true)}>Forget this shopper…</button>
       )}
     </section>
   );
