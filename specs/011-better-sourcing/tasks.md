@@ -15,7 +15,7 @@ description: "Tasks for better sourcing"
 ## Phase 1: Setup
 
 - [x] T873 Write the migration `apps/api/migrations/0042_sourcing.py` with all fields, collections, and indexes of DM, add the three store collections to `STORE_COLLECTIONS` in `API/core/database.py`, and add examples to `TESTS/security/test_store_isolation.py` and `TESTS/filled.py` · FR-1021, FR-1024 · *Then*: it runs twice, the version before still works, and the store's data is downloaded and deleted
-- [ ] T874 **Needs the owner's yes**: ask API.SH 6 times (one search and one product on each marketplace, one removed product on each), and compare with research R1 and R6, without saving names of suppliers · *Then*: each promised field is confirmed, or becomes "not known". Can wait until before T897.
+- [x] T874 **Needs the owner's yes**: ask API.SH 6 times (one search and one product on each marketplace, one removed product on each), and compare with research R1 and R6, without saving names of suppliers · *Then*: each promised field is confirmed, or becomes "not known". Can wait until before T897.
 
 ## Phase 2: First, the gap (useful alone)
 
