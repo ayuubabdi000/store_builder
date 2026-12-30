@@ -25,7 +25,7 @@
 | Is a price that rose told within 8 days? | Yes in the tests, while the monthly limit is not used up (SC-1004) |
 | How many looks do 20 products need? | At most 89 in a month of 31 days (SC-1005) |
 | Do the real answers of API.SH have these facts? | **Yes**, seen on 2026-12-30 in one search and one product of each marketplace (research.md, R1). A weight was not seen yet. A missing fact is shown as "not known". |
-| Is the new order better than the old one? | **Not known** until a person has chosen between the 20 pairs of lists. At least 14 must be for the new order (SC-1001). |
+| Is the new order better than the old one? | **Not proven.** Claude chose the new order in 9 of 20 pairs, and 14 are the goal (SC-1001). That is only a hint, because Claude wrote the new order. A person has not chosen yet. |
 | Do the exchange rates really come? | One real answer was read on 2026-12-30, and the program could use it. Reading it every day on the server was not seen yet. |
 | Does a new owner understand it within a minute? | **Not known.** It needs five people (SC-1007). |
 | Do the pages look right? | Not tried in a browser on this computer. GitHub tries the journey "numbers, search, cost, loss, look now" (`tests/e2e/costs.spec.ts`). |
@@ -54,3 +54,4 @@
 | 2026-12-30 | Each of 58 safeguards was taken out once. No test noticed 8 of them. 6 have tests of their own now: the monthly limit, two workers at once, and one message a day. "Told only once" and a wrong exchange rate are each guarded twice, so one of the two alone changes nothing. No mistake in the program was found by it. |
 | 2026-12-30 | 20 real searches made with 40 calls, for comparing the old and the new order. |
 | 2026-12-30 | You decided that 1688 is not searched any more. Products that stores already took from it stay. The page for comparing both orders was made again with Alibaba only, without new calls. |
+| 2026-12-30 | Claude chose between the 20 pairs, as the owner asked, without opening the key first: 9 for the new order, 11 for the old one. The new order ignores how large the first order must be, and puts paid places far down, also those of good suppliers. |
