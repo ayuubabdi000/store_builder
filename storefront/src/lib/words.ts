@@ -90,6 +90,8 @@ const en = {
   fixCart: "Change what is marked above, then you can go to checkout.",
   deliveryFrom: (price: string) => `Delivery from ${price}`,
   deliveryFree: "Free delivery",
+  /** Free in one place is not free for everybody. */
+  deliveryUpTo: (price: string) => `Delivery is free in some areas, and up to ${price} in others`,
   orCollect: "or collect it for free",
   onlyCollect: "You collect it yourself, for free.",
   cash: "cash on delivery",
@@ -215,6 +217,7 @@ const so: Words = {
   fixCart: "Beddel waxa kor ku calaamadsan, ka dibna waad dalban kartaa.",
   deliveryFrom: (price) => `Gaarsiinta laga bilaabo ${price}`,
   deliveryFree: "Gaarsiin bilaash ah",
+  deliveryUpTo: (price) => `Gaarsiintu meelaha qaar waa bilaash, meelaha kalena waa ilaa ${price}`,
   orCollect: "ama adigu bilaash ku soo qaado",
   onlyCollect: "Adigaa soo qaadanaya, waana bilaash.",
   cash: "lacag caddaan ah marka la keeno",

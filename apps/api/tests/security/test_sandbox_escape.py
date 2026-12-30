@@ -36,6 +36,7 @@ PRODUCT = {
 }
 SELLING = {
     "delivery_from_minor": 150,
+    "delivery_to_minor": 150,
     "areas": 1,
     "collect": True,
     "ways_to_pay": ["EVC Plus", "cash"],

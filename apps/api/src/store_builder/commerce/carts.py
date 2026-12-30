@@ -67,8 +67,9 @@ class CartView(Strict):
     code_missing_minor: int | None = None  # how much is missing for it
     can_order: bool
     price_check: str  # names exactly what the shopper sees
-    # What getting the products costs at least, only in a store with real orders.
+    # What getting the products costs, by area, only in a store with real orders.
     delivery_from_minor: int | None = None
+    delivery_to_minor: int | None = None
     collect: bool = False
 
 
@@ -194,6 +195,7 @@ async def look_at(
         can_order=all(line.available for line in lines),
         price_check=hashlib.sha256(json.dumps([currency, seen]).encode()).hexdigest(),
         delivery_from_minor=min(prices, default=None),
+        delivery_to_minor=max(prices, default=None),
         collect=bool(selling and selling["collect"]["on"]),
     )
     return Seen(view, sums, counts, free, rate)
