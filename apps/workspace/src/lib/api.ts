@@ -39,6 +39,58 @@ export type Receipts = {
   }[];
 };
 
+/** What an owner would lose. They are asked before it is saved. */
+export type Loss = {
+  product_id: string;
+  name: string;
+  currency: string;
+  lost_minor: number;
+  pieces: number; // of the order on which so much is lost
+  complete: boolean; // if not, it is at least so much
+  rate_day: string | null;
+};
+
+/** The owner's numbers for a whole store. Nothing means "not known", and zero means free. */
+export type Sourcing = {
+  margin: number | null;
+  kilo_minor: number | null;
+  kilo_currency: string | null;
+  customs: number | null;
+  revision: number;
+  currencies: string[];
+  rates_day: string;
+};
+
+/** Of one piece of the version that earns least. Nothing means "not known", and never zero. */
+export type Costs = {
+  piece: number | null;
+  shipping: number | null;
+  customs: number | null;
+  other: number;
+  known: number;
+  complete: boolean;
+  price: number;
+  price_without_tax: number;
+  earned: number | null;
+  at_least_lost: number | null;
+  first_order: number | null;
+  suggested: number | null;
+  weight_grams: number | null;
+  weight_from: "marketplace" | "owner" | null;
+  rate: string | null;
+  rate_day: string | null;
+  /** What the owner said about this product. It comes before everything else. */
+  given: {
+    own_minor: number | null;
+    own_currency: string | null;
+    shipping_minor: number | null;
+    shipping_currency: string | null;
+    customs: number | null;
+    other_minor: number | null;
+    weight_grams: number | null;
+  };
+};
+
 export type Codes = { currency: string; codes: DiscountCode[]; lowered: number };
 
 /** What a table would change. Nothing is saved yet. */
@@ -402,6 +454,7 @@ export type Product = ProductContent & {
   image_id: string | null;
   /** Helpers only get what they need for pictures. */
   private: ((Supplier | object) & { photo_url: string | null; photo_rights_confirmed: boolean }) | null;
+  costs: Costs | null; // nothing for helpers
 };
 
 /** What the marketplace says. Nothing (null) means "not known", and never "no". */
@@ -465,6 +518,7 @@ export type ProductSearch = {
     by_photo: boolean;
     is_example: boolean;
     currency: string;
+    rates_day: string;
     not_searched: ("alibaba" | "1688")[]; // it does not say what was asked for
     results: SearchResult[];
   } | null;
@@ -701,6 +755,7 @@ export type ApiError = {
   work_saved: boolean;
   job_id?: string;
   fields?: Record<string, string>;
+  losses?: Loss[]; // with "below_cost"
 };
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };

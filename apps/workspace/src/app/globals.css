@@ -2914,6 +2914,29 @@ details.card > summary,
   margin-top: 0.5rem;
 }
 
+.sums {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.sums > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+.sums dd {
+  margin: 0;
+  color: var(--ink);
+}
+
+.loss ul {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
 .product .actions + .actions {
   margin-top: 0;
 }

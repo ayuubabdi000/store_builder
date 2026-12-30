@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
+import { LossQuestion } from "@/components/LossQuestion";
 import { Notice } from "@/components/Notice";
-import type { ApiError, Product } from "@/lib/api";
+import type { ApiError, Loss, Product } from "@/lib/api";
 import { money } from "@/lib/money";
 import { date } from "@/lib/texts";
 import { fromMoment, TimeFields, timeFrom } from "../TimeFields";
@@ -18,25 +19,29 @@ type Props = {
 export function LowerPrice({ product, busy, act }: Props) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const [losses, setLosses] = useState<Loss[] | null>(null);
+  const form = useRef<HTMLFormElement>(null);
   const [now] = useState(() => Date.now());
   const path = `/products/${product.id}/lowered`;
   const lowered = product.lowered && Date.parse(product.lowered.ends) > now ? product.lowered : null;
 
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const time = timeFrom(new FormData(event.currentTarget));
+  async function save(agreed?: number) {
+    if (!form.current) return;
+    const time = timeFrom(new FormData(form.current));
     if (typeof time === "string") return setError(fromMoment(time));
-    const failed = await act("PUT", path, time);
-    setError(failed);
+    const failed = await act("PUT", path, { ...time, ...(agreed !== undefined && { loss_agreed: agreed }) });
+    setLosses(failed?.losses ?? null);
+    setError(failed?.losses ? null : failed);
     if (!failed) setOpen(false);
   }
 
   if (open)
     return (
-      <form className="confirm" onSubmit={save} aria-label={`Lower the price of ${product.name}`}>
+      <form ref={form} className="confirm" onSubmit={(event) => { event.preventDefault(); void save(); }} aria-label={`Lower the price of ${product.name}`}>
         {error && <Notice error={error} />}
         <TimeFields id={product.id} currency={product.currency} first={lowered} />
         <p className="hint">Shoppers also see the lowest price of the 30 days before. If that is not higher, they see only the new one.</p>
+        {losses && <LossQuestion losses={losses} busy={busy} agree={save} back={() => setLosses(null)} />}
         <div className="actions">
           <button type="submit" disabled={busy}>Save</button>
           <button type="button" className="quiet" onClick={() => setOpen(false)}>Cancel</button>

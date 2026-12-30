@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { LossQuestion } from "@/components/LossQuestion";
 import { Notice } from "@/components/Notice";
-import { callApi, type ApiError, type TableLook } from "@/lib/api";
+import { callApi, type ApiError, type Loss, type TableLook } from "@/lib/api";
 import { priced } from "@/lib/money";
 import { fromMoment } from "../../TimeFields";
 
@@ -20,6 +21,7 @@ export function TableWork({ path }: { path: string }) {
   const [change, setChange] = useState(true);
   const [saved, setSaved] = useState<{ added: number; changed: number } | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
+  const [losses, setLosses] = useState<Loss[] | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -30,6 +32,7 @@ export function TableWork({ path }: { path: string }) {
     setSaved(null);
     setLook(null);
     setError(null);
+    setLosses(null);
     setChange(true); // a choice counts for one table only
     if (!chosen) return;
     if (chosen.size > MOST_BYTES) return setError(fromMoment("This file is too large. At most 1 megabyte is possible."));
@@ -41,12 +44,14 @@ export function TableWork({ path }: { path: string }) {
     else setError(result.error);
   }
 
-  async function save() {
+  async function save(agreed?: number) {
     if (!file || !look) return;
     setBusy(true);
     const known = change ? "change" : "leave";
-    const result = await callApi<{ added: number; changed: number }>("POST", `${path}/products/table?mark=${look.mark}&known=${known}`, file);
+    const result = await callApi<{ added: number; changed: number }>("POST", `${path}/products/table?mark=${look.mark}&known=${known}${agreed === undefined ? "" : `&loss_agreed=${agreed}`}`, file);
     setBusy(false);
+    setLosses(result.ok ? null : (result.error.losses ?? null));
+    if (!result.ok && result.error.losses) return setError(null);
     if (!result.ok) return setError(result.error);
     setError(null);
     setLook(null);
@@ -135,7 +140,7 @@ export function TableWork({ path }: { path: string }) {
               ) : (
                 <>
                   <label className="check">
-                    <input type="checkbox" checked={change} onChange={(event) => setChange(event.target.checked)} /> Change them as in the table
+                    <input type="checkbox" checked={change} onChange={(event) => { setLosses(null); setChange(event.target.checked); }} /> Change them as in the table
                   </label>
                   <p className="hint">Products that shoppers can buy already change at once.</p>
                   <ul className="plain-list">
@@ -163,8 +168,9 @@ export function TableWork({ path }: { path: string }) {
               Take some rows out of your table, or remove products first.
             </p>
           )}
+          {losses && <LossQuestion losses={losses} busy={busy} agree={save} back={() => setLosses(null)} />}
           <div className="actions">
-            <button type="button" disabled={busy || tooMany || todo === 0} onClick={save}>
+            <button type="button" disabled={busy || tooMany || todo === 0} onClick={() => save()}>
               {todo === 0 ? "Nothing to save" : `Save ${count(todo, "product")}`}
             </button>
           </div>

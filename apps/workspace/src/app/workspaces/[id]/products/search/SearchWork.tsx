@@ -8,6 +8,7 @@ import { Notice } from "@/components/Notice";
 import { Photo } from "@/components/Photo";
 import { Price, usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
+import { RatesNote } from "@/components/RatesNote";
 import { SupplierFacts } from "@/components/SupplierFacts";
 import { failureOf, isUnfinished, type Job, type ProductSearch, type SearchResult } from "@/lib/api";
 import { minor, money } from "@/lib/money";
@@ -214,6 +215,7 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
             things, and <strong>we have not checked them</strong>. Only you see them.
             {latest.not_searched.length > 0 && " 1688 was not searched, because it does not say what you asked for."}
           </p>
+          <RatesNote day={latest.rates_day} />
           <ul className="products finds">
             {latest.results.map((result) => (
               <li key={`${result.marketplace}/${result.listing_id}`} className="product">
