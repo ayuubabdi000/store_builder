@@ -70,12 +70,12 @@ description: "Tasks for better sourcing"
 
 ## Phase 6: Final checks
 
-- [ ] T902 Remove each guard of plan.md once, and see that a test fails · SC-1003, SC-1006
-- [ ] T903 Bring `docs/personal-data.md` and the privacy draft up to date, with ExchangeRate-API and the kept answers · FR-1021
-- [ ] T904 Write what the operator has to know (limit, cost, switching looks off) in `infra/server/README.md` · FR-1019
-- [ ] T905 Run all server tests, types, style, and the website's build · FR-1022 to FR-1024
-- [ ] T906 Add the journey "search, cost, loss" to `tests/e2e/`, for GitHub to run · SC-1003
-- [ ] T907 Write `specs/011-better-sourcing/TRACKER.md`, and say plainly what is not proven · SC-1007 needs five people
+- [x] T902 Remove each guard of plan.md once, and see that a test fails · SC-1003, SC-1006
+- [x] T903 Bring `docs/personal-data.md` and the privacy draft up to date, with ExchangeRate-API and the kept answers · FR-1021
+- [x] T904 Write what the operator has to know (limit, cost, switching looks off) in `infra/server/README.md` · FR-1019
+- [x] T905 Run all server tests, types, style, and the website's build · FR-1022 to FR-1024
+- [x] T906 Add the journey "search, cost, loss" to `tests/e2e/`, for GitHub to run · SC-1003
+- [x] T907 Write `specs/011-better-sourcing/TRACKER.md`, and say plainly what is not proven · SC-1007 needs five people
 
 ## Order
 
