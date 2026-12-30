@@ -33,7 +33,7 @@ test("a forbidden business is refused, and a person decides about an objection",
   const boss = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
   boss.setDefaultTimeout(15_000);
   await asOperator(boss);
-  await boss.getByRole("link", { name: "To decide" }).click();
+  await boss.getByRole("link", { name: "Unclear goods" }).click();
   const question = boss.locator("section.card").filter({ hasText: "Only pictures, painted by hand." });
   await expect(question).toContainText("handguns");
   await check(boss, "Operator: to decide");

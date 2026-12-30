@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { Selling } from "@/lib/api";
 import { askOperator } from "@/lib/operator";
 import { OperatorForm } from "../../OperatorForm";
 import { Overview, ProofPage } from "../../Overview";
+
+export const metadata: Metadata = { title: "One request" };
 
 type OneStore = Pick<Selling, "methods" | "areas" | "collect" | "returns" | "return_days" | "missing"> & {
   store_id: string;

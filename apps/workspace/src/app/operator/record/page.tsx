@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { askOperator } from "@/lib/operator";
 import { day } from "@/lib/texts";
 import { OperatorForm } from "../OperatorForm";
 import { Overview, ProofPage } from "../Overview";
+
+export const metadata: Metadata = { title: "Record" };
 
 type Log = { total: number; entries: { at: string; action: string; account_id: string | null; on_store: string | null; reason: string | null }[] };
 type Leak = { id: string; found_at: string; what: string; notes: { at: string; text: string }[] };

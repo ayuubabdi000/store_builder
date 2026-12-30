@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { askOperator } from "@/lib/operator";
 import { day } from "@/lib/texts";
 import { Overview, ProofPage } from "../Overview";
 import { RuleForm, TryRules, type Rule } from "./RuleForms";
+
+export const metadata: Metadata = { title: "Rules" };
 
 /** What may not be sold, with the words that nobody else sees. */
 export default async function OperatorRulesPage() {

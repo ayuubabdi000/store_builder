@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { priced } from "@/lib/money";
@@ -8,6 +9,8 @@ import { OperatorForm } from "../OperatorForm";
 import { Overview, ProofPage } from "../Overview";
 import { AddServer } from "./AddServer";
 import { LimitsForm } from "./LimitsForm";
+
+export const metadata: Metadata = { title: "Servers" };
 
 type Server = {
   id: string;
@@ -265,15 +268,20 @@ export default async function ServersPage({ searchParams }: { searchParams: Prom
             sure={`Store Builder may then buy servers without asking you each time: at most ${dollars(limits.highest_price ?? 0)} for one, and ${dollars(limits.highest_month ?? 0)} in a month, and only with money that is free here. Switch it on?`}
           />
         )}
-        <h3>Your limits</h3>
-        <p>You decide each of them. Nothing outside of them is bought without your yes. An empty field means “not decided”.</p>
-        <LimitsForm limits={limits} on={on} />
+        <details>
+          <summary>Your limits</summary>
+          <p>You decide each of them. Nothing outside of them is bought without your yes. An empty field means “not decided”.</p>
+          <LimitsForm limits={limits} on={on} />
+        </details>
       </section>
 
       <section className="card" aria-labelledby="add">
         <h2 id="add">Add a server that you bought</h2>
         <p>You get a script that sets it up. Stores go there only after it has passed a test.</p>
-        <AddServer />
+        <details>
+          <summary>Add one</summary>
+          <AddServer />
+        </details>
       </section>
     </Overview>
   );

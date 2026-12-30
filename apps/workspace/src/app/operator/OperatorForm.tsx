@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { Notice } from "@/components/Notice";
+import { ask } from "@/lib/ask";
 import { callApi, type ApiError } from "@/lib/api";
 import { micro, minor } from "@/lib/money";
 
@@ -27,6 +28,8 @@ type Props = {
   inside?: string;
   button: string;
   quiet?: boolean;
+  /** It takes something away from somebody. */
+  danger?: boolean;
   /** Asked before sending. */
   sure?: string;
 };
@@ -42,7 +45,7 @@ const NO_NUMBER: ApiError = { ...NO_PRICE, message: "That is no number of credit
 const NO_DOLLARS: ApiError = { ...NO_PRICE, next_action: "Type dollars, like 0.15, with at most six digits after the point." };
 
 /** One form for everything that the operator does. The page loads again afterwards. */
-export function OperatorForm({ method = "POST", path, fields = [], more, inside, button, quiet, sure }: Props) {
+export function OperatorForm({ method = "POST", path, fields = [], more, inside, button, quiet, danger, sure }: Props) {
   const router = useRouter();
   const id = useId();
   const [error, setError] = useState<ApiError | null>(null);
@@ -51,8 +54,8 @@ export function OperatorForm({ method = "POST", path, fields = [], more, inside,
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sure && !window.confirm(sure)) return;
-    const form = event.currentTarget;
+    const form = event.currentTarget; // before the question, because the event ends there
+    if (sure && !(await ask(sure, "Yes", "No", danger))) return;
     const data = new FormData(form);
     const given: Record<string, unknown> = {};
     for (const { name, type } of fields) {
@@ -104,7 +107,7 @@ export function OperatorForm({ method = "POST", path, fields = [], more, inside,
         );
       })}
       <div className="actions">
-        <button type="submit" className={quiet ? "quiet" : undefined} disabled={busy}>{busy ? "One moment…" : button}</button>
+        <button type="submit" className={danger ? "danger" : quiet ? "quiet" : undefined} disabled={busy}>{busy ? "One moment…" : button}</button>
       </div>
       {link && (
         <p className="success" role="status">

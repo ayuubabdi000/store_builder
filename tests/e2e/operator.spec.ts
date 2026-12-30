@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { check as look, problems } from "./check";
+import { check as look, problems, sayYes } from "./check";
 import { codeNow, OPERATOR } from "./operator";
 
 async function register(page: Page, email: string) {
@@ -90,7 +90,7 @@ test("the operator helps, limits, and blocks, and nobody else finds the overview
 
   // Blocking, and lifting it again.
   await page.goto(account);
-  page.on("dialog", (dialog) => dialog.accept());
+  await sayYes(page);
   await page.getByLabel("Reason (the owner sees it)").fill("Only a test.");
   await page.getByRole("button", { name: "Block this account" }).click();
   await expect(page.getByRole("heading", { name: "This account is blocked" })).toBeVisible();
@@ -104,8 +104,8 @@ test("the operator helps, limits, and blocks, and nobody else finds the overview
   await amina.reload();
   await expect(amina.getByRole("heading", { name: "Your account is blocked" })).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Reports" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Reports" })).toBeVisible();
+  await page.getByRole("link", { name: "Reported stores" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Reported stores" })).toBeVisible();
   // Other tests may have sent some before.
   const waiting = page.getByRole("button", { name: "Decide" });
   for (let left = await waiting.count(); left > 0; left--) {

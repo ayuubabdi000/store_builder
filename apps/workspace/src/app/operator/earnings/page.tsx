@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { cost, dollars, priced } from "@/lib/money";
 import { askOperator } from "@/lib/operator";
@@ -6,6 +7,8 @@ import { WORKS } from "@/lib/works";
 import { OperatorForm } from "../OperatorForm";
 import { Overview, ProofPage } from "../Overview";
 import { PricesForm, type Prices } from "./PricesForm";
+
+export const metadata: Metadata = { title: "Earnings" };
 
 type Provider = Record<"input" | "output" | "search" | "picture", number> & { begins: string };
 type Kind = {
@@ -138,7 +141,10 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
       <section className="card" aria-labelledby="prices">
         <h2 id="prices">Your prices, in credits</h2>
         <p>Cheaper prices count at once. Dearer ones begin after 7 days, and owners read about it until then. What somebody saw on a button always counts.</p>
-        <PricesForm prices={prices.data} costs={Object.fromEntries(kinds.filter((one) => one.average !== null).map((one) => [one.kind, one.average!]))} />
+        <details>
+          <summary>Change your prices</summary>
+          <PricesForm prices={prices.data} costs={Object.fromEntries(kinds.filter((one) => one.average !== null).map((one) => [one.kind, one.average!]))} />
+        </details>
       </section>
 
       <section className="card" aria-labelledby="searching">
@@ -167,17 +173,20 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
       <section className="card" aria-labelledby="provider">
         <h2 id="provider">What your providers charge</h2>
         <p>In dollars. New prices count from now, and work that already has a cost keeps it.{provider && ` These count since ${date(provider.begins)}.`}</p>
-        <OperatorForm
-          method="PUT"
-          path="/provider-costs"
-          fields={[
-            { name: "input", label: "A million tokens that the AI reads", type: "dollars", hint: "Like 0.15. Often called “input”.", value: provider ? dollars(provider.input) : undefined },
-            { name: "output", label: "A million tokens that the AI writes", type: "dollars", hint: "Like 0.60. Often called “output”.", value: provider ? dollars(provider.output) : undefined },
-            { name: "search", label: "One product search", type: "dollars", hint: "Like 0.001", value: provider ? dollars(provider.search) : undefined },
-            { name: "picture", label: "One picture", type: "dollars", hint: "Like 0.0011. Type 0 if it is free.", value: provider ? dollars(provider.picture) : undefined },
-          ]}
-          button="Save these prices"
-        />
+        <details open={!provider}>
+          <summary>Change what they charge</summary>
+          <OperatorForm
+            method="PUT"
+            path="/provider-costs"
+            fields={[
+              { name: "input", label: "A million tokens that the AI reads", type: "dollars", hint: "Like 0.15. Often called “input”.", value: provider ? dollars(provider.input) : undefined },
+              { name: "output", label: "A million tokens that the AI writes", type: "dollars", hint: "Like 0.60. Often called “output”.", value: provider ? dollars(provider.output) : undefined },
+              { name: "search", label: "One product search", type: "dollars", hint: "Like 0.001", value: provider ? dollars(provider.search) : undefined },
+              { name: "picture", label: "One picture", type: "dollars", hint: "Like 0.0011. Type 0 if it is free.", value: provider ? dollars(provider.picture) : undefined },
+            ]}
+            button="Save these prices"
+          />
+        </details>
       </section>
     </Overview>
   );

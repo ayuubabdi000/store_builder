@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { askOperator } from "@/lib/operator";
 import { day } from "@/lib/texts";
 import { OperatorForm } from "../../OperatorForm";
 import { Overview, ProofPage } from "../../Overview";
+
+export const metadata: Metadata = { title: "One store" };
 
 type Private = {
   name: string;

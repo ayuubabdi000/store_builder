@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { askOperator } from "@/lib/operator";
 import { day } from "@/lib/texts";
 import { OperatorForm } from "../OperatorForm";
 import { Overview, ProofPage } from "../Overview";
+
+export const metadata: Metadata = { title: "Unclear goods" };
 
 type Waiting = {
   id: string;
@@ -28,7 +31,7 @@ export default async function ReviewsPage() {
   const found = await askOperator<Waiting[]>("/reviews");
   if ("needs" in found) return <ProofPage />;
   return (
-    <Overview here="To decide" title="To decide">
+    <Overview here="To decide" title="Unclear goods">
       {found.data.length === 0 && <p className="empty">Nothing is waiting for you.</p>}
       {found.data.map((one) => (
         <section key={one.id} className="card" aria-labelledby={`review-${one.id}`}>

@@ -4,33 +4,48 @@ import { Logo } from "@/components/Logo";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { OperatorForm } from "./OperatorForm";
 
-const PAGES = [
-  ["", "Overview"],
-  ["/accounts", "Accounts"],
-  ["/reports", "Reports"],
-  ["/requests", "Requests"],
-  ["/reviews", "To decide"],
-  ["/product-reviews", "Reviews"],
-  ["/rules", "Rules"],
-  ["/plans", "Plans"],
-  ["/earnings", "Earnings"],
-  ["/servers", "Servers"],
-  ["/settings", "Settings"],
-  ["/record", "Record"],
-] as const;
+/** The address, its short name inside the program, and the words that the operator reads. */
+type Page = readonly [path: string, id: string, name: string];
+const FIRST: Page = ["", "Overview", "Overview"];
+const GROUPS: readonly (readonly [string, readonly Page[]])[] = [
+  ["Needs a decision", [["/requests", "Requests", "Real orders"], ["/reviews", "To decide", "Unclear goods"], ["/reports", "Reports", "Reported stores"], ["/product-reviews", "Reviews", "Reported reviews"]]],
+  ["People", [["/accounts", "Accounts", "Accounts"]]],
+  ["Money", [["/plans", "Plans", "Plans"], ["/earnings", "Earnings", "Earnings"]]],
+  ["Store Builder", [["/servers", "Servers", "Servers"], ["/rules", "Rules", "Rules"], ["/settings", "Settings", "Settings"], ["/record", "Record", "Record"]]],
+];
+
+function Pages({ here }: { here: string }) {
+  const link = ([path, id, name]: Page) => (
+    <Link key={path} href={`/operator${path}`} prefetch={false} aria-current={here === id ? "page" : undefined}>{name}</Link>
+  );
+  return (
+    <>
+      {link(FIRST)}
+      {GROUPS.map(([title, pages]) => (
+        <div key={title}>
+          <span className="over">{title}</span>
+          {pages.map(link)}
+        </div>
+      ))}
+    </>
+  );
+}
 
 /** The frame of the operator's pages. Used only after the server has said that it is the operator. */
 export function Overview({ here, title, children }: { here: string; title: string; children: ReactNode }) {
+  const name = [FIRST, ...GROUPS.flatMap(([, pages]) => pages)].find(([, id]) => id === here)?.[2] ?? title;
   return (
     <div className="operator">
       <header>
-        <Link href="/workspaces" className="home-link" prefetch={false}><Logo /></Link>
-        <nav aria-label="Overview">
-          {PAGES.map(([path, name]) => (
-            <Link key={path} href={`/operator${path}`} prefetch={false} aria-current={here === name ? "page" : undefined}>{name}</Link>
-          ))}
-        </nav>
-        <ThemeSwitch />
+        <div className="menu-top">
+          <Link href="/workspaces" className="home-link" prefetch={false}><Logo /></Link>
+          <ThemeSwitch />
+        </div>
+        <nav aria-label="Overview"><Pages here={here} /></nav>
+        <details>
+          <summary>Menu: {name}</summary>
+          <nav aria-label="Menu"><Pages here={here} /></nav>
+        </details>
       </header>
       <main className="page products-page">
         <h1>{title}</h1>
