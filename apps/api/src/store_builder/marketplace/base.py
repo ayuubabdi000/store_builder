@@ -90,6 +90,7 @@ class Listing(Candidate):
     attributes: list[ListingAttribute] = Field(default_factory=list)
     options: list[ListingOption] = Field(default_factory=list)
     variants: list[ListingVariant] = Field(default_factory=list)
+    weight_grams: Annotated[int, Field(ge=1, le=1_000_000)] | None = None  # with its packing
 
 
 @dataclass(frozen=True)
@@ -163,6 +164,13 @@ def stars(score: Any, count: Any) -> dict[str, int]:
     if not numbers or not 0 < score <= 5 or count < 1:
         return {}
     return {"score": round(score * 100), "count": int(count)}
+
+
+def grams(kilos: Any) -> int | None:
+    """A weight from a service in whole grams. Nobody guesses one that is missing."""
+    if isinstance(kilos, bool) or not isinstance(kilos, int | float) or not 0 < kilos <= 1000:
+        return None
+    return max(1, round(kilos * 1000))
 
 
 def to_minor(amount: Any) -> int | None:

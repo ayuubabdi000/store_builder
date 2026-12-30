@@ -76,6 +76,12 @@ def _facts(marketplace: Marketplace, listing_id: str) -> Facts:
     )
 
 
+def _weight(marketplace: Marketplace, listing_id: str) -> int | None:
+    """As in reality, only some listings say it."""
+    number = int(hashlib.sha256(listing_id.encode()).hexdigest()[6:12], 16)
+    return None if marketplace == "1688" or number % 4 == 0 else 100 + number % 900
+
+
 def _listing(row: Row) -> Listing:
     marketplace, listing_id, title, price, quantity, attributes, options = row
     return Listing(
@@ -89,6 +95,7 @@ def _listing(row: Row) -> Listing:
         facts=_facts(marketplace, listing_id),
         attributes=[ListingAttribute(name=n, value=v) for n, v in attributes.items()],
         options=[ListingOption(name=n, values=v) for n, v in options.items()],
+        weight_grams=_weight(marketplace, listing_id),
     )
 
 

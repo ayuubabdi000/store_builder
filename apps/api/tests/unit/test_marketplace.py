@@ -17,6 +17,7 @@ from store_builder.marketplace.base import (
     SearchPhoto,
     SearchRefused,
     SearchUnavailable,
+    grams,
 )
 from store_builder.marketplace.fake import FakeSearch
 
@@ -299,3 +300,9 @@ async def test_a_removed_product_is_not_the_same_as_a_wrong_question() -> None:
             await answering({"error": "gone"}, 404).get_details(place, "1")
         assert await answering({"error": "bad id"}, 400).get_details(place, "1") is None
         assert await answering({"error": "nothing"}, 404).search_text(place, "x", None) == []
+
+
+def test_a_weight_is_read_and_never_guessed() -> None:
+    assert [grams(one) for one in (0.35, 2, 0.0001)] == [350, 2000, 1]
+    for unknown in (None, 0, -1, "0.35", True, 1001, float("nan")):
+        assert grams(unknown) is None

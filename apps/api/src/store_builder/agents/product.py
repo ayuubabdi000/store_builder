@@ -38,7 +38,6 @@ from store_builder.marketplace.catalog import (
     avoided_words,
     choosable,
     claims_beyond,
-    exchange_rate,
     for_shoppers,
     has_size,
     is_foreign,
@@ -47,13 +46,14 @@ from store_builder.marketplace.catalog import (
     materials_note,
     options_of,
     price_notes,
-    suggest_price,
     suitable,
     unsupported_claims,
     untranslated,
     within_limits,
 )
 from store_builder.marketplace.fake import NAME as FAKE
+from store_builder.sourcing.costs import Numbers, cost_of, suggested
+from store_builder.sourcing.losses import numbers_of
 from store_builder.sourcing.ranking import ranked, reason_for
 
 logger = logging.getLogger(__name__)
@@ -217,8 +217,10 @@ class Buyer:
         spec: Record,
         brand: Record | None,
         change_request: str | None = None,
+        numbers: Numbers | None = None,
     ) -> None:
         self.job = job
+        self.numbers = numbers or Numbers()  # what the owner said about shipping and customs
         self.plan: Record = spec["plan"]
         self.identity: Record = spec["identity"]
         self.brand = brand and for_agents(brand)  # none in a store that has only products
@@ -242,8 +244,11 @@ class Buyer:
     async def _details(self, candidate: Candidate) -> Listing | None:
         return await finding.get_details(self.job, candidate)
 
-    async def _price(self, cost: int, currency: str, lowest: int) -> int | None:
-        return suggest_price(cost, currency, self.plan["currency"], lowest)
+    async def _price(self, cost: int, currency: str, lowest: int, weight: int | None) -> int | None:
+        """From the real cost, as far as it is known (011, FR-1009)."""
+        mine, piece = self.plan["currency"], (cost, currency)
+        costs = cost_of(self.numbers, mine, piece, weight)
+        return suggested(self.numbers, mine, piece, costs, lowest=lowest)
 
     async def _propose(self, parts: Sequence[Insert | Change]) -> None:
         await self.job.save_together(*parts)
@@ -330,6 +335,7 @@ class Buyer:
             self.plan["currency"],
             category["price_high_minor"],
             self.plan["quantity_limit"],
+            self.numbers.rates,
         )
 
     async def choose(
@@ -389,6 +395,7 @@ class Buyer:
                 self.plan["currency"],
                 category["price_high_minor"],
                 self.plan["quantity_limit"],
+                self.numbers.rates,
             ):
                 listings.append(listing)
         return listings
@@ -491,7 +498,7 @@ class Buyer:
             made = await self._product(item)
             if made is None or listing.price_minor is None:
                 continue
-            content, needs = made
+            content, needs, paid = made
             highest[category["name"]] = category.get("price_high_minor")
             mixed = materials_note(f"{content.name} {content.description}", listing)
             product = new_product(
@@ -509,7 +516,8 @@ class Buyer:
                 },
             )
             products.append(product)
-            sources.append(self._source(product_id, listing, chosen=bool(more.get("suggested"))))
+            chosen = bool(more.get("suggested"))
+            sources.append(self._source(product_id, listing, paid, chosen=chosen))
             logger.info(
                 "product prepared", extra={**self.job.log_fields, "category": category["name"]}
             )
@@ -521,13 +529,18 @@ class Buyer:
         await give_slugs(self.job.store, products)
         return products, sources
 
-    async def _product(self, item: Prepared) -> tuple[Content, list[str]] | None:
+    async def _product(self, item: Prepared) -> tuple[Content, list[str], list[Record]] | None:
+        """What is sold, what is still to answer, and what the supplier wants for each version."""
         listing, category = item.listing, item.category
         lowest = category["price_low_minor"]
 
         async def price(cost: int) -> int | None:
             result: int | None = await self.tools.use(
-                "suggest_price", cost=cost, currency=listing.currency, lowest=lowest
+                "suggest_price",
+                cost=cost,
+                currency=listing.currency,
+                lowest=lowest,
+                weight=listing.weight_grams,
             )
             return result
 
@@ -558,14 +571,23 @@ class Buyer:
                 for v in variants
             ],
         )
-        return content, needs
+        paid = [
+            {"choices": v["choices"], "cost_minor": v["price_minor"]}
+            for v in variants
+            if v["price_minor"]
+        ]
+        return content, needs, paid
 
-    def _source(self, product_id: UUID, listing: Listing, *, chosen: bool) -> Record:
+    def _source(
+        self, product_id: UUID, listing: Listing, paid: list[Record], *, chosen: bool
+    ) -> Record:
         """`chosen` if it was not the owner who took it. Then they can read why."""
         now, facts = datetime.now(UTC), listing.facts.model_dump(exclude_none=True)
         return {
             **({"facts": {**facts, "at": now}} if facts else {}),
             **({"reason": reason_for(listing)} if chosen else {}),
+            **({"weight_grams": listing.weight_grams} if listing.weight_grams else {}),
+            **({"variant_costs": paid} if paid else {}),
             "_id": uuid5(NAMESPACE_URL, f"source/{product_id}"),
             "product_id": product_id,
             "marketplace": listing.marketplace,
@@ -576,7 +598,7 @@ class Buyer:
             "cost_minor": listing.price_minor,
             "cost_currency": listing.currency,
             "min_quantity": listing.min_quantity,
-            "exchange_rate": str(exchange_rate(listing.currency, self.plan["currency"])),
+            "exchange_rate": str(self.numbers.rates.text(listing.currency, self.plan["currency"])),
             "photo_url": listing.photo_url,
             "found_at": now,
             "created_at": now,
@@ -598,7 +620,7 @@ async def open_buyer(job: ClaimedJob, change_request: str | None = None) -> Buye
 
     tools = Toolbox("product", job, {"read_business_spec": read, "read_brand": read_brand})
     spec, brand = await tools.use("read_business_spec"), await tools.use("read_brand")
-    return Buyer(job, spec, brand, change_request)
+    return Buyer(job, spec, brand, change_request, await numbers_of(job.store))
 
 
 async def search_ahead(job: ClaimedJob) -> dict[str, list[str]]:

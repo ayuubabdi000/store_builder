@@ -39,6 +39,8 @@ from store_builder.marketplace.catalog import (
     has_size,
     read_sizes,
 )
+from store_builder.sourcing.costs import Numbers, first_order, suggested, worst
+from store_builder.sourcing.losses import ask_before_loss, by_product, numbers_of, price_changed
 from store_builder.trust.checking import check_products
 from store_builder.workspaces.access import Workspace
 from store_builder.workspaces.names import ChangedBy, Names, changed_by, names_of
@@ -102,6 +104,7 @@ class Content(Strict):
 class Edit(Content):
     revision: int  # the one on screen, so that a newer change is never overwritten
     no_sizes: bool = False  # the owner says that no size is needed
+    loss_agreed: int | None = None  # the sum of all losses that they have read
 
 
 class Sizes(Strict):
@@ -116,6 +119,7 @@ class PhotoRights(Strict):
 
 class Approval(Strict):
     version: str = Field(max_length=64)  # what was on screen
+    loss_agreed: int | None = None
 
 
 # What an owner sees
@@ -144,6 +148,40 @@ class SourceView(PhotoView):
     min_quantity: int | None
     facts: Facts
     reason: str | None  # why it was chosen, if the owner did not choose it
+
+
+class OwnCosts(Strict):
+    """What the owner says about one product. It comes before everything else (011, FR-1008)."""
+
+    own_minor: Annotated[int, Field(ge=0, le=100_000_000)] | None = None
+    own_currency: str | None = None
+    shipping_minor: Annotated[int, Field(ge=0, le=100_000_000)] | None = None  # for one piece
+    shipping_currency: str | None = None
+    customs: Annotated[int, Field(ge=0, le=200)] | None = None
+    other_minor: Annotated[int, Field(ge=0, le=100_000_000)] | None = None
+    weight_grams: Annotated[int, Field(ge=1, le=1_000_000)] | None = None
+
+
+class CostView(Strict):
+    """Of one piece of the version that earns least. None means "not known", and never zero."""
+
+    piece: int | None
+    shipping: int | None
+    customs: int | None
+    other: int
+    known: int  # all known parts together
+    complete: bool
+    price: int  # what a shopper pays now
+    price_without_tax: int
+    earned: int | None  # only if everything is known. Below zero, it is lost.
+    at_least_lost: int | None  # if the known parts alone are more than the price
+    first_order: int | None  # what the supplier wants for the smallest order
+    suggested: int | None
+    weight_grams: int | None
+    weight_from: Literal["marketplace", "owner"] | None
+    rate: str | None
+    rate_day: str | None
+    given: OwnCosts
 
 
 class Lowered(Strict):
@@ -178,6 +216,7 @@ class ProductView(Strict):
     notes: list[str]
     image_id: UUID | None  # a picture that the owner kept
     private: SourceView | PhotoView | None
+    costs: CostView | None  # only for the owner
 
 
 class CategoryView(Strict):
@@ -338,10 +377,43 @@ def _source_view(source: Record, helper: Record | None) -> SourceView | PhotoVie
     )
 
 
+def _cost_view(
+    product: Record, source: Record | None, own: Record | None, numbers: Numbers
+) -> CostView:
+    now = {key: one.now for key, one in asked(product).items()}
+    left, currency = worst(product, source, own, numbers, now), product["currency"]
+    costs, given = left.costs, own or {}
+    count = (source or {}).get("min_quantity")
+    same = ("piece", "shipping", "customs", "other", "known", "complete", "weight_grams")
+    return CostView(
+        **{name: getattr(costs, name) for name in same},
+        weight_from=costs.weight_from,
+        rate=costs.rate,
+        rate_day=costs.rate_day,
+        price=left.price,
+        price_without_tax=left.net,
+        earned=left.left if costs.complete else None,
+        at_least_lost=-left.left if left.left < 0 and not costs.complete else None,
+        first_order=first_order(numbers, currency, left.amount, count) if count else None,
+        suggested=(
+            suggested(
+                numbers, currency, left.amount, costs, tax_free=product.get("tax_free", False)
+            )
+            if left.amount
+            else None
+        ),
+        given=OwnCosts(**{name: given[name] for name in OwnCosts.model_fields if name in given}),
+    )
+
+
 def _product_view(
-    product: Record, source: Record | None, names: Names, helper: Record | None
+    product: Record,
+    source: Record | None,
+    names: Names,
+    helper: Record | None,
+    costs: CostView | None,
 ) -> ProductView:
-    costs = asked(product)[None]
+    price = asked(product)[None]
     same = ("name", "description", "category", "price_minor", "currency", "availability", "source")
     return ProductView(
         **{key: product[key] for key in same},
@@ -354,11 +426,12 @@ def _product_view(
         changed=changed_by(product, names),
         tax_free=product.get("tax_free", False),
         lowered=Lowered(**product["lowered"]) if "lowered" in product else None,
-        now_minor=costs.now,
-        usual_minor=costs.usual,
+        now_minor=price.now,
+        usual_minor=price.usual,
         needs_size="size" in product.get("needs", []),
         image_id=product["image"]["ref"] if product["image"].get("kind") == "image" else None,
         private=_source_view(source, helper) if source else None,
+        costs=costs,
     )
 
 
@@ -368,12 +441,13 @@ async def view_catalog(store: StoreData, helper: Record | None) -> CatalogView:
     brief = await store.find_one("briefs", {}) or {}
     plan = (brief.get("summary") or {}).get("plan") or {}
     products = await active_products(store)
-    sources = {
-        s["product_id"]: s
-        for s in await store.find(
-            "product_sources", {"product_id": {"$in": [p["_id"] for p in products]}}, limit=MOST * 3
-        )
-    }
+    sources = await by_product(store, "product_sources", products)
+    costs: dict[UUID, CostView] = {}
+    if helper is None:
+        numbers, own = await numbers_of(store), await by_product(store, "product_costs", products)
+        for one in products:
+            key = one["_id"]
+            costs[key] = _cost_view(one, sources.get(key), own.get(key), numbers)
     names = await names_of(store)
     drafts = [p for p in products if p["status"] == "draft"]
     retiring = _retired(products)
@@ -402,7 +476,10 @@ async def view_catalog(store: StoreData, helper: Record | None) -> CatalogView:
         ],
         questions=[SizeQuestion(category=c, products=names) for c, names in questions.items()],
         blocked_by=_blockers(staying, bool(questions), currency),
-        products=[_product_view(p, sources.get(p["_id"]), names, helper) for p in products],
+        products=[
+            _product_view(p, sources.get(p["_id"]), names, helper, costs.get(p["_id"]))
+            for p in products
+        ],
     )
 
 
@@ -484,6 +561,9 @@ async def edit(product_id: str, body: Edit, workspace: Workspace, user: CurrentU
             "End the discount first, or choose a higher price.",
             work_saved=True,
         )
+    new = {**old, **fields, "currency": currency}
+    if price_changed(old, new):
+        await ask_before_loss(store, [new], helper=workspace.helper, agreed=body.loss_agreed)
     now = datetime.now(UTC)
     changes = {
         **fields,
@@ -599,6 +679,8 @@ async def approve(body: Approval, workspace: Workspace, user: CurrentUser) -> Ca
         )
     if view.approved:
         return view
+    drafts = [one for one in products if one["status"] == "draft"]
+    await ask_before_loss(store, drafts, helper=workspace.helper, agreed=body.loss_agreed)
     now = datetime.now(UTC)
     approval = {
         "_id": uuid4(),
@@ -620,8 +702,7 @@ async def approve(body: Approval, workspace: Workspace, user: CurrentUser) -> Ca
             {"$set": {"status": "approved", "replaces": False}},
             required=True,
         )
-        for p in products
-        if p["status"] == "draft"
+        for p in drafts
     ]
     try:
         await store.save_together(

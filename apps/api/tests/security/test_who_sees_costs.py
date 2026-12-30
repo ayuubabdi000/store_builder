@@ -72,8 +72,23 @@ def test_a_helper_sees_none_after_a_change(
     path, first = shop.path, sold[0]
     keep = ("name", "description", "category", "price_minor", "attributes", "options", "variants")
     body = {**{name: first[name] for name in keep}, "revision": first["revision"]}
-    answers = [
+    body |= {"options": [], "variants": []}
+    version = helper.get(f"{path}/products").json()["version"]
+    # All of them cost more than they are sold for. A helper hears that, and not how much.
+    for refused in (
         helper.patch(f"{path}/products/{first['id']}", json={**body, "price_minor": 4_321}),
+        helper.post(f"{path}/catalog/approve", json={"version": version}),
+    ):
+        assert refused.json()["error"]["code"] == "below_cost_for_owner"
+        silent(refused)
+
+    async def worth_it() -> None:
+        fair = {"price_minor": 99_999, "options": [], "variants": []}
+        await shop.db["products"].update_many({}, {"$set": fair})
+
+    shop.call(worth_it)
+    answers = [
+        helper.patch(f"{path}/products/{first['id']}", json={**body, "price_minor": 98_765}),
         helper.post(f"{path}/products", json={**{k: body[k] for k in keep}, "name": "By hand"}),
         helper.post(f"{path}/products/{sold[1]['id']}/photo-rights", json={"confirmed": True}),
         helper.delete(f"{path}/products/{sold[2]['id']}"),

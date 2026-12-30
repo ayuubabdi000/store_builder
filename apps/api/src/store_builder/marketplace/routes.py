@@ -21,7 +21,7 @@ from store_builder.core.database import PhotoLinkData, Record, StoreData
 from store_builder.core.errors import AppError, not_found
 from store_builder.jobs.queue import FAILURES, enqueue
 from store_builder.marketplace.base import MARKETPLACES, Facts, Marketplace
-from store_builder.marketplace.catalog import convert, suggest_price
+from store_builder.marketplace.catalog import convert
 from store_builder.marketplace.fake import NAME as FAKE
 from store_builder.marketplace.jobs import ADD_PRODUCT, SEARCH_PRODUCTS
 from store_builder.marketplace.photos import (
@@ -30,6 +30,8 @@ from store_builder.marketplace.photos import (
     clean_photo,
     hash_token,
 )
+from store_builder.sourcing.costs import cost_of, suggested
+from store_builder.sourcing.losses import numbers_of
 from store_builder.workspaces.access import Workspace
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/product-searches", tags=["product search"])
@@ -85,6 +87,7 @@ class SearchView(Strict):
     by_photo: bool
     is_example: bool
     currency: str
+    rates_day: str  # of the exchange rates
     not_searched: list[Marketplace]  # because it does not say what was asked for
     results: list[ResultView]
 
@@ -105,11 +108,11 @@ async def _view(store: StoreData, job: Record) -> SearchView:
     sources = await store.find("product_sources", {"product_id": {"$in": active}}, limit=300)
     added = {(s["marketplace"], s["listing_id"]) for s in sources}
     wanted = job["input"]
-    currency = wanted["currency"]
+    currency, numbers = wanted["currency"], await numbers_of(store)
     results = []
     for record in kept:
         item = record["details"]["candidate"]
-        cost = item["price_minor"], item["currency"], currency
+        cost = item["price_minor"], item["currency"]
         results.append(
             ResultView(
                 **{key: item[key] for key in ("marketplace", "listing_id", "title", "url")},
@@ -117,8 +120,10 @@ async def _view(store: StoreData, job: Record) -> SearchView:
                 facts=Facts.model_validate(item.get("facts") or {}),
                 cost_minor=item["price_minor"],
                 cost_currency=item["currency"],
-                cost_in_store_currency=convert(*cost),
-                suggested_price_minor=suggest_price(*cost),
+                cost_in_store_currency=convert(*cost, currency, numbers.rates),
+                suggested_price_minor=suggested(
+                    numbers, currency, cost, cost_of(numbers, currency, cost)
+                ),
                 added=(item["marketplace"], item["listing_id"]) in added,
             )
         )
@@ -129,6 +134,7 @@ async def _view(store: StoreData, job: Record) -> SearchView:
         by_photo=wanted.get("by_photo", False),
         is_example=any(r["details"]["provider"] == FAKE for r in kept),
         currency=currency,
+        rates_day=numbers.rates.day,
         not_searched=(
             [one for one in wanted["marketplaces"] if one != "alibaba"]
             if wanted.get("only_verified") or wanted.get("only_ready")

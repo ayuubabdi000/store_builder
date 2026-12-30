@@ -19,6 +19,7 @@ from store_builder.marketplace.base import (
     SearchPhoto,
     SearchRefused,
     SearchUnavailable,
+    grams,
     percent,
     stars,
     to_minor,
@@ -291,6 +292,7 @@ def _alibaba_listing(item: Json) -> Json:
         "attributes": _attributes(item.get("attributes") or item.get("key_attributes")),
         "options": _options(item.get("options")),
         "variants": _variants(item.get("skus"), "options"),
+        "weight_grams": grams(_dict(item.get("packaging")).get("weight_kg")),
         "facts": {
             "verified": _yes_or_no(supplier.get("verified")),
             "years": _years(supplier.get("years")),
