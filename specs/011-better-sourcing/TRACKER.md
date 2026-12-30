@@ -49,5 +49,6 @@
 | 2026-12-30 | Parts 3 and 4 built, and merged with pull request 5. |
 | 2026-12-30 | GitHub found an old test that sells something for one cent. The program was right to ask, and the test was corrected. |
 | 2026-12-30 | Found by tests before anything was sent: the address of "look now" also caught the one for tables. |
+| 2026-12-30 | GitHub found a browser test with an old sum in it. The order of suppliers from part 2 had put another product second. The page was right. |
 | 2026-12-30 | All 2,745 server tests green on this computer. |
 | 2026-12-30 | Each of 58 safeguards was taken out once. No test noticed 8 of them. 6 have tests of their own now: the monthly limit, two workers at once, and one message a day. "Told only once" and a wrong exchange rate are each guarded twice, so one of the two alone changes nothing. No mistake in the program was found by it. |
