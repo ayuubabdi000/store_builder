@@ -56,19 +56,38 @@ async def public_photo(store: StoreData, image_id: str, wish: str | None) -> byt
     if wish is None:
         # A product is shown with at most 800 pixels, and other pictures across the whole page.
         width = 800 if image["product_id"] else 1200
-    elif wish in map(str, WIDTHS):
-        width = int(wish)
     else:
-        raise not_found()
-    which = {"image_id": image["_id"], "width": width}
-    kept = await store.find_one(KEPT, which)
+        width = _width(wish)
+    kept = await store.find_one(KEPT, {"image_id": image["_id"], "width": width})
     if kept is None:
-        data = bytes((await find_public_image(store, image_id))["data"])
-        async with _making:
-            small = await asyncio.to_thread(_shrink, data, width)
-        kept = {"_id": uuid4(), **which, "data": small, "created_at": datetime.now(UTC)}
-        try:
-            await store.insert(KEPT, kept)
-        except DuplicateRecord:
-            pass  # another first visit was a moment faster, with the same result
+        return await _make(store, await find_public_image(store, image_id), width)
     return bytes(kept["data"])
+
+
+async def own_photo(store: StoreData, image: Record, wish: str) -> bytes:
+    """For the owner. The sizes of a draft are not kept, because most drafts are thrown away."""
+    width = _width(wish)
+    if image["status"] != "kept":
+        async with _making:
+            return await asyncio.to_thread(_shrink, bytes(image["data"]), width)
+    kept = await store.find_one(KEPT, {"image_id": image["_id"], "width": width})
+    return bytes(kept["data"]) if kept else await _make(store, image, width)
+
+
+def _width(wish: str) -> int:
+    if wish not in map(str, WIDTHS):
+        raise not_found()
+    return int(wish)
+
+
+async def _make(store: StoreData, image: Record, width: int) -> bytes:
+    async with _making:
+        small = await asyncio.to_thread(_shrink, bytes(image["data"]), width)
+    which = {"image_id": image["_id"], "width": width}
+    try:
+        await store.insert(
+            KEPT, {"_id": uuid4(), **which, "data": small, "created_at": datetime.now(UTC)}
+        )
+    except DuplicateRecord:
+        pass  # another first visit was a moment faster, with the same result
+    return small

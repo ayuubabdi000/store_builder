@@ -31,7 +31,7 @@ from store_builder.images.jobs import (
     USE_SUPPLIER_PHOTO,
     missing_places,
 )
-from store_builder.images.sizes import KEPT
+from store_builder.images.sizes import KEPT, own_photo
 from store_builder.images.storage import (
     DROP,
     HELD,
@@ -395,9 +395,12 @@ def _file(image: Record, cache: str) -> Response:
 
 
 @router.get("/{image_id}/file")
-async def private_file(image_id: str, workspace: Workspace) -> Response:
-    """Drafts too, but for the owner only."""
-    return _file(await find_image(workspace.store, image_id), "no-store")
+async def private_file(image_id: str, workspace: Workspace, w: str | None = None) -> Response:
+    """Drafts too, but for the owner only. `w` is a width, for a small place on the page."""
+    image = await find_image(workspace.store, image_id)
+    if w is not None:
+        image = {**image, "data": await own_photo(workspace.store, image, w)}
+    return _file(image, "no-store")
 
 
 @public_router.get("/{image_id}")
