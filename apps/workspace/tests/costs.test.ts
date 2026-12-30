@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Costs } from "../src/lib/api.ts";
-import { agreedSum, costRows, earnLine, lossLine, missingParts } from "../src/lib/costs.ts";
+import type { Costs, SupplierChange } from "../src/lib/api.ts";
+import { agreedSum, changeText, costRows, earnLine, lossLine, missingParts } from "../src/lib/costs.ts";
 
 const COSTS = {
   piece: 500, shipping: 400, customs: 90, other: 0, known: 990, complete: true, price: 2000, price_without_tax: 2000,
@@ -35,4 +35,13 @@ test("a loss, and the sum that was read", () => {
   assert.equal(lossLine(loss), "Candle: you lose 0.50 USD on each piece");
   assert.equal(lossLine({ ...loss, pieces: 3, complete: false }), "Candle: you lose at least 0.50 USD on an order of 3 pieces");
   assert.equal(agreedSum([loss, { ...loss, lost_minor: 25 }]), 75);
+});
+
+test("what has changed at a supplier", () => {
+  const change = (more: object) => changeText({ id: "1", because: null, before_minor: null, after_minor: null, currency: null, at: "", ...more } as SupplierChange);
+  assert.equal(change({ what: "dearer", before_minor: 500, after_minor: 700, currency: "USD" }), "The supplier’s price rose from 5 to 7 USD, 40% more.");
+  assert.match(change({ what: "loss", because: "money" }), /exchange rate/);
+  assert.match(change({ what: "loss", because: "supplier" }), /supplier’s price rose/);
+  assert.match(change({ what: "gone" }), /two different days/);
+  assert.match(change({ what: "changed" }), /another product/);
 });

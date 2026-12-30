@@ -2914,6 +2914,12 @@ details.card > summary,
   margin-top: 0.5rem;
 }
 
+.supplier-news {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
 .sums {
   display: grid;
   gap: 0.25rem;

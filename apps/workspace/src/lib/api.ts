@@ -61,6 +61,17 @@ export type Sourcing = {
   rates_day: string;
 };
 
+/** Something at a supplier that the owner has not seen yet. */
+export type SupplierChange = {
+  id: string;
+  what: "dearer" | "loss" | "gone" | "changed";
+  because: "supplier" | "money" | null; // of a loss
+  before_minor: number | null;
+  after_minor: number | null;
+  currency: string | null;
+  at: string;
+};
+
 /** Of one piece of the version that earns least. Nothing means "not known", and never zero. */
 export type Costs = {
   piece: number | null;
@@ -79,6 +90,11 @@ export type Costs = {
   weight_from: "marketplace" | "owner" | null;
   rate: string | null;
   rate_day: string | null;
+  changes: SupplierChange[];
+  looked_at: string | null; // the last clear answer
+  gone_since: string | null; // the marketplace did not find it any more
+  looking: boolean; // the owner waits for an answer now
+  can_look: boolean;
   /** What the owner said about this product. It comes before everything else. */
   given: {
     own_minor: number | null;

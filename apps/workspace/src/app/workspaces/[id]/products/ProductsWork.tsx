@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ExampleNote } from "@/components/ExampleNote";
 import { LossQuestion } from "@/components/LossQuestion";
 import { Notice } from "@/components/Notice";
@@ -18,7 +18,8 @@ type Props = { path: string; /** For somebody else. Then nothing is made by the 
 
 const KINDS = ["create_store", "create_products", "create_samples", "add_product"];
 const ATTENTION = "attention";
-const needsAttention = (product: Product) => product.needs_size || product.notes.length > 0;
+const needsAttention = (product: Product) => product.needs_size || product.notes.length > 0 || Boolean(product.costs?.changes.length);
+const ASK_AGAIN = 3000;
 const count = (n: number) => (n === 1 ? "1 product" : `${n} products`);
 
 export function ProductsWork({ path, helps, firstJob, firstCatalog, sourcing }: Props) {
@@ -35,6 +36,12 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog, sourcing }: 
   const [request, setRequest] = useState("");
   const [losses, setLosses] = useState<Loss[] | null>(null); // to read before approving
   const { products } = catalog;
+  const looking = products.some((product) => product.costs?.looking);
+  useEffect(() => {
+    if (!looking) return;
+    const timer = setInterval(() => void refresh(), ASK_AGAIN);
+    return () => clearInterval(timer);
+  }, [looking, refresh]);
   const making = working && KINDS.includes(working.kind) ? working : null;
   const unfinished = Boolean(isUnfinished(job));
   const failure = failureOf(job, KINDS);

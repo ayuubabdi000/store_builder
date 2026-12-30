@@ -40,6 +40,7 @@ export function Frame({ user, stores, store, language, title, children }: Props)
   const [creditsFrom, setCreditsFrom] = useState<string | null>(null);
   const [dearer, setDearer] = useState<string | null>(null);
   const [few, setFew] = useState<number | null>(null);
+  const [suppliers, setSuppliers] = useState<{ store: string; count: number }[]>([]);
   const [plan, setPlan] = useState<PlanNote | null>(null);
   const id = store?.id;
 
@@ -47,10 +48,11 @@ export function Frame({ user, stores, store, language, title, children }: Props)
   useEffect(() => {
     let left = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const look = () => void callApi<{ trouble: string[]; near?: Near[]; plan?: Omit<PlanNote, "day"> | null; credits?: { left: number } | null; dearer?: { begins: string } | null; credits_from?: { begins: string } | null }>("GET", "/notes").then((notes) => {
+    const look = () => void callApi<{ trouble: string[]; near?: Near[]; plan?: Omit<PlanNote, "day"> | null; credits?: { left: number } | null; dearer?: { begins: string } | null; credits_from?: { begins: string } | null; suppliers?: { store: string; count: number }[] }>("GET", "/notes").then((notes) => {
       if (left || !notes.ok) return;
       setTrouble(notes.data.trouble);
       setNear(notes.data.near ?? []);
+      setSuppliers(notes.data.suppliers ?? []);
       setFew(notes.data.credits?.left ?? null);
       setCreditsFrom(notes.data.credits_from ? dayIn(language, notes.data.credits_from.begins) : null);
       setDearer(notes.data.dearer ? dayIn(language, notes.data.dearer.begins) : null);
@@ -150,6 +152,12 @@ export function Frame({ user, stores, store, language, title, children }: Props)
                 {fill(credits.few, { left: String(few) })} <Link href="/account/credits" prefetch={false}>{credits.open}</Link>
               </p>
             )}
+            {suppliers.map((one) => (
+              <p key={one.store} className="service-note">
+                Something has changed at the suppliers of {stores.find(({ id }) => id === one.store)?.name ?? "one of your stores"}.{" "}
+                <Link href={`/workspaces/${one.store}/products`} prefetch={false}>Look at your products</Link>
+              </p>
+            ))}
             {near.map(({ what, used, limit }) => (
               <p key={what} className="service-note">
                 {NEAR[what]}: {used} of {limit} are used. <Link href="/account">See all your limits</Link>

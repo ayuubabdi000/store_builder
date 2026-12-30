@@ -3,6 +3,7 @@ import type { ApiError, Product } from "@/lib/api";
 import { money } from "@/lib/money";
 import { date } from "@/lib/texts";
 import { CostForm } from "./CostForm";
+import { SupplierNews } from "./SupplierNews";
 import { LowerPrice } from "./LowerPrice";
 
 type Props = {
@@ -63,6 +64,7 @@ export function ProductCard({ path, product, replacing, busy, edit, remove, act,
       )}
       {product.changed && <p className="hint" suppressHydrationWarning>Changed by {product.changed.who} on {date(product.changed.at)}</p>}
       {!product.approved && product.private && "reason" in product.private && product.private.reason && <p className="hint">Why this one: {product.private.reason}</p>}
+      {product.costs && <SupplierNews product={product} costs={product.costs} busy={busy} act={act} />}
       {product.costs && <CostForm key={product.revision} product={product} costs={product.costs} currencies={currencies} busy={busy} act={act} />}
       {product.approved && !helps && <LowerPrice product={product} busy={busy} act={act} />}
       <div className="actions">

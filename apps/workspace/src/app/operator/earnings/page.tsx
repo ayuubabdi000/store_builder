@@ -20,6 +20,7 @@ type Kind = {
   "count" | "failed" | "cost" | "failed_cost" | "without_cost" | "text" | "average_text" | "most_text" | "searches" | "pictures" | "credits" | "brings",
   number
 >;
+type SearchUse = Record<"now" | "before", { month: string; searches: number; looks: number }> & { looks_a_month: number };
 type Earnings = {
   month: string;
   on: boolean; // whether owners pay credits now
@@ -54,11 +55,12 @@ function beside(month: string, step: number) {
 export default async function EarningsPage({ searchParams }: { searchParams: Promise<{ month?: string | string[] }> }) {
   const wanted = (await searchParams).month;
   const month = typeof wanted === "string" && /^20\d\d-(0[1-9]|1[0-2])$/.test(wanted) ? wanted : "";
-  const [found, prices] = await Promise.all([
+  const [found, prices, use] = await Promise.all([
     askOperator<Earnings>(`/earnings${month && `?month=${month}`}`),
     askOperator<Prices>("/prices"),
+    askOperator<SearchUse>("/search-use"),
   ]);
-  if ("needs" in found || "needs" in prices) return <ProofPage />;
+  if ("needs" in found || "needs" in prices || "needs" in use) return <ProofPage />;
   const { provider, kinds, agents, money, ...all } = found.data;
   const name = new Date(`${all.month}-01T00:00:00Z`).toLocaleDateString("en", { month: "long", year: "numeric", timeZone: "UTC" });
   const failed = kinds.reduce((sum, one) => sum + one.failed_cost, 0);
@@ -137,6 +139,29 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
         <h2 id="prices">Your prices, in credits</h2>
         <p>Cheaper prices count at once. Dearer ones begin after 7 days, and owners read about it until then. What somebody saw on a button always counts.</p>
         <PricesForm prices={prices.data} costs={Object.fromEntries(kinds.filter((one) => one.average !== null).map((one) => [one.kind, one.average!]))} />
+      </section>
+
+      <section className="card" aria-labelledby="searching">
+        <h2 id="searching">Searches and looks at suppliers</h2>
+        <p>
+          Once a week, the supplier’s price of each product in an online store is looked at again. Owners pay nothing for it, and each look costs you as much as
+          one search.
+        </p>
+        <table className="bill">
+          <tbody>
+            <tr><th scope="row">Searches in this month</th><td>{count(use.data.now.searches)}</td></tr>
+            <tr><th scope="row">Looks in this month</th><td>{count(use.data.now.looks)} of {count(use.data.looks_a_month)}</td></tr>
+            <tr><th scope="row">Searches in the month before</th><td>{count(use.data.before.searches)}</td></tr>
+            <tr><th scope="row">Looks in the month before</th><td>{count(use.data.before.looks)}</td></tr>
+          </tbody>
+        </table>
+        {use.data.now.looks >= use.data.looks_a_month && <p className="notice"><strong>No more looks in this month.</strong> Searches of owners still work.</p>}
+        <OperatorForm
+          method="PUT"
+          path="/search-use"
+          fields={[{ name: "looks_a_month", label: "Most looks in one month", type: "number", least: 0, value: use.data.looks_a_month, hint: "20 products need about 87 a month. 0 switches the looks off." }]}
+          button="Save this limit"
+        />
       </section>
 
       <section className="card" aria-labelledby="provider">

@@ -1,6 +1,6 @@
 /** What a product really costs, in plain words (011). No page code, so it is easy to test. */
 
-import type { Costs, Loss } from "./api.ts";
+import type { Costs, Loss, SupplierChange } from "./api.ts";
 import { money } from "./money.ts";
 
 const and = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`);
@@ -51,3 +51,15 @@ export function lossLine(loss: Loss): string {
 
 /** Names exactly what was read. The server refuses any other sum. */
 export const agreedSum = (losses: Loss[]) => losses.reduce((sum, one) => sum + one.lost_minor, 0);
+
+/** What has changed at a supplier. Never what to do about it. */
+export function changeText({ what, because, before_minor, after_minor, currency }: SupplierChange): string {
+  if (what === "dearer" && before_minor && after_minor)
+    return `The supplier’s price rose from ${money(before_minor)} to ${money(after_minor)} ${currency}, ${Math.floor((after_minor * 100) / before_minor - 100)}% more.`;
+  if (what === "loss")
+    return because === "money"
+      ? "You lose money on it now, because the exchange rate has changed. The supplier’s price is the same."
+      : "You lose money on it now, because the supplier’s price rose.";
+  if (what === "gone") return "The supplier does not offer it any more. We looked on two different days. Shoppers can still order it from you.";
+  return "Behind the supplier’s link is another product now, so we did not compare the price. Open the listing. If it is right, say that you have seen it.";
+}
