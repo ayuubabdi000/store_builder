@@ -15,7 +15,7 @@ description: "Tasks for better sourcing"
 ## Phase 1: Setup
 
 - [x] T873 Write the migration `apps/api/migrations/0042_sourcing.py` with all fields, collections, and indexes of DM, add the three store collections to `STORE_COLLECTIONS` in `API/core/database.py`, and add examples to `TESTS/security/test_store_isolation.py` and `TESTS/filled.py` · FR-1021, FR-1024 · *Then*: it runs twice, the version before still works, and the store's data is downloaded and deleted
-- [ ] T874 **Needs the owner's yes**: ask API.SH 6 times (one search and one product on each marketplace, one removed product on each), and compare with research R1 and R6, without saving names of suppliers · *Then*: each promised field is confirmed, or becomes "not known". Can wait until before T897.
+- [x] T874 **Needs the owner's yes**: ask API.SH 6 times (one search and one product on each marketplace, one removed product on each), and compare with research R1 and R6, without saving names of suppliers · *Then*: each promised field is confirmed, or becomes "not known". Can wait until before T897.
 
 ## Phase 2: First, the gap (useful alone)
 
@@ -70,12 +70,12 @@ description: "Tasks for better sourcing"
 
 ## Phase 6: Final checks
 
-- [ ] T902 Remove each guard of plan.md once, and see that a test fails · SC-1003, SC-1006
-- [ ] T903 Bring `docs/personal-data.md` and the privacy draft up to date, with ExchangeRate-API and the kept answers · FR-1021
-- [ ] T904 Write what the operator has to know (limit, cost, switching looks off) in `infra/server/README.md` · FR-1019
-- [ ] T905 Run all server tests, types, style, and the website's build · FR-1022 to FR-1024
-- [ ] T906 Add the journey "search, cost, loss" to `tests/e2e/`, for GitHub to run · SC-1003
-- [ ] T907 Write `specs/011-better-sourcing/TRACKER.md`, and say plainly what is not proven · SC-1007 needs five people
+- [x] T902 Remove each guard of plan.md once, and see that a test fails · SC-1003, SC-1006
+- [x] T903 Bring `docs/personal-data.md` and the privacy draft up to date, with ExchangeRate-API and the kept answers · FR-1021
+- [x] T904 Write what the operator has to know (limit, cost, switching looks off) in `infra/server/README.md` · FR-1019
+- [x] T905 Run all server tests, types, style, and the website's build · FR-1022 to FR-1024
+- [x] T906 Add the journey "search, cost, loss" to `tests/e2e/`, for GitHub to run · SC-1003
+- [x] T907 Write `specs/011-better-sourcing/TRACKER.md`, and say plainly what is not proven · SC-1007 needs five people
 
 ## Order
 

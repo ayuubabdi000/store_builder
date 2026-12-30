@@ -151,3 +151,9 @@ def test_what_seen_takes_over() -> None:
     assert seen({"what": "gone"}, source, NOW) is None
     changed: Any = seen({"what": "changed"}, source, NOW)
     assert changed["$unset"] == {"title": ""} and "cost_minor" not in changed["$set"]
+
+
+def test_an_old_delivery_date_goes_away() -> None:
+    facts = {"years": 3, "response": 90, "delivery": "Delivery by Jan 08", "at": NOW - 7 * DAY}
+    kept = look(source={"facts": facts}).source["$set"]["facts"]
+    assert kept == {"years": 3, "response": 90, "at": NOW}

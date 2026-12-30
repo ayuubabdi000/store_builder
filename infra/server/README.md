@@ -250,6 +250,23 @@ If your server was installed before stores could be published on it, do this fir
 Open "Earnings" in your overview, and type what your providers charge. It counts from now, and work from before gets its cost then. After
 two weeks, compare a month with the bills of your providers. Nobody but you sees this page.
 
+### Searches, and looks at suppliers' prices
+
+Once a week, the supplier's price of each approved product is looked at again, in stores that are online and whose owner's plan runs. Your own
+stores need no plan. Owners pay nothing for it. You do: each look costs one credit at API.SH, as a search does.
+
+- **What it costs**: 1,000 credits a month are free there, and searches use them too. After that it is $2 for 1,000, as of 2026-12-29. A store
+  with 20 products needs about 87 looks a month, which is 17 cents.
+- **The limit**: open "Earnings" in your overview, "Searches and looks at suppliers". It allows **500 looks a month** until you type another
+  number, so at most $1. With about 100 stores you would need 8,700. If the month is used up, products are looked at later, and searches of owners
+  go on.
+- **Switching the looks off**: type 0 there. It counts at once, and needs no **Deploy**.
+- **"The product search keeps failing"** in your overview: look at your account at API.SH. If your credits there are used up, the looks rest for a
+  day and then try again. Searches do not work until you have new ones.
+- **Exchange rates** are read once a day, without a key and without a cost. If that fails, the old ones stay, and the pages show their day. In the log
+  of `store-builder-worker` you then find "exchange rates stay as they are" with the reason.
+- **Their conditions**: keep the link "Rates By Exchange Rate API" on the pages. It is what they ask for.
+
 ### Payments with ChainPayments
 
 Owners can pay for their plan with USDC or USDT, and it begins by itself. It is **off**, and **not tried with a real key yet**. Leave it off until

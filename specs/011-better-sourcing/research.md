@@ -20,6 +20,21 @@ Read on 2026-12-29 in the public descriptions of API.SH (`/openapi/alibaba.json`
 - **"Powerful merchant" of 1688 is not "verified"**, and is not shown as if it were.
 - **Refused**: guessing a weight from the title or the category.
 
+**Asked for real on 2026-12-30 (T874)**, 6 calls, 6 credits. The names of suppliers were not kept.
+
+| What was promised | What came |
+|-------------------|-----------|
+| Alibaba search: verified, years, how often it answers, ready to ship, paid place | ✅ In all 48 results |
+| Alibaba search: rating with its number | ✅ Without reviews it says 0 from 0, which we show as "not known" |
+| Alibaba search: delivery | In 4 of 48. It is a date, such as "Delivery by Feb 18", so a later look does not keep it |
+| Alibaba product: verified, years, on time | ✅ |
+| Alibaba product: rating, and weight with packing | The fields are there, but were empty for this product. **A weight was not seen yet**, so owners will often have to type it |
+| 1688 search: years | ✅ In all 60 results |
+| 1688 search: smallest order | ✅ **New**: it is there after all, and is used now |
+| 1688 product: rating with its number | ✅ |
+| A product that is not there (R6) | ✅ 404 on both, and it costs one credit. Tried with numbers that nobody has, and not with a product that was really removed |
+| `fresh=1` | In their description for both. Not tried, to stay at 6 calls |
+
 ## R2. What a look costs
 
 - Every answer costs one credit, **also "not found"**. Errors of the service are free. 1,000 credits a month are free, and searches use them too. After that: $2 for 1,000, or $1 with a plan of $50 a month.

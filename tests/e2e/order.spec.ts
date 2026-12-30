@@ -144,7 +144,8 @@ test("a shopper places a test order, which only that store's owner sees", async 
   expect(await cut()).toBe(0);
   await page.screenshot({ path: "test-results/dashboard-360.png", fullPage: true });
   await page.getByRole("button", { name: "Last 7 days" }).click();
-  await expect(page.getByText("$261", { exact: true })).toBeVisible();
+  // The bar has the sum without cents. Which product was the second one depends on the search.
+  await expect(page.locator(".week .bars").getByText(`$${Math.round(sold)}`, { exact: true })).toBeVisible();
   expect(await cut()).toBe(0);
   await page.screenshot({ path: "test-results/dashboard-360-week.png", fullPage: true });
   await page.setViewportSize({ width: 1280, height: 800 });

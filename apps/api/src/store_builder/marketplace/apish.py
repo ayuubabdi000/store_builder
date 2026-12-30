@@ -1,8 +1,10 @@
 """Searches Alibaba and 1688 through API.SH (https://api.sh/alibaba-api, https://api.sh/1688-api).
 
-Written from its published documentation, and checked against live answers on 2026-12-23 (T114).
+Written from its published documentation, and checked against live answers on 2026-12-23 (T114)
+and 2026-12-30 (T874).
 """
 
+import math
 import re
 from typing import Any
 from urllib.parse import urlsplit
@@ -97,9 +99,10 @@ class ApishSearch:
             return _read_all(answer.get("products"), _alibaba_result)
         if verified or ready:
             return []  # 1688 says neither, so asking would only cost money
-        # 1688 has no filter for the smallest order. Its details show it.
+        # 1688 has no filter for the smallest order, but most answers name it.
         answer = await self._get("/1688/v1/search", q=words)
-        return _read_all(answer.get("items"), _1688_result)
+        found = _read_all(answer.get("items"), _1688_result)
+        return [one for one in found if (one.min_quantity or 1) <= (max_quantity or math.inf)]
 
     async def search_image(
         self,
@@ -243,6 +246,7 @@ def _1688_result(item: Json) -> Json:
         "title": item.get("title"),
         "price_minor": to_minor(item.get("price")),
         "currency": item.get("currency") or CURRENCY["1688"],
+        "min_quantity": _quantity(item.get("min_order")),
         "supplier_name": _dict(item.get("shop")).get("name"),
         "url": _address(item.get("url"), LISTING_HOSTS),
         "photo_url": _photo(item.get("image")),

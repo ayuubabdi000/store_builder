@@ -1,6 +1,6 @@
 # Personal Data in Store Builder
 
-**Checked against the code on 2026-12-27.** This is the list behind the privacy page. The lawyer needs it, and article 19 of Somalia's
+**Checked against the code on 2026-12-27, and for suppliers and costs on 2026-12-30.** This is the list behind the privacy page. The lawyer needs it, and article 19 of Somalia's
 Data Protection Act asks for the list of services.
 
 ## What is kept
@@ -39,6 +39,11 @@ Data Protection Act asks for the list of services.
 | Carts, without a name | Shoppers | The cart | 7 days |
 | A photo to search with | Owners | Product search | 24 hours |
 | Reports: reason, text, and an email address if given | Anybody | Deciding about a store | One year after the decision, the address 30 days |
+| Suppliers of the products, their prices, and what the marketplace says about them | Owners. A supplier's name can be that of a person. | Choosing, and seeing what is earned. **Only the owner of the store sees it, and no helper.** | Until the store is deleted |
+| What the owner says about shipping, customs, other costs, and the share to keep, and what changed at suppliers | Owners | The same | Until the store is deleted |
+| Answers of the product search, under a fingerprint. **No owner, no store, and no search words.** | Nobody | So that the same search is not paid for twice | 24 hours |
+| How many searches and looks at suppliers there were in a month. **Only two numbers.** | Nobody | The operator's limit | For good |
+| Exchange rates of each day | Nobody | Sums in another currency | 400 days |
 | Counts of tries, as fingerprints of internet addresses | Everybody | Stopping attacks | 15 minutes to a day |
 | Internet addresses in the programs' logs | Everybody | Finding mistakes and attacks | Until the log is full: about 30 MB for each program |
 | Who asked to delete what, as numbers without names | Owners | So that a restored backup brings nothing back | For good |
@@ -59,7 +64,8 @@ Every night everything is copied. Copies are deleted after 14 days.
 | Hostinger (more servers, **off until you switch it on**) | The published stores that run there, and what a page of them needs. **No database, no backup, no orders kept, no key, and no email address.** When a server is ordered: its size, place, and a name without meaning, such as `sb-` and a number. | **The place that you allow in your limits** | **Open**, the same as above |
 | AI service for texts | Briefs, brands, products, wishes. No email addresses, no shoppers. | **Open: the service is not decided** | **Open** |
 | Cloudflare (pictures) | A description of a picture, or a picture to change | Several countries | **Open** |
-| API.SH (product search), which asks Alibaba | Search words, or a photo by a secret link | **Not known** | **Open** |
+| API.SH (product search), which asks Alibaba and 1688 | Search words, or a photo by a secret link. Once a week, the numbers of products whose prices are looked at again. Never whose they are. | **Not known** | **Open** |
+| ExchangeRate-API (exchange rates) | Only the internet address of the server, once a day. **Nothing about anybody.** | **Not known** | Not needed for personal data |
 | Email service | Address and text of a message | **Open: not decided** | **Open** |
 | Let's Encrypt (certificates) | The addresses of stores, which become public | United States | Not needed for personal data |
 | GitHub (watcher, if switched on) | Only that something has stopped | United States | Not needed |

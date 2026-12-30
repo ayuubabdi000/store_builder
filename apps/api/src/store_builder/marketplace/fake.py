@@ -174,7 +174,7 @@ def _results(rows: list[Row], max_quantity: int | None) -> list[Candidate]:
     found = []
     for row in rows:
         result = Candidate(**_listing(row).model_dump(include=set(Candidate.model_fields)))
-        if result.marketplace == "1688":  # the real search does not show the smallest order
+        if result.marketplace == "1688":  # not every real result shows the smallest order
             found.append(result.model_copy(update={"min_quantity": None}))
         elif max_quantity is None or (result.min_quantity or 1) <= max_quantity:
             found.append(result)
