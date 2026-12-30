@@ -4,12 +4,12 @@ import { approveAll } from "./steps";
 
 const BUILDING = 200_000;
 
-/** The line is at the top of the page, can be read, and is not covered. The order page begins at its heading, below the line. */
+/** The line is at the end of the page, can be read, and is not covered. */
 async function seesLine(page: Page) {
   const line = page.locator("sb-line");
   await expect(line).toHaveCount(1);
   const state = await line.evaluate((element) => {
-    window.scrollTo({ top: 0, behavior: "instant" });
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
     const box = element.getBoundingClientRect();
     const link = element.querySelector("a")!;
     const at = link.getBoundingClientRect();
@@ -107,6 +107,15 @@ test("every page of a store says who is behind it", async ({ page, browser }) =>
   expect(problems, problems.join("\n")).toEqual([]);
   await shopper.goto(`${address}/-/nothing`); // the browser itself notes this one as a problem
   await check(shopper, "Store: nothing here");
+  expect(pageProblems, pageProblems.join("\n")).toEqual([]);
+});
+
+test("short answers for everybody", async ({ page }) => {
+  await page.goto("/help");
+  await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
+  await page.getByText("How do shoppers pay me?").click();
+  await expect(page.getByText("Store Builder never receives the money.")).toBeVisible();
+  await check(page, "Help");
   expect(pageProblems, pageProblems.join("\n")).toEqual([]);
 });
 
