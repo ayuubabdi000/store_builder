@@ -10,9 +10,9 @@ from pydantic import ValidationError
 from store_builder.core.config import Settings
 from store_builder.marketplace.apish import ApishSearch
 from store_builder.marketplace.base import (
-    MARKETPLACES,
     Facts,
     ListingGone,
+    Marketplace,
     MarketplaceSearch,
     SearchPhoto,
     SearchRefused,
@@ -21,6 +21,7 @@ from store_builder.marketplace.base import (
 )
 from store_builder.marketplace.fake import FakeSearch
 
+PLACES: tuple[Marketplace, ...] = ("alibaba", "1688")  # whose products stores can have
 PHOTO = "https://s.alicdn.com/@sc04/kf/H1.jpg_300x300.jpg"
 ALIBABA = {
     "id": "1601850638286",
@@ -37,19 +38,10 @@ ALIBABA = {
     "min_order": "20 pieces",
     "supplier": {"name": "Foshan Ltd."},
 }
-OFFER = {
-    "offer_id": "893290359232",
-    "url": "https://detail.1688.com/offer/893290359232.html",
-    "title": "手机壳",
-    "image": "https://cbu01.alicdn.com/img/ibank/x.jpg",
-    "price": 1.65,
-    "currency": "CNY",
-    "shop": {"name": "深圳市"},
-}
+OFFER_PHOTO = "https://cbu01.alicdn.com/img/ibank/x.jpg"
 ANSWERS: dict[str, Any] = {
     "/alibaba/v1/search": {"products": [ALIBABA, {"id": None}, "broken"]},
     "/alibaba/v1/image-search": {"products": [{**ALIBABA, "quantity_prices": []}]},
-    "/1688/v1/search": {"items": [OFFER]},
     "/alibaba/v1/product": {
         "id": "1601850638286",
         "title": "Case",
@@ -67,7 +59,7 @@ ANSWERS: dict[str, Any] = {
         "currency": "CNY",
         "price_range": [{"price": 4.5, "min_quantity": 2}, {"price": 5.99, "min_quantity": 2}],
         "min_order_quantity": 2,
-        "images": [OFFER["image"]],
+        "images": [OFFER_PHOTO],
         "sku_props": [{"name": "颜色", "values": [{"name": "黑色", "image": None}]}],
         "skus": [{"attributes": ["黑色"], "price": 4.5}],
         "attributes": [],
@@ -85,26 +77,22 @@ def apish(answer: Callable[[httpx.Request], httpx.Response] | None = None) -> Ap
 
 @pytest.mark.parametrize("search", [apish(), FakeSearch()], ids=["apish", "fake"])
 async def test_contract(search: MarketplaceSearch) -> None:
-    for place in MARKETPLACES:
-        found = await search.search_text(place, "phone case", 20)
-        assert found and all(c.marketplace == place for c in found)
-        assert all(c.price_minor and c.currency in ("USD", "CNY") for c in found)
-        listing = await search.get_details(place, found[0].listing_id)
-        assert listing and listing.listing_id == found[0].listing_id and listing.price_minor
-    assert await search.search_image("alibaba", SearchPhoto(b"x", "https://a.test/x"), None)
-    assert await search.search_image("1688", SearchPhoto(b"x"), None) is None
+    found = await search.search_text("phone case", 20)
+    assert found and all(c.marketplace == "alibaba" for c in found)
+    assert all(c.price_minor and c.currency == "USD" for c in found)
+    listing = await search.get_details("alibaba", found[0].listing_id)
+    assert listing and listing.listing_id == found[0].listing_id and listing.price_minor
+    assert await search.search_image(SearchPhoto(b"x", "https://a.test/x"), None)
 
 
 async def test_apish_reads_the_documented_answers() -> None:
-    [case] = await apish().search_text("alibaba", "case", 20)
+    [case] = await apish().search_text("case", 20)
     assert (case.title, case.price_minor, case.min_quantity) == (
         "Magnetic Case for phones",
         200,  # the price of the smallest order, not the lowest price
         20,
     )
     assert (case.supplier_name, case.photo_url) == ("Foshan Ltd.", PHOTO)
-    [offer] = await apish().search_text("1688", "case", 20)
-    assert (offer.price_minor, offer.currency, offer.min_quantity) == (165, "CNY", None)
 
     details = await apish().get_details("alibaba", "1601850638286")
     assert details and (details.price_minor, details.min_quantity) == (299, 2)
@@ -139,14 +127,14 @@ async def test_apish_requests() -> None:
         return httpx.Response(200, json={})
 
     search = apish(answer)
-    await search.search_text("alibaba", "mug & cup", 20)
-    await search.search_text("1688", "mug", 20)
-    await search.search_image("alibaba", SearchPhoto(b"x", "https://a.test/secret"), None)
+    await search.search_text("mug & cup", 20)
+    await search.get_details("1688", "7")
+    await search.search_image(SearchPhoto(b"x", "https://a.test/secret"), None)
     assert all(r.headers["x-api-key"] == "test-key" and r.method == "GET" for r in sent)
     assert all("test-key" not in str(r.url) for r in sent)
     assert [dict(r.url.params) for r in sent] == [
         {"q": "mug & cup", "max_moq": "20"},
-        {"q": "mug"},
+        {"offer_id": "7"},
         {"url": "https://a.test/secret"},
     ]
 
@@ -164,26 +152,26 @@ async def test_apish_problems(status: int, problem: Any) -> None:
     search = apish(lambda _: httpx.Response(status, json={}))
     if isinstance(problem, str):
         with pytest.raises(SearchRefused) as refused:
-            await search.search_text("1688", "mug", None)
+            await search.search_text("mug", None)
         assert refused.value.code == problem
     else:
         with pytest.raises(problem):
-            await search.search_text("1688", "mug", None)
+            await search.search_text("mug", None)
 
 
 async def test_apish_finds_nothing_or_answers_nonsense() -> None:
     missing = apish(lambda _: httpx.Response(404, json={"error": "x"}))
-    assert await missing.search_text("alibaba", "x", None) == []
+    assert await missing.search_text("x", None) == []
     for body in (b"<html>", b"[]"):
         broken = apish(lambda _, body=body: httpx.Response(200, content=body))
         with pytest.raises(SearchUnavailable):
-            await broken.search_text("alibaba", "x", None)
+            await broken.search_text("x", None)
 
     def slow(request: httpx.Request) -> httpx.Response:
         raise httpx.ReadTimeout("slow")
 
     with pytest.raises(SearchUnavailable):
-        await apish(slow).search_text("alibaba", "x", None)
+        await apish(slow).search_text("x", None)
 
 
 def test_settings() -> None:
@@ -212,12 +200,12 @@ def test_settings() -> None:
 
 async def test_the_fake_shows_every_kind_of_result() -> None:
     fake = FakeSearch()
-    assert await fake.search_text("alibaba", "nothing", None) == []
+    assert await fake.search_text("nothing", None) == []
     with pytest.raises(SearchUnavailable):
-        await fake.search_text("alibaba", "offline", None)
-    made_up = await fake.search_text("1688", "garden gnome", None)
-    assert len(made_up) == 3
-    assert await FakeSearch().get_details("1688", made_up[0].listing_id)  # after a restart
+        await fake.search_text("offline", None)
+    made_up = await fake.search_text("garden gnome", None)
+    assert len(made_up) == 6 and {one.min_quantity is None for one in made_up} == {True, False}
+    assert await FakeSearch().get_details("alibaba", made_up[0].listing_id)  # after a restart
 
 
 FULL = {
@@ -238,14 +226,11 @@ def answering(body: Any, status: int = 200) -> ApishSearch:
 
 async def test_facts_about_a_supplier() -> None:
     """As their description of 2026-12-29 writes them."""
-    [found] = await answering({"products": [FULL]}).search_text("alibaba", "case", None)
+    [found] = await answering({"products": [FULL]}).search_text("case", None)
     assert found.facts == Facts(
         verified=True, ready_to_ship=True, years=9, score=480, count=312, response=99,
         delivery="Delivery by Jan 08",
     )  # fmt: skip
-    offer = {**OFFER, "years_on_platform": 7, "powerful_merchant": True, "tags": ["48小时发货"]}
-    [other] = await answering({"items": [offer]}).search_text("1688", "case", None)
-    assert other.facts == Facts(years=7)  # a "powerful merchant" is not a verified one
 
     supplier = {"name": "S", "verified": False, "years": 3, "on_time_delivery": "99.1%",
                 "rating": 4.9, "rated_orders": 40}  # fmt: skip
@@ -273,7 +258,7 @@ async def test_facts_about_a_supplier() -> None:
 async def test_a_strange_fact_is_not_known(strange: Any) -> None:
     """And it never costs us the product."""
     body = {"products": [{**FULL, "ready_to_ship": None, "delivery_estimate": None, **strange}]}
-    [found] = await answering(body).search_text("alibaba", "case", None)
+    [found] = await answering(body).search_text("case", None)
     assert found.facts == Facts()
 
 
@@ -285,9 +270,8 @@ async def test_only_what_somebody_vouches_for() -> None:
         return httpx.Response(200, json={"products": [FULL]})
 
     search = apish(keep)
-    await search.search_text("alibaba", "mug", None, verified=True, ready=True)
-    await search.search_image("alibaba", SearchPhoto(b"x", "https://a.test/x"), None, ready=True)
-    assert await search.search_text("1688", "mug", None, verified=True) == []
+    await search.search_text("mug", None, verified=True, ready=True)
+    await search.search_image(SearchPhoto(b"x", "https://a.test/x"), None, ready=True)
     assert [dict(one.url.params) for one in sent] == [
         {"q": "mug", "verified_supplier": "true", "ready_to_ship": "true"},
         {"url": "https://a.test/x", "ready_to_ship": "true"},
@@ -295,11 +279,11 @@ async def test_only_what_somebody_vouches_for() -> None:
 
 
 async def test_a_removed_product_is_not_the_same_as_a_wrong_question() -> None:
-    for place in MARKETPLACES:
+    for place in PLACES:
         with pytest.raises(ListingGone):
             await answering({"error": "gone"}, 404).get_details(place, "1")
         assert await answering({"error": "bad id"}, 400).get_details(place, "1") is None
-        assert await answering({"error": "nothing"}, 404).search_text(place, "x", None) == []
+    assert await answering({"error": "nothing"}, 404).search_text("x", None) == []
 
 
 def test_a_weight_is_read_and_never_guessed() -> None:
@@ -308,24 +292,10 @@ def test_a_weight_is_read_and_never_guessed() -> None:
         assert grams(unknown) is None
 
 
-async def test_the_smallest_order_in_a_search_of_1688() -> None:
-    """Seen in real answers on 2026-12-30. So nobody pays for the details of what is too much."""
-    offers = [
-        {**OFFER, "offer_id": str(number), "min_order": least}
-        for number, least in enumerate((1, 200, None), start=1)
-    ]
-    found = await answering({"items": offers}).search_text("1688", "case", None)
-    assert [one.min_quantity for one in found] == [1, 200, None]
-    few = await answering({"items": offers}).search_text("1688", "case", 100)
-    assert [one.listing_id for one in few] == ["1", "3"]  # what is not known stays
-
-
 async def test_a_supplier_without_reviews_is_unknown_and_not_bad() -> None:
     """As real answers write it: zero stars from nobody, and nothing at all."""
     reviews = {"reviews": {"score": 0, "count": 0}, "delivery_estimate": None}
-    [found] = await answering({"products": [{**FULL, **reviews}]}).search_text(
-        "alibaba", "case", None
-    )
+    [found] = await answering({"products": [{**FULL, **reviews}]}).search_text("case", None)
     assert found.facts.score is None and found.facts.count is None
     details = {
         **ANSWERS["/alibaba/v1/product"],

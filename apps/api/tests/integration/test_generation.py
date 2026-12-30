@@ -74,7 +74,7 @@ def test_from_brief_to_confirmed_plan(shop: Shop) -> None:
         "calls": 4,
         "input_tokens": 2800,
         "output_tokens": 1200,
-        "searches": 2,
+        "searches": 1,
     }
     assert job["plan"]["request"] == "create_store"
     handoffs = [(h["from"], h["revision"], h["status"]) for h in job["handoffs"]]

@@ -110,8 +110,8 @@ def test_a_category_without_results_is_not_searched_again(shop: Shop) -> None:
     asked: list[str] = []
 
     class Nothing(FakeSearch):
-        async def search_text(self, marketplace: Any, words: str, most: Any) -> Any:
-            asked.append(f"{marketplace}/{words}")
+        async def search_text(self, words: str, most: Any) -> Any:
+            asked.append(words)
             return []
 
     shop.search = Nothing()
@@ -125,7 +125,7 @@ def test_a_search_that_failed_first_is_tried_again(shop: Shop) -> None:
 
         async def search_text(self, *arguments: Any) -> Any:
             type(self).calls += 1
-            if self.calls <= 6:  # every try of the first search, on both marketplaces
+            if self.calls <= 3:  # every try of the first search
                 raise SearchUnavailable("busy")
             return await super().search_text(*arguments)
 

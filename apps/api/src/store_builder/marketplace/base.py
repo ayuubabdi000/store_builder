@@ -12,8 +12,9 @@ from pydantic import BaseModel, BeforeValidator, Field
 
 from store_builder.workspaces.text import clean_line
 
+# Only Alibaba is searched, as the owner decided on 2026-12-30. Products that were found on 1688
+# before stay in their stores, and their prices are still looked at.
 Marketplace = Literal["alibaba", "1688"]
-MARKETPLACES: tuple[Marketplace, ...] = ("alibaba", "1688")
 CURRENCY: dict[Marketplace, str] = {"alibaba": "USD", "1688": "CNY"}
 
 
@@ -121,7 +122,6 @@ class MarketplaceSearch(Protocol):
 
     async def search_text(
         self,
-        marketplace: Marketplace,
         words: str,
         max_quantity: int | None,
         *,
@@ -133,14 +133,13 @@ class MarketplaceSearch(Protocol):
 
     async def search_image(
         self,
-        marketplace: Marketplace,
         photo: SearchPhoto,
         max_quantity: int | None,
         *,
         verified: bool = False,
         ready: bool = False,
-    ) -> list[Candidate] | None:
-        """None means that this marketplace cannot be searched with a photo."""
+    ) -> list[Candidate]:
+        """Products that look like the photo, the most similar first."""
         ...
 
     async def get_details(

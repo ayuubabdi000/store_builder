@@ -46,15 +46,15 @@ def test_searching_with_words_and_adding_a_result(shop: Shop) -> None:
     assert started.status_code == 202
     assert shop.work(StandInModel())["status"] == "succeeded"
     found = latest(shop)
-    assert {r["marketplace"] for r in found["results"]} == {"alibaba", "1688"}
+    assert {r["marketplace"] for r in found["results"]} == {"alibaba"}
     assert "Cotton t-shirt, printed to order" not in [r["title"] for r in found["results"]]
     shirt = next(r for r in found["results"] if r["title"] == "Oversized cotton t-shirt")
-    assert (shirt["cost_minor"], shirt["cost_currency"]) == (1650, "CNY")
+    assert (shirt["cost_minor"], shirt["cost_currency"]) == (246, "USD")
     assert shirt["cost_in_store_currency"] == 246 and shirt["suggested_price_minor"] == 738
     assert not shirt["added"]
 
     address = f"product-searches/{found['id']}/add"
-    choice = {"marketplace": "1688", "listing_id": shirt["listing_id"], "category": "Candles"}
+    choice = {"marketplace": "alibaba", "listing_id": shirt["listing_id"], "category": "Candles"}
     assert shop.post(address, {**choice, "listing_id": "other"}).status_code == 404
     assert shop.post(address, choice).status_code == 202
     assert shop.work(StandInModel())["status"] == "succeeded"
@@ -66,11 +66,15 @@ def test_searching_with_words_and_adding_a_result(shop: Shop) -> None:
 
 def test_filters(shop: Shop) -> None:
     shop.make_products(**PLAN)
-    body = {"words": "candle", "marketplaces": ["1688"], "highest_price_minor": 200}
+    body = {"words": "candle", "highest_price_minor": 200}
+    refused = shop.post("product-searches", {**body, "marketplaces": ["1688"]})
+    assert refused.status_code == 422  # only Alibaba is searched
     shop.post("product-searches", body)
     shop.work(StandInModel())
     titles = [r["title"] for r in latest(shop)["results"]]
-    assert titles == ["Hand-rolled honeycomb candle", "Taper candle pair"]
+    assert sorted(titles) == [
+        "Hand-rolled honeycomb candle", "Taper candle pair", "Tea light candles, box of 12",
+    ]  # fmt: skip
 
 
 @pytest.mark.parametrize("kind", ["JPEG", "PNG", "WEBP"])
@@ -86,7 +90,7 @@ def test_searching_with_a_photo(shop: Shop, kind: str) -> None:
     assert shop.work(StandInModel())["status"] == "succeeded"
     found = latest(shop)
     assert found["by_photo"]
-    assert {r["marketplace"] for r in found["results"]} == {"alibaba", "1688"}
+    assert {r["marketplace"] for r in found["results"]} == {"alibaba"}
 
 
 def test_unsuitable_photos_are_refused_before_anything_is_sent(shop: Shop) -> None:
@@ -112,9 +116,9 @@ def test_the_photo_link_is_secret_and_stops_working(shop: Shop, monkeypatch: Any
         name = "apish"
         links: list[str] = []  # noqa: RUF012
 
-        async def search_image(self, marketplace: Any, photo: Any, limit: Any) -> Any:
+        async def search_image(self, photo: Any, limit: Any) -> Any:
             self.links.append(photo.link)
-            return await super().search_image(marketplace, photo, limit)
+            return await super().search_image(photo, limit)
 
     shop.make_products(**PLAN)
     shop.search = Outside()

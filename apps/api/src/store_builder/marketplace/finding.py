@@ -15,11 +15,9 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from store_builder.core.database import Insert, Record
 from store_builder.jobs.queue import ClaimedJob, JobFailed
 from store_builder.marketplace.base import (
-    MARKETPLACES,
     Candidate,
     Listing,
     ListingGone,
-    Marketplace,
     SearchPhoto,
     SearchRefused,
     SearchUnavailable,
@@ -93,71 +91,37 @@ async def search_text(
     job: ClaimedJob,
     words: str,
     max_quantity: int | None,
-    marketplaces: Iterable[Marketplace] = MARKETPLACES,
     *,
     verified: bool = False,
     ready: bool = False,
 ) -> list[Candidate]:
-    """Searches the marketplaces side by side. Works while at least one of them answers.
-
-    The same search within a day is not paid for twice, whoever asks (FR-1020).
-    """
+    """The same search within a day is not paid for twice, whoever asks (FR-1020)."""
     only = _only(verified, ready)
-    # 1688 says neither of the two about its products.
-    places = [place for place in marketplaces if not only or place == "alibaba"]
     search, answers = job.services.marketplace.search_text, job.services.answers
     plain = " ".join(words.casefold().split())
-
-    async def one(place: Marketplace) -> list[Candidate]:
-        name = _name(job, place, plain, max_quantity, sorted(only))
-        kept = await answers.kept(name, datetime.now(UTC)) if answers else None
-        if kept is not None:
-            return [Candidate.model_validate(item) for item in kept]
-        found = await _call(job, lambda: search(place, words, max_quantity, **only))
-        found = _wanted(_placed(found), verified, ready)
-        if answers:
-            until = datetime.now(UTC) + SAME
-            await answers.keep(name, [item.model_dump(mode="json") for item in found], until)
-        return found
-
-    results = await asyncio.gather(*(one(place) for place in places), return_exceptions=True)
-    found = [r for r in results if not isinstance(r, BaseException)]
-    problems = [r for r in results if isinstance(r, BaseException)]
-    for problem in problems:
-        if not isinstance(problem, JobFailed | LimitReached):
-            raise problem
-    if problems and not found:
-        raise problems[0]
-    # Taken in turns, so that the first results come from every marketplace.
-    longest = max((len(r) for r in found), default=0)
-    return [r[i] for i in range(longest) for r in found if i < len(r)]
+    name = _name(job, "alibaba", plain, max_quantity, sorted(only))
+    kept = await answers.kept(name, datetime.now(UTC)) if answers else None
+    if kept is not None:
+        return [Candidate.model_validate(item) for item in kept]
+    found = await _call(job, lambda: search(words, max_quantity, **only))
+    found = _wanted(_placed(found), verified, ready)
+    if answers:
+        until = datetime.now(UTC) + SAME
+        await answers.keep(name, [item.model_dump(mode="json") for item in found], until)
+    return found
 
 
 async def search_image(
     job: ClaimedJob,
     photo: SearchPhoto,
     max_quantity: int | None,
-    places: Iterable[Marketplace],
     *,
     verified: bool = False,
     ready: bool = False,
 ) -> list[Candidate]:
-    """Alibaba finds similar photos. The titles of the best ones are then looked for on 1688."""
     search, only = job.services.marketplace.search_image, _only(verified, ready)
-    similar = await _call(job, lambda: search("alibaba", photo, max_quantity, **only)) or []
-    similar = _wanted(_placed(similar), verified, ready)
-    wanted = {place for place in places if not only or place == "alibaba"}
-    found = [c for c in similar if c.marketplace in wanted]
-    if "1688" in wanted:
-        for title in dict.fromkeys(" ".join(c.title.split()[:6]) for c in similar[:2]):
-            try:
-                found += await search_text(job, title, max_quantity, ["1688"])
-            except LimitReached:
-                break
-            except JobFailed:
-                if not found:
-                    raise
-    return found
+    similar = await _call(job, lambda: search(photo, max_quantity, **only))
+    return _wanted(_placed(similar), verified, ready)
 
 
 async def get_details(job: ClaimedJob, candidate: Candidate) -> Listing | None:
