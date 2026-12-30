@@ -96,7 +96,7 @@ test("a shopper orders and pays the owner, who confirms it and delivers", async 
   await shopper.reload();
   await expect(shopper.getByRole("heading", { level: 1, name: "On the way to Hodan" })).toBeVisible();
   await check(shopper, "Order: on the way");
-  await page.getByRole("button", { name: "The shopper lost their page" }).click();
+  await page.getByRole("button", { name: "Get a link for the shopper" }).click();
   await expect(page.getByLabel(/^Address of this order/)).toHaveValue(mine);
   await page.getByRole("button", { name: "Delivered", exact: true }).click();
   await expect(page.getByText("Nothing. It is delivered and paid.")).toBeVisible();

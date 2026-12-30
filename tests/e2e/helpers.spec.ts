@@ -1,7 +1,7 @@
 /** Inviting a helper, what they see, and removing them (specs/006-complete-product, Story 9). */
 
 import { expect, test } from "@playwright/test";
-import { check, problems } from "./check";
+import { check, problems, sayYes } from "./check";
 import { approveAll } from "./steps";
 
 test.beforeEach(() => void problems.splice(0));
@@ -65,7 +65,7 @@ test("a helper for products joins, sees only that, and loses it again", async ({
   await page.goto(`${store}/products`);
   await expect(page.getByText(`Changed by ${email}`)).toBeVisible();
   await page.goto(`${store}/helpers`);
-  page.once("dialog", (dialog) => void dialog.accept());
+  await sayYes(page);
   await page.getByRole("button", { name: `Remove ${email}` }).click();
   await expect(page.getByText(email)).toHaveCount(0);
   expect((await helper.goto(`${store}/products`))!.status()).toBe(404);

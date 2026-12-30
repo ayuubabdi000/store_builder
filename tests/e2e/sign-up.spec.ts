@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { letters, newestLink } from "./letters";
-import { check as look, problems } from "./check";
+import { check as look, problems, sayYes } from "./check";
 import { codeNow, OPERATOR } from "./operator";
 
 const PASSWORD = "a long test password";
@@ -29,7 +29,7 @@ test("everybody can sign up with the keyboard only, once the operator has opened
   test.setTimeout(240_000);
   page.setDefaultTimeout(15_000);
   await operatorIn(page);
-  page.on("dialog", (dialog) => dialog.accept());
+  await sayYes(page);
   await page.goto("/operator/settings");
   await expect(page.getByText("Closed. New people need an invitation from you.")).toBeVisible();
   await page.getByRole("button", { name: "Open sign-up" }).click();
@@ -41,7 +41,7 @@ test("everybody can sign up with the keyboard only, once the operator has opened
     const phone = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
     phone.setDefaultTimeout(15_000);
     await phone.goto("/register");
-    const honest = await phone.getByText("Shoppers cannot pay yet.").boundingBox();
+    const honest = await phone.getByText("A new store takes only test orders").boundingBox();
     const first = await phone.getByLabel("Email").boundingBox();
     expect(honest!.y).toBeLessThan(first!.y);
     await look(phone, "open");

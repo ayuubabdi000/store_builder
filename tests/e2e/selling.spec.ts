@@ -1,7 +1,7 @@
 /** An owner says how to pay and where they deliver, asks for real orders, and gets an answer (Story 5). */
 
 import { expect, test } from "@playwright/test";
-import { check, problems, watchPolicy } from "./check";
+import { check, problems, sayYes, watchPolicy } from "./check";
 import { asOperator } from "./operator";
 import { PASSWORD } from "./real";
 import { submitBrief } from "./steps";
@@ -87,7 +87,7 @@ test("an owner prepares a store for real orders, and the operator answers", asyn
   await boss.getByRole("link", { name: /^Look at it and decide/ }).last().click();
   await expect(boss.getByText("061 234 5678, Asha Ali")).toBeVisible();
   await check(boss, "Request of one store");
-  boss.once("dialog", (question) => void question.accept());
+  await sayYes(boss);
   await boss.getByRole("button", { name: "Allow real orders" }).click();
   await expect(boss.getByText("There are no terms in force yet.")).toBeVisible();
   await boss.getByLabel("Reason (the owner reads it)").fill("Please add a picture of your shop first.");

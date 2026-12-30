@@ -2,7 +2,7 @@
 
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
-import { check, problems } from "./check";
+import { check, problems, sayYes } from "./check";
 import { asOperator } from "./operator";
 import { settings } from "./playwright.config";
 import { planned, approveAll, openStep, sayWho, submitBrief } from "./steps";
@@ -131,6 +131,7 @@ test("an owner buys more credits, by hand and with a coin", async ({ page, brows
   await boss.goto("/operator/plans");
   const extra = boss.getByRole("region", { name: "Extra credits" });
   await expect(extra.getByText("You sell none.")).toBeVisible();
+  await extra.locator("details").first().evaluate((one: HTMLDetailsElement) => void (one.open = true));
   await extra.getByRole("button", { name: "Sell them" }).click();
   await expect(extra.getByText("You sell 500 credits for $5.")).toBeVisible();
   const how = boss.getByRole("region", { name: "Whom owners pay" });
@@ -161,7 +162,7 @@ test("an owner buys more credits, by hand and with a coin", async ({ page, brows
   const asked = boss.getByRole("region", { name: "Payments to check" });
   await expect(asked.getByText("$5 for “500 credits”")).toBeVisible();
   await check(boss, "operator-credit-payment");
-  boss.on("dialog", (dialog) => dialog.accept());
+  await sayYes(boss);
   await asked.getByRole("button", { name: "Yes, it has arrived" }).click();
   await expect(asked.getByText("None.")).toBeVisible();
   await page.reload();
@@ -181,13 +182,14 @@ test("the operator changes prices and gives credits, and the owner reads it", as
   await asOperator(boss);
   await boss.goto("/operator/earnings");
   const prices = boss.getByRole("region", { name: "Your prices, in credits" });
+  await prices.locator("details").first().evaluate((one: HTMLDetailsElement) => void (one.open = true));
   await prices.getByLabel("Design change").fill("x");
   await expect(prices.getByText("A whole number from 0 to 1000.")).toBeVisible();
   await expect(prices.getByRole("button", { name: "Save my prices" })).toBeDisabled();
   await prices.getByLabel("Design change").fill("20");
   await expect(prices.getByText("Brings in $0.20.")).toBeVisible();
   let asked = "";
-  boss.on("dialog", (dialog) => { asked = dialog.message(); void dialog.accept(); });
+  await sayYes(boss, (question) => void (asked = question));
   await prices.getByRole("button", { name: "Save my prices" }).click();
   await expect(prices.getByText("New prices begin on")).toBeVisible();
   expect(asked).toContain("Design change: 12 becomes 20, which brings in $0.20");
@@ -221,13 +223,14 @@ test("the operator announces the day, and owners read what changes", async ({ pa
   await submitBrief(page);
   const boss = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
   boss.setDefaultTimeout(15_000);
-  boss.on("dialog", (dialog) => dialog.accept());
+  await sayYes(boss);
   await asOperator(boss);
   await boss.goto("/operator/plans");
   const day = boss.getByRole("region", { name: "The day on which credits begin" });
   await day.getByRole("button", { name: "Announce this day" }).click();
   await expect(day.getByText("No plan with credits is offered.")).toBeVisible();
   const made = boss.getByRole("region", { name: "A new plan" });
+  await made.locator("details").first().evaluate((one: HTMLDetailsElement) => void (one.open = true));
   await made.getByLabel("Name").fill("Starter");
   await made.getByLabel("Price").fill("9.99");
   await made.getByLabel("Currency").fill("USD");

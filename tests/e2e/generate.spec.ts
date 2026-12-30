@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { sayYes } from "./check";
 import { planned, confirmPlan, openStep, submitBrief } from "./steps";
 
 async function openProducts(page: Page) {
@@ -49,7 +50,7 @@ test("a brief becomes a brand and products, which the owner completes and approv
   await expect(own.getByText("From 12 USD")).toBeVisible();
   await expect(own.getByText("Added by you")).toBeVisible();
 
-  page.on("dialog", (dialog) => dialog.accept());
+  await sayYes(page);
   await page.getByRole("button", { name: `Remove ${second}` }).click();
   await expect(page.getByRole("heading", { name: second, exact: true })).toBeHidden();
 

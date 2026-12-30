@@ -12,6 +12,7 @@ test("a lowered price and a code lead to the same sum everywhere", async ({ page
   const { store, address } = await openRealStore(page);
   await page.goto(`${store}/products`);
   const product = page.locator(".product").filter({ hasText: "Morning candle" });
+  await product.locator("details.more > summary").click();
   await product.getByRole("button", { name: "Lower the price of Morning candle" }).click();
   await product.getByLabel("Percent off (1 to 90)").fill("95");
   await product.getByRole("button", { name: "Save" }).click();
