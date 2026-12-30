@@ -25,6 +25,7 @@ from store_builder.core.database import (
     OrderData,
     PlaceData,
     PlanData,
+    RateData,
     RetentionData,
     ServerData,
     SignData,
@@ -59,6 +60,7 @@ from store_builder.models_gateway.providers import open_coding_model
 from store_builder.payments.providers import open_payments
 from store_builder.payments.watching import Watch, desks
 from store_builder.sandbox.provider import MOST_SHOPS, open_sandboxes
+from store_builder.sourcing.rates import keep_rates
 
 logger = logging.getLogger(__name__)
 
@@ -244,6 +246,8 @@ async def main() -> None:
                     asyncio.create_task(keep_credits(CreditData(database), SignData(database))),
                     asyncio.create_task(keep_signs(SignData(database), "worker", outside.trouble)),
                 ]
+                if settings.marketplace_provider != "fake":  # invented prices need no real rates
+                    beside.append(asyncio.create_task(keep_rates(RateData(database))))
                 if settings.own_addresses == "on":
                     looking = keep_looking(DomainData(database), settings, RealNames())
                     beside.append(asyncio.create_task(looking))

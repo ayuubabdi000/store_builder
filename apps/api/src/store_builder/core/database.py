@@ -329,6 +329,11 @@ class StoreData:
         """What may be sold. It holds for all stores."""
         return RuleData(self._database)
 
+    @property
+    def rates(self) -> "RateData":
+        """What money is worth. The same for all stores."""
+        return RateData(self._database)
+
     async def rename(self, name: str, earlier: set[str]) -> None:
         """How the store is called in its owner's list. Only if nobody chose another name there."""
         about = await self.about()
@@ -4130,6 +4135,21 @@ class SignData:
     async def read(self) -> list[tuple[str, datetime, list[str]]]:
         found = await self._database["signs"].find().to_list()
         return [(one["_id"], one["at"], one.get("trouble", [])) for one in found]
+
+
+class RateData:
+    """Exchange rates, one record for each day (011, FR-1013). They belong to nobody."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def newest(self) -> Record | None:
+        return await self._database["exchange_rates"].find_one({}, sort=[("_id", -1)])
+
+    async def save(self, record: Record) -> None:
+        """Two workers may read the same day. Then it is saved once."""
+        same = {"_id": record["_id"]}
+        await self._database["exchange_rates"].replace_one(same, record, upsert=True)
 
 
 class AnswerData:

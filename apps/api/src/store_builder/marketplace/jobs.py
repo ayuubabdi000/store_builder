@@ -9,10 +9,11 @@ from store_builder.jobs.kinds import JobKind
 from store_builder.jobs.queue import ClaimedJob, JobFailed
 from store_builder.marketplace import finding
 from store_builder.marketplace.base import Candidate, SearchPhoto
-from store_builder.marketplace.catalog import convert
+from store_builder.marketplace.catalog import Rates, convert
 from store_builder.marketplace.fake import NAME as FAKE
 from store_builder.marketplace.photos import new_token
 from store_builder.sourcing.ranking import ranked
+from store_builder.sourcing.rates import rates_now
 
 LINK_WORKS = timedelta(minutes=15)
 
@@ -42,14 +43,15 @@ async def _search(job: ClaimedJob) -> None:
                 )
         except finding.LimitReached:
             raise JobFailed("search_unavailable") from None
-        await finding.keep(job, ranked(c for c in found if _fits(c, job))[:60])
+        rates = await rates_now(job.store.rates)
+        await finding.keep(job, ranked(c for c in found if _fits(c, job, rates))[:60])
 
 
-def _fits(item: Candidate, job: ClaimedJob) -> bool:
+def _fits(item: Candidate, job: ClaimedJob, rates: Rates) -> bool:
     if item.price_minor is None:
         return False
     highest = job.input["highest_price_minor"]
-    price = convert(item.price_minor, item.currency, job.input["currency"])
+    price = convert(item.price_minor, item.currency, job.input["currency"], rates)
     return highest is None or (price is not None and price <= highest)
 
 
