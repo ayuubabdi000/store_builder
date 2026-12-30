@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { When } from "@/components/When";
 import type { Customers } from "@/lib/api";
+import { priced } from "@/lib/money";
 import { load, requireUser } from "@/lib/session";
-import { price } from "../orders/OrderCard";
 
 export const metadata: Metadata = { title: "Customers" };
 
@@ -48,7 +48,7 @@ export default async function CustomersPage({ params, searchParams }: Props) {
                 <p className="hint address">{one.phone ?? one.email}{real && one.is_test && " (test)"}</p>
               </div>
               <p>
-                {one.orders === 1 ? "1 order" : `${one.orders} orders`} · <strong>{price(one.total_minor, one.currency)}</strong>
+                {one.orders === 1 ? "1 order" : `${one.orders} orders`} · <strong>{priced(one.total_minor, one.currency)}</strong>
                 <br />
                 <span className="hint">Last on <When at={one.last_at} /></span>
               </p>

@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { When } from "@/components/When";
 import type { OneOrder } from "@/lib/api";
+import { priced } from "@/lib/money";
 import { load, requireUser } from "@/lib/session";
 import { date } from "@/lib/texts";
 import { ForgetButton } from "../ForgetButton";
 import { OrderActions } from "../OrderActions";
-import { price, StateTag } from "../OrderCard";
+import { StateTag } from "../OrderCard";
 import { RealOrder } from "./RealOrder";
 
 type Props = { params: Promise<{ id: string; number: string }> };
@@ -25,7 +26,7 @@ export default async function OrderPage({ params }: Props) {
   const path = `/workspaces/${encodeURIComponent(id)}`;
   const order = await load<OneOrder>(`${path}/orders/${number}`);
   if (order.real) return <RealOrder path={path} order={order} real={order.real} />;
-  const money = (minor: number) => price(minor, order.currency);
+  const money = (minor: number) => priced(minor, order.currency);
   return (
     <main className="page products-page">
       <Link className="back" href={`${path}/orders`}>All orders</Link>

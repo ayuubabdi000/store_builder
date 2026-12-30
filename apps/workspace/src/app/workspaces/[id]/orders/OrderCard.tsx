@@ -1,12 +1,10 @@
 import Link from "next/link";
 import { When } from "@/components/When";
 import type { ApiResult, Order, OrderState, Step } from "@/lib/api";
+import { priced } from "@/lib/money";
 import { OrderActions } from "./OrderActions";
 
 export const STATES: Record<OrderState, string> = { new: "New", done: "Done", canceled: "Canceled" };
-
-export const price = (minor: number, currency: string) =>
-  new Intl.NumberFormat("en", { style: "currency", currency }).format(minor / 100);
 
 export function StateTag({ state }: { state: OrderState }) {
   return <span className={state === "new" ? "tag new" : "tag"}>{STATES[state]}</span>;
@@ -64,7 +62,7 @@ export function OrderCard({ path, order, changed }: { path: string; order: Order
           </p>
         )}
       </div>
-      <p className="money">{price(order.total_minor, order.currency)}</p>
+      <p className="money">{priced(order.total_minor, order.currency)}</p>
       {order.real ? (
         <div className="order-does">
           <Link className={WAITS.includes(order.real.step) ? "pill" : "pill light"} href={`${path}/orders/${order.number}`} prefetch={false}>

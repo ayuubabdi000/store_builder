@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { LossQuestion } from "@/components/LossQuestion";
 import { Notice } from "@/components/Notice";
 import type { ApiError, Loss, Product } from "@/lib/api";
-import { money } from "@/lib/money";
+import { priced } from "@/lib/money";
 import { date } from "@/lib/texts";
 import { fromMoment, TimeFields, timeFrom } from "../TimeFields";
 
@@ -52,7 +52,7 @@ export function LowerPrice({ product, busy, act }: Props) {
     <>
       {lowered && (
         <p className="hint" suppressHydrationWarning>
-          {lowered.kind === "percent" ? `${lowered.value}%` : `${money(lowered.value)} ${product.currency}`} off, from {date(lowered.begins)} until{" "}
+          {lowered.kind === "percent" ? `${lowered.value}%` : priced(lowered.value, product.currency)} off, from {date(lowered.begins)} until{" "}
           {date(new Date(Date.parse(lowered.ends) - 1).toISOString())}
         </p>
       )}

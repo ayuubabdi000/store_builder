@@ -2,7 +2,7 @@ import { ask } from "@/lib/ask";
 import { Photo } from "@/components/Photo";
 import type { ApiError, Product } from "@/lib/api";
 import { earnLine } from "@/lib/costs";
-import { money } from "@/lib/money";
+import { priced } from "@/lib/money";
 import { date } from "@/lib/texts";
 import { CostForm } from "./CostForm";
 import { SupplierLook, SupplierNews } from "./SupplierNews";
@@ -32,18 +32,15 @@ export function ProductCard({ path, product, replacing, busy, edit, remove, act,
   return (
     <li className="product mine">
       <Photo
-        url={
-          product.image_id
-            ? `/api/v1${path}/images/${product.image_id}/file`
-            : product.private?.photo_url
-        }
+        own={product.image_id ? `/api/v1${path}/images/${product.image_id}/file` : undefined}
+        url={product.private?.photo_url}
         name={product.name}
       />
       <div className="name-price">
         <h3>{product.name}</h3>
         <strong>
           {varies && "From "}
-          {money(lowest)} {product.currency}
+          {priced(lowest, product.currency)}
         </strong>
       </div>
       <div className="tags">
@@ -65,7 +62,7 @@ export function ProductCard({ path, product, replacing, busy, edit, remove, act,
         <p key={note} className="problem">{note}</p>
       ))}
       {product.usual_minor !== null && product.variants.length === 0 && (
-        <p className="hint">Now {money(product.now_minor)} {product.currency}, before {money(product.usual_minor)} {product.currency}</p>
+        <p className="hint">Now {priced(product.now_minor, product.currency)}, before {priced(product.usual_minor, product.currency)}</p>
       )}
       {product.changed && <p className="hint" suppressHydrationWarning>Changed by {product.changed.who} on {date(product.changed.at)}</p>}
       {!product.approved && product.private && "reason" in product.private && product.private.reason && <p className="hint">Why this one: {product.private.reason}</p>}

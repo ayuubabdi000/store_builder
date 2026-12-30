@@ -5,7 +5,7 @@ import { Notice } from "@/components/Notice";
 import { RatesNote } from "@/components/RatesNote";
 import type { ApiError, Costs, Product } from "@/lib/api";
 import { costRows } from "@/lib/costs";
-import { minor, money } from "@/lib/money";
+import { minor, money, priced } from "@/lib/money";
 import { fromMoment } from "../TimeFields";
 
 type Props = {
@@ -62,21 +62,21 @@ export function CostForm({ product, costs, currencies, busy, act }: Props) {
 
   return (
     <>
+      <dl className="sums">
+        {costRows(costs, currency).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
+      </dl>
+      {product.variants.length > 1 && <p className="hint">This is the version on which you earn least.</p>}
+      {product.private && "facts" in product.private && product.private.facts.delivery && <p className="hint">The marketplace says: {product.private.facts.delivery}</p>}
+      {costs.suggested !== null && <p className="hint">A price that covers what is known: {priced(costs.suggested, currency)}</p>}
+      {costs.rate_day && <RatesNote day={costs.rate_day} />}
       {!open ? (
         <div className="actions">
           <button type="button" className="quiet" disabled={busy} onClick={() => setOpen(true)}>
-            Costs<span className="hidden-label"> of {product.name}</span>
+            Change costs<span className="hidden-label"> of {product.name}</span>
           </button>
         </div>
       ) : (
         <form className="confirm" onSubmit={save} aria-label={`Costs of ${product.name}`}>
-          <dl className="sums">
-            {costRows(costs, currency).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
-          </dl>
-          {product.variants.length > 1 && <p className="hint">This is the version on which you earn least.</p>}
-          {product.private && "facts" in product.private && product.private.facts.delivery && <p className="hint">The marketplace says: {product.private.facts.delivery}</p>}
-          {costs.suggested !== null && <p className="hint">A price that covers what is known: {money(costs.suggested)} {currency}</p>}
-          {costs.rate_day && <RatesNote day={costs.rate_day} />}
           <p className="hint">
             These are your own numbers, and not advice about customs. Leave empty what is the same as for your whole store, or what you do not know. Write 0
             only if it is free.

@@ -1,7 +1,7 @@
 /** What a product really costs, in plain words (011). No page code, so it is easy to test. */
 
 import type { Costs, Loss, SupplierChange } from "./api.ts";
-import { money } from "./money.ts";
+import { priced } from "./money.ts";
 
 const and = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`);
 
@@ -17,7 +17,7 @@ export function missingParts(costs: Costs): string[] {
 
 /** The one line that every owner should read. */
 export function earnLine(costs: Costs, currency: string): { text: string; look: "good" | "bad" | "open" } {
-  const sum = (minor: number) => `${money(minor)} ${currency}`;
+  const sum = (minor: number) => priced(minor, currency);
   if (costs.earned !== null)
     return costs.earned < 0
       ? { text: `You lose ${sum(-costs.earned)} on each piece`, look: "bad" }
@@ -30,23 +30,23 @@ export function earnLine(costs: Costs, currency: string): { text: string; look: 
 
 /** Each part, and never a zero for something that nobody knows. */
 export function costRows(costs: Costs, currency: string): [string, string][] {
-  const sum = (minor: number | null) => (minor === null ? "Not known" : minor === 0 ? "Nothing" : `${money(minor)} ${currency}`);
+  const sum = (minor: number | null) => (minor === null ? "Not known" : minor === 0 ? "Nothing" : priced(minor, currency));
   const rows: [string, string][] = [
     ["One piece", sum(costs.piece)],
     ["Shipping", sum(costs.shipping)],
     ["Customs", sum(costs.customs)],
   ];
   if (costs.other > 0) rows.push(["Other costs", sum(costs.other)]);
-  rows.push([costs.complete ? "Together" : "Together, at least", `${money(costs.known)} ${currency}`]);
-  rows.push(["Your price", `${money(costs.price)} ${currency}`]);
-  if (costs.price_without_tax !== costs.price) rows.push(["Your price without tax", `${money(costs.price_without_tax)} ${currency}`]);
-  if (costs.first_order !== null) rows.push(["Smallest order, without shipping", `${money(costs.first_order)} ${currency}`]);
+  rows.push([costs.complete ? "Together" : "Together, at least", priced(costs.known, currency)]);
+  rows.push(["Your price", priced(costs.price, currency)]);
+  if (costs.price_without_tax !== costs.price) rows.push(["Your price without tax", priced(costs.price_without_tax, currency)]);
+  if (costs.first_order !== null) rows.push(["Smallest order, without shipping", priced(costs.first_order, currency)]);
   return rows;
 }
 
 export function lossLine(loss: Loss): string {
   const each = loss.pieces === 1 ? "on each piece" : `on an order of ${loss.pieces} pieces`;
-  return `${loss.name}: you lose ${loss.complete ? "" : "at least "}${money(loss.lost_minor)} ${loss.currency} ${each}`;
+  return `${loss.name}: you lose ${loss.complete ? "" : "at least "}${priced(loss.lost_minor, loss.currency)} ${each}`;
 }
 
 /** Names exactly what was read. The server refuses any other sum. */
@@ -54,8 +54,8 @@ export const agreedSum = (losses: Loss[]) => losses.reduce((sum, one) => sum + o
 
 /** What has changed at a supplier. Never what to do about it. */
 export function changeText({ what, because, before_minor, after_minor, currency }: SupplierChange): string {
-  if (what === "dearer" && before_minor && after_minor)
-    return `The supplier’s price rose from ${money(before_minor)} to ${money(after_minor)} ${currency}, ${Math.floor((after_minor * 100) / before_minor - 100)}% more.`;
+  if (what === "dearer" && before_minor && after_minor && currency)
+    return `The supplier’s price rose from ${priced(before_minor, currency)} to ${priced(after_minor, currency)}, ${Math.floor((after_minor * 100) / before_minor - 100)}% more.`;
   if (what === "loss")
     return because === "money"
       ? "You lose money on it now, because the exchange rate has changed. The supplier’s price is the same."

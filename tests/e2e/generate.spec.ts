@@ -47,7 +47,7 @@ test("a brief becomes a brand and products, which the owner completes and approv
   await page.getByLabel("Price of Large").fill("15");
   await page.getByRole("button", { name: "Save product" }).click();
   const own = page.locator(".product", { hasText: "My own candle" });
-  await expect(own.getByText("From 12 USD")).toBeVisible();
+  await expect(own.getByText("From $12")).toBeVisible();
   await expect(own.getByText("Added by you")).toBeVisible();
 
   await sayYes(page);

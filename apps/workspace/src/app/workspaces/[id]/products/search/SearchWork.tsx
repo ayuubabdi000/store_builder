@@ -11,7 +11,7 @@ import { Progress } from "@/components/Progress";
 import { RatesNote } from "@/components/RatesNote";
 import { SupplierFacts } from "@/components/SupplierFacts";
 import { failureOf, isUnfinished, type Job, type ProductSearch, type SearchResult } from "@/lib/api";
-import { minor, money } from "@/lib/money";
+import { minor, priced } from "@/lib/money";
 import { useStoreWork } from "@/lib/useStoreWork";
 
 type Props = {
@@ -211,14 +211,14 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
                   <div className="tags"><span className="tag">{places[result.marketplace]}</span></div>
                   <h3>{result.title}</h3>
                   <p>
-                    <strong>{money(result.cost_minor)} {result.cost_currency}</strong>
+                    <strong>{priced(result.cost_minor, result.cost_currency)}</strong>
                     {result.cost_in_store_currency !== null && result.cost_currency !== latest.currency && (
-                      <span className="hint"> · about {money(result.cost_in_store_currency)} {latest.currency}</span>
+                      <span className="hint"> · about {priced(result.cost_in_store_currency, latest.currency)}</span>
                     )}
                   </p>
                   {result.suggested_price_minor !== null && (
                     <p className="hint">
-                      You could sell it for {money(result.suggested_price_minor)} {latest.currency}
+                      You could sell it for {priced(result.suggested_price_minor, latest.currency)}
                     </p>
                   )}
                   <p className="hint">Smallest order: {result.min_quantity ?? "not listed"}</p>

@@ -6,15 +6,14 @@ import { Chart } from "@/components/Chart";
 import { Notice } from "@/components/Notice";
 import { When } from "@/components/When";
 import { callApi, type ApiError, type Overview } from "@/lib/api";
-import { PlaceTag, price } from "../orders/OrderCard";
+import { priced } from "@/lib/money";
+import { said } from "@/lib/texts";
+import { PlaceTag } from "../orders/OrderCard";
 import { VisitorsCard } from "./VisitorsCard";
 
 type Period = 7 | 30;
 
 /** A day such as 2026-12-27, whatever the time zone is. */
-const said = (day: string, how: Intl.DateTimeFormatOptions) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString("en", { ...how, timeZone: "UTC" });
-
 const orders = (count: number) => (count === 1 ? "1 order" : `${count} orders`);
 
 /** Short enough to stand above a bar on a phone. Only a currency with a sign, such as $, is named. */
@@ -89,7 +88,7 @@ function Beginning({ path, published }: { path: string; published: boolean }) {
 }
 
 function Numbers({ path, seen }: { path: string; seen: Overview }) {
-  const money = (minor: number) => price(minor, seen.currency ?? "USD");
+  const money = (minor: number) => priced(minor, seen.currency ?? "USD");
   const { days, sales, by_day: list, best_sellers: best, attention } = seen;
   const more = sales.now - sales.before;
   const compared =
@@ -117,7 +116,7 @@ function Numbers({ path, seen }: { path: string; seen: Overview }) {
   ].filter((one) => one.count > 0);
   return (
     <>
-      <section className="week glow" aria-labelledby="sales">
+      <section className="week" aria-labelledby="sales">
         <div role="status">
           <h2 id="sales">
             {seen.orders.now === 0 ? `No sales in the last ${days} days.` : `You sold ${money(sales.now)} with ${orders(seen.orders.now)}.`}
