@@ -18,7 +18,7 @@ export default async function BriefPage({ params }: { params: Promise<{ id: stri
   return (
     <main className="page brief-page">
       <div className="brief-layout">
-        <div className="glow brief-side">
+        <div className="brief-side">
           <h1>Brief</h1>
           <p>Tell us about your business in your own words. One or two sentences are enough. The more you say, the better the suggestions.</p>
           <p>Some things may not be sold here. <Link href="/rules" prefetch={false}>Read our rules</Link> first.</p>

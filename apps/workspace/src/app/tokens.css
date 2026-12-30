@@ -70,6 +70,9 @@
   --round-m: 10px;
   --round-l: 12px;
   --round-xl: 18px;
+
+  /* The width of the menu on the left */
+  --menu: 17.5rem;
 }
 
 [data-theme="light"] {
