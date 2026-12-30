@@ -1447,8 +1447,11 @@ ul.tags {
   margin-top: 1.25rem;
 }
 
+/* It loads outside of the page, so that it never makes the page wider. */
 .store-frame.waits {
-  position: absolute;
+  position: fixed;
+  top: 0;
+  left: 0;
   visibility: hidden;
 }
 

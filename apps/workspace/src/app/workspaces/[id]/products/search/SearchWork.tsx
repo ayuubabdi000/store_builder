@@ -42,6 +42,7 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
   const [verified, setVerified] = useState(false);
   const [ready, setReady] = useState(false);
   const [category, setCategory] = useState(categories[0] ?? "");
+  const [took, setTook] = useState(false); // something was added, maybe from a search before this one
   const [problems, setProblems] = useState<Record<string, string>>({});
   const { latest, photo_search } = content;
   const unfinished = Boolean(isUnfinished(job));
@@ -93,8 +94,10 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
     );
   }
 
-  const add = ({ marketplace, listing_id }: SearchResult) =>
-    act("POST", `/product-searches/${latest?.id}/add`, { marketplace, listing_id, category }, priceOf("add_product"));
+  async function add({ marketplace, listing_id }: SearchResult) {
+    const failed = await act("POST", `/product-searches/${latest?.id}/add`, { marketplace, listing_id, category }, priceOf("add_product"));
+    if (!failed) setTook(true);
+  }
 
   return (
     <>
@@ -238,7 +241,7 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
         </section>
       )}
       <p className="finish" role="status">
-        {latest?.results.some((result) => result.added) && (
+        {(took || latest?.results.some((result) => result.added)) && (
           <span>Added products wait for you on <Link href={`${path}/products`}>your products page</Link>.</span>
         )}
       </p>
