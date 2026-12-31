@@ -1,4 +1,20 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { confirmAddress } from "./steps";
+
+/** A drawn picture, because a test needs no real photo. */
+async function picture(page: Page, name: string, color: string, width = 400, height = 600) {
+  const mimeType = name.endsWith(".png") ? "image/png" : "image/jpeg";
+  const data = await page.evaluate(([fill, kind, wide, high]) => {
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = [wide, high];
+    const pen = canvas.getContext("2d")!;
+    pen.fillStyle = fill;
+    pen.fillRect(wide / 5, high / 10, (wide * 3) / 5, (high * 4) / 5);
+    return canvas.toDataURL(kind).split(",")[1]!;
+  }, [color, mimeType, width, height] as const);
+  return { name, mimeType, buffer: Buffer.from(data, "base64") };
+}
+
 /** From the business to approved products, without any AI (012). The first question and publishing follow. */
 test("somebody who sells already is led to their own store", async ({ page }) => {
   await page.goto("/");
@@ -92,17 +108,7 @@ test("suggestions come only after a yes, and typed words stay", async ({ page })
   await page.goto(page.url().replace("business", "products"));
   await page.getByRole("checkbox").check();
   const files = [];
-  for (const color of ["#a33", "#23523f", "#36c"]) {
-    const data = await page.evaluate((fill) => {
-      const canvas = document.createElement("canvas");
-      [canvas.width, canvas.height] = [400, 600];
-      const pen = canvas.getContext("2d")!;
-      pen.fillStyle = fill;
-      pen.fillRect(100, 60, 200, 480);
-      return canvas.toDataURL("image/jpeg").split(",")[1]!;
-    }, color);
-    files.push({ name: `${color.slice(1)}.jpg`, mimeType: "image/jpeg", buffer: Buffer.from(data, "base64") });
-  }
+  for (const color of ["#a33", "#23523f", "#36c"]) files.push(await picture(page, `${color.slice(1)}.jpg`, color));
   await page.getByLabel("Choose photos").setInputFiles(files);
   await expect(page.getByRole("heading", { name: "3 products" })).toBeVisible({ timeout: 20_000 });
   const asks = page.getByRole("region", { name: "Let the AI suggest names?" });
@@ -113,4 +119,58 @@ test("suggestions come only after a yes, and typed words stay", async ({ page })
   await expect(page.getByLabel("Name of My own name")).toHaveValue("My own name");
   await expect(page.getByLabel(/^Price \(USD\) of/).first()).toHaveValue(""); // never suggested
   await expect(asks).toBeHidden();
+});
+
+test("on a phone: from a logo and two photos to a store that is published, with no other AI", async ({ page }) => {
+  test.setTimeout(420_000);
+  page.setDefaultTimeout(15_000);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /^I already sell/ }).click();
+  const email = `e2e-${crypto.randomUUID()}@example.com`;
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("a long test password");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.waitForURL(/own\/business/);
+  const own = page.url().replace(/\/business$/, "");
+  await confirmAddress(page, email); // publishing asks for it
+  await page.goto(`${own}/business`);
+
+  await page.getByLabel("Name of your business").fill("Hodan Fashion");
+  await page.getByLabel("What do you sell?").fill("Dresses and bags");
+  await page.getByLabel("WhatsApp or phone").fill("+252 61 2345678");
+  await page.getByRole("checkbox", { name: /I may use/ }).check();
+  await page.getByLabel("Choose your logo").setInputFiles(await picture(page, "logo.png", "#7a1f4b", 600, 200));
+  await expect(page.getByRole("img", { name: "Your logo" })).toBeVisible();
+  await expect(page.getByText("The first ones come from your logo.")).toBeVisible();
+  await page.getByRole("button", { name: "Next: your products" }).click();
+
+  // Accepting the suggestions leaves only the prices to type (SC-1102).
+  await page.waitForURL(/own\/products/);
+  await page.getByLabel("Choose photos").setInputFiles([await picture(page, "a.jpg", "#a33"), await picture(page, "b.jpg", "#23523f")]);
+  await expect(page.getByRole("heading", { name: "2 products" })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: /^Yes, look at/ }).click();
+  await expect(page.getByText("Suggested by the AI. Please check it.")).toHaveCount(2, { timeout: 30_000 });
+  await page.getByLabel("One price for all (USD)").fill("20");
+  await page.getByRole("button", { name: "Use it where none is" }).click();
+  await expect(page.getByText("Everything is there.")).toBeVisible();
+  await page.getByRole("button", { name: "Next: how you sell" }).click();
+
+  await page.waitForURL(/own\/selling/);
+  await expect(page.getByText("Real orders wait until you say how shoppers pay you and where you deliver.")).toBeVisible();
+  await page.getByRole("link", { name: "Later: look and publish" }).click();
+  await page.waitForURL(/own\/look/);
+  await expect(page.getByRole("button", { name: "Make my store" })).toBeDisabled();
+  await page.getByRole("button", { name: /Soft/ }).click();
+  await expect(page.getByRole("button", { name: /Soft/ })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Make my store" }).click();
+
+  const publish = page.getByRole("main").getByRole("button", { name: "Publish", exact: true });
+  await expect(publish).toBeVisible({ timeout: 200_000 });
+  const store = page.frameLocator('iframe[title="Your store"]');
+  await expect(store.locator("html")).toHaveAttribute("data-look", "soft", { timeout: 150_000 });
+  await expect(store.getByRole("img", { name: "Hodan Fashion" }).first()).toBeVisible();
+  await publish.click();
+  await page.getByRole("button", { name: "Yes, make it public" }).click();
+  await expect(page.getByText(/hodan-fashion-[0-9a-f]{8}\.example\.test/).first()).toBeVisible({ timeout: 120_000 });
 });

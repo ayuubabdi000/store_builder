@@ -277,3 +277,60 @@ test("the account and legal pages are accessible in Somali too", async ({ page }
   await visit(await newestLink(email, 2), "New password");
   expect(problems, problems.join("\n")).toEqual([]);
 });
+
+test("the way of somebody who sells already is accessible, and works with only a keyboard", async ({ page }) => {
+  test.setTimeout(600_000);
+  page.setDefaultTimeout(15_000);
+  watchPolicy(page);
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  await page.goto("/");
+  await press(page, button(/^I already sell/));
+  await write(page, page.getByLabel("Email"), `e2e-${crypto.randomUUID()}@example.com`);
+  await write(page, page.getByLabel("Password"), "a long test password");
+  await press(page, button("Create account"));
+  await page.waitForURL(/own\/business/);
+  await press(page, button("Next: your products"));
+  await expect(page.locator(".problem").first()).toBeVisible();
+  await check(page, "Your business with problems");
+  await write(page, page.getByLabel("Name of your business"), "Hodan Fashion");
+  await write(page, page.getByLabel("What do you sell?"), "Dresses and bags");
+  await write(page, page.getByLabel("WhatsApp or phone"), "+252 61 2345678");
+  await check(page, "Your business");
+  await press(page, button("Next: your products"));
+
+  await page.waitForURL(/own\/products/);
+  await check(page, "Your products without any");
+  await reach(page, page.getByRole("checkbox"));
+  await page.keyboard.press("Space");
+  const files = [];
+  for (const color of ["#a33", "#23523f"]) {
+    const data = await page.evaluate((fill) => {
+      const canvas = document.createElement("canvas");
+      [canvas.width, canvas.height] = [400, 600];
+      const pen = canvas.getContext("2d")!;
+      pen.fillStyle = fill;
+      pen.fillRect(100, 60, 200, 480);
+      return canvas.toDataURL("image/jpeg").split(",")[1]!;
+    }, color);
+    files.push({ name: `${color.slice(1)}.jpg`, mimeType: "image/jpeg", buffer: Buffer.from(data, "base64") });
+  }
+  await page.getByLabel("Choose photos").setInputFiles(files); // no keyboard can choose a file in a test
+  await expect(page.getByRole("heading", { name: "2 products" })).toBeVisible({ timeout: 20_000 });
+  await check(page, "Your products with photos");
+  await press(page, button(/^Yes, look at/));
+  await expect(page.getByText("Suggested by the AI. Please check it.")).toHaveCount(2, { timeout: 30_000 });
+  await write(page, page.getByLabel("One price for all (USD)"), "20");
+  await press(page, button("Use it where none is"));
+  await expect(page.getByText("Everything is there.")).toBeVisible();
+  await check(page, "Your products with suggestions");
+  await press(page, button("Next: how you sell"));
+
+  await page.waitForURL(/own\/selling/);
+  await check(page, "How you sell");
+  await press(page, page.getByRole("link", { name: "Later: look and publish" }));
+  await page.waitForURL(/own\/look/);
+  await press(page, button(/Calm/));
+  await expect(button(/Calm/)).toHaveAttribute("aria-pressed", "true");
+  await check(page, "Look and publish");
+  expect(problems, problems.join("\n")).toEqual([]);
+});

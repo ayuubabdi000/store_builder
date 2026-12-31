@@ -23,7 +23,8 @@ export const sayYes = (page: Page, read: (question: string) => void = () => {}) 
 /** What is too small to press or to read. Links inside a sentence are as high as their line. */
 function sizes(): string[] {
   const found: string[] = [];
-  const shown = (one: Element) => one.checkVisibility({ visibilityProperty: true });
+  // A small picture of a store, made of words, is only a picture.
+  const shown = (one: Element) => one.checkVisibility({ visibilityProperty: true }) && !one.closest("[aria-hidden=true]");
   const small = (what: string, all: string, is: (one: Element) => boolean) => {
     for (const one of document.querySelectorAll(all))
       if (shown(one) && is(one)) found.push(`${what}: ${one.tagName} ${one.className} ${one.textContent?.trim().slice(0, 40)}`);
