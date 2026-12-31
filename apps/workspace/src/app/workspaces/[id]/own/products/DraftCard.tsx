@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { small } from "@/components/Photo";
-import { callApi, type PhotoDraft } from "@/lib/api";
+import { callApi, type PhotoDraft, type PhotoDrafts } from "@/lib/api";
 import { minor, money } from "@/lib/money";
 
 const PAUSE = 800; // after the last letter
@@ -55,14 +55,23 @@ export function DraftCard({ path, draft, number, currency, busy, marked, mark, s
     if (whole.price.trim() !== "" && !(amount > 0)) return false; // the reason stands below the price
     const work = (async () => {
       const options = [["Size", whole.sizes], ["Color", whole.colors]].map(([name, text]) => ({ name, values: list(text!) })).filter((one) => one.values.length > 0);
-      const answer = await callApi<PhotoDraft>("PATCH", `${path}/photo-drafts/${known.id}`, {
-        revision: known.revision,
-        name: whole.name,
-        description: whole.description,
-        category: whole.category,
-        price_minor: whole.price.trim() ? amount : null,
+      const send = (draft: PhotoDraft, all: Typed) => callApi<PhotoDraft>("PATCH", `${path}/photo-drafts/${draft.id}`, {
+        revision: draft.revision,
+        name: all.name,
+        description: all.description,
+        category: all.category,
+        price_minor: all.price.trim() ? amount : null,
         options,
       });
+      let answer = await send(known, whole);
+      if (!answer.ok && answer.error.code === "draft_changed") {
+        // The AI may have written into other fields meanwhile. What somebody else has typed into the same one is never written over.
+        const fresh = await callApi<PhotoDrafts>("GET", `${path}/photo-drafts`);
+        const newer = fresh.ok ? fresh.data.drafts.find((one) => one.id === known.id) : undefined;
+        const [before, after] = [asTyped(known), newer && asTyped(newer)];
+        const mine = (Object.keys(said) as (keyof Typed)[]).every((key) => after?.[key] === before[key] || newer?.suggested.includes(key as "name"));
+        if (newer && after && mine) answer = await send(newer, { ...after, ...said });
+      }
       if (!answer.ok) {
         setProblem(answer.error.fields ? Object.values(answer.error.fields)[0]!.replace(/^Value error, /, "") : `${answer.error.message} ${answer.error.next_action}`);
         return false;
@@ -132,6 +141,9 @@ export function DraftCard({ path, draft, number, currency, busy, marked, mark, s
         ) : (
           <button type="button" className="quiet" onClick={() => setMore(true)}>It has sizes or colors<span className="hidden-label">: {called}</span></button>
         )}
+        {draft.suggested.length > 0 && <p className="hint">Suggested by the AI. Please check it.</p>}
+        {!shown.name && draft.looked === "unclear" && <p className="hint">The AI could not see clearly what this is.</p>}
+        {!shown.name && draft.looked === "failed" && <p className="hint">The AI had no suggestion for this photo.</p>}
         {problem && <p className="problem" role="alert">{problem}</p>}
         <div className="actions">
           <label className="check">

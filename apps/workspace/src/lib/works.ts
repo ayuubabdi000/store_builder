@@ -13,4 +13,5 @@ export const WORKS: Record<string, string> = {
   update_store: "Making a store newer",
   make_own_store: "A store by fixed rules, without AI",
   edit_store: "Design change",
+  suggest_from_photos: "Names from photos, for each 5",
 };

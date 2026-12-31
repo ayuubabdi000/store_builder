@@ -16,6 +16,7 @@ export const settings = {
   // Named here so that a test never uses, or pays for, a real service from .env.
   CODING_MODEL_PROVIDER: "stand_in",
   IMAGE_MODEL_PROVIDER: "stand_in",
+  SEEING_MODEL_PROVIDER: "stand_in",
   MARKETPLACE_PROVIDER: "fake",
   DEPLOYMENT_PROVIDER: "fake",
   PUBLIC_API_URL: "http://127.0.0.1:8100",

@@ -249,6 +249,7 @@ export const en = {
       create_missing_images: "All missing pictures",
       build_store: "Making your store",
       edit_store: "Changing the look",
+      suggest_from_photos: "Names from your photos, for each 5",
     },
   },
   prices: {

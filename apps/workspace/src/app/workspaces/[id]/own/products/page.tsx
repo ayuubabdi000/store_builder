@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { PhotoDrafts } from "@/lib/api";
+import type { Job, PhotoDrafts } from "@/lib/api";
 import { load, requireUser } from "@/lib/session";
 import { OwnSteps } from "../OwnSteps";
 import { DraftsWork } from "./DraftsWork";
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Your products" };
 export default async function OwnProductsPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
   const path = `/workspaces/${encodeURIComponent((await params).id)}`;
-  const drafts = await load<PhotoDrafts>(`${path}/photo-drafts`);
+  const [drafts, jobs] = await Promise.all([load<PhotoDrafts>(`${path}/photo-drafts`), load<Job[]>(`${path}/jobs`)]);
   return (
     <main className="page products-page">
       <OwnSteps now={2} />
@@ -20,7 +20,7 @@ export default async function OwnProductsPage({ params }: { params: Promise<{ id
         <Link href={`${path}/products/table`}>bring in a table</Link> or{" "}
         <Link href={`${path}/products`}>type them by hand</Link>.
       </p>
-      <DraftsWork path={path} first={drafts} />
+      <DraftsWork path={path} first={drafts} firstJob={jobs[0]} />
     </main>
   );
 }

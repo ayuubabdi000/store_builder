@@ -289,6 +289,7 @@ export const so: Texts = {
       create_missing_images: "Dhammaan sawirrada maqan",
       build_store: "Samaynta dukaankaaga",
       edit_store: "Beddelka muuqaalka",
+      suggest_from_photos: "Magacyo laga soo saaro sawirradaada, 5-tiiba mar",
     },
   },
   prices: {

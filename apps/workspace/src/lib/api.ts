@@ -601,6 +601,7 @@ export type PhotoDraft = {
   price_minor: number | null;
   options: { name: string; values: string[] }[];
   suggested: ("name" | "description" | "category")[];
+  looked: "done" | "unclear" | "failed" | null; // what came of the AI's look
   missing: ("name" | "price")[];
 };
 
@@ -611,6 +612,9 @@ export type PhotoDrafts = {
   room: number; // how many more products fit
   left: number; // how many more pictures fit
   photos_allowed: boolean;
+  photos_to_ai: boolean; // the owner has read where photos go, and wants suggestions
+  can_suggest: boolean; // whether an AI can look at photos at all
+  to_look_at: number;
 };
 
 export type StoreImages = {

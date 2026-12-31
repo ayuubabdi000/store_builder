@@ -6,10 +6,11 @@ import { useCallback, useRef, useState } from "react";
 import { MayUse } from "@/components/MayUse";
 import { Notice } from "@/components/Notice";
 import { ask } from "@/lib/ask";
-import { callApi, type ApiError, type Catalog, type PhotoDraft, type PhotoDrafts } from "@/lib/api";
+import { callApi, type ApiError, type Catalog, type Job, type PhotoDraft, type PhotoDrafts } from "@/lib/api";
 import { minor } from "@/lib/money";
 import { sendAll, type Chosen } from "@/lib/photos";
 import { DraftCard } from "./DraftCard";
+import { Suggest } from "./Suggest";
 
 type Waiting = Chosen & { file: File; at: number };
 
@@ -19,7 +20,7 @@ const count = (n: number, what: string) => (n === 1 ? `1 ${what}` : `${n} ${what
 const inOrder = (all: PhotoDraft[]) => [...all].sort((a, b) => a.position - b.position);
 
 /** From many photos to products. Everything is saved while it is typed. */
-export function DraftsWork({ path, first }: { path: string; first: PhotoDrafts }) {
+export function DraftsWork({ path, first, firstJob }: { path: string; first: PhotoDrafts; firstJob: Job | undefined }) {
   const router = useRouter();
   const [all, setAll] = useState(first);
   const [mine, setMine] = useState(first.photos_allowed);
@@ -40,6 +41,11 @@ export function DraftsWork({ path, first }: { path: string; first: PhotoDrafts }
   const keep = useCallback((draft: PhotoDraft) => {
     setAll((now) => ({ ...now, drafts: inOrder([...now.drafts.filter((one) => one.id !== draft.id), draft]) }));
   }, []);
+
+  const refresh = useCallback(async () => {
+    const fresh = await callApi<PhotoDrafts>("GET", `${path}/photo-drafts`);
+    if (fresh.ok) setAll(fresh.data);
+  }, [path]);
 
   /** Everything that somebody has just typed, so that nothing is lost by what follows. */
   const saveAll = async () => (await Promise.all([...unsaved.current.values()].map((save) => save()))).every(Boolean);
@@ -105,8 +111,7 @@ export function DraftsWork({ path, first }: { path: string; first: PhotoDrafts }
     setFailed([...waiting.values()]);
     setSent(null);
     setNote(after);
-    const fresh = await callApi<PhotoDrafts>("GET", `${path}/photo-drafts`);
-    if (fresh.ok) setAll(fresh.data);
+    await refresh();
   }
 
   function priceForAll() {
@@ -169,6 +174,7 @@ export function DraftsWork({ path, first }: { path: string; first: PhotoDrafts }
         )}
       </section>
       {error && <Notice error={error} />}
+      <Suggest path={path} all={all} firstJob={firstJob} busy={busy || sent !== null} saveAll={saveAll} refresh={refresh} />
 
       {drafts.length > 0 && (
         <>

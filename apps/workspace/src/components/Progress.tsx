@@ -14,6 +14,7 @@ const stepNames: Record<string, string> = {
   samples: "Writing example products",
   search: "Searching Alibaba",
   add_product: "Preparing this product",
+  look_at_photos: "Looking at your photos one by one",
   create_image: "Creating a picture. This can take a minute.",
   create_missing_images: "Creating your pictures one by one. They appear below.",
   change_image: "Changing the picture. This can take a minute.",
