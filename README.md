@@ -211,7 +211,7 @@ npm --prefix tests/e2e run test:published   # a test order in a published store.
 ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 `MONGODB_DATABASE`, `MONGODB_ADMIN_URI`, `WORKSPACE_ORIGIN`,
 `WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `CODING_MODEL_NAME`, `CODING_MODEL_PER_MINUTE`, `JOB_USAGE_LIMIT`, `DESIGN_USAGE_LIMIT`, `IMAGE_MODEL_PROVIDER`,
-`IMAGE_MODEL_URL`, `IMAGE_MODEL_ACCOUNT`, `IMAGE_MODEL_TOKEN`, `PREVIEW_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `SANDBOX_PROVIDER`, `SANDBOX_IMAGE`,
+`IMAGE_MODEL_URL`, `IMAGE_MODEL_ACCOUNT`, `IMAGE_MODEL_TOKEN`, `SEEING_MODEL_PROVIDER`, `PREVIEW_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `SANDBOX_PROVIDER`, `SANDBOX_IMAGE`,
 `SANDBOX_RUNTIME`, `SANDBOX_RUNNER`, `STOREFRONT_ARCHIVE`, `ALLOWED_EMAILS`, `LANGUAGES`, `TERMS_VERSION`, `REAL_ORDERS`, `OPERATOR_NAME`, `OPERATOR_COUNTRY`, `OPERATOR_EMAIL`, `LEGAL_DRAFTS`, `OPERATOR_ACCOUNT`, `OPERATOR_SECRET`, `OWNER_LIMITS`, `WATCH_KEY`, `PAYMENT_PROVIDER`, `CHAINPAYMENTS_ENVIRONMENT`, `CHAINPAYMENTS_API_KEY`, `CHAINPAYMENTS_WEBHOOK_SECRET`, `CHAINPAYMENTS_COINS`, `TEST_COPY`, `MOST_SHOPS`, `MOST_SANDBOXES`, `BACKUP_SIGN`, `MAIL_PROVIDER`, `MAIL_FOLDER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`,
 `DEPLOYMENT_PROVIDER`, `SHOPS_ORIGIN`, `SHOPS_ADDRESS`, and `API_URL`. The rest are the proposed names for later features.
 
@@ -235,6 +235,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `IMAGE_MODEL_URL` | Worker | No | Only for `kaggle`: address of the image model service. Changes with each session. |
 | `IMAGE_MODEL_ACCOUNT` | Worker | No | Only for `cloudflare`: your account ID |
 | `IMAGE_MODEL_TOKEN` | Worker | Yes | Access to the image model service |
+| `SEEING_MODEL_PROVIDER` | API, worker | No | Suggests names from owners' photos: `off` (used if not set), `cloudflare` (with the account and token above), or `stand_in` (no AI, refused in production) |
 | `MARKETPLACE_PROVIDER` | Worker | No | `fake` (recorded examples) or `apish`. Uses `fake` if not set, which production refuses. |
 | `MARKETPLACE_URL` | Worker | No | Address of the marketplace search service. Uses API.SH's address if not set. |
 | `MARKETPLACE_TOKEN` | Worker | Yes | Your API.SH key |

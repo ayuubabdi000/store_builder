@@ -13,6 +13,7 @@ from store_builder.images.download import fetch_photo
 from store_builder.marketplace.base import MarketplaceSearch
 from store_builder.models_gateway.coding import CodingModel
 from store_builder.models_gateway.images import ImageModel
+from store_builder.models_gateway.seeing import SeeingModel
 from store_builder.sandbox.provider import SandboxProvider
 
 # The most text, in tokens, that one job of a kind may use (008, FR-714). It is 3 times what a whole
@@ -37,6 +38,7 @@ class Services:
     public_api_url: str = ""
     answers: AnswerData | None = None  # searches of today, and how many were paid for
     images: ImageModel | None = None  # None while pictures are turned off
+    seeing: SeeingModel | None = None  # None while nobody looks at photos
     fetch_photo: Callable[[str], Awaitable[bytes]] = fetch_photo
     sandboxes: SandboxProvider | None = None  # where a store is built and checked
     publisher: Publisher | None = None  # the hosting service for finished stores

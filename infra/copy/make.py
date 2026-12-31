@@ -53,6 +53,7 @@ CHANGES = (
     ("${CODING_MODEL_PROVIDER:-compatible}", "stand_in", 1),
     ("MARKETPLACE_PROVIDER: apish", "MARKETPLACE_PROVIDER: fake", 1),
     ("${IMAGE_MODEL_PROVIDER:-off}", "stand_in", 1),
+    ("${SEEING_MODEL_PROVIDER:-off}", "stand_in", 1),
     ("${DEPLOYMENT_PROVIDER:-off}", "server", 1),
     ("${MAIL_PROVIDER:-off}", "pretend", 1),
     ("${OWN_ADDRESSES:-off}", "off", 1),

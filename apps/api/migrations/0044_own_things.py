@@ -30,7 +30,8 @@ STORE = {
     "way": {"enum": ["own", "idea"]},
     "look": {"enum": ["strong", "soft", "calm"]},
     "photos_allowed": _exactly({"at": DATE, "user_id": ID}),  # the owner may use what they bring in
-    "photos_to_ai": DATE,  # the owner knows where photos go, and wants suggestions
+    # Since when the owner knows where photos go and wants suggestions. Null: not any more.
+    "photos_to_ai": {"bsonType": ["date", "null"]},
 }
 IMAGE = {
     "kind": {"enum": ["brand", "product", "hero", "banner", "logo"]},

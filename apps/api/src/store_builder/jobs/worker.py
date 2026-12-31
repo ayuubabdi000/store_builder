@@ -59,6 +59,7 @@ from store_builder.mail.sending import send_messages
 from store_builder.marketplace.providers import open_marketplace
 from store_builder.models_gateway.images import open_image_model
 from store_builder.models_gateway.providers import open_coding_model
+from store_builder.models_gateway.seeing import open_seeing_model
 from store_builder.payments.providers import open_payments
 from store_builder.payments.watching import Watch, desks
 from store_builder.sandbox.provider import MOST_SHOPS, open_sandboxes
@@ -212,6 +213,7 @@ async def main() -> None:
                 open_coding_model(settings) as model,
                 open_marketplace(settings) as search,
                 open_image_model(settings) as images,
+                open_seeing_model(settings) as seeing,
                 open_publisher(settings, hosted) as publisher,
             ):
                 outside = Outside()
@@ -223,6 +225,7 @@ async def main() -> None:
                     public_api_url=settings.public_api_url,
                     answers=AnswerData(client[settings.mongodb_database]),
                     images=outside.watch("pictures", images) if images else None,
+                    seeing=seeing,
                     sandboxes=open_sandboxes(settings),
                     publisher=publisher,
                     design_usage_limit=settings.design_usage_limit,

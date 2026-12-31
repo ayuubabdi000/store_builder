@@ -26,6 +26,7 @@ from store_builder.commerce.products import (
     new_product,
     view_catalog,
 )
+from store_builder.core.config import Settings
 from store_builder.core.database import (
     Change,
     ConditionFailed,
@@ -39,13 +40,16 @@ from store_builder.core.database import (
 from store_builder.core.errors import AppError, not_found
 from store_builder.images.storage import DROP, HELD, IMAGES, place
 from store_builder.images.storage import MOST as MOST_PICTURES
+from store_builder.jobs.queue import FAILURES, enqueue
 from store_builder.marketplace.catalog import MAX_OPTIONS, MAX_VARIANTS, combine
 from store_builder.own.photos import MOST_OF_ONE, known, take, there_already
 from store_builder.trust.checking import check_products
+from store_builder.usage.limits import Needs
 from store_builder.workspaces.access import Workspace
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/photo-drafts", tags=["own things"])
 DRAFTS = "photo_drafts"
+SUGGEST = "suggest_from_photos"
 OTHER = "Products"  # the category, if the owner names none
 Word = Literal["name", "description", "category"]
 
@@ -83,6 +87,10 @@ class Join(Strict):
     drafts: list[UUID] = Field(min_length=2, max_length=MOST_OF_ONE)  # the first one stays
 
 
+class Looks(Strict):
+    photos: int = Field(ge=1, le=MOST)  # as many as the button said
+
+
 class Split(Strict):
     photo: UUID
 
@@ -98,6 +106,7 @@ class DraftView(Strict):
     price_minor: int | None
     options: list[Option]
     suggested: list[Word]
+    looked: Literal["done", "unclear", "failed"] | None  # what came of the AI's look
     missing: list[Literal["name", "price"]]
 
 
@@ -108,6 +117,9 @@ class DraftsView(Strict):
     room: int  # how many more products fit
     left: int  # how many more pictures fit
     photos_allowed: bool
+    photos_to_ai: bool  # the owner has read where photos go, and wants suggestions
+    can_suggest: bool  # whether an AI can look at photos at all. Only the owner starts it.
+    to_look_at: int  # for how many it could suggest something
 
 
 def _view(draft: Record) -> DraftView:
@@ -127,6 +139,7 @@ def _view(draft: Record) -> DraftView:
         price_minor=draft.get("price_minor"),
         options=draft.get("options", []),
         suggested=draft.get("suggested", []),
+        looked=draft.get("looked"),
         missing=missing,
     )
 
@@ -136,8 +149,15 @@ async def all_drafts(store: StoreData) -> list[Record]:
     return await store.find(DRAFTS, {}, sort=order, limit=MOST)
 
 
-async def _all(workspace: Workspace) -> DraftsView:
+def to_look_at(drafts: list[Record]) -> list[Record]:
+    """Those without a name that the AI has not looked at. One that failed can be tried again."""
+    return [one for one in drafts if not one.get("name") and one.get("looked") in (None, "failed")]
+
+
+async def _all(workspace: Workspace, request: Request) -> DraftsView:
     store = workspace.store
+    settings: Settings = request.app.state.settings
+    about = await store.about()
     drafts, products = await all_drafts(store), await active_products(store)
     brief = await store.find_one("briefs", {}) or {}
     plan = (brief.get("summary") or {}).get("plan") or {}
@@ -148,7 +168,10 @@ async def _all(workspace: Workspace) -> DraftsView:
         products=len(products),
         room=max(0, MOST - len(products) - len(drafts)),
         left=max(0, MOST_PICTURES - len(held)),
-        photos_allowed="photos_allowed" in await store.about(),
+        photos_allowed="photos_allowed" in about,
+        photos_to_ai=bool(about.get("photos_to_ai")),
+        can_suggest=settings.seeing_model_provider != "off" and workspace.helper is None,
+        to_look_at=len(to_look_at(drafts)),
     )
 
 
@@ -200,8 +223,8 @@ def _touch(draft: Record, update: Record) -> Change:
 
 
 @router.get("")
-async def read(workspace: Workspace) -> DraftsView:
-    return await _all(workspace)
+async def read(workspace: Workspace, request: Request) -> DraftsView:
+    return await _all(workspace, request)
 
 
 @router.post("", status_code=201)
@@ -258,18 +281,18 @@ async def edit(draft_id: UUID, body: Edit, workspace: Workspace) -> DraftView:
 
 
 @router.post("/price")
-async def one_price(body: OnePrice, workspace: Workspace) -> DraftsView:
+async def one_price(body: OnePrice, workspace: Workspace, request: Request) -> DraftsView:
     """Only for those without one."""
     change = {
         "$set": {"price_minor": body.price_minor, "updated_at": datetime.now(UTC)},
         "$inc": {"revision": 1},
     }
     await _save(workspace.store, Change(DRAFTS, {"price_minor": {"$exists": False}}, change))
-    return await _all(workspace)
+    return await _all(workspace, request)
 
 
 @router.post("/join")
-async def join(body: Join, workspace: Workspace) -> DraftsView:
+async def join(body: Join, workspace: Workspace, request: Request) -> DraftsView:
     """Several photos of one product. The words of the first draft stay, and what it does not say
     is taken from the others."""
     store = workspace.store
@@ -308,11 +331,28 @@ async def join(body: Join, workspace: Workspace) -> DraftsView:
         ),
         Remove(DRAFTS, {"_id": {"$in": gone}}),
     )
-    return await _all(workspace)
+    return await _all(workspace, request)
+
+
+@router.post("/suggest", status_code=202)
+async def suggest(body: Looks, workspace: Workspace, request: Request, user: CurrentUser) -> None:
+    """The AI looks at each photo without a name, once the owner has agreed to where they go."""
+    store, settings = workspace.store, request.app.state.settings
+    refused = None
+    if settings.seeing_model_provider == "off":
+        refused = "seeing_off"
+    elif not (await store.about()).get("photos_to_ai"):
+        refused = "photos_not_shared"
+    if refused:
+        message, next_action = FAILURES[refused]
+        raise AppError(409, refused, message, next_action, work_saved=True)
+    if len(to_look_at(await all_drafts(store))) != body.photos:
+        raise _changed()
+    await enqueue(store, SUGGEST, 1, user.id, needs=Needs(ai=1, photos=body.photos))
 
 
 @router.post("/{draft_id}/split")
-async def split(draft_id: UUID, body: Split, workspace: Workspace) -> DraftsView:
+async def split(draft_id: UUID, body: Split, workspace: Workspace, request: Request) -> DraftsView:
     """One photo becomes a product of its own again. The words stay where they are."""
     store = workspace.store
     draft = await _find(store, draft_id)
@@ -326,11 +366,11 @@ async def split(draft_id: UUID, body: Split, workspace: Workspace) -> DraftsView
         Insert(DRAFTS, [fresh]),
         Change(IMAGES, {"_id": body.photo}, {"$set": {"product_id": fresh["_id"]}}, required=True),
     )
-    return await _all(workspace)
+    return await _all(workspace, request)
 
 
 @router.delete("/{draft_id}")
-async def remove(draft_id: UUID, workspace: Workspace) -> DraftsView:
+async def remove(draft_id: UUID, workspace: Workspace, request: Request) -> DraftsView:
     """With its photos. No version of the store can show them yet."""
     store = workspace.store
     draft = await _find(store, draft_id)
@@ -340,7 +380,7 @@ async def remove(draft_id: UUID, workspace: Workspace) -> DraftsView:
         Change(IMAGES, {"_id": {"$in": draft["photos"]}, **HELD}, DROP),
         Remove(DRAFTS, {"_id": draft_id}),
     )
-    return await _all(workspace)
+    return await _all(workspace, request)
 
 
 @router.post("/finish")

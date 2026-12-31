@@ -109,7 +109,7 @@ async def _view(workspace: OwnedWorkspace, request: Request, user: User) -> OwnV
         colors=COLORS,
         look=about.get("look"),
         photos_allowed="photos_allowed" in about,
-        photos_to_ai="photos_to_ai" in about,
+        photos_to_ai=bool(about.get("photos_to_ai")),
         needs_plan=share is not None and share.needs_plan,
     )
 
@@ -140,6 +140,18 @@ async def allow_photos(workspace: Workspace, user: CurrentUser) -> None:
 
 class Look(Strict):
     look: LookName
+
+
+class Shared(Strict):
+    wanted: bool
+
+
+@router.put("/photos-to-ai", status_code=204)
+async def share_photos(body: Shared, workspace: Workspace) -> None:
+    """The owner has read that photos go to an outside AI service, and wants suggestions, or not
+    any more (FR-1116)."""
+    since = datetime.now(UTC) if body.wanted else None
+    await workspace.store.save_together(StoreChange({"photos_to_ai": since}))
 
 
 @router.put("/way")

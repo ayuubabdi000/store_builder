@@ -118,6 +118,30 @@ FAILURES = {
         "Pictures are not available right now.",
         "Your store can still go ahead with placeholders.",
     ),
+    "seeing_off": (
+        "Suggestions from photos are not available right now.",
+        "Type the names yourself. Everything else works.",
+    ),
+    "photos_not_shared": (
+        "Your photos are not shown to an AI.",
+        "Allow it on the page “Your products”, or type the names yourself.",
+    ),
+    "seeing_unavailable": (
+        "The AI that looks at photos is off or too busy.",
+        "Try again in a few minutes, or type the names yourself.",
+    ),
+    "seeing_access": (
+        "The AI that looks at photos did not let Store Builder in.",
+        "Type the names yourself for now. The person who runs Store Builder can repair this.",
+    ),
+    "seeing_used_up": (
+        "Today's looks at photos are used up, for all stores together.",
+        "Try again after midnight UTC, or type the names yourself.",
+    ),
+    "seeing_refused": (
+        "The AI would not look at these photos.",
+        "Type the names yourself.",
+    ),
     "image_unavailable": (
         "The picture service is off or too busy.",
         "Try again in a few minutes. Your store can still go ahead with placeholders.",
@@ -268,6 +292,9 @@ async def enqueue(
         most = taken.amounts["pictures"] if taken else needs.pictures
         each = (store.allowance.prices or {}).get(ONE_PICTURE, 0) if store.allowance else 0
         job["input"] = {**job["input"], "pictures": most, "each": each}
+    if needs.photos:  # only what arrives is charged in the end
+        each = (store.allowance.prices or {}).get(kind, 0) if store.allowance else 0
+        job["input"] = {**job["input"], "photos": needs.photos, "each": each}
     if taken:
         job["reserved"] = {
             **{name: taken.amounts.get(name, 0) for name in COUNTED},
@@ -308,7 +335,7 @@ async def _price(store: StoreData, kind: str, needs: Needs, user_id: UUID) -> in
         if running := await unfinished_job(store):
             raise job_running(running)
         raise no_plan(helper=user_id != allowance.account_id)
-    price = price_of(kind, needs.pictures, allowance.prices)
+    price = price_of(kind, needs.photos or needs.pictures, allowance.prices)
     if price and price != allowance.agreed:
         if running := await unfinished_job(store):
             raise job_running(running)
@@ -564,6 +591,13 @@ class ClaimedJob:
                 "images": old.get("images", 0) + 1,
                 "image_seconds": round(old.get("image_seconds", 0) + seconds, 1),
             }
+            await self._change({"usage": usage})
+            self.usage = usage
+
+    async def add_photo(self) -> None:
+        """One suggestion for a photo has arrived. Only these are charged (012, FR-1121)."""
+        async with self._saving:
+            usage = {**self.usage, "photos": self.usage.get("photos", 0) + 1}
             await self._change({"usage": usage})
             self.usage = usage
 

@@ -26,7 +26,7 @@ from pymongo.errors import BulkWriteError, ConnectionFailure, DuplicateKeyError,
 from store_builder.core.days import add_months
 from store_builder.credits.costs import cost_of, entry_of
 from store_builder.credits.months import months_of, rest_of
-from store_builder.credits.prices import FIRST, NOTICE
+from store_builder.credits.prices import FIRST, NOTICE, fives
 from store_builder.credits.purses import Ledger, NoPlan, split
 from store_builder.hosting.approval import (
     IN_THE_WAY,
@@ -1328,6 +1328,8 @@ class UsageData:
                 ),
             )
         not_made = (agreed - counts["pictures"]) * about["each"] if agreed else 0
+        if "photos" in about:  # suggestions that did not arrive (012, FR-1121)
+            not_made = (fives(about["photos"]) - fives(used.get("photos", 0))) * about["each"]
         failed = job["status"] == "failed"
         # Only work that was really done, and then failed because of the request.
         own = failed and any(counts.values()) and job.get("error_code") in OWN_FAILURES

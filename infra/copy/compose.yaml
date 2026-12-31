@@ -28,6 +28,7 @@ x-settings: &settings
   CODING_MODEL_PROVIDER: stand_in
   MARKETPLACE_PROVIDER: fake
   IMAGE_MODEL_PROVIDER: stand_in
+  SEEING_MODEL_PROVIDER: stand_in
   DEPLOYMENT_PROVIDER: server
   SHOPS_ORIGIN: https://${SHOPS_DOMAIN:-shops.${DOMAIN}}
   OWN_ADDRESSES: off

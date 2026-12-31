@@ -22,6 +22,7 @@ class Needs:
     ai: int = 0
     searches: int = 0
     pictures: int = 0
+    photos: int = 0  # that an AI looks at. They count as one piece of AI work.
     least: int = 1  # with so few searches it still makes sense
 
 

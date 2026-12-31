@@ -98,6 +98,11 @@ class Settings(BaseSettings):
     image_model_account: str = ""
     image_model_token: SecretStr = SecretStr("")
 
+    # An AI that can look at owners' photos. Only a service that does not learn from them may be
+    # here. "cloudflare" uses the account and the token of the pictures. With "off", owners type
+    # names themselves.
+    seeing_model_provider: Literal["stand_in", "cloudflare", "off"] = "off"
+
     # Where stores are built and checked. A plain container is only for a developer's computer.
     # "runner" asks the program in sandbox/runner.py, so that only that one controls Docker.
     sandbox_provider: Literal["docker", "runner"] = "docker"
@@ -229,6 +234,8 @@ class Settings(BaseSettings):
             raise ValueError("Choose a real MARKETPLACE_PROVIDER in production.")
         if serves and self.image_model_provider == "stand_in":
             raise ValueError("Choose a real IMAGE_MODEL_PROVIDER in production, or off.")
+        if serves and self.seeing_model_provider == "stand_in":
+            raise ValueError("Choose a real SEEING_MODEL_PROVIDER in production, or off.")
         if serves and self.deployment_provider == "fake":
             raise ValueError("Choose a real DEPLOYMENT_PROVIDER in production, or off.")
         if serves and self.mail_provider == "pretend":
