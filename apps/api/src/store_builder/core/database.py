@@ -7,7 +7,8 @@ The few reads that happen before a store is known are narrow functions on Accoun
 import hashlib
 import logging
 import re
-from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
+import secrets
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -43,6 +44,8 @@ from store_builder.hosting.base import Offer
 from store_builder.hosting.capacity import KEPT, MAIN, in_order
 from store_builder.hosting.limits import grace_days, missing
 from store_builder.hosting.money import Book, share_of
+from store_builder.mail.choices import AT_FIRST, wants
+from store_builder.mail.kinds import KINDS as MESSAGE_KINDS
 
 logger = logging.getLogger(__name__)
 Record = dict[str, Any]
@@ -84,6 +87,9 @@ STORE_COLLECTIONS = frozenset(
         "product_costs",
         "source_changes",
         "photo_drafts",
+        "mail_choices",
+        "readers",
+        "newsletters",
     }
 )
 
@@ -194,6 +200,22 @@ class Tell:
 
 
 @dataclass(frozen=True)
+class TellPeople:
+    """Asks the worker to tell the owner, and helpers for orders, about a new order.
+
+    It comes after the order in the same change. Whoever does not want it gets nothing.
+    """
+
+    order_id: UUID
+    at: datetime
+
+
+@dataclass(frozen=True)
+class TellStock:
+    """Asks the worker to look whether something is running out. At most one email a day."""
+
+
+@dataclass(frozen=True)
 class StoreChange:
     """A change to the store's own record. Nothing is saved unless the store is as in `when`."""
 
@@ -261,7 +283,19 @@ class Numbered:
     record: Mapping[str, Any]
 
 
-Part = Insert | Change | Remove | Numbered | StoreChange | Take | Hold | Room | Tell
+Part = (
+    Insert
+    | Change
+    | Remove
+    | Numbered
+    | StoreChange
+    | Take
+    | Hold
+    | Room
+    | Tell
+    | TellPeople
+    | TellStock
+)
 # Everything else about a store is decided when it is created.
 _STORE_FIELDS = frozenset(
     {
@@ -479,6 +513,12 @@ class StoreData:
                         self._message(part), session=session
                     )
                     continue
+                if isinstance(part, TellStock):
+                    await self._tell_stock(session)
+                    continue
+                if isinstance(part, TellPeople):
+                    await self._tell_people(part, session)
+                    continue
                 if isinstance(part, StoreChange):
                     result = await self._database["stores"].update_one(
                         {**part.when, "_id": self._store_id},
@@ -525,6 +565,50 @@ class StoreData:
                 raise
             raise DuplicateRecord("save_together") from exc
 
+    async def _tell_people(self, part: TellPeople, session: AsyncClientSession) -> None:
+        """One message for each person. From the 11th order of an hour, one for the rest of it."""
+        hour = part.at.replace(minute=0, second=0, microsecond=0)
+        real = self._only_mine({"is_test": False, "created_at": {"$gte": hour}})
+        orders = await self._database["orders"].count_documents(real, session=session)
+        now, messages = datetime.now(UTC), self._database["messages"]
+        for person in await MailChoiceData(self._database).people(self._store_id, session):
+            about = {"on_store": self._store_id, "user_id": person}
+            if orders <= ALONE:
+                kind, more = "new_order", {"order_id": part.order_id}
+                new = {"_id": uuid4(), "kind": kind, **about, **more, **_waits(kind, now)}
+                await messages.insert_one(new, session=session)
+                continue
+            once = f"orders/{self._store_id}/{person}/{hour:%Y%m%d%H}"
+            rest = {"_id": uuid4(), "kind": "new_orders", **about, **_waits("new_orders", now)}
+            rest["next_at"] = hour + timedelta(hours=1)
+            await messages.update_one(
+                {"once": once}, {"$setOnInsert": rest}, upsert=True, session=session
+            )
+
+    async def tell_reader(self, kind: str, reader_id: UUID) -> None:
+        about = {"on_store": self._store_id, "reader_id": reader_id}
+        new = {"_id": uuid4(), "kind": kind, **about, **_waits(kind, datetime.now(UTC))}
+        await self._database["messages"].insert_one(new)
+
+    async def _tell_stock(self, session: AsyncClientSession) -> None:
+        """A little later, so that several orders come together. If today's email went out already,
+        the next one looks again tomorrow morning."""
+        now, messages = datetime.now(UTC), self._database["messages"]
+        tomorrow = now.replace(hour=5, minute=0, second=0, microsecond=0) + timedelta(days=1)
+        for person in await MailChoiceData(self._database).people(self._store_id, session, "stock"):
+            once = f"stock/{self._store_id}/{person}"
+            today = f"{once}/{now:%Y%m%d}"
+            query = {"once": today, "state": {"$ne": "waiting"}}
+            told = await messages.find_one(query, {"_id": 1}, session=session)
+            day, at = (tomorrow, tomorrow) if told else (now, now + STOCK_WAITS)
+            new = {"_id": uuid4(), "kind": "stock", "on_store": self._store_id, "user_id": person}
+            await messages.update_one(
+                {"once": f"{once}/{day:%Y%m%d}"},
+                {"$setOnInsert": {**new, **_waits("stock", now), "next_at": at}},
+                upsert=True,
+                session=session,
+            )
+
     def _message(self, part: Tell) -> Record:
         now = datetime.now(UTC)
         return {
@@ -533,10 +617,7 @@ class StoreData:
             "order_id": part.order_id,
             "on_store": self._store_id,
             "step": part.step,
-            "state": "waiting",
-            "tries": 0,
-            "created_at": now,
-            "next_at": now,
+            **_waits("order_step", now),
         }
 
     async def _change_other(
@@ -925,8 +1006,28 @@ class AccountData:
         raise RuntimeError("could not count the attempt")
 
 
-LinkKind = Literal["confirm", "password", "new_email", "invite", "join"]
+LinkKind = Literal["confirm", "password", "new_email", "invite", "join", "delete_store"]
 Language = Literal["en", "so"]
+
+
+STOCK_WAITS = timedelta(minutes=10)
+ALONE = 10  # emails about single orders in an hour, for each person. The others come together.
+MESSAGE_WAITS = timedelta(days=10)  # the sender gives up much earlier. This is the last net.
+NEWS_WAITS = timedelta(days=44)
+MESSAGE_KNOWN = timedelta(days=30)  # that it was sent, and never to whom
+
+
+def _waits(kind: str, now: datetime) -> Record:
+    """What every new message has. Raises KeyError for a kind that nobody has described."""
+    lasts = NEWS_WAITS if kind == "news" else MESSAGE_WAITS
+    return {
+        "rank": MESSAGE_KINDS[kind].rank,
+        "state": "waiting",
+        "tries": 0,
+        "created_at": now,
+        "next_at": now,
+        "over_at": now + lasts,
+    }
 
 
 class AccessData:
@@ -939,8 +1040,18 @@ class AccessData:
         return await self._database["users"].find_one(dict(query), {"password_hash": 0})
 
     async def add_link(self, link: Record) -> None:
-        """A new link ends the earlier ones of the same kind for the same person."""
-        whose = {"user_id": link["user_id"]} if "user_id" in link else {"email": link["email"]}
+        """A new link ends the earlier ones of the same kind for the same person.
+
+        Not those of the same message: if it is sent again because an answer got lost, the link
+        that did arrive must still work (013, FR-1205).
+        """
+        whose: Record = (
+            {"user_id": link["user_id"]} if "user_id" in link else {"email": link["email"]}
+        )
+        if "on_store" in link:  # each store has its own
+            whose["on_store"] = link["on_store"]
+        if "message_id" in link:
+            whose["message_id"] = {"$ne": link["message_id"]}
 
         async def work(session: AsyncClientSession) -> None:
             links = self._database["links"]
@@ -979,7 +1090,7 @@ class AccessData:
                 who |= {"waiting": True, "password_hash": password_hash}
             elif link["kind"] == "new_email":
                 await self._free_address(link["email"], session)
-                change["email"] = link["email"]
+                change |= {"email": link["email"], "email_changed_at": now}
             else:
                 assert password_hash  # noqa: S101 (the caller asks for it first)
                 change = {"password_hash": password_hash}
@@ -1072,30 +1183,102 @@ class AccessData:
         except DuplicateKeyError as exc:
             raise DuplicateRecord("users") from exc
 
-    async def tell(self, kind: str, email: str, user_id: UUID | None = None) -> None:
+    async def tell(
+        self,
+        kind: str,
+        email: str,
+        user_id: UUID | None = None,
+        on_store: UUID | None = None,
+    ) -> None:
         """Asks the worker to send a message."""
         now = datetime.now(UTC)
-        message: Record = {
-            "_id": uuid4(),
-            "kind": kind,
-            "email": email,
-            "state": "waiting",
-            "tries": 0,
-            "created_at": now,
-            "next_at": now,
-        }
+        message: Record = {"_id": uuid4(), "kind": kind, "email": email, **_waits(kind, now)}
         if user_id:
             message["user_id"] = user_id
+        if on_store:
+            message["on_store"] = on_store
         await self._database["messages"].insert_one(message)
 
-    async def next_message(self, now: datetime, again_at: datetime) -> Record | None:
-        """Takes the oldest one that is due. It is due again if nobody says how it went."""
-        return await self._database["messages"].find_one_and_update(
-            {"state": "waiting", "next_at": {"$lte": now}},
-            {"$inc": {"tries": 1}, "$set": {"next_at": again_at}},
-            sort=[("next_at", 1), ("_id", 1)],
-            return_document=ReturnDocument.AFTER,
+    async def store_name(self, store_id: UUID) -> str | None:
+        """As its owner knows it. None if the store is gone."""
+        store = await self._database["stores"].find_one({"_id": store_id})
+        if store is None:
+            return None
+        brand = await self._database["brand_profiles"].find_one(
+            {"store_id": store_id}, sort=[("revision", -1)]
         )
+        if brand:
+            return str(brand["name"])
+        space = await self._database["workspaces"].find_one({"_id": store["workspace_id"]})
+        return str(space["name"]) if space else None
+
+    async def workspace_of(self, store_id: UUID) -> UUID | None:
+        store = await self._database["stores"].find_one({"_id": store_id}, {"workspace_id": 1})
+        return store["workspace_id"] if store else None
+
+    async def deletion_of(self, store_id: UUID) -> Record | None:
+        """The newest request to delete this store."""
+        newest = [("requested_at", -1)]
+        return await self._database["deletions"].find_one({"subject_id": store_id}, sort=newest)
+
+    @property
+    def mail(self) -> "MailData":
+        return MailData(self._database)
+
+    async def next_message(
+        self, now: datetime, again_at: datetime, least_urgent: int = 4
+    ) -> Record | None:
+        """Takes the most urgent one that is due, and of those the oldest.
+
+        It is due again if nobody says how it went. From now on it could have been sent, so
+        `unclear_since` is kept. The answer says how that was before.
+        """
+        before = await self._database["messages"].find_one_and_update(
+            {
+                "state": "waiting",
+                "next_at": {"$lte": now},
+                "rank": {"$not": {"$gt": least_urgent}},
+            },
+            [
+                {
+                    "$set": {
+                        "tries": {"$add": ["$tries", 1]},
+                        "next_at": again_at,
+                        "unclear_since": {"$ifNull": ["$unclear_since", now]},
+                    }
+                }
+            ],
+            sort=[("rank", 1), ("next_at", 1), ("_id", 1)],
+        )
+        return {**before, "tries": before["tries"] + 1} if before else None
+
+    async def try_again(
+        self, message: Record, at: datetime, *, unclear: bool, counted: bool = True
+    ) -> None:
+        """`unclear`: it could have been sent. `counted`: whether this was a try at all."""
+        fields: Record = {"next_at": at, "tries": message["tries"] - (not counted)}
+        change: Record = {"$set": fields}
+        if "unclear_since" not in message and not unclear:
+            change["$unset"] = {"unclear_since": 1}
+        await self._database["messages"].update_one(
+            {"_id": message["_id"], "state": "waiting"}, change
+        )
+
+    async def give_up(self, before: datetime, news: datetime, now: datetime) -> Record | None:
+        """Ends one message that has waited since `before`, or a newsletter since `news`. None if
+        there is none."""
+        old = [
+            {"kind": {"$ne": "news"}, "created_at": {"$lte": before}},
+            {"kind": "news", "created_at": {"$lte": news}},
+        ]
+        found = await self._database["messages"].find_one(
+            {"state": "waiting", "next_at": {"$lte": now}, "$or": old}
+        )
+        if found:
+            state = "unknown" if "unclear_since" in found else "failed"
+            await self.message_done(found["_id"], state)
+            return {**found, "state": state}
+        return None
 
     async def order_of(self, message: Record, now: datetime, most: int) -> Record | None:
         """What a message about an order needs, or None if nobody should get it any more."""
@@ -1115,12 +1298,85 @@ class AccessData:
         brand = await self._database["brand_profiles"].find_one(
             {"store_id": store["_id"], "status": "approved"}
         )
-        name = brand["name"] if brand else store["public_name"]
-        return {"order": order, "name": name, "public_name": store["public_name"]}
+        here = {"store_id": store["_id"]}
+        logo = await self._database["store_images"].find_one(
+            {**here, "kind": "logo", "current": True, "status": "kept"}, {"tone": 1}
+        )
+        receipts = self._database["receipts"].find({**here, "order_id": order["_id"]})
+        return {
+            "order": order,
+            "name": brand["name"] if brand else store["public_name"],
+            "public_name": store["public_name"],
+            "colors": brand["colors"] if brand else {},
+            "logo_tone": logo.get("tone", "mixed") if logo else None,
+            "receipts": await receipts.sort("number", 1).to_list(),
+            "contact": (store.get("contact") or {}).get("email", ""),
+        }
 
-    async def message_done(self, message_id: UUID, state: str) -> None:
-        change = {"$set": {"state": state}}
-        await self._database["messages"].update_one({"_id": message_id}, change)
+    async def person_of(
+        self, message: Record, what: Literal["orders", "stock", "week"]
+    ) -> Record | None:
+        """Whom an email about a store is for, or None if this person gets it no more."""
+        store_id, user_id = message["on_store"], message["user_id"]
+        choices = MailChoiceData(self._database)
+        if user_id not in await choices.people(store_id, None, what):
+            return None
+        user = await self.user({"_id": user_id})
+        store = await self._database["stores"].find_one({"_id": store_id})
+        if user is None or store is None:
+            return None
+        brand = await self._database["brand_profiles"].find_one(
+            {"store_id": store_id, "status": "approved"}
+        )
+        return {
+            "email": user["email"],
+            "language": user.get("language", "en"),
+            "name": brand["name"] if brand else store.get("public_name", ""),
+            "workspace_id": store["workspace_id"],
+            "stop_key": (await choices.of(store_id, user_id))["stop_key"],
+            "store": StoreData(self._database, store_id),
+            "stock_told": store.get("stock_told", []),
+        }
+
+    async def told_stock(self, store_id: UUID, told: list[Record]) -> None:
+        await self._database["stores"].update_one({"_id": store_id}, {"$set": {"stock_told": told}})
+
+    async def orders_for(self, message: Record) -> Record | None:
+        """What an email about new orders needs, or None if this person gets it no more."""
+        store_id = message["on_store"]
+        person = await self.person_of(message, "orders")
+        if person is None:
+            return None
+        about: Record = {"store_id": store_id, "is_test": False}
+        if message["kind"] == "new_order":
+            about["_id"] = message["order_id"]
+        else:
+            begin = datetime.strptime(message["once"].rpartition("/")[2], "%Y%m%d%H")
+            begin = begin.replace(tzinfo=UTC)
+            about["created_at"] = {"$gte": begin, "$lt": begin + timedelta(hours=1)}
+        orders = await self._database["orders"].find(about).sort("number", 1).to_list()
+        return {
+            **person,
+            # The first ones of a busy hour had an email each.
+            "orders": orders if message["kind"] == "new_order" else orders[ALONE:],
+        }
+
+    @property
+    def news(self) -> "NewsData":
+        return NewsData(self._database)
+
+    @property
+    def silent(self) -> "SilentData":
+        return SilentData(self._database)
+
+    async def message_done(self, message_id: UUID, state: str, to: str = "") -> None:
+        """Whom it was for is not kept, except as a fingerprint (013, FR-1241)."""
+        fields: Record = {"state": state, "over_at": datetime.now(UTC) + MESSAGE_KNOWN}
+        if to:
+            fields["to_print"] = SilentData.print_of(to)
+        await self._database["messages"].update_one(
+            {"_id": message_id}, {"$set": fields, "$unset": {"email": 1}}
+        )
 
     async def drop_message(self, message_id: UUID) -> None:
         await self._database["messages"].delete_one({"_id": message_id})
@@ -1156,6 +1412,354 @@ class AccessData:
 
 def _usable(token_hash: bytes, now: datetime) -> Record:
     return {"token_hash": token_hash, "expires_at": {"$gt": now}, "used_at": {"$exists": False}}
+
+
+class NewsData:
+    """What newsletters need beyond one store: sending, reports, and complaints (013, story 7)."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def for_reader(self, message: Record) -> Record | None:
+        """The reader, the newsletter, and what readers know of the store."""
+        store = await self._database["stores"].find_one({"_id": message["on_store"]})
+        here = {"store_id": message["on_store"]}
+        reader = await self._database["readers"].find_one({**here, "_id": message["reader_id"]})
+        if store is None or reader is None or not store.get("public_access"):
+            return None
+        if store.get("closed_for"):
+            return None
+        news = None
+        if "news_id" in message:
+            news = await self._database["newsletters"].find_one({**here, "_id": message["news_id"]})
+        brand = await self._database["brand_profiles"].find_one({**here, "status": "approved"})
+        logo = await self._database["store_images"].find_one(
+            {**here, "kind": "logo", "current": True, "status": "kept"}, {"tone": 1}
+        )
+        return {
+            "store": store,
+            "reader": reader,
+            "news": news,
+            "name": brand["name"] if brand else store["public_name"],
+            "public_name": store["public_name"],
+            "colors": brand["colors"] if brand else {},
+            "logo_tone": logo.get("tone", "mixed") if logo else None,
+        }
+
+    async def send(self, store_id: UUID, news_id: UUID, readers: list[UUID]) -> None:
+        """Puts one message for each reader into the queue, or none. Raises ConditionFailed if it
+        is no draft any more."""
+        now = datetime.now(UTC)
+        change = {"state": "sending", "to": len(readers), "sent_at": now, "updated_at": now}
+        about = {"kind": "news", "on_store": store_id, "news_id": news_id, **_waits("news", now)}
+
+        async def work(session: AsyncClientSession) -> None:
+            draft = {"_id": news_id, "store_id": store_id, "state": "draft"}
+            changed = await self._database["newsletters"].update_one(
+                draft, {"$set": change}, session=session
+            )
+            if changed.matched_count == 0:
+                raise ConditionFailed("newsletters")
+            await self._database["messages"].insert_many(
+                [{"_id": uuid4(), "reader_id": one, **about} for one in readers], session=session
+            )
+
+        await _together(self._database, work)
+
+    async def waiting(self, news: list[UUID]) -> dict[UUID, int]:
+        steps: list[Record] = [
+            {"$match": {"news_id": {"$in": news}, "state": "waiting"}},
+            {"$group": {"_id": "$news_id", "n": {"$sum": 1}}},
+        ]
+        found = await (await self._database["messages"].aggregate(steps)).to_list()
+        return {one["_id"]: one["n"] for one in found}
+
+    async def drop_waiting(self, news_id: UUID) -> None:
+        await self._database["messages"].delete_many({"news_id": news_id, "state": "waiting"})
+
+    async def end(self, reader_id: UUID) -> None:
+        await self._database["readers"].delete_one({"_id": reader_id})
+
+    async def left(self, number: UUID, email: str) -> bool:
+        """The button for leaving that mailboxes show themselves. Only with the right address."""
+        message = await self._database["messages"].find_one(
+            {"_id": number, "to_print": SilentData.print_of(email), "reader_id": {"$exists": True}}
+        )
+        if message:
+            await self.end(message["reader_id"])
+        return message is not None
+
+    async def by_key(self, store_id: UUID, key: str) -> Record | None:
+        return await self._database["readers"].find_one({"store_id": store_id, "stop_key": key})
+
+    async def confirm(self, reader_id: UUID, now: datetime) -> bool:
+        changed = await self._database["readers"].update_one(
+            {"_id": reader_id, "state": "asked"},
+            {"$set": {"state": "reads", "agreed_at": now}, "$unset": {"over_at": 1}},
+        )
+        return changed.modified_count == 1
+
+    async def too_many_complaints(self, store_id: UUID, now: datetime) -> bool:
+        """At least 3, and more than 1 in 1,000, in 30 days. Then this store sends no more."""
+        lately = {"store_id": store_id, "sent_at": {"$gt": now - timedelta(days=30)}}
+        found = await self._database["newsletters"].find(lately).to_list()
+        spam, to = (sum(one.get(name, 0) for one in found) for name in ("spam", "to"))
+        if spam < 3 or spam * 1000 <= to:
+            return False
+        await self.set_state(store_id, "stopped")
+        return True
+
+    async def set_state(self, store_id: UUID, state: Literal["allowed", "stopped"]) -> bool:
+        changed = await self._database["stores"].update_one(
+            {"_id": store_id}, {"$set": {"news": state}}
+        )
+        return changed.matched_count == 1
+
+    async def stores(self) -> list[Record]:
+        """For the operator: which stores may, and which were stopped."""
+        query = {"news": {"$exists": True}}
+        found = await self._database["stores"].find(query, {"public_name": 1, "news": 1}).to_list()
+        return [{"address": one.get("public_name", "?"), "state": one["news"]} for one in found]
+
+
+class SilentData:
+    """Addresses that do not work. Only a fingerprint is kept (013, FR-1223, R7)."""
+
+    LASTS = timedelta(days=180)  # then it is tried again
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    @staticmethod
+    def print_of(email: str) -> bytes:
+        return hashlib.sha256(f"silent address\n{email.strip().lower()}".encode()).digest()
+
+    async def about(self, email: str) -> Record | None:
+        """Why and since when nothing is sent there. None: it works, as far as we know."""
+        query = {
+            "_id": self.print_of(email),
+            "over_at": {"$gt": datetime.now(UTC)},
+            "asked_again": {"$exists": False},
+        }
+        return await self._database["silent_addresses"].find_one(query)
+
+    async def mark(
+        self, email: str, reason: Literal["no_mailbox", "blocked", "refused"], now: datetime
+    ) -> None:
+        fields = {"reason": reason, "since": now, "over_at": now + self.LASTS}
+        await self._database["silent_addresses"].update_one(
+            {"_id": self.print_of(email)},
+            {"$set": fields, "$unset": {"asked_again": 1}},
+            upsert=True,
+        )
+
+    async def works_again(self, email: str, account_id: UUID, now: datetime) -> bool:
+        """The person says so. If it does not, the next report marks it again."""
+        changed = await self._database["silent_addresses"].update_one(
+            {"_id": self.print_of(email)}, {"$set": {"asked_again": now, "account_id": account_id}}
+        )
+        return changed.matched_count == 1
+
+    async def still_blocked(self) -> list[Record]:
+        """Accounts whose address works, as they say, and that the service still blocks."""
+        query = {
+            "reason": "blocked",
+            "account_id": {"$exists": True},
+            "asked_again": {"$exists": False},
+        }
+        found = await self._database["silent_addresses"].find(query).limit(100).to_list()
+        ids = [one["account_id"] for one in found]
+        people = self._database["users"].find({"_id": {"$in": ids}}, {"email": 1})
+        prints = {one["_id"] for one in found}
+        return [
+            {"account_id": one["_id"], "email": one["email"]}
+            for one in await people.to_list()
+            if self.print_of(one["email"]) in prints
+        ]
+
+
+class MailChoiceData:
+    """Who gets emails about a store (013, FR-1225)."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def people(
+        self,
+        store_id: UUID,
+        session: AsyncClientSession | None = None,
+        what: Literal["orders", "stock", "week"] = "orders",
+    ) -> list[UUID]:
+        """The owner, and helpers who can open what it is about, without who does not want it."""
+        store = await self._database["stores"].find_one({"_id": store_id}, session=session)
+        space = store and await self._database["workspaces"].find_one(
+            {"_id": store["workspace_id"]}, session=session
+        )
+        if not space:
+            return []
+        part = "products" if what == "stock" else "orders"
+        query = {"store_id": store_id, "state": "works", part: True}
+        helpers = await self._database["helpers"].find(query, session=session).to_list()
+        chosen = await (
+            self._database["mail_choices"].find({"store_id": store_id}, session=session).to_list()
+        )
+        by_person = {one["user_id"]: one for one in chosen}
+        everybody = [space["owner_id"], *(one["user_id"] for one in helpers if "user_id" in one)]
+        return [one for one in everybody if wants(by_person.get(one), what)]
+
+    async def of(self, store_id: UUID, user_id: UUID) -> Record:
+        """What this person has chosen. Made at the first look, with what holds for everybody."""
+        who = {"store_id": store_id, "user_id": user_id}
+        new: Record = {"_id": uuid4(), "stop_key": secrets.token_hex(16)}
+        new |= {str(name): wanted for name, wanted in AT_FIRST.items()}
+        found = await self._database["mail_choices"].find_one_and_update(
+            who, {"$setOnInsert": new}, upsert=True, return_document=ReturnDocument.AFTER
+        )
+        assert found  # noqa: S101 (it was just made)
+        return dict(found)
+
+    async def choose(self, store_id: UUID, user_id: UUID, wanted: Mapping[str, bool]) -> None:
+        await self.of(store_id, user_id)
+        await self._database["mail_choices"].update_one(
+            {"store_id": store_id, "user_id": user_id}, {"$set": dict(wanted)}
+        )
+
+    async def stop(self, key: str, what: Literal["orders", "stock", "week"]) -> bool:
+        """With the key from an email. It can only switch off. False for an unknown one."""
+        changed = await self._database["mail_choices"].update_one(
+            {"stop_key": key}, {"$set": {what: False}}
+        )
+        return changed.matched_count == 1
+
+    async def ask_for_the_week(self, now: datetime) -> int:
+        """One message for each person who wants it. Safe to repeat on the same day."""
+        asked = 0
+        wanted = await self._database["mail_choices"].find({"week": True}).to_list()
+        for one in wanted:
+            store = await self._database["stores"].find_one(
+                {"_id": one["store_id"], "public_access": True}, {"_id": 1}
+            )
+            if not store or one["user_id"] not in await self.people(one["store_id"], None, "week"):
+                continue
+            about = {"kind": "week", "on_store": one["store_id"], "user_id": one["user_id"]}
+            changed = await self._database["messages"].update_one(
+                {"once": f"week/{one['store_id']}/{one['user_id']}/{now:%Y%m%d}"},
+                {"$setOnInsert": {"_id": uuid4(), **about, **_waits("week", now)}},
+                upsert=True,
+            )
+            asked += changed.upserted_id is not None
+        return asked
+
+
+class MailData:
+    """How sending goes. Only numbers: no address, no person, and no store (013, FR-1221)."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def state(self) -> Record:
+        """What the service said last."""
+        return await self._database["server"].find_one({"_id": "mail"}) or {}
+
+    async def _say(self, change: Record) -> None:
+        change = {**change, "$setOnInsert": {"count": 0}}
+        await self._database["server"].update_one({"_id": "mail"}, change, upsert=True)
+
+    async def heard(self, left: Iterable[tuple[str, int, int, datetime]]) -> None:
+        """What is left of an hour, a day, or a month, as the service counts it."""
+        fields: Record = {}
+        for span, limit, rest, until in left:
+            fields |= {f"{span}_limit": limit, f"{span}_left": rest, f"{span}_until": until}
+        if fields:
+            await self._say({"$set": fields})
+
+    async def pause(self, until: datetime, now: datetime, *, wrong: bool) -> None:
+        fields = {"wait_until": until}
+        if wrong and "wrong_since" not in await self.state():
+            fields["wrong_since"] = now
+        await self._say({"$set": fields})
+
+    async def works(self) -> None:
+        await self._say({"$unset": {"wait_until": 1, "wrong_since": 1}})
+
+    async def used(self, now: datetime) -> tuple[int, int]:
+        """How many went out on this day, and in this month. In UTC, as the service counts."""
+        today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        went = {"$add": [{"$ifNull": ["$sent", 0]}, {"$ifNull": ["$unknown", 0]}]}
+        steps: list[Record] = [
+            {"$match": {"day": {"$gte": today.replace(day=1)}}},
+            {"$group": {"_id": "$day", "went": {"$sum": went}}},
+        ]
+        days = await (await self._database["mail_days"].aggregate(steps)).to_list()
+        found = {one["_id"]: int(one["went"]) for one in days}
+        return found.get(today, 0), sum(found.values())
+
+    async def count(self, kind: str, what: str, now: datetime) -> None:
+        day = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        new = {"day": day, "kind": kind, "over_at": day + timedelta(days=40)}
+        await self._database["mail_days"].update_one(
+            {"_id": f"{day:%Y-%m-%d}/{kind}"},
+            {"$inc": {what: 1}, "$setOnInsert": new},
+            upsert=True,
+        )
+
+    async def reported(
+        self, number: UUID, what: Literal["delivery", "bounce", "spam"], email: str, now: datetime
+    ) -> Record | None:
+        """Each report about a message counts once, and only with the address that it went to."""
+        message = await self._database["messages"].find_one_and_update(
+            {
+                "_id": number,
+                "state": {"$in": ["sent", "unknown"]},
+                "to_print": SilentData.print_of(email),
+                "reports": {"$ne": what},
+            },
+            {"$push": {"reports": what}},
+        )
+        if message:
+            names = {"delivery": "arrived", "bounce": "bounced", "spam": "spam"}
+            await self.count(message["kind"], names[what], now)
+            if "news_id" in message and what != "bounce":
+                await self._database["newsletters"].update_one(
+                    {"_id": message["news_id"]}, {"$inc": {names[what]: 1}}
+                )
+        return message
+
+    async def warn(self, day: datetime | None, month: datetime | None) -> bool:
+        """True only once for each day, and once for each month."""
+        fresh: Record = {}
+        if day:
+            fresh["warned_day"] = day
+        if month:
+            fresh["warned_month"] = month
+        state = await self.state()
+        new = {name: value for name, value in fresh.items() if state.get(name) != value}
+        if new:
+            await self._say({"$set": new})
+        return bool(new)
+
+    async def numbers(self, now: datetime) -> list[Record]:
+        """Of the last 30 days, for each kind of message."""
+        since = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=29)
+        names = ("sent", "arrived", "bounced", "spam", "failed", "unknown")
+        sums = {name: {"$sum": {"$ifNull": [f"${name}", 0]}} for name in names}
+        steps: list[Record] = [
+            {"$match": {"day": {"$gte": since}}},
+            {"$group": {"_id": "$kind", **sums}},
+            {"$sort": {"sent": -1, "_id": 1}},
+        ]
+        found = await (await self._database["mail_days"].aggregate(steps)).to_list()
+        return [{"kind": one.pop("_id"), **one} for one in found]
+
+    async def waiting(self) -> int:
+        return await self._database["messages"].count_documents({"state": "waiting"})
+
+    async def many_bounce(self, now: datetime) -> bool:
+        """More than 5 percent of at least 20 on this day."""
+        today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        days = await self._database["mail_days"].find({"day": today}).to_list()
+        sent = sum(one.get("sent", 0) for one in days)
+        return sent >= 20 and sum(one.get("bounced", 0) for one in days) * 20 > sent
 
 
 class SignUpData:
@@ -1962,6 +2566,10 @@ class TrustData:
     async def add_report(self, store_id: UUID, report: Record, now: datetime) -> None:
         about = {"_id": uuid4(), "on_store": store_id, "created_at": now, "state": "new"}
         await self._database["reports"].insert_one({**report, **about})
+
+    async def is_reported(self, store_id: UUID) -> bool:
+        query = {"on_store": store_id, "state": "new"}
+        return await self._database["reports"].find_one(query) is not None
 
     async def new_reports(self) -> list[tuple[str, list[Record]]]:
         """The address of each store with new reports, and these, the oldest first."""
@@ -4692,6 +5300,51 @@ class LeavingData:
         except DuplicateKeyError as exc:
             raise DuplicateRecord("deletions") from exc
 
+    async def delete_now(
+        self, store_id: UUID, token_hash: bytes, user_id: UUID, now: datetime
+    ) -> bool:
+        """Uses the link up, closes the store, and makes it due. False if the link is over.
+
+        The emails wait in the same change, and go out once everything is deleted.
+        """
+        due = now + timedelta(seconds=5)  # see the caller
+        entry = {"kind": "store", "subject_id": store_id, "state": "waiting"}
+
+        async def work(session: AsyncClientSession) -> bool:
+            query = {**_usable(token_hash, now), "kind": "delete_store", "user_id": user_id}
+            used = await self._database["links"].find_one_and_update(
+                {**query, "on_store": store_id}, {"$set": {"used_at": now}}, session=session
+            )
+            if used is None:
+                return False
+            await self._database["deletions"].update_one(
+                {**entry, "finished_at": {"$exists": False}},
+                {"$set": {"due_at": due}, "$setOnInsert": {"_id": uuid4(), "requested_at": now}},
+                upsert=True,
+                session=session,
+            )
+            await self._close(store_id, "deletion", session)
+            gone = {"_id": uuid4(), "kind": "store_gone", "email": used["email"]}
+            gone |= {"user_id": user_id, "on_store": store_id, **_waits("store_gone", now)}
+            await self._database["messages"].insert_one(gone, session=session)
+            return True
+
+        return await _together(self._database, work)
+
+    async def gone(self, store_id: UUID, now: datetime) -> bool:
+        """Deletes a store that a backup from before has brought back. False if it is not here."""
+        there = await self._database["stores"].find_one({"_id": store_id}, {"_id": 1})
+        entry: Record = {"kind": "store", "subject_id": store_id, "state": "waiting"}
+        await self._database["deletions"].update_one(
+            entry,
+            {"$setOnInsert": {"_id": uuid4(), "requested_at": now, "due_at": now}},
+            upsert=True,
+        )
+        waiting = await self._database["deletions"].find_one(entry)
+        if waiting:
+            await self._delete(waiting)
+        return there is not None
+
     async def withdraw(self, subject_id: UUID) -> bool:
         """The stores stay offline until their owner puts them back. False if it is too late."""
 
@@ -4997,7 +5650,8 @@ class RetentionData:
         return [(StoreData(self._database, one["store_id"]), one["_id"]) for one in found]
 
     async def drop_order_messages(self) -> None:
-        await self._database["messages"].delete_many({"kind": "order_step"})
+        kinds = {"$in": ["order_step", "new_order", "new_orders"]}
+        await self._database["messages"].delete_many({"kind": kinds})
 
     async def forget_shoppers(self, now: datetime) -> int:
         """Removes the shopper's details from old orders. Returns how many it changed."""

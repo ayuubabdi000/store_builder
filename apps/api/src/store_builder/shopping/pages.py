@@ -3,6 +3,7 @@
 They work without JavaScript and load nothing. A store's own design can neither see nor change them.
 """
 
+import asyncio
 import html
 import re
 from dataclasses import replace
@@ -40,9 +41,12 @@ from store_builder.commerce.shop_api import (
 from store_builder.commerce.stock import pieces_of
 from store_builder.commerce.storefront_routes import reviews_at
 from store_builder.core.config import Settings
-from store_builder.core.database import HostedData, Language, Record, StoreData, TrustData
+from store_builder.core.database import HostedData, Language, NewsData, Record, StoreData, TrustData
 from store_builder.core.errors import AppError
 from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
+from store_builder.images.files import as_png
+from store_builder.mail.news import PLACE, ask_reader, is_open
+from store_builder.mail.orders import LOGO
 from store_builder.previews.pages import protected
 from store_builder.shopping import uploads
 from store_builder.shopping.details import Details, read_details
@@ -80,6 +84,9 @@ from store_builder.trust.pages import (
 )
 from store_builder.trust.pages import WORDS as REPORT_WORDS
 
+CURRENT_LOGO: Record = {"kind": "logo", "current": True, "status": "kept"}
+NEWS_KEY = re.compile(r"[0-9a-f]{32}")
+one_logo = asyncio.Semaphore(1)  # drawing needs memory
 MOST_CHANGES_OF_ONE = 60  # a minute, for one visitor, and without the orders
 MOST_NUMBERS_OF_ONE = 10  # payment numbers
 MOST_REQUESTS_OF_ONE = 5  # for help
@@ -202,6 +209,73 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         body = f"<p>{words['often_text']}</p>"
         return shown_page(page(language, name, words["often"], body), 429)
 
+    @router.get(LOGO)
+    async def logo(request: Request) -> Response:
+        """As PNG, because some email programs show no WebP (013, FR-1229)."""
+        store = await open_store(request)
+        found = await store.find_one("store_images", CURRENT_LOGO) if store else None
+        if found is None or "data" not in found:
+            return protected(Response(status_code=404), POLICY)
+        async with one_logo:
+            data = await asyncio.to_thread(as_png, bytes(found["data"]))
+        headers = {"Cache-Control": "public, max-age=86400"}
+        answered = protected(Response(data, media_type="image/png", headers=headers), POLICY)
+        # A mailbox in a browser shows it on another website.
+        answered.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
+        return answered
+
+    async def reader_of(request: Request, key: str) -> tuple[StoreData, Record | None] | None:
+        """Also while the store is closed, because leaving must always work."""
+        host = address.fullmatch(request.headers.get("host", ""))
+        hosted: HostedData = request.app.state.hosted
+        shop = await hosted.any_shop(host[1]) if host else None
+        if shop is None or by_a_script(request) or not NEWS_KEY.fullmatch(key):
+            return None
+        news: NewsData = request.app.state.news
+        return shop[0], await news.by_key(shop[0].store_id, key)
+
+    @router.get(PLACE + "{key}")
+    async def reader(request: Request, key: str) -> Response:
+        """One page for saying yes and for leaving. Opening it changes nothing."""
+        if (found := await reader_of(request, key)) is None:
+            return nothing()
+        store, one = found
+        language = spoken(request, "so" if one and one["words"].endswith("/so") else None)
+        words, (name, _) = WORDS[language], await names(store)
+        title, shop = words["news_title"].format(store=name), html.escape(name)
+        if one is None:
+            return shown_page(page(language, name, title, f"<p>{words['news_over']}</p>"), 410)
+        asked = one["state"] == "asked"
+        says = words["news_ask" if asked else "news_reads"].format(store=shop)
+        do, button = ("yes", words["news_yes"]) if asked else ("stop", words["news_stop"])
+        body = (
+            f'<p>{says}</p><form method="post" action="{PLACE}{key}?lang={language}">'
+            f'<button name="do" value="{do}">{button}</button></form>'
+        )
+        return shown_page(page(language, name, title, body))
+
+    @router.post(PLACE + "{key}")
+    async def reader_says(request: Request, key: str) -> Response:
+        if (found := await reader_of(request, key)) is None:
+            return nothing()
+        store, one = found
+        language = spoken(request, None)
+        words, (name, _) = WORDS[language], await names(store)
+        given = await form_of(request, language, name)
+        if isinstance(given, Response):
+            return given
+        if refused(request, [("form", MOST_CHANGES_OF_ONE, MOST_CHANGES)]):
+            return too_often(language, name)
+        news: NewsData = request.app.state.news
+        says, title = words["news_over"], words["news_title"].format(store=name)
+        if one and given.get("do") == "stop":
+            await news.end(one["_id"])
+            says = words["news_off"]
+        elif one and given.get("do") == "yes" and is_open(settings, await store.about()):
+            await news.confirm(one["_id"], datetime.now(UTC))
+            says = words["news_on"]
+        return shown_page(page(language, name, title, f'<p role="status">{says}</p>'))
+
     @router.get("/-/info")
     async def show(request: Request, product: str = "") -> Response:
         store = await open_store(request)
@@ -270,6 +344,7 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
             about,
             languages(settings),
             remembered=bool(mine),
+            news=is_open(settings, about),
         )
         return shown_page(page(language, name, WORDS[language]["where"], body))
 
@@ -311,6 +386,10 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         details = read_details(given, selling, seen, words)
         details.given["code"] = code[:40]
         details.given["keep"] = "yes" if given.get("keep") == "yes" else ""
+        news = is_open(settings, about)
+        details.given["news"] = "yes" if news and given.get("news") == "yes" else ""
+        if details.given["news"] and not details.given["email"]:
+            details.problems["email"] = words["news_email"]
         if trouble:
             details.problems["code"] = trouble
         elif details.phone and code:
@@ -320,7 +399,7 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         if given.get("do") == "change" or details.problems:
             if given.get("do") == "change":
                 details.problems.clear()
-            body = details_form(details, selling, seen, language, about, spoken_here)
+            body = details_form(details, selling, seen, language, about, spoken_here, news=news)
             status = 422 if details.problems else 200
             return shown_page(page(language, name, words["where"], body), status)
 
@@ -343,6 +422,8 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
                 return too_often(language, name)
             return lead("/cart")  # something was sold in this moment. The cart says what.
         count_person(request, store, "orders")
+        if details.given["news"]:
+            await ask_reader(store, buyer.email, language)
         answered = leading_to(request, store, made)
         if details.given["keep"]:
             keep_details(settings, store, answered, details.given)

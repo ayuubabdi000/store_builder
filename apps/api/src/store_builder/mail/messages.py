@@ -13,8 +13,14 @@ def mail_works(request: Request) -> bool:
     return settings.mail_provider != "off"
 
 
-async def tell(request: Request, kind: str, email: str, user_id: UUID | None = None) -> None:
+async def tell(
+    request: Request,
+    kind: str,
+    email: str,
+    user_id: UUID | None = None,
+    on_store: UUID | None = None,
+) -> None:
     """Nothing is kept while there is no mail service, because nobody would send it."""
     if mail_works(request):
         access: AccessData = request.app.state.access
-        await access.tell(kind, email, user_id)
+        await access.tell(kind, email, user_id, on_store)

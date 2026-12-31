@@ -5,6 +5,7 @@ The Somali ones must be checked by a Somali speaker before they are used for rea
 
 from store_builder.core.database import Language
 from store_builder.mail.base import Letter
+from store_builder.mail.frames import Brand, look, parts_of
 
 KINDS = (
     "confirm",
@@ -37,6 +38,10 @@ KINDS = (
     "credits_1",
     "room",
     "supplier_changed",
+    "delete_store",
+    "store_gone",
+    "gone_for_operator",
+    "amount_low",
 )
 # kind: (subject, text). {link} is a one-time link, and {home} the address of Store Builder.
 TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
@@ -214,6 +219,35 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "An answer about real orders",
             "Hello,\n\nthere is a decision about real orders in one of your stores. You find it "
             "under “Payment and delivery”: {home}/workspaces\n",
+        ),
+        "delete_store": (
+            "Delete a store for good?",
+            "Hello,\n\nyou asked to delete your store “{name}” at once. Nothing has changed yet. "
+            "Open this link to see what would be deleted, and to confirm it.\n\n{link}\n\nThe "
+            "link works once, for 60 minutes, and only while you are signed in. After that, "
+            "nobody can bring the store back.\n\nThis was not you? Then somebody knows your "
+            "password. Your store is safe without this link. Choose a new password now: "
+            "{home}/forgot\n",
+        ),
+        "store_gone": (
+            "Your store is deleted for good",
+            "Hello,\n\nthe store that you wanted to delete is gone, with its products, pictures, "
+            "orders, and receipts. Your account and your other stores have not changed.\n\nOur "
+            "safety copies still hold it for up to 14 days. Nobody uses them for anything else.\n",
+        ),
+        "amount_low": (
+            "Most of your emails are used",
+            "Hello,\n\n80 of 100 emails that your plan at the email service allows are used, for "
+            "this day or this month. The rest is kept for signing in and safety. All others "
+            "wait.\n\nThe numbers: {home}/operator/mail\n\nIf this happens often, choose a "
+            "bigger plan there. Nothing is bought by itself.\n",
+        ),
+        "gone_for_operator": (
+            "A store was deleted at once",
+            "Hello,\n\nan owner has deleted a store at once. You do not have to do anything now. "
+            "Keep this email for 14 days.\n\nOnly if you ever restore an older backup on a new "
+            "server, run this there, so that the store does not come back:\n\n"
+            "python -m store_builder.operator.command gone {number}\n",
         ),
     },
     "so": {
@@ -407,10 +441,157 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "Salaan,\n\nwaxaa la go'aamiyay dalabyada dhabta ah ee mid ka mid ah dukaamadaada. "
             "Waxaad ka heli doontaa “Payment and delivery”: {home}/workspaces\n",
         ),
+        "delete_store": (
+            "Dukaan ma si joogto ah loo tirtiraa?",
+            "Salaan,\n\nwaxaad codsatay in dukaankaaga “{name}” isla markiiba la tirtiro. Weli "
+            "waxba isma beddelin. Fur linkigan si aad u aragto waxa la tirtiri doono, oo aad u "
+            "xaqiijiso.\n\n{link}\n\nLinkigu hal mar ayuu shaqeeyaa, muddo 60 daqiiqo ah, oo "
+            "keliya markaad akoonkaaga ku jirto. Intaas kaddib cidna dukaanka ma soo celin "
+            "karto.\n\nAdigu ma ahayn? Markaa qof ayaa yaqaan furahaaga sirta ah. Linkigan "
+            "la'aantiis dukaankaagu waa badqabaa. Hadda dooro fure cusub: {home}/forgot\n",
+        ),
+        "store_gone": (
+            "Dukaankaagii si joogto ah ayaa loo tirtiray",
+            "Salaan,\n\ndukaankii aad rabtay in la tirtiro wuu baxay, isaga iyo alaabtiisii, "
+            "sawirradiisii, dalabyadiisii, iyo rasiidhadiisii. Akoonkaaga iyo dukaamadaada kale "
+            "isma beddelin.\n\nNuqulladayada badbaadada ayaa weli haya ilaa 14 maalmood. Cidna "
+            "wax kale uma isticmaasho.\n",
+        ),
+        "amount_low": (
+            "Inta badan iimayladaada waa la isticmaalay",
+            "Salaan,\n\n100kii iimayl ee qorshahaagu oggol yahay 80 ayaa la isticmaalay, maalintan "
+            "ama bishan. Inta hartay waxaa loo hayaa soo galista iyo badbaadada. Kuwa kale way "
+            "sugayaan.\n\nLambarrada: {home}/operator/mail\n\nHaddii ay tani badanaa dhacdo, dooro "
+            "qorshe ka weyn. Waxba iskood uma iibsadaan.\n",
+        ),
+        "gone_for_operator": (
+            "Dukaan ayaa isla markiiba la tirtiray",
+            "Salaan,\n\nmilkiile ayaa dukaan isla markiiba tirtiray. Hadda waxba looma baahna "
+            "inaad samayso. Iimaylkan hay 14 maalmood.\n\nKeliya haddii aad waligaa nuqul hore "
+            "ku soo celiso server cusub, halkaas ku socodsii amarkan, si aanu dukaanku u soo "
+            "noqon:\n\npython -m store_builder.operator.command gone {number}\n",
+        ),
+    },
+}
+
+HELLO: dict[Language, str] = {"en": "Hello,", "so": "Salaan,"}
+STOP: dict[Language, str] = {
+    "en": "Do not send me these emails any more: {link}",
+    "so": "Iimayladan ha ii soo dirin mar dambe: {link}",
+}
+STOCK: dict[Language, dict[str, str]] = {
+    "en": {
+        "one": "{store}: 1 product is running out",
+        "more": "{store}: {count} products are running out",
+        "text": "after the last orders, only a few pieces are left of these:",
+        "left": "{count} left",
+        "out": "Sold out",
+        "look": "Look at your stock: {address}",
+        "end": "You get this email because you work with products of {store}. It comes at most "
+        "once a day.",
+    },
+    "so": {
+        "one": "{store}: 1 alaab ayaa dhammaanaysa",
+        "more": "{store}: {count} alaabood ayaa dhammaanaya",
+        "text": "dalabyadii ugu dambeeyay kaddib, kuwan wax yar ayaa ka haray:",
+        "left": "{count} ayaa haray",
+        "out": "Way dhammaatay",
+        "look": "Eeg kaydkaaga: {address}",
+        "end": "Iimaylkan waxaad ku heshay maadaama aad ka shaqayso alaabta {store}. Maalintii "
+        "ugu badnaan hal mar ayuu yimaadaa.",
+    },
+}
+WEEK: dict[Language, dict[str, str]] = {
+    "en": {
+        "subject": "{store}: your last week",
+        "title": "Monday to Sunday",
+        "tests": "Your store takes test orders only, so these are numbers of tests.",
+        "orders": "Orders",
+        "sales": "Sales",
+        "visitors": "Visitors",
+        "best": "Sold most",
+        "before": "{value} (the week before: {before})",
+        "look": "Open your dashboard: {address}",
+        "end": "You get this email because you asked for the week of {store}.",
+    },
+    "so": {
+        "subject": "{store}: toddobaadkaagii la soo dhaafay",
+        "title": "Isniin ilaa Axad",
+        "tests": "Dukaankaagu wuxuu qaataa dalabyo tijaabo ah oo keliya, markaa lambarradani waa "
+        "kuwo tijaabo ah.",
+        "orders": "Dalabyo",
+        "sales": "Iib",
+        "visitors": "Booqdayaal",
+        "best": "Ugu iib badnaa",
+        "before": "{value} (toddobaadkii ka horreeyay: {before})",
+        "look": "Fur shaashaddaada guud: {address}",
+        "end": "Iimaylkan waxaad ku heshay maadaama aad codsatay toddobaadka {store}.",
+    },
+}
+# To readers of a newsletter. A lawyer has to agree before the first one is sent.
+NEWS: dict[Language, dict[str, str]] = {
+    "en": {
+        "confirm_subject": "{store}: do you want its newsletter?",
+        "confirm": "you ticked “Tell me about new things” when you ordered at {store}. Do you want "
+        "these emails? At most 4 a month.",
+        "yes": "Look, and say yes: {address}",
+        "ignore": "If you do not want them, do nothing. Then your address is deleted after 7 days.",
+        "visit": "Visit the store: {address}",
+        "why": "You get this email because you asked {store} for it.",
+        "leave": "No more of them, at once: {link}",
+    },
+    "so": {
+        "confirm_subject": "{store}: ma rabtaa warsidihiisa?",
+        "confirm": "waxaad calaamadisay “Ii sheeg waxyaabaha cusub” markaad wax ka dalbatay "
+        "{store}. Ma rabtaa iimayladan? Bishii ugu badnaan 4.",
+        "yes": "Eeg, oo dheh haa: {address}",
+        "ignore": "Haddii aanad rabin, waxba ha samayn. Ciwaankaaga waxaa la tirtirayaa 7 maalmood "
+        "kaddib.",
+        "visit": "Booqo dukaanka: {address}",
+        "why": "Iimaylkan waxaad ku heshay maadaama aad ka codsatay {store}.",
+        "leave": "Mar dambe ha iman, isla markiiba: {link}",
+    },
+}
+# To owners and helpers, about new orders. Never with anything about the shopper.
+ORDERS: dict[Language, dict[str, str]] = {
+    "en": {
+        "subject": "{store}: new order {number}, {total}",
+        "one": "somebody has ordered in your store. Order {number}:",
+        "total": "Total: {total}",
+        "direct": "The shopper pays you directly, with {service}. Look whether the money has "
+        "arrived before you send anything.",
+        "cash": "The shopper pays in cash, when they get it.",
+        "canceled": "This order is canceled already. You do not have to do anything.",
+        "look": "See the order, and whom it is for: {address}",
+        "one_more": "{store}: 1 more new order",
+        "more": "{store}: {count} more new orders",
+        "many": "many people have ordered in the same hour, so here are the others together.",
+        "line": "Order {number}: {total}",
+        "end": "You get this email because you work with orders of {store}.",
+    },
+    "so": {
+        "subject": "{store}: dalab cusub {number}, {total}",
+        "one": "qof ayaa wax ka dalbaday dukaankaaga. Dalabka {number}:",
+        "total": "Wadarta: {total}",
+        "direct": "Macmiilku si toos ah ayuu lacagta kuugu soo dirayaa, {service}. Hubi in "
+        "lacagtu timid ka hor intaadan waxba dirin.",
+        "cash": "Macmiilku lacag caddaan ah ayuu bixinayaa markuu helo.",
+        "canceled": "Dalabkan mar hore ayaa la joojiyay. Waxba looma baahna inaad samayso.",
+        "look": "Eeg dalabka iyo cidda uu u yahay: {address}",
+        "one_more": "{store}: 1 dalab cusub oo kale",
+        "more": "{store}: {count} dalab cusub oo kale",
+        "many": "dad badan ayaa isla saacaddaas wax dalbaday, markaa kuwa kale waa kuwan oo wada "
+        "jira.",
+        "line": "Dalabka {number}: {total}",
+        "end": "Iimaylkan waxaad ku heshay maadaama aad ka shaqayso dalabyada {store}.",
     },
 }
 
 
-def write(kind: str, language: Language, to: str, link: str, home: str) -> Letter:
+def write(
+    kind: str, language: Language, to: str, link: str, home: str, name: str = "", number: str = ""
+) -> Letter:
     subject, text = TEXTS[language][kind]
-    return Letter(to, subject, text.format(link=link, home=home) + "\nStore Builder\n")
+    said = text.format(link=link, home=home, name=name, number=number)
+    look_of_it = look(parts_of(said, home, language), Brand("Store Builder"), language, subject)
+    return Letter(to, subject, said + "\nStore Builder\n", look_of_it)

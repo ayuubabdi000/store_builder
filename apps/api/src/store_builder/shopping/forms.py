@@ -111,7 +111,9 @@ def details_form(
     known: list[Language],
     *,
     remembered: bool = False,
+    news: bool = False,
 ) -> str:
+    """`news`: whether this store has newsletters that a shopper can ask for."""
     words = WORDS[language]
 
     def price(minor: int) -> str:
@@ -166,6 +168,7 @@ def details_form(
             'type="email" autocomplete="email"',
             254,
         )
+        + (_news_box(details, words) if news else "")
         + _field(
             details,
             "code",
@@ -201,6 +204,15 @@ def details_form(
     )
 
 
+def _news_box(details: Details, words: dict[str, Any]) -> str:
+    """Empty at the beginning. Without it, ordering is just as easy (013, FR-1235)."""
+    ticked = " checked" if details.given.get("news") else ""
+    return (
+        f'<label class="pick"><input type="checkbox" name="news" value="yes"{ticked}>'
+        f"<span>{words['news']} <small>{words['news_help']}</small></span></label>"
+    )
+
+
 def check_page(
     details: Details,
     cart: CartView,
@@ -224,8 +236,9 @@ def check_page(
     hidden = "".join(
         f'<input type="hidden" name="{name}" value="{e(details.given[name])}">' for name in FIELDS
     )
-    if details.given.get("keep"):
-        hidden += '<input type="hidden" name="keep" value="yes">'
+    for name in ("keep", "news"):
+        if details.given.get(name):
+            hidden += f'<input type="hidden" name="{name}" value="yes">'
     alert = f'<p class="problem" role="alert">{words["changed"]}</p>' if changed else ""
     if cart.code_trouble:
         said = trouble_words(cart, words)

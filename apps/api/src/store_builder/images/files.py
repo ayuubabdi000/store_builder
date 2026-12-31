@@ -67,6 +67,16 @@ def clean_logo(data: bytes, most_bytes: int) -> tuple[Image.Image, bytes]:
     return logo, to_webp(logo)
 
 
+def as_png(data: bytes, widest: int = 400) -> bytes:
+    """A small copy of a logo that every email program can show."""
+    with Image.open(io.BytesIO(data)) as opened:
+        picture = opened.convert("RGBA")
+    picture.thumbnail((widest, widest), Image.Resampling.LANCZOS)
+    out = io.BytesIO()
+    picture.save(out, "PNG", optimize=True)
+    return out.getvalue()
+
+
 def check_generated(data: bytes, size: tuple[int, int], most_bytes: int) -> bytes:
     """A file to store, if the model returned a usable picture of the right size."""
     picture = decode(data, most_bytes)

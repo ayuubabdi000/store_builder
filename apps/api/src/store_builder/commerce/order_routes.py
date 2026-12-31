@@ -38,7 +38,7 @@ from store_builder.commerce.order_steps import (
 )
 from store_builder.commerce.orders import OrderLine, code_of, discount_of, order_lines
 from store_builder.commerce.selling import ways
-from store_builder.core.database import LeavingData, Record, StoreData
+from store_builder.core.database import LeavingData, Record, SilentData, StoreData
 from store_builder.core.errors import AppError, not_found
 from store_builder.core.events import new_event
 from store_builder.shopping.links import address_of
@@ -161,6 +161,7 @@ class OwnerOrder(Strict):
 class OneOrder(OwnerOrder):
     # Other orders with the same payment number. One payment may have been used twice.
     same_reference: list[int]
+    mail_silent: bool  # our emails do not reach this shopper, so the owner has to call
 
 
 class Waiting(Strict):
@@ -383,7 +384,7 @@ async def search(body: Search, workspace: Workspace) -> OrderList:
 
 
 @router.get("/{number}")
-async def one(number: int, workspace: Workspace) -> OneOrder:
+async def one(number: int, workspace: Workspace, request: Request) -> OneOrder:
     store = workspace.store
     order = await store.find_one("orders", {"number": number})
     if order is None:
@@ -397,7 +398,12 @@ async def one(number: int, workspace: Workspace) -> OneOrder:
     if seen.real and (reference := seen.real.payment.reference):
         query = {"payment.reference": reference, "number": {"$ne": number}}
         same = await store.find("orders", query, sort=[("number", 1)], limit=10)
-    return OneOrder(**dict(seen), same_reference=[each["number"] for each in same])
+    silent: SilentData = request.app.state.silent
+    return OneOrder(
+        **dict(seen),
+        same_reference=[each["number"] for each in same],
+        mail_silent=bool(seen.customer_email and await silent.about(seen.customer_email)),
+    )
 
 
 @router.get("/{number}/photos/{photo_id}")

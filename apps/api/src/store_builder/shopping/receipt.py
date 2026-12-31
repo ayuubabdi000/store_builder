@@ -86,14 +86,9 @@ def day_of(at: datetime) -> str:
     return at.strftime("%Y-%m-%d")
 
 
-def paper(receipt: Record, language: Language, *, alone: bool = False) -> str:
-    """One receipt, as it is shown, printed, and put into the owner's file."""
-    words, currency = WORDS[language], receipt["currency"]
-    back = receipt["kind"] == "back"
-
-    def row(name: str, value: str) -> str:
-        return f"<tr><th scope=row colspan=2>{e(name)}</th><td>{e(value)}</td></tr>"
-
+def facts_of(receipt: Record, language: Language) -> list[tuple[str, str]]:
+    """Who, when, and for what. Those without a value are left out."""
+    words = WORDS[language]
     seller, company = receipt["seller"], receipt.get("company")
     facts = [
         (words["date"], day_of(receipt["at"])),
@@ -104,7 +99,41 @@ def paper(receipt: Record, language: Language, *, alone: bool = False) -> str:
     if company:
         facts.append((words["buyer"], company["name"]))
         facts.append((words["tax_number"], company["number"]))
-    top = "".join(f"<div><dt>{e(n)}</dt><dd>{e(v)}</dd></div>" for n, v in facts if v)
+    return [(name, value) for name, value in facts if value]
+
+
+def sums_of(receipt: Record, language: Language) -> tuple[list[tuple[str, str]], tuple[str, str]]:
+    """What comes below the products, and the total. The page and the email use the same ones."""
+    words, currency = WORDS[language], receipt["currency"]
+    back = receipt["kind"] == "back"
+    found = []
+    if code := receipt.get("code"):
+        less = f"{MINUS}{money(receipt['discount_minor'], currency)}"
+        found.append((f"{words['discount']} {code}", less))
+    if not back:
+        found.append((words["delivery"], money(receipt["delivery_minor"], currency)))
+    for one in receipt["taxes"]:
+        if one["rate"]:
+            name = words["tax"].format(rate=percent(one["rate"]))
+            found.append((name, money(one["tax_minor"], currency)))
+        else:
+            found.append((words["tax_free_sum"], money(one["amount_minor"], currency)))
+    if missing := receipt.get("missing_minor"):
+        found.append((words["missing"], money(missing, currency)))
+    total = (words["total_back" if back else "total"], money(receipt["total_minor"], currency))
+    return found, total
+
+
+def paper(receipt: Record, language: Language, *, alone: bool = False) -> str:
+    """One receipt, as it is shown, printed, and put into the owner's file."""
+    words, currency = WORDS[language], receipt["currency"]
+    back = receipt["kind"] == "back"
+
+    def row(name: str, value: str) -> str:
+        return f"<tr><th scope=row colspan=2>{e(name)}</th><td>{e(value)}</td></tr>"
+
+    facts = facts_of(receipt, language)
+    top = "".join(f"<div><dt>{e(n)}</dt><dd>{e(v)}</dd></div>" for n, v in facts)
     lines = ""
     for one in receipt["lines"]:
         name = f"{one['name']} ({one['label']})" if one["label"] else one["name"]
@@ -114,22 +143,8 @@ def paper(receipt: Record, language: Language, *, alone: bool = False) -> str:
             f"<td>{one['quantity']} {TIMES} {e(money(one['unit_minor'], currency))}</td>"
             f"<td>{e(money(one['total_minor'], currency))}</td></tr>"
         )
-    sums = ""
-    if code := receipt.get("code"):
-        less = f"{MINUS}{money(receipt['discount_minor'], currency)}"
-        sums += row(f"{words['discount']} {code}", less)
-    if not back:
-        sums += row(words["delivery"], money(receipt["delivery_minor"], currency))
-    taxes = ""
-    for one in receipt["taxes"]:
-        if one["rate"]:
-            taxes += row(words["tax"].format(rate=percent(one["rate"])),
-                         money(one["tax_minor"], currency))  # fmt: skip
-        else:
-            taxes += row(words["tax_free_sum"], money(one["amount_minor"], currency))
-    if missing := receipt.get("missing_minor"):
-        taxes += row(words["missing"], money(missing, currency))
-    total = row(words["total_back" if back else "total"], money(receipt["total_minor"], currency))
+    others, last = sums_of(receipt, language)
+    sums, total = "".join(row(*one) for one in others), row(*last)
     head = "" if back else (
         f"<thead><tr><th scope=col colspan=2>{words['product']}</th>"
         f"<th scope=col>{words['price']}</th></tr></thead>"
@@ -140,7 +155,7 @@ def paper(receipt: Record, language: Language, *, alone: bool = False) -> str:
     top = f"{'' if alone else f'<h2>{title}</h2>'}{of}<dl>{top}</dl>"
     return (
         f'<section class="paper" aria-label="{title}">{top}'
-        f"<table>{head}<tbody>{lines}{sums}{taxes}</tbody><tfoot>{total}</tfoot></table>"
+        f"<table>{head}<tbody>{lines}{sums}</tbody><tfoot>{total}</tfoot></table>"
         f'<p>{words["paid_with"]}: {e(with_)}</p><p class="soft">{words["by"]}</p></section>'
     )
 

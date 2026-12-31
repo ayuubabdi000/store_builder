@@ -38,6 +38,18 @@ WORDS: dict[Language, dict[str, Any]] = {
         "address_help": "Not needed if you collect it",
         "email": "Email",
         "email_help": "Only if you want, for messages about your order",
+        "news": "Tell me about new things from this store",
+        "news_help": "By email, at most 4 a month. We ask you once more by email, and you can stop "
+        "at any time.",
+        "news_email": "Write your email address, or do not choose the news.",
+        "news_title": "News from {store}",
+        "news_ask": "Do you want emails about new things from {store}? At most 4 a month.",
+        "news_yes": "Yes, send them to me",
+        "news_on": "Thank you. You get the next one.",
+        "news_reads": "You get emails about new things from {store}.",
+        "news_stop": "Stop them now",
+        "news_off": "Done. You get no more of them, and your address is deleted here.",
+        "news_over": "This link does not work any more. You get no emails about new things.",
         "keep_details": "Remember my details on this device",
         "keep_help": "For your next order in this store, for up to 180 days. Do not choose it on a "
         "device that others use too.",
@@ -284,6 +296,20 @@ WORDS: dict[Language, dict[str, Any]] = {
         "address_help": "Looma baahna haddii aad adigu soo qaadato",
         "email": "Iimayl",
         "email_help": "Haddii aad rabto oo keliya, fariimo ku saabsan dalabkaaga",
+        "news": "Ii sheeg waxyaabaha cusub ee dukaankan",
+        "news_help": "Iimayl ahaan, bishii ugu badnaan 4. Mar kale ayaan iimayl kugu weydiin, "
+        "goor kastana waad joojin kartaa.",
+        "news_email": "Qor ciwaanka iimaylkaaga, ama ha dooran wararka.",
+        "news_title": "Wararka {store}",
+        "news_ask": "Ma rabtaa iimaylo ku saabsan waxyaabaha cusub ee {store}? Bishii ugu "
+        "badnaan 4.",
+        "news_yes": "Haa, ii soo dir",
+        "news_on": "Mahadsanid. Ka xiga waad heli doontaa.",
+        "news_reads": "Waxaad heshaa iimaylo ku saabsan waxyaabaha cusub ee {store}.",
+        "news_stop": "Hadda jooji",
+        "news_off": "Waa la sameeyay. Mar dambe kuuma imanayaan, ciwaankaagana halkan waa laga "
+        "tirtiray.",
+        "news_over": "Linkigan mar dambe ma shaqeeyo. Iimaylo ku saabsan waxyaabo cusub ma heshid.",
         "keep_details": "Ku xasuuso faahfaahintayda qalabkan",
         "keep_help": "Dalabkaaga xiga ee dukaankan, ilaa 180 maalmood. Ha dooran haddii dad kale "
         "ay isticmaalaan qalabkan.",
