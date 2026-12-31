@@ -1037,3 +1037,5 @@ The new pages for owners themselves are only in English for now, like all their 
 | 861 | Shop by category | Ku raadi nooca | |
 | 862 | About us | Nagu saabsan | |
 | 863 | More (a group for products that fit in no other) | Kuwa kale | |
+| 864 | (Privacy page, draft) From your own photos and your logo we take out everything that is hidden in the file, such as the place and the time, before we keep them. We also keep the day on which you said that you may use them. | Sawirradaada iyo astaantaada, intaanan kaydin, waxaan ka saarnaa wax kasta oo faylka ku qarsoon, sida goobta iyo waqtiga. Waxaan sidoo kale haynaa maalinta aad sheegtay inaad isticmaali karto. | |
+| 865 | (Privacy page, draft) Only if you say yes: Cloudflare also gets smaller copies of your own photos, to suggest names for them. | Haddii aad haa tiraahdo oo keliya: Cloudflare waxay sidoo kale heshaa nuqullo yaryar oo sawirradaada ah, si ay magacyo ugu soo jeediso. | |

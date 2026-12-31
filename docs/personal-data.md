@@ -1,6 +1,6 @@
 # Personal Data in Store Builder
 
-**Checked against the code on 2026-12-27, and for suppliers and costs on 2026-12-30.** This is the list behind the privacy page. The lawyer needs it, and article 19 of Somalia's
+**Checked against the code on 2026-12-27, for suppliers and costs on 2026-12-30, and for photos and logos of owners on 2026-12-31.** This is the list behind the privacy page. The lawyer needs it, and article 19 of Somalia's
 Data Protection Act asks for the list of services.
 
 ## What is kept
@@ -18,6 +18,9 @@ Data Protection Act asks for the list of services.
 | Messages that wait to be sent: address and kind, never the link | Owners | Sending them | 3 days |
 | Messages about an order that wait: only which order and step | Shoppers | Sending them | 3 days |
 | Briefs, plans, brands, products, pictures, wishes for changes | Owners | The store itself | Until the store is deleted |
+| Photos and logos that owners bring in. **Drawn again before they are kept, so the place, the time, and everything else hidden in the file is gone.** What can be seen stays, and a person can be in it. Kept with it: who added it, and a fingerprint that finds the same photo again. | Owners, helpers, and whoever is in a photo | The store itself. **Public** once the product is sold in a published store, and the logo with the next version. A photo without an approved product is seen by no shopper. | Until the store is deleted, or until the photo is removed and no version of the store shows it |
+| That the owner may use the photos that they bring in: who said it, and the day | Owners | Proof | Until the store is deleted |
+| That photos may go to the AI for suggestions, and since when | Owners | Nothing is sent without this yes | Until the owner takes it back, or the store is deleted |
 | Name, email address, and phone of a store's contact page | Owners | **Public**, so that shoppers know who is behind a store. If the owner writes nothing, publishing uses the store's name and the account's email address, and the page says so before | Until it is changed, or the store is deleted |
 | Name and email address of a test order | Shoppers | For the owner of that store | 30 days, or earlier if the owner deletes them |
 | Name, phone number, address, and email address (if given) of a real order | Shoppers | So that the owner can deliver and call | 30 days after the order has ended, or earlier if the owner deletes them then. 180 days at most if it never ends. |
@@ -64,6 +67,7 @@ Every night everything is copied. Copies are deleted after 14 days.
 | Hostinger (more servers, **off until you switch it on**) | The published stores that run there, and what a page of them needs. **No database, no backup, no orders kept, no key, and no email address.** When a server is ordered: its size, place, and a name without meaning, such as `sb-` and a number. | **The place that you allow in your limits** | **Open**, the same as above |
 | AI service for texts | Briefs, brands, products, wishes. No email addresses, no shoppers. | **Open: the service is not decided** | **Open** |
 | Cloudflare (pictures) | A description of a picture, or a picture to change | Several countries | **Open** |
+| Cloudflare (names from photos, **off until you switch it on**) | A smaller copy of an owner's photo without hidden details, and the names of the store's categories. **Only after the owner's yes.** No name, no store, no price. Cloudflare says that it [neither keeps nor learns from it](https://developers.cloudflare.com/workers-ai/platform/data-usage/). | Several countries | **Open**, the same as above |
 | API.SH (product search), which asks Alibaba, and 1688 about products that a store already has | Search words, or a photo by a secret link. Once a week, the numbers of products whose prices are looked at again. Never whose they are. | **Not known** | **Open** |
 | ExchangeRate-API (exchange rates) | Only the internet address of the server, once a day. **Nothing about anybody.** | **Not known** | Not needed for personal data |
 | Email service | Address and text of a message | **Open: not decided** | **Open** |
@@ -80,3 +84,4 @@ Card numbers, PINs, codes of payment services, dates of birth, identity papers, 
 2. Whether you must register with the Authority and name a data protection officer (articles 32 and 34).
 3. Whether each owner is responsible for the shoppers of their store, and what must be agreed between you and them (article 19).
 4. How long logs may be kept.
+5. Photos in which a person can be recognized: whether the owner's word that they may use them is enough.

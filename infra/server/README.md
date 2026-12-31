@@ -152,6 +152,16 @@ If your server was installed before stores could be published on it, do this fir
   IMAGE_MODEL_TOKEN=<your Workers AI token>
   ```
 
+- **Names from owners' photos**: owners who sell already can let an AI suggest names, texts, and categories for their photos. It is off
+  until you add this line, save, and press **Deploy**. It uses the account and the token of "Pictures from Cloudflare" above, so set those
+  lines first. Pictures and names share the daily amount of the free plan: a photo needs about 36 of 10,000 neurons, so at most about 280
+  photos a day for all stores together. After that, owners type the names themselves. Each owner is asked before the first photo is sent.
+  Before you switch it on, the privacy page must name it (`docs/personal-data.md`).
+
+  ```text
+  SEEING_MODEL_PROVIDER=cloudflare
+  ```
+
 - **Pictures from Kaggle**: each new session has another address. Put the new `IMAGE_MODEL_URL` in **Environment**, save, and press
   **Deploy**. Its text model is refused on a real server, because its license forbids any business.
 - **Credits**: a product search on the server uses real API.SH credits.
