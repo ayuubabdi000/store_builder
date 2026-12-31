@@ -490,6 +490,23 @@
         }
       ],
       "default": null
+    },
+    "look": {
+      "anyOf": [
+        {
+          "enum": [
+            "strong",
+            "soft",
+            "calm"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Look"
     }
   },
   "required": [

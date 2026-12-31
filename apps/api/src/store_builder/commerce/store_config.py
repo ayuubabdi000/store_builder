@@ -66,6 +66,9 @@ class Picture(Strict):
     alt: Phrase
 
 
+LookName = Literal["strong", "soft", "calm"]
+
+
 class Logo(Strict):
     """In place of the name at the top. Its text for screen readers is the name."""
 
@@ -120,6 +123,8 @@ class StoreConfig(Strict):
     listed: bool = False  # whether search engines may show it. Never for a test store.
     # Left out completely if there is none, as in all settings from before (012, FR-1129).
     logo: Logo | None = Field(default=None, exclude_if=lambda logo: logo is None)
+    # One of three ready-made looks. Without one, it is the standard design. The same holds for it.
+    look: LookName | None = Field(default=None, exclude_if=lambda look: look is None)
 
 
 def _members(collection: Collection, products: Sequence[Record]) -> set[UUID]:
@@ -222,6 +227,7 @@ def with_choices(settings: StoreConfig, about: Record) -> StoreConfig:
         "listed": listed,
         "pages": pages,
         "navigation": menu,
+        "look": about.get("look"),
     }
     return settings.model_copy(update=changes)
 
