@@ -89,17 +89,17 @@ description: "Tasks for I Already Sell"
 
 **Goal**: the owner types only prices. **Independent test**: 10 photos with the pretend AI.
 
-- [ ] T942 [P] [US2] Write tests for recorded answers in `TESTS/unit/test_seeing.py`, for words that must not come through in `TESTS/unit/test_photo_words.py`, and for 1, 5, 6, and 30 photos and 3 of 7 that did not arrive in `TESTS/integration/test_photo_credits.py` · FR-1116, FR-1117, FR-1121
-- [ ] T943 [US2] Build `API/models_gateway/seeing.py` with `off`, `stand_in`, and `cloudflare`, the setting `SEEING_MODEL_PROVIDER` in `API/core/config.py`, and its line in `README.md` · FR-1116 · *After* T942 · *Then*: `stand_in` is refused on a real website, and tests can't reach a real address
-- [ ] T944 [US2] Build the job `suggest_from_photos` in `API/own/suggesting.py` and `API/agents/product.py`, with DM `stores.photos_to_ai`, `photo_drafts.suggested`, and `photo_drafts.looked`, its price in `API/credits/{prices,costs}.py`, and only for what arrived · FR-1116 to FR-1118, FR-1121 · *After* T928, T943 · *Then*: typed words win, no price is ever written, and photos go nowhere without the owner's yes
-- [ ] T945 [US2] **Needs the owner's yes**: try 40 photos of invented goods once with the real service, on the free plan, and prepare a page in `docs/scores/` for a person to judge the names · SC-1103, SC-1104, SC-1109 · *After* T944 · *Then*: the form of the request and the real use are known. The price of 1 credit for 5 photos is confirmed, or asked about again.
-- [ ] T946 [US2] Show the suggestions in `PAGES/own/products/`: the question before the first time, price, progress, "Suggested by the AI. Please check it.", and what to do when it does not work · FR-1116, FR-1118, FR-1121 · *After* T931, T944
+- [x] T942 [P] [US2] Write tests for recorded answers in `TESTS/unit/test_seeing.py`, for words that must not come through in `TESTS/unit/test_photo_words.py`, and for 1, 5, 6, and 30 photos and 3 of 7 that did not arrive in `TESTS/integration/test_photo_credits.py` · FR-1116, FR-1117, FR-1121
+- [x] T943 [US2] Build `API/models_gateway/seeing.py` with `off`, `stand_in`, and `cloudflare`, the setting `SEEING_MODEL_PROVIDER` in `API/core/config.py`, and its line in `README.md` · FR-1116 · *After* T942 · *Then*: `stand_in` is refused on a real website, and tests can't reach a real address
+- [x] T944 [US2] Build the job `suggest_from_photos` in `API/own/suggesting.py` and `API/agents/product.py`, with DM `stores.photos_to_ai`, `photo_drafts.suggested`, and `photo_drafts.looked`, its price in `API/credits/{prices,costs}.py`, and only for what arrived · FR-1116 to FR-1118, FR-1121 · *After* T928, T943 · *Then*: typed words win, no price is ever written, and photos go nowhere without the owner's yes
+- [x] T945 [US2] **Needs the owner's yes**: try 40 photos of invented goods once with the real service, on the free plan, and prepare a page in `docs/scores/` for a person to judge the names · SC-1103, SC-1104, SC-1109 · *After* T944 · *Then*: the form of the request and the real use are known. The price of 1 credit for 5 photos is confirmed, or asked about again. **Done on 2026-12-31** with 39 photos (`experiments/photos/run.py`). The owner counts 32 or more as good, so SC-1103 is reached. 1 credit for 5 photos holds.
+- [x] T946 [US2] Show the suggestions in `PAGES/own/products/`: the question before the first time, price, progress, "Suggested by the AI. Please check it.", and what to do when it does not work · FR-1116, FR-1118, FR-1121 · *After* T931, T944
 
 **Checkpoint**: can go to GitHub. It stays switched off on the server until T945 is good enough.
 
 ## Phase 9: Final checks
 
-- [ ] T947 Put all new words into `APP/texts/en.ts` and `APP/texts/so.ts`, and the Somali ones into `docs/somali-texts.md` · FR-1130 · *After* T946 · *Then*: Somali stays off until a speaker has approved it
+- [x] T947 Put all new words into `APP/texts/en.ts` and `APP/texts/so.ts`, and the Somali ones into `docs/somali-texts.md` · FR-1130 · *After* T946 · *Then*: Somali stays off until a speaker has approved it
 - [ ] T948 [P] Write `tests/e2e/own.spec.ts` for a phone: the whole way, a logo, and "I have an idea" as before, and add the new pages to `tests/e2e/accessibility.spec.ts` · SC-1102, SC-1108 · *After* T946 · *Then*: GitHub runs it, and not this computer
 - [ ] T949 [P] Add photos and logos to `docs/personal-data.md`, the example text for the privacy page in `APP/texts/legal/` for the lawyer, and the new setting to `infra/server/README.md` · FR-1116, FR-1128 · *After* T943
 - [ ] T950 Remove each guard named in `plan.md` once, and see that a test fails · FR-1115 to FR-1118, FR-1121, FR-1128 · *After* T946

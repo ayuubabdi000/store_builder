@@ -7,7 +7,7 @@ All under `/api/v1/workspaces/{id}`, unless it says something else. **H** means 
 | Call | Does |
 |------|------|
 | `POST /workspaces` | Also takes `way`: `own` or `idea`. Without it: `idea`. |
-| `GET /own` | `way`, `next` (`business`, `products`, `selling`, or `look`), the business, the logo with its colors, other colors to choose from, `look`, `photos_allowed`, `photos_to_ai`, and `needs_plan`. `can_suggest` follows with the suggestions. |
+| `GET /own` | `way`, `next` (`business`, `products`, `selling`, or `look`), the business, the logo with its colors, other colors to choose from, `look`, `photos_allowed`, `photos_to_ai`, and `needs_plan`. `GET /photo-drafts` also has `can_suggest` and `to_look_at`. |
 | `PUT /own/way` | Changes the way. Nothing that was entered changes. 409 `store_exists` once there is a version, and `job_running` while there is work. |
 | `PUT /own/business` | `name`, `what`, `phone`, `whatsapp`, `country`, `currency`, `color`. Saves the brief, the contact, and the brand, and approves the brand, because all words are the owner's. 422 names each wrong field. 409 `other_way` in a store that began with an idea. |
 | `PUT /own/look` | One of the three |
@@ -25,7 +25,7 @@ All under `/api/v1/workspaces/{id}`, unless it says something else. **H** means 
 | `POST /photo-drafts/join` **H** | Puts drafts together into the first one. Its words stay, and empty ones are taken from the others. |
 | `POST /photo-drafts/{draft}/split` **H** | One photo becomes a draft again |
 | `DELETE /photo-drafts/{draft}` **H** | With its photos |
-| `POST /photo-drafts/suggest` | Starts the AI, with the number of photos and the price that were shown |
+| `POST /photo-drafts/suggest` | Starts the AI, with the number of `photos` and the price that were shown. 409 `seeing_off`, `photos_not_shared`, or `draft_changed` if the number is another one by now. |
 | `POST /photo-drafts/finish` **H** | Turns all drafts into products that wait. 409 `drafts_incomplete` says how many. Then today's `POST /catalog/approve` follows. |
 | `POST /products/{product}/photos?id=` **H** | The body is one photo. The first one replaces the placeholder. |
 

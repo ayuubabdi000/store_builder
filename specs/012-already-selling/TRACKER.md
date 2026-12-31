@@ -1,6 +1,6 @@
 # Tracker: I Already Sell
 
-**Last changed**: 2026-12-31 | **State**: 🔨 the owner approved everything on 2026-12-31. Steps 1 to 5 are built. Visitors find the way, and it works without AI. Next: suggestions from photos.
+**Last changed**: 2026-12-31 | **State**: 🔨 the owner approved everything on 2026-12-31. Steps 1 to 6 are built, and the AI that sees photos has passed its real try. It stays off on the server until you set it. Next: the final checks.
 
 ⬜ not begun | 🔨 in work | ✅ built, server tests green, pages not tried in a browser here | 🙋 needs you
 
@@ -15,15 +15,15 @@
 | 3. Many photos become products | ✅ | 5 of 5 | Names typed by hand. The pages "Your business" and "Your products" work. |
 | 4. Looks, and a store without AI | ✅ | 7 of 7 | Strong, soft, and calm. Making and renewing the store is free and asks no AI. |
 | 5. The question on the front page | ✅ | 3 of 3 | From here on, visitors find the way. Everybody presses one button more than before. |
-| 6. Suggestions from photos | ⬜ | 0 of 5 | One real try needs your yes (T945) |
-| Final checks | ⬜ | 0 of 6 | |
+| 6. Suggestions from photos | ✅ | 5 of 5 | Really tried on 2026-12-31, and the names are good enough for you |
+| Final checks | 🔨 | 1 of 6 | The Somali texts wait for a speaker: 859 to 863 in `docs/somali-texts.md` |
 
 ## Proven or Not
 
 | Question | Answer |
 |----------|--------|
-| Can our AI service see photos? | Cloudflare says so. **Not tried yet.** |
-| Does it name goods well? | **Not known** (T945) |
-| Is 1 credit for 5 photos right? | Only estimated: 13 percent of what it brings in (T945) |
+| Can our AI service see photos? | Yes, seen on 2026-12-31 (research.md, R2) |
+| Does it name goods well? | Yes, for you: 32 or more of 39 are good (SC-1103). Real phone photos were not tried. |
+| Is 1 credit for 5 photos right? | Yes: measured at 20 percent of what it brings in, and 30 is the limit |
 | Does every store show its logo? | A store with a design by AI that changed the top of its pages keeps that design, and may then not show the logo. **Not solved yet.** |
 | Is somebody online within 15 minutes? | **Not known.** It needs five people who sell already (SC-1101). |

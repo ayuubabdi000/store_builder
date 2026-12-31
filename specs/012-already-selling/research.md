@@ -10,7 +10,7 @@ Read on 2026-12-31 in our own code and on public pages. **No AI was asked, and n
 | [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/), which already makes our pictures | Yes: Gemma 4 26B is listed with "Vision" | Yes: [no training, and nothing kept](https://developers.cloudflare.com/workers-ai/platform/data-usage/) |
 
 - **Decision**: Gemma 4 26B at Cloudflare. No new service, account, or key. It isn't on Cloudflare's [list of models](https://developers.cloudflare.com/workers-ai/platform/pricing/) that need a paid plan, so it fits "free plan only".
-- **Not known yet**: how well it names goods, and the exact form in which a photo is sent, because the model's page shows only texts. **One real try settles both, and needs the owner's yes** (R9).
+- **Not known yet**: how well it names goods, and the exact form in which a photo is sent, because the model's page shows only texts. **One real try settles both, and needs the owner's yes** (R9). The program sends the photo as `image_url` in the usual form of OpenAI-like services. Cloudflare's pages did not show this for this model.
 - **Refused**: Llama 3.2 Vision (older, and its answers cost more than twice as much), Mistral Small 3.1 (two to three and a half times dearer), and a new service with its own contract.
 
 ## R2. What one photo costs
@@ -19,6 +19,20 @@ Read on 2026-12-31 in our own code and on public pages. **No AI was asked, and n
 - **Estimate, not measured**: about 1,000 tokens in and 500 out for one photo. That is about 23 neurons, or 0.025 US cents if it were paid.
 - The free amount is 10,000 neurons a day **for all stores together, and pictures use the same amount** (104 for each). So about 400 photos a day if nobody makes pictures. After that, suggestions stop until 00:00 UTC, and owners type.
 - One credit brings 1 cent. Five photos would cost about 0.13 cents, which is 13 percent. SC-1109 allows 30. **So 1 credit for 5 photos holds, unless the real use is more than twice the estimate.**
+
+**Measured on 2026-12-31 (T945)**, with 39 photos of invented goods that an AI had drawn, one look at each:
+
+| Question | Answer |
+|----------|--------|
+| Does the photo arrive in the form that the program sends? | Yes, at the first try |
+| Tokens for one photo | 575 in and 1,120 out on average. It thinks before it answers. |
+| Neurons for one photo | 36, and not 23. So about 280 photos a day for all stores, and fewer with pictures. |
+| Does 1 credit for 5 photos hold? | Yes: 0.2 cents, which is 20 percent. The limit is 30. |
+| Time for one photo | About 13 seconds, so 30 photos take about 7 minutes |
+| No usable answer | 2 of 39: it thought until its limit. The program asks again, which this try did not. |
+| Something that is not for sale | All 3 were recognized. A wall clock was wrongly called not clear as well. |
+
+The owner judged the names on `docs/scores/photos-2026-12-31/names.html`: 32 or more are good. The 9th look was cut off by a mistake of Claude and asked again, so the 40th photo was left out. Real phone photos were not tried.
 
 ## R3. Where drafts live
 
@@ -71,4 +85,4 @@ Three places ask for a business plan or the AI today: the currency, arranging th
 
 ## R9. What must be tried for real
 
-40 photos of invented goods, for SC-1103, SC-1104, and SC-1109: about 1,000 neurons of the free 10,000 of one day. **It costs no money on the free plan, but needs the owner's yes and their key in the settings.** The photos are pictures of invented products, without people. A person judges the names, and not Claude alone.
+40 photos of invented goods, for SC-1103, SC-1104, and SC-1109: about 900 neurons of the free 10,000 of one day. Making the 40 pictures of invented goods first needs about 4,200 more. **It costs no money on the free plan, but needs the owner's yes and their key in the settings.** The photos are pictures of invented products, without people. A person judges the names, and not Claude alone.

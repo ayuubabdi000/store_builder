@@ -1023,3 +1023,17 @@ Also new: the problems `payment_seen` and `payments_away` in `apps/workspace/src
 | 856 | The pages of your store are only in English for now. | Bogagga dukaankaaga hadda waxay ku qoran yihiin Ingiriisi oo keliya. | |
 | 857 | Show | Muuji | |
 | 858 | Hide | Qari | |
+
+## Owners who sell already
+
+859 is in the lists of prices and credits: the AI suggests names from photos, and the price counts for each 5 photos.
+Shoppers see 860 to 863 as headings in a store that was made without AI, if its owner chose Somali.
+The new pages for owners themselves are only in English for now, like all their other pages.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 859 | Names from your photos, for each 5 | Magacyo laga soo saaro sawirradaada, 5-tiiba mar | |
+| 860 | Our products | Alaabtayada | |
+| 861 | Shop by category | Ku raadi nooca | |
+| 862 | About us | Nagu saabsan | |
+| 863 | More (a group for products that fit in no other) | Kuwa kale | |
