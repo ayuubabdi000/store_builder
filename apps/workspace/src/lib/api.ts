@@ -468,6 +468,7 @@ export type Product = ProductContent & {
   held: boolean; // kept from shoppers, because of our rules
   notes: string[];
   image_id: string | null;
+  number: string | null; // the owner's own, from a table
   /** Helpers only get what they need for pictures. */
   private: ((Supplier | object) & { photo_url: string | null; photo_rights_confirmed: boolean }) | null;
   costs: Costs | null; // nothing for helpers
@@ -546,6 +547,7 @@ export type StoreImage = {
   height: number;
   is_example: boolean;
   from_supplier: boolean;
+  own: boolean; // the owner or a helper brought it in
 };
 
 export type ImagePlace = {
@@ -561,7 +563,15 @@ export type ImagePlace = {
   supplier_photo: boolean;
 };
 
-export type StoreImages = { available: boolean; ready: boolean; places: ImagePlace[] };
+export type Logo = { id: string; width: number; height: number; colors: string[] };
+
+export type StoreImages = {
+  available: boolean;
+  ready: boolean; // a brand is needed for the AI
+  photos_allowed: boolean; // the owner has said that they may use the photos they bring in
+  left: number; // how many more pictures fit
+  places: ImagePlace[];
+};
 
 export type StoreState = {
   created: boolean;

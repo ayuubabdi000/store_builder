@@ -16,6 +16,7 @@
   --tint: light-dark(#e9f4f2, #102329);
 
   /* Lines */
+  --light-and-dark: linear-gradient(100deg, #ffffff 60%, #1d2320 60%); /* both kinds of stores, behind a logo */
   --line: light-dark(#e3e7ec, #232b37);
   --line-accent: light-dark(#bfe0da, #1f4a4c);
   --field: light-dark(#7c8794, #5d6b7d);

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import type { Brand, BusinessPlan, Job } from "@/lib/api";
+import type { Brand, BusinessPlan, Job, Logo, StoreImages, StoreState } from "@/lib/api";
 import { load, requireUser } from "@/lib/session";
+import { LogoForm } from "./LogoForm";
 import { BrandWork } from "./BrandWork";
 
 export const metadata: Metadata = { title: "Brand" };
@@ -8,10 +9,13 @@ export const metadata: Metadata = { title: "Brand" };
 export default async function BrandPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
   const path = `/workspaces/${encodeURIComponent((await params).id)}`;
-  const [plan, jobs, brand] = await Promise.all([
+  const [plan, jobs, brand, logo, images, store] = await Promise.all([
     load<BusinessPlan | null>(`${path}/brief/summary`),
     load<Job[]>(`${path}/jobs`),
     load<Brand | null>(`${path}/brand`),
+    load<Logo | null>(`${path}/logo`),
+    load<StoreImages>(`${path}/images`),
+    load<StoreState>(`${path}/store`),
   ]);
   return (
     <main className="page brand-page">
@@ -25,6 +29,7 @@ export default async function BrandPage({ params }: { params: Promise<{ id: stri
         firstJob={jobs[0]}
         firstBrand={brand}
       />
+      <LogoForm path={path} first={logo} allowed={images.photos_allowed} hasStore={store.created} />
     </main>
   );
 }

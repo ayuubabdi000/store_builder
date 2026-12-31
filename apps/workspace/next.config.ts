@@ -11,7 +11,7 @@ const policy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${developing ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https://*.alicdn.com", // suppliers' photos, before the owner copies one
+  "img-src 'self' data: blob: https://*.alicdn.com", // photos that somebody has just chosen, and suppliers' ones
   "font-src 'self'",
   "connect-src 'self'",
   `frame-src ${previews.protocol}//*.${previews.host}`,

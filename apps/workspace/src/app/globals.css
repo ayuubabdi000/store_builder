@@ -2915,6 +2915,69 @@ aside.side,
   padding-block: 0.625rem;
 }
 
+/* The logo on both kinds of pages that a store can have. */
+.logo-form img {
+  width: auto;
+  max-width: min(100%, 20rem);
+  height: auto;
+  max-height: 7rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--light-and-dark);
+}
+
+/* Photos that wait to be sent, each with the product it belongs to. */
+.chosen-photos {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chosen-photos li {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.chosen-photos img {
+  width: 4rem;
+  height: 4rem;
+  object-fit: contain;
+}
+
+.chosen-photos button {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.chosen-photos p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.chosen-photos select {
+  width: 100%;
+}
+
+.add-photos > .actions {
+  align-items: center;
+  margin-block: 0.75rem;
+}
+
+@media (min-width: 40rem) {
+  .chosen-photos li {
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+  }
+
+  .chosen-photos button {
+    grid-column: 3;
+  }
+}
+
 .check p {
   grid-column: 2;
   margin: 0;

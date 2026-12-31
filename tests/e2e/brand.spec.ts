@@ -60,3 +60,26 @@ test("the brand page needs a plan, and fits narrow and wide screens", async ({ p
   await page.goto(page.url().replace(/brief$/, "brand"));
   await expect(page.getByText("Confirm your business plan first.")).toBeVisible();
 });
+
+test("the owner adds a logo and removes it again", async ({ page }) => {
+  await confirmPlan(page);
+  const part = page.getByRole("region", { name: "Your logo" });
+  await expect(part.getByLabel("Choose your logo")).toBeDisabled(); // the owner has not said yet that they may use it
+  await part.getByRole("checkbox").check();
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = [600, 200];
+    const pen = canvas.getContext("2d")!;
+    pen.fillStyle = "#0b5fa5";
+    pen.fillRect(20, 20, 160, 160);
+    pen.fillRect(220, 70, 340, 60);
+    return canvas.toDataURL("image/png").split(",")[1]!;
+  });
+  await part.getByLabel("Choose your logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from(data, "base64") });
+  await expect(part.getByRole("status")).toContainText("Your logo is saved.");
+  await expect(part.getByRole("img", { name: "Your logo" })).toBeVisible();
+  await expect(part.getByRole("checkbox")).toBeHidden();
+  await part.getByRole("button", { name: "Remove" }).click();
+  await page.getByRole("button", { name: "Yes, remove it" }).click();
+  await expect(part.getByText("Your store shows your name in letters")).toBeVisible();
+});

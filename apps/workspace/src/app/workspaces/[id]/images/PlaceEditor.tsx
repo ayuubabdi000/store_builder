@@ -1,7 +1,8 @@
 "use client";
 
 import { ask } from "@/lib/ask";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { AddPhotos } from "@/components/AddPhotos";
 import { Price, usePrice } from "@/components/Prices";
 import type { ApiError, ImagePlace } from "@/lib/api";
 import { Picture } from "./Picture";
@@ -14,12 +15,14 @@ type Props = {
   busy: boolean;
   canMake: boolean;
   canCopy: boolean;
+  ready: boolean; // the AI needs a brand
+  own: Omit<ComponentProps<typeof AddPhotos>, "products">;
   act: (method: string, target: string, body?: unknown, price?: number) => Promise<ApiError | null>;
   close: () => void;
 };
 
 /** The picture in use beside the new draft, and everything the owner can do with them. */
-export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }: Props) {
+export function PlaceEditor({ path, place, busy, canMake, canCopy, ready, own, act, close }: Props) {
   const price = usePrice();
   const [request, setRequest] = useState("");
   const [problem, setProblem] = useState("");
@@ -107,7 +110,13 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }:
         )}
       </div>
 
-      <section className="card" aria-label="Make a picture">
+      {product && (
+        <section className="card" aria-label="Your own photos">
+          <AddPhotos {...own} products={[{ id: place.product_id!, name: place.label, number: null }]} />
+        </section>
+      )}
+
+      {ready && <section className="card" aria-label="Make a picture">
         <div className="field">
           <label htmlFor="request">
             {latest ? "Describe the change" : "Describe the picture, if you like"}
@@ -159,7 +168,7 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }:
             </button>
           )}
         </div>
-      </section>
+      </section>}
 
       {earlier.length > 0 && (
         <section aria-labelledby="earlier">

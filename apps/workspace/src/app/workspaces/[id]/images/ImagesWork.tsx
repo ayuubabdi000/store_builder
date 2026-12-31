@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AddPhotos } from "@/components/AddPhotos";
 import { Notice } from "@/components/Notice";
 import { Price, usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
@@ -10,7 +11,7 @@ import { useStoreWork } from "@/lib/useStoreWork";
 import { PlaceEditor } from "./PlaceEditor";
 import { Picture } from "./Picture";
 
-type Props = { path: string; helps: boolean; firstJob: Job | undefined; firstImages: StoreImages; hasStore: boolean };
+type Props = { path: string; helps: boolean; firstJob: Job | undefined; firstImages: StoreImages; hasStore: boolean; /** The owner's own number of each product. */ numbers: Record<string, string | null> };
 
 const KINDS = ["create_image", "create_missing_images", "change_image", "use_supplier_photo"];
 const GROUPS = [
@@ -21,22 +22,27 @@ const GROUPS = [
 ] as const;
 const keyOf = (place: ImagePlace) => place.product_id ?? place.kind;
 
-export function ImagesWork({ path, helps, firstJob, firstImages, hasStore }: Props) {
-  const { job, content, error, busy, working, act } = useStoreWork(
+export function ImagesWork({ path, helps, firstJob, firstImages, hasStore, numbers }: Props) {
+  const { job, content, error, busy, working, act, refresh } = useStoreWork(
     path,
     "/images",
     firstJob,
     firstImages,
   );
   const [opened, setOpened] = useState<string | null>(null);
-  const { available } = content;
+  const { available, ready } = content;
   // Helpers change pictures of products, and not the big ones of the store.
-  const places = helps ? content.places.filter((one) => one.kind === "product") : content.places;
+  // Without a brand, the AI makes none.
+  const places = helps || !ready ? content.places.filter((one) => one.kind === "product") : content.places;
   const price = usePrice();
   const making = working && KINDS.includes(working.kind) ? working : null;
   const failure = failureOf(job, KINDS);
   const place = places.find((one) => keyOf(one) === opened);
   const missing = places.filter((one) => one.kind !== "brand" && !one.current && !one.draft);
+  const products = places
+    .filter((one) => one.kind === "product")
+    .map((one) => ({ id: one.product_id!, name: one.label, number: numbers[one.product_id!] ?? null }));
+  const own = { path, allowed: content.photos_allowed, helps, left: content.left, done: refresh };
   const drafts = places.filter((one) => one.draft).length;
   const isExample = places.some((one) => one.current?.is_example || one.draft?.is_example);
 
@@ -79,13 +85,26 @@ export function ImagesWork({ path, helps, firstJob, firstImages, hasStore }: Pro
           path={path}
           place={place}
           busy={busy}
-          canMake={available && !isUnfinished(job)}
+          canMake={available && ready && !isUnfinished(job)}
+          ready={ready}
+          own={own}
           canCopy={!isUnfinished(job)}
           act={act}
           close={() => setOpened(null)}
         />
       ) : (
         <>
+          {products.length > 0 && (
+            <section className="card" aria-labelledby="own-title">
+              <h2 id="own-title">Your own photos</h2>
+              <AddPhotos {...own} products={products} />
+            </section>
+          )}
+          {!ready && !helps && (
+            <p className="hint">
+              The AI can make pictures too, once you have <Link href={`${path}/brand`}>your brand</Link>.
+            </p>
+          )}
           {(missing.length > 0 || drafts > 0) && !making && (
             <section className="card all-pictures" aria-label="All pictures">
               {drafts > 0 && (
@@ -105,7 +124,7 @@ export function ImagesWork({ path, helps, firstJob, firstImages, hasStore }: Pro
                       : `${missing.length} places still show`}{" "}
                     a placeholder.
                   </p>
-                  {!helps && (
+                  {!helps && ready && (
                     <button
                       type="button"
                       disabled={busy || !available || Boolean(isUnfinished(job))}
