@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview: I already sell</title>
+<style>
+:root{color-scheme:light dark;--canvas:light-dark(#fbfcfd,#0b0e13);--surface:light-dark(#fff,#111721);--subtle:light-dark(#f1f4f7,#151c26);--tint:light-dark(#e9f4f2,#102329);--line:light-dark(#e3e7ec,#232b37);--field:light-dark(#7c8794,#5d6b7d);--ink:light-dark(#10151c,#e9edf3);--body:light-dark(#4e5865,#a6aebb);--muted:light-dark(#66707c,#8b95a3);--link:light-dark(#15748f,#63a8d8);--warn:light-dark(#8a5a12,#e8be72);--warnbg:light-dark(#fdf7ec,#2a2214);--warnline:light-dark(#f0dfc0,#574521);--accent:linear-gradient(120deg,#1f66c7,#12758f 55%,#0f7a70);--deep:linear-gradient(150deg,#17528d,#146a72 45%,#0f6e5a);--focus:#2c7be5;--shop:#1f5c4a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:flex;flex-direction:column;background:var(--canvas);color:var(--body);font:1rem/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3,p{margin:0}h1,h2,h3{color:var(--ink);font-weight:600;line-height:1.2;letter-spacing:-.02em;text-wrap:balance}h1{font-size:1.75rem}h2{font-size:1.25rem}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button,.button{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.5rem 1.25rem;border:1px solid transparent;border-radius:10px;background:var(--accent) border-box;color:#fff;font:inherit;font-weight:500;cursor:pointer;text-decoration:none}
+.quiet{border-color:var(--line);background:var(--surface);color:var(--ink)}.quiet:hover{background:var(--subtle)}
+button:disabled{border:1px dashed var(--field);background:var(--subtle);color:var(--muted);cursor:default}
+label{display:block;color:var(--ink);font-size:.9375rem;font-weight:500}
+input:not([type=checkbox],[type=file]),textarea{display:block;width:100%;min-height:2.75rem;margin-top:.35rem;padding:.6rem .75rem;border:1px solid var(--field);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-weight:400}
+input[type=checkbox]{width:1.5rem;height:1.5rem;margin:0;accent-color:#12758f}
+.hint{color:var(--muted);font-size:.9375rem}
+.notebar{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between;padding:.5rem 1rem;border-bottom:1px solid var(--warnline);background:var(--warnbg);color:var(--warn);font-size:.9375rem}
+.notebar strong{color:inherit}.notebar button{min-height:2.25rem;padding:.25rem .75rem;border-color:var(--warnline);background:none;color:inherit}
+.hero{flex:1;display:flex;flex-direction:column;background:var(--deep);color:#fff}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;width:min(76rem,100%);margin:0 auto;padding:.75rem 1.25rem}
+.logo{color:inherit;font-size:1.0625rem;font-weight:600}
+.hero main{flex:1;display:grid;align-content:center;justify-items:center;gap:1rem;padding:2rem 1.25rem 5rem;text-align:center}
+.hero h1{color:#fff;font-size:clamp(2.25rem,7vw,3.75rem);letter-spacing:-.035em}
+.ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:1rem;width:min(44rem,100%);margin-top:1.25rem}
+.way{display:grid;justify-items:start;align-content:start;gap:.375rem;padding:1.5rem;border-radius:18px;background:var(--surface);color:var(--body);text-align:left;white-space:normal;font-weight:400;box-shadow:0 12px 36px -12px rgb(15 23 41/35%)}
+.way:hover{outline:3px solid rgb(255 255 255/55%)}.way b{color:var(--ink);font-size:1.375rem;font-weight:600;letter-spacing:-.02em}
+.back{padding:0;min-height:2.75rem;background:none;color:inherit;text-decoration:underline;text-underline-offset:.2em}
+.idea{display:flex;align-items:end;gap:.5rem;width:min(42rem,100%);margin-top:1rem;padding:.5rem;border-radius:1.75rem;background:var(--surface)}
+.idea textarea{border:0;margin:0;background:none;resize:none;outline:0}.idea:focus-within{outline:3px solid #fff}
+.page{width:min(72rem,100%);margin:0 auto;padding:1.5rem 1.25rem 7rem}
+.steps{display:flex;gap:.5rem;margin:0 0 1.5rem;padding:0;list-style:none}
+.steps li{flex:1;padding-top:.5rem;border-top:4px solid var(--line);color:var(--muted);font-size:.9375rem}
+.steps li.done,.steps li.now{border-color:#12758f}.steps li.now{color:var(--ink);font-weight:600}
+@media(max-width:40rem){.steps li:not(.now) span{display:none}.steps li.now{flex:3}}
+.two{display:grid;gap:2rem;align-items:start}@media(min-width:60rem){.two{grid-template-columns:minmax(0,1fr) 22rem}.phone{position:sticky;top:1rem}}
+.form{display:grid;gap:1.25rem;margin-top:1.25rem}
+.drop{display:grid;justify-items:center;gap:.5rem;padding:2rem 1rem;border:2px dashed var(--field);border-radius:18px;background:var(--surface);text-align:center}
+.drop.over{border-color:var(--focus);background:var(--tint)}
+.file{position:absolute;width:1px;height:1px;opacity:0}.file:focus-visible+label{outline:3px solid var(--focus);outline-offset:2px}
+.logo-row{display:flex;align-items:center;gap:1rem}.mark{display:grid;place-items:center;width:4.5rem;height:4.5rem;flex:none;border:1px solid var(--line);border-radius:14px;background:#fff center/contain no-repeat;color:var(--shop);font-size:1.5rem;font-weight:700}
+.colors{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}.color{width:2.75rem;min-height:2.75rem;padding:0;border:3px solid var(--surface);border-radius:50%;box-shadow:0 0 0 1px var(--line)}.color[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.goods{display:grid;gap:.75rem;margin:1rem 0 0;padding:0;list-style:none}
+.good{display:grid;grid-template-columns:6rem minmax(0,1fr);gap:.5rem 1rem;padding:.75rem;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.good>img{width:6rem;height:7.5rem;object-fit:cover;border-radius:10px;background:var(--subtle)}
+.good .fields{display:grid;grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem .75rem;align-content:start}.good .wide{grid-column:1/-1}
+@media(max-width:30rem){.good{grid-template-columns:5rem minmax(0,1fr)}.good>img{width:5rem;height:6.25rem}.good .fields{grid-template-columns:1fr}}
+.good input{min-height:2.75rem}.good textarea{resize:vertical}.ai{color:var(--link);font-size:.875rem}.need input{border-color:var(--warn);border-width:2px}
+.good .remove{justify-self:start;min-height:2.75rem;padding:0;background:none;color:var(--link);text-decoration:underline;font-weight:400}
+.tools{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem;margin-top:1rem}.tools label{flex:0 1 11rem}
+.check{display:flex;align-items:center;gap:.75rem;min-height:2.75rem}
+.card{display:grid;gap:.75rem;padding:1.25rem;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:.75rem}
+.next{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin-top:1.5rem;padding:.75rem 0;border-top:1px solid var(--line);background:var(--canvas)}
+.phone{width:min(22rem,100%);margin:0 auto;border:1px solid var(--line);border-radius:28px;overflow:hidden;background:#fff;color:#26302c;box-shadow:0 12px 36px -12px rgb(15 23 41/30%)}
+.phone .in{height:34rem;overflow-y:auto}.phone h3{color:#17201c}
+.shop-top{display:flex;align-items:center;gap:.625rem;padding:.875rem 1rem;border-bottom:1px solid #e6eae7;color:#17201c;font-weight:600}.shop-top .mark{width:2.25rem;height:2.25rem;border-radius:8px;font-size:1rem}
+.shop-hero{display:grid;gap:.75rem;padding:1.75rem 1rem;background:var(--shop);color:#fff}.shop-hero h3{color:#fff;font-size:1.625rem}
+.shop-hero span{justify-self:start;padding:.5rem 1rem;border-radius:99px;background:#fff;color:var(--shop);font-weight:600}
+.shelf{display:grid;grid-template-columns:1fr 1fr;gap:1rem .75rem;padding:1rem}.shelf img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;background:#eef1ef}.shelf b{display:block;margin-top:.375rem;color:#17201c;font-size:.9375rem;font-weight:600;line-height:1.3}.shelf small{font-size:.9375rem}
+.look-soft .shop-hero{border-radius:0 0 28px 28px}.look-calm .shop-hero{background:#fff;color:#26302c;border-bottom:1px solid #e6eae7}.look-calm .shop-hero h3{color:var(--shop)}.look-calm .shop-hero span{background:var(--shop);color:#fff}.look-calm .shelf img{border-radius:0}
+.looks{display:flex;flex-wrap:wrap;gap:.5rem}.looks button[aria-pressed=true]{border-color:var(--link);background:var(--tint);color:var(--link)}
+.success .hint{color:inherit}.success{padding:1rem;border:1px solid light-dark(#bfe0da,#1f4a4c);border-radius:12px;background:var(--tint);color:var(--ink)}
+@media(prefers-reduced-motion:no-preference){.busy{animation:p 1.1s ease-in-out infinite alternate}@keyframes p{to{opacity:.45}}}
+</style>
+</head>
+<body>
+<div class="notebar"><span><strong>Preview only.</strong> Nothing is saved or sent. Your own photos stay on this computer.</span><button type="button" id="again">Start again</button></div>
+
+<div class="hero" data-screen="start">
+  <div class="bar"><span class="logo">Store Builder</span><span>Sign in</span></div>
+  <main id="ask">
+    <h1 tabindex="-1">Do you already sell?</h1>
+    <p>Your answer decides how we begin. You can change it later.</p>
+    <div class="ways">
+      <button type="button" class="way" data-go="signup"><b>I already sell</b><span>On WhatsApp, on Facebook, or in a shop. Bring your name, your products, and your photos.</span></button>
+      <button type="button" class="way" id="idea"><b>I have an idea</b><span>Describe it in one sentence. The AI suggests a plan, a brand, and products.</span></button>
+    </div>
+  </main>
+  <main id="ideabox" hidden>
+    <h1 tabindex="-1">What will you sell?</h1>
+    <p>This way stays exactly as it is today.</p>
+    <div class="idea"><textarea rows="1" aria-label="Describe your store idea" placeholder="A shop for hand-poured candles made from local beeswax…"></textarea><button type="button" disabled>Start</button></div>
+    <button type="button" class="back" id="other">I already sell something</button>
+  </main>
+</div>
+
+<main class="page" data-screen="signup" hidden style="max-width:30rem">
+  <h1 tabindex="-1">Create your account</h1>
+  <p>Then we set up your shop in four steps. Most of it is choosing, not typing.</p>
+  <div class="form">
+    <label>Email<input type="email" autocomplete="off" placeholder="name@example.com"></label>
+    <label>Password<input type="password" autocomplete="off"></label>
+    <div><button type="button" data-go="business">Create account</button></div>
+    <p class="hint">In this preview you can leave both empty.</p>
+  </div>
+</main>
+
+<main class="page" data-screen="shop" hidden>
+  <ol class="steps" aria-label="Steps"><li><span>Your business</span></li><li><span>Your products</span></li><li><span>How you sell</span></li><li><span>Look and publish</span></li></ol>
+  <div class="two">
+    <div>
+      <section data-step="business">
+        <h1 tabindex="-1">Your business</h1>
+        <p>Shoppers see this. Change it whenever you like.</p>
+        <div class="form">
+          <label>Name of your business<input id="name" maxlength="40" value="Hodan Fashion"></label>
+          <label>What do you sell? <span class="hint">A few words are enough.</span><input id="what" maxlength="80" value="Dresses, hijabs, and bags"></label>
+          <label>WhatsApp or phone<input id="phone" inputmode="tel" value="+252 61 0000000"></label>
+          <div>
+            <h2>Your logo</h2>
+            <div class="logo-row" style="margin-top:.75rem"><span class="mark" id="mark">H</span>
+              <div><input class="file" type="file" id="logo" accept="image/png,image/jpeg,image/webp"><label class="button quiet" for="logo">Choose my logo</label><p class="hint" style="margin-top:.375rem">No logo? Then your name is used.</p></div></div>
+          </div>
+          <div><h2 id="ct">Main color</h2><p class="hint" id="colorhint">Choose one. With a logo, we suggest its colors.</p><div class="colors" id="colors" role="group" aria-labelledby="ct"></div></div>
+        </div>
+        <div class="next"><button type="button" data-go="products">Next: your products</button></div>
+      </section>
+
+      <section data-step="products" hidden>
+        <h1 tabindex="-1">Your products</h1>
+        <p>Choose photos from your phone, as many as you like. Each photo becomes one product.</p>
+        <div class="form">
+          <div class="drop" id="drop"><input class="file" type="file" id="photos" accept="image/png,image/jpeg,image/webp" multiple><label class="button" for="photos">Choose photos</label>
+            <button type="button" class="quiet" id="examples">Show me with example photos</button><p class="hint">You can also <a href="#" id="table" style="color:var(--link)">bring in a table</a>, or add one by hand.</p></div>
+        </div>
+        <p id="tablenote" class="success" role="status" hidden style="margin-top:1rem">Bringing in a table works as it does today. Photos are added to its products afterwards.</p>
+        <div id="list" hidden>
+          <h2 id="count" style="margin-top:1.5rem" role="status"></h2>
+          <p class="hint">The AI looked at each photo and suggested a name and a text. It never suggests a price for your own products. Please check everything.</p>
+          <div class="tools"><label>One price for all ($)<input id="all" inputmode="decimal" autocomplete="off"></label><button type="button" class="quiet" id="setall">Use it where none is</button></div>
+          <ul class="goods" id="goods"></ul>
+        </div>
+        <div class="next"><button type="button" class="quiet" data-go="business">Back</button><button type="button" id="tosell" data-go="selling" disabled>Next: how you sell</button><span class="hint" id="missing" role="status">Add at least one product.</span></div>
+      </section>
+
+      <section data-step="selling" hidden>
+        <h1 tabindex="-1">How you sell</h1>
+        <p>Shoppers pay you directly. Store Builder never receives the money.</p>
+        <div class="form">
+          <div class="card"><h2>How shoppers pay you</h2><label class="check"><input type="checkbox" checked> Mobile money, such as EVC Plus</label><div class="pair"><label>Number<input value="061 0000000" inputmode="tel"></label><label>Name on it<input value="Hodan (invented)"></label></div><label class="check"><input type="checkbox" checked> Cash on delivery</label></div>
+          <div class="card"><h2>Delivery</h2><div class="pair"><label>Area<input value="Hodan"></label><label>Price ($)<input value="1.50" inputmode="decimal"></label></div><label class="check"><input type="checkbox" checked> Shoppers can collect it themselves</label></div>
+          <p class="hint">A new store takes only test orders at first. You ask for real orders with one button.</p>
+        </div>
+        <div class="next"><button type="button" class="quiet" data-go="products">Back</button><button type="button" data-go="look">Next: look and publish</button></div>
+      </section>
+
+      <section data-step="look" hidden>
+        <h1 tabindex="-1">Look and publish</h1>
+        <p>This is your store with your own things. Choose the look that fits you.</p>
+        <div class="form">
+          <div class="looks" role="group" aria-label="Look"><button type="button" class="quiet" data-look="strong" aria-pressed="true">Strong</button><button type="button" class="quiet" data-look="soft" aria-pressed="false">Soft</button><button type="button" class="quiet" data-look="calm" aria-pressed="false">Calm</button></div>
+          <p class="hint">You can also describe a look of your own later, under “Change the look”.</p>
+          <div id="sure" class="card" hidden><h2>Make this store public?</h2><p>Anyone with the address will see your products and prices.</p><div class="looks"><button type="button" id="yes">Yes, make it public</button><button type="button" class="quiet" id="no">Not yet</button></div></div>
+          <div id="online" class="success" role="status" hidden><h2 tabindex="-1">Your store is online</h2><p style="margin:.5rem 0"><strong id="address"></strong></p><div class="looks"><button type="button" disabled>Share with WhatsApp</button><button type="button" class="quiet" disabled>Copy the link</button></div><p class="hint" style="margin-top:.75rem">Send it to the customers you have already.</p></div>
+        </div>
+        <div class="next"><button type="button" class="quiet" data-go="selling">Back</button><button type="button" id="publish">Publish</button></div>
+      </section>
+    </div>
+    <aside aria-label="Your store so far"><p class="hint" style="margin-bottom:.5rem;text-align:center">Your store so far</p><div class="phone" id="phonebox"><div class="in" tabindex="0" role="group" aria-label="Preview of the store">
+      <div class="shop-top"><span class="mark" id="mark2">H</span><span id="n2"></span></div>
+      <div class="shop-hero"><h3 id="n3"></h3><p id="w2"></p><span>See everything</span></div>
+      <div class="shelf" id="shelf"></div></div></div></aside>
+  </div>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s), all = (s) => [...document.querySelectorAll(s)];
+const STEPS = ["business", "products", "selling", "look"];
+let goods = [], next = 1, logo = "";
+// Invented products, drawn here, so that the preview needs no photos of anybody.
+const art = (bg, shape) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 250"><rect width="200" height="250" fill="${bg}"/>${shape}</svg>`);
+const EXAMPLES = [
+  ["Long red dress", "A long red dress with short sleeves and a wide skirt.", art("#f6e3df", '<path d="M78 45h12q10 10 20 0h12l16 30-16 10-4 20 34 105H48l34-105-4-20-16-10z" fill="#b23a3f"/>')],
+  ["Dark green abaya", "A plain abaya in dark green with long, wide sleeves.", art("#e3ebe4", '<path d="M80 42h40l48 80-22 12-18-24 14 100H58l14-100-18 24-22-12z" fill="#23523f"/><path d="M100 42v168" stroke="#17392c" stroke-width="3"/>')],
+  ["Sand hijab", "A plain hijab in the color of sand.", art("#efe7da", '<path d="M100 40c42 0 54 36 48 74 26 40 12 86-48 96-60-10-74-56-48-96-6-38 6-74 48-74z" fill="#cdaa7d"/><ellipse cx="100" cy="96" rx="25" ry="32" fill="#efe7da"/>')],
+  ["Brown shoulder bag", "A brown bag with one long strap and a flap.", art("#e8e4ee", '<path d="M55 120C55 20 145 20 145 120" fill="none" stroke="#6b3f26" stroke-width="8"/><rect x="38" y="112" width="124" height="92" rx="14" fill="#8a5230"/><path d="M38 126q62 60 124 0v-2q-2-12-14-12H52q-12 0-14 12z" fill="#6b3f26"/>')],
+  ["Blue children’s dress", "A blue dress for children with a round collar.", art("#e1ecf5", '<path d="M80 70h40l22 26-16 12-6-6 24 88H56l24-88-6 6-16-12z" fill="#3f78ad"/><circle cx="100" cy="76" r="12" fill="#fff"/>')],
+  ["Gold colored earrings", "A pair of round earrings in a gold color.", art("#f5eedb", '<g fill="none" stroke="#c0912f" stroke-width="9"><circle cx="68" cy="140" r="30"/><circle cx="132" cy="140" r="30"/></g><g fill="#c0912f"><circle cx="68" cy="98" r="7"/><circle cx="132" cy="98" r="7"/></g>')],
+];
+const COLORS = ["#1f5c4a", "#7a2f45", "#1d4f82", "#8a4b1c", "#3d3a63"];
+
+function go(to) {
+  const step = STEPS.includes(to);
+  all("[data-screen]").forEach((e) => (e.hidden = e.dataset.screen !== (step ? "shop" : to)));
+  if (step) {
+    all("[data-step]").forEach((e) => (e.hidden = e.dataset.step !== to));
+    const at = STEPS.indexOf(to);
+    all(".steps li").forEach((e, i) => { e.className = i < at ? "done" : i === at ? "now" : ""; i === at ? e.setAttribute("aria-current", "step") : e.removeAttribute("aria-current"); });
+    draw();
+  }
+  scrollTo(0, 0);
+  const head = [...document.querySelectorAll("h1")].find((e) => e.offsetParent);
+  if (head) head.focus({ preventScroll: true });
+}
+const letter = () => ($("#name").value.trim()[0] || "?").toUpperCase();
+const price = (g) => { const n = Number(String(g.price).replace(",", ".")); return n > 0 ? n : null; };
+function draw() {
+  for (const m of [$("#mark"), $("#mark2")]) { m.style.backgroundImage = logo ? `url("${logo}")` : ""; m.textContent = logo ? "" : letter(); }
+  $("#n2").textContent = $("#n3").textContent = $("#name").value.trim() || "Your business";
+  $("#w2").textContent = $("#what").value.trim();
+  const shelf = $("#shelf"); shelf.replaceChildren();
+  if (!goods.length) { const p = document.createElement("p"); p.style.gridColumn = "1/-1"; p.textContent = "Your products appear here."; shelf.append(p); }
+  for (const g of goods) { const d = document.createElement("div"), i = new Image(), b = document.createElement("b"), s = document.createElement("small"); i.src = g.src; i.alt = ""; b.textContent = g.name || "Without a name"; s.textContent = price(g) ? "$" + price(g).toFixed(2) : "Price is missing"; d.append(i, b, s); shelf.append(d); }
+  const open = goods.filter((g) => !price(g) || !g.name.trim()).length;
+  $("#list").hidden = !goods.length; $("#count").textContent = goods.length === 1 ? "1 product" : `${goods.length} products`;
+  $("#tosell").disabled = !goods.length || open > 0;
+  $("#missing").textContent = !goods.length ? "Add at least one product." : open ? `${open} still ${open === 1 ? "needs" : "need"} a name or a price.` : "Everything is there.";
+  all(".good").forEach((e) => { const g = goods.find((x) => x.id === +e.dataset.id); if (g) e.querySelector(".p").classList.toggle("need", !price(g)); });
+}
+function field(g, key, label, cls, more = {}) { const l = document.createElement("label"), i = document.createElement(key === "text" ? "textarea" : "input"); if (key === "text") i.rows = 2; l.className = cls; l.append(label, i); Object.assign(i, { value: g[key], autocomplete: "off", ...more }); i.oninput = () => { g[key] = i.value; draw(); }; g[key + "In"] = i; return l; }
+function add(src, name, text, sees) {
+  const g = { id: next++, src, name: "", text: "", price: "" }; goods.push(g);
+  const li = document.createElement("li"), pic = new Image(), box = document.createElement("div"), ai = document.createElement("p"), del = document.createElement("button");
+  li.className = "good"; li.dataset.id = g.id; pic.src = src; pic.alt = ""; box.className = "fields"; ai.className = "ai wide busy"; ai.textContent = "The AI looks at the photo…"; del.type = "button"; del.className = "remove"; del.textContent = "Remove";
+  del.onclick = () => { goods = goods.filter((x) => x !== g); li.remove(); draw(); };
+  box.append(field(g, "name", "Name", "", { maxLength: 60 }), field(g, "price", "Price ($)", "p", { inputMode: "decimal" }), field(g, "text", "Description", "wide", { maxLength: 200 }), ai, del);
+  li.append(pic, box); $("#goods").append(li);
+  setTimeout(() => { ai.classList.remove("busy"); if (sees) { if (!g.name) g.nameIn.value = g.name = name; if (!g.text) g.textIn.value = g.text = text; ai.textContent = "Suggested by the AI. Please check it."; } else ai.textContent = "Here the AI would suggest a name and a text. This preview has no AI, so type them."; draw(); }, 900 + goods.length * 180);
+}
+function photos(files) { for (const f of files) if (/^image\/(png|jpeg|webp)$/.test(f.type)) add(URL.createObjectURL(f), "", "", false); draw(); }
+function paint(list, chosen) {
+  const box = $("#colors"); box.replaceChildren();
+  for (const c of list) { const b = document.createElement("button"); b.type = "button"; b.className = "color"; b.style.background = c; b.setAttribute("aria-label", "Color " + c); b.setAttribute("aria-pressed", c === chosen); b.onclick = () => paint(list, c); box.append(b); }
+  document.documentElement.style.setProperty("--shop", chosen);
+}
+const light = (c) => { const [r, g, b] = c.map((v) => ((v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * r + .7152 * g + .0722 * b; };
+// White writing must be easy to read on every suggested color, so a light color is made darker.
+function readable(c) { let n = 0; while (1.05 / (light(c) + .05) < 5 && n++ < 60) c = c.map((v) => v * .94); return "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join(""); }
+$("#logo").onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return; logo = URL.createObjectURL(f);
+  const i = new Image(); i.onload = () => {
+    const c = document.createElement("canvas"); c.width = c.height = 48; const x = c.getContext("2d"); x.drawImage(i, 0, 0, 48, 48); const d = x.getImageData(0, 0, 48, 48).data, sum = new Map();
+    for (let p = 0; p < d.length; p += 4) { const [r, g, b, a] = d.slice(p, p + 4), hi = Math.max(r, g, b), lo = Math.min(r, g, b); if (a < 128 || hi - lo < 40) continue; const k = [r, g, b].map((v) => v >> 6).join(); const s = sum.get(k) || [0, 0, 0, 0]; s[0] += r; s[1] += g; s[2] += b; s[3]++; sum.set(k, s); }
+    const mine = [...new Set([...sum.values()].sort((a, b) => b[3] - a[3]).slice(0, 3).map((s) => readable([s[0] / s[3], s[1] / s[3], s[2] / s[3]])))];
+    $("#colorhint").textContent = mine.length ? "The first ones come from your logo." : "Your logo has no strong color, so choose one here."; paint([...mine, ...COLORS].slice(0, 7), mine[0] || COLORS[0]); draw();
+  }; i.src = logo;
+};
+all("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
+["#name", "#what"].forEach((s) => ($(s).oninput = draw));
+$("#idea").onclick = () => { $("#ask").hidden = true; $("#ideabox").hidden = false; $("#ideabox h1").focus(); };
+$("#other").onclick = () => { $("#ask").hidden = false; $("#ideabox").hidden = true; $("#ask h1").focus(); };
+$("#photos").onchange = (e) => { photos(e.target.files); e.target.value = ""; };
+$("#examples").onclick = (e) => { e.target.hidden = true; EXAMPLES.forEach(([n, t, s]) => add(s, n, t, true)); draw(); };
+$("#table").onclick = (e) => { e.preventDefault(); $("#tablenote").hidden = false; };
+$("#setall").onclick = () => { for (const g of goods) if (!price(g)) g.priceIn.value = g.price = $("#all").value; draw(); };
+for (const n of ["dragover", "dragleave", "drop"]) $("#drop").addEventListener(n, (e) => { e.preventDefault(); $("#drop").classList.toggle("over", n === "dragover"); if (n === "drop") photos(e.dataTransfer.files); });
+all("[data-look]").forEach((b) => (b.onclick = () => { all("[data-look]").forEach((o) => o.setAttribute("aria-pressed", o === b)); $("#phonebox").className = "phone look-" + b.dataset.look; }));
+$("#publish").onclick = () => { $("#sure").hidden = false; $("#yes").focus(); };
+$("#no").onclick = () => { $("#sure").hidden = true; $("#publish").focus(); };
+$("#yes").onclick = () => { $("#sure").hidden = true; $("#publish").hidden = true; $("#online").hidden = false; const s = $("#name").value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "your-store"; $("#address").textContent = s + ".your-address.example"; $("#online h2").focus(); };
+$("#again").onclick = () => location.reload();
+paint(COLORS, COLORS[0]); draw();
+</script>
+</body>
+</html>
