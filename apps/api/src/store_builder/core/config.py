@@ -1,5 +1,6 @@
 """Settings read from environment variables (or a local .env file)."""
 
+from email.utils import parseaddr
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
@@ -34,13 +35,21 @@ class Settings(BaseSettings):
     allowed_emails: str = ""
     # How messages are sent to owners. "pretend" writes them into a folder, for tests. "smtp" is
     # what nearly every email service offers. Port 465 is safe from the start, others with STARTTLS.
-    mail_provider: Literal["off", "pretend", "smtp"] = "off"
+    mail_provider: Literal["off", "pretend", "smtp", "lettr"] = "off"
     mail_folder: str = ""
     mail_host: str = ""
     mail_port: int = Field(587, ge=1, le=65_535)
     mail_user: str = ""
     mail_password: SecretStr = SecretStr("")
     mail_from: str = ""
+    lettr_key: SecretStr = SecretStr("")  # only for the worker
+    # Lettr proves with it that a report about an email is from Lettr. Only the API needs it.
+    mail_reports_password: SecretStr = SecretStr("")
+    # What the plan at Lettr allows for everybody together. 0 is no limit.
+    mail_per_day: int = Field(100, ge=0)
+    mail_per_month: int = Field(3_000, ge=0)
+    # Off until a lawyer has agreed. The operator then also decides about each store.
+    newsletters: Literal["on", "off"] = "off"
     # Lets the watcher see which part has stopped. Others learn only that something has.
     watch_key: SecretStr = SecretStr("")
     backup_sign: str = ""  # a file that changes with every good backup
@@ -146,12 +155,29 @@ class Settings(BaseSettings):
         needed = {
             "smtp": ("mail_host", "mail_user", "mail_password", "mail_from"),
             "pretend": ("mail_folder",),
+            "lettr": ("lettr_key", "mail_from"),
         }
         for name in needed.get(self.mail_provider, ()):
             value = getattr(self, name)
             if not (value.get_secret_value() if isinstance(value, SecretStr) else value):
                 return f"Set {name.upper()} for MAIL_PROVIDER={self.mail_provider}."
+        if self.mail_provider == "lettr":
+            # A sandbox key sends everything to the operator. A real one reaches real people.
+            real_website = self.app_env == "production" and self.test_copy == "off"
+            key = self.lettr_key.get_secret_value()
+            if not key.startswith("lttr_") or key.startswith("lttr_sandbox_") == real_website:
+                kind = "a real key, and no sandbox key" if real_website else "a sandbox key"
+                return f"LETTR_KEY must be {kind} here."
+            if "@" not in parseaddr(self.mail_from)[1]:
+                return "MAIL_FROM must be an address, like Store Builder <hello@your-domain>."
         return ""
+
+    @property
+    def mail_limits(self) -> tuple[int, int]:
+        """Of a day and of a month. Other services count for themselves."""
+        if self.mail_provider != "lettr":
+            return 0, 0
+        return self.mail_per_day, self.mail_per_month
 
     @property
     def coins(self) -> list[tuple[str, str]]:
@@ -252,6 +278,8 @@ class Settings(BaseSettings):
             raise ValueError("PREVIEW_ORIGIN needs another host name than WORKSPACE_ORIGIN.")
         if not shops.hostname or shops.hostname in (preview.hostname, workspace.hostname):
             raise ValueError("SHOPS_ORIGIN needs a host name of its own.")
+        if 0 < len(self.mail_reports_password.get_secret_value()) < 32:
+            raise ValueError("MAIL_REPORTS_PASSWORD needs at least 32 characters.")
         if 0 < len(self.account_secret.get_secret_value()) < 32:
             raise ValueError("ACCOUNT_SECRET needs at least 32 characters.")
         if self.app_env == "production":

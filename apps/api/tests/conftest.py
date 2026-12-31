@@ -29,8 +29,8 @@ class RealProvider(RuntimeError):
     """A test tried to reach the hosting provider, where servers cost real money (NFR-904)."""
 
 
-# Servers cost real money, and photos and pictures use up a real daily amount.
-REAL = ("hostinger.com", "cloudflare.com")
+# Servers cost real money, photos and pictures use up a real daily amount, and emails reach people.
+REAL = ("hostinger.com", "cloudflare.com", "lettr.com")
 
 
 def _never_the_real_provider(transport: Any, name: str) -> None:

@@ -12,6 +12,7 @@ HIGHEST = ("maximum", "maxLength", "maxItems", "maxProperties")
 KNOWN = {
     *LOWEST, *HIGHEST,
     "bsonType", "enum", "pattern", "required", "properties", "additionalProperties", "items",
+    "anyOf",
 }  # fmt: skip
 
 
@@ -28,6 +29,8 @@ def narrower(old: Mapping[str, Any], new: Mapping[str, Any], at: str = "") -> li
     for word, says in (("bsonType", "another type"), ("enum", "a value is not allowed any more")):
         if word in new and (word not in old or _list(old[word]) - _list(new[word])):
             found.append(f"{where}: {says}")
+    if "anyOf" in new and not all(one in new["anyOf"] for one in old.get("anyOf") or [None]):
+        found.append(f"{where}: look yourself at anyOf")  # one more way is fine
     if "pattern" in new and new["pattern"] != old.get("pattern"):
         found.append(f"{where}: another pattern")
     for name in LOWEST:

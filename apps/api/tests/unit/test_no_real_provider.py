@@ -5,7 +5,7 @@ import pytest
 
 from tests.conftest import RealProvider
 
-HOSTS = ("developers.hostinger.com", "api.hostinger.com", "hostinger.com")
+HOSTS = ("developers.hostinger.com", "api.hostinger.com", "hostinger.com", "app.lettr.com")
 
 
 def test_the_real_address_cannot_be_reached() -> None:
