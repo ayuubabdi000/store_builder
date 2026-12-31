@@ -11,7 +11,7 @@
 | `tests/integration/test_own_way.py` | From the question to a store version with the AI switched off (SC-1105) |
 | `tests/integration/test_photo_drafts.py` | Many at once, one bad, twice the same, a broken connection, together and apart, and typing while the AI looks |
 | `tests/integration/test_photo_credits.py` | 1, 5, 6, and 30 photos, and 3 of 7 that did not arrive |
-| `tests/security/test_own_photos.py` | Two owners, a helper, and a shopper, hidden places (SC-1106), and what is sent to the AI (SC-1107) |
+| `tests/security/test_who_sees_photos.py` | Two owners, a helper, and a shopper, hidden places (SC-1106), and what is sent to the AI (SC-1107) |
 | `tests/e2e/own.spec.ts` | The whole way on a phone, and "I have an idea" as before. GitHub runs it, not this computer. |
 
 ## By hand

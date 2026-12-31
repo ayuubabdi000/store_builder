@@ -20,7 +20,7 @@ description: "Tasks for I Already Sell"
 ## Phase 2: Taking in a photo (needed by all)
 
 - [x] T910 [P] Write tests with hidden places, photos on their side, wrong kinds, too large, too small, damaged, and the same photo twice, in `TESTS/integration/test_own_photos.py` · FR-1114, SC-1106
-- [x] T911 [P] Write tests with two owners, a helper for products, a helper for orders, and a shopper, in `TESTS/security/test_own_photos.py` · FR-1111, FR-1115, FR-1128, SC-1107
+- [x] T911 [P] Write tests with two owners, a helper for products, a helper for orders, and a shopper, in `TESTS/security/test_who_sees_photos.py` · FR-1111, FR-1115, FR-1128, SC-1107
 - [x] T912 Build `API/own/photos.py`: read one body up to 10 MB, one at a time, draw it again, give it white edges, know it by DM `store_images.fingerprint`, and keep the limits of 200 pictures and 300 uploads a day for each store · FR-1112, FR-1114 · *After* T908, T910 · *Then*: the same number sent twice gives one photo
 - [x] T913 Build `POST /own/photos-allowed` in `API/own/routes.py` with DM `stores.photos_allowed`, and refuse every photo and logo before it · FR-1115 · *After* T911, T912 · *Then*: helpers read "Ask the owner"
 
@@ -100,11 +100,11 @@ description: "Tasks for I Already Sell"
 ## Phase 9: Final checks
 
 - [x] T947 Put all new words into `APP/texts/en.ts` and `APP/texts/so.ts`, and the Somali ones into `docs/somali-texts.md` · FR-1130 · *After* T946 · *Then*: Somali stays off until a speaker has approved it
-- [ ] T948 [P] Write `tests/e2e/own.spec.ts` for a phone: the whole way, a logo, and "I have an idea" as before, and add the new pages to `tests/e2e/accessibility.spec.ts` · SC-1102, SC-1108 · *After* T946 · *Then*: GitHub runs it, and not this computer
-- [ ] T949 [P] Add photos and logos to `docs/personal-data.md`, the example text for the privacy page in `APP/texts/legal/` for the lawyer, and the new setting to `infra/server/README.md` · FR-1116, FR-1128 · *After* T943
-- [ ] T950 Remove each guard named in `plan.md` once, and see that a test fails · FR-1115 to FR-1118, FR-1121, FR-1128 · *After* T946
-- [ ] T951 Run all server tests, page tests, types, and style in the background, and look at each new page in light and dark at the width of a phone and of a computer · *After* T947 to T950
-- [ ] T952 Complete `TRACKER.md`, and say plainly what is not proven · SC-1101 needs five people who sell already · *After* T951
+- [x] T948 [P] Write `tests/e2e/own.spec.ts` for a phone: the whole way, a logo, and "I have an idea" as before, and add the new pages to `tests/e2e/accessibility.spec.ts` · SC-1102, SC-1108 · *After* T946 · *Then*: GitHub runs it, and not this computer
+- [x] T949 [P] Add photos and logos to `docs/personal-data.md`, the example text for the privacy page in `APP/texts/legal/` for the lawyer, and the new setting to `infra/server/README.md` · FR-1116, FR-1128 · *After* T943
+- [x] T950 Remove each guard named in `plan.md` once, and see that a test fails · FR-1115 to FR-1118, FR-1121, FR-1128 · *After* T946
+- [x] T951 Run all server tests, page tests, types, and style in the background, and look at each new page in light and dark at the width of a phone and of a computer · *After* T947 to T950
+- [x] T952 Complete `TRACKER.md`, and say plainly what is not proven · SC-1101 needs five people who sell already · *After* T951
 
 ## Order
 
