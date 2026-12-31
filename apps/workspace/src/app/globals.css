@@ -1266,7 +1266,8 @@ legend {
   flex: 1;
 }
 
-.more > summary {
+.more > summary,
+#business summary {
   min-height: 2.75rem;
   align-content: center;
   color: var(--link);
@@ -2982,7 +2983,6 @@ aside.side,
   padding-top: 0.5rem;
   border-top: 4px solid var(--line);
   color: var(--muted);
-  font-size: 0.9375rem;
 }
 
 .own-steps li:is(.done, [aria-current]) {
