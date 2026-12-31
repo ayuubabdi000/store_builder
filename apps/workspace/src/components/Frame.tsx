@@ -32,7 +32,7 @@ type Props = {
 /** The menu and the top bar around an owner's pages. It stays while the pages inside it change. */
 export function Frame({ user, stores, store, language, title, children }: Props) {
   const path = usePathname();
-  const { plan: words, credits } = textsFor(language);
+  const { plan: words, credits, account } = textsFor(language);
   const phone = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState(store?.first ?? null);
   const [trouble, setTrouble] = useState<string[]>([]);
@@ -42,15 +42,17 @@ export function Frame({ user, stores, store, language, title, children }: Props)
   const [few, setFew] = useState<number | null>(null);
   const [suppliers, setSuppliers] = useState<{ store: string; count: number }[]>([]);
   const [plan, setPlan] = useState<PlanNote | null>(null);
+  const [silent, setSilent] = useState(false);
   const id = store?.id;
 
   // Whether something that the owner needs has stopped. Without an answer the page says nothing.
   useEffect(() => {
     let left = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const look = () => void callApi<{ trouble: string[]; near?: Near[]; plan?: Omit<PlanNote, "day"> | null; credits?: { left: number } | null; dearer?: { begins: string } | null; credits_from?: { begins: string } | null; suppliers?: { store: string; count: number }[] }>("GET", "/notes").then((notes) => {
+    const look = () => void callApi<{ trouble: string[]; address_silent?: boolean; near?: Near[]; plan?: Omit<PlanNote, "day"> | null; credits?: { left: number } | null; dearer?: { begins: string } | null; credits_from?: { begins: string } | null; suppliers?: { store: string; count: number }[] }>("GET", "/notes").then((notes) => {
       if (left || !notes.ok) return;
       setTrouble(notes.data.trouble);
+      setSilent(notes.data.address_silent ?? false);
       setNear(notes.data.near ?? []);
       setSuppliers(notes.data.suppliers ?? []);
       setFew(notes.data.credits?.left ?? null);
@@ -140,6 +142,11 @@ export function Frame({ user, stores, store, language, title, children }: Props)
               <p className="service-note" lang={language}>
                 {fill(plan.state === "runs" ? words.noteEnds : plan.state === "late" ? words.noteLate : words.noteStopped, { date: plan.day })}{" "}
                 <Link href="/account/plan" prefetch={false}>{words.open}</Link>
+              </p>
+            )}
+            {silent && (
+              <p className="service-note" lang={language}>
+                {account.silentNote} <Link href="/account" prefetch={false}>{account.silentOpen}</Link>
               </p>
             )}
             {trouble.map((name) => TROUBLE[name] && <p key={name} className="service-note">{TROUBLE[name]}</p>)}

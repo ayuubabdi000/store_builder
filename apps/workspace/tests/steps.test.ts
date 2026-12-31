@@ -24,7 +24,7 @@ test("an owner who sells already has four steps, and later the same menu for run
 
 test("a helper sees each page once", () => {
   const helps = { orders: false, products: true } as never;
-  for (const runs of [true, false]) assert.deepEqual(pages(pagesFor(helps, false, runs)), ["stock", "products", "images"]);
+  for (const runs of [true, false]) assert.deepEqual(pages(pagesFor(helps, false, runs)), ["stock", "emails", "products", "images"]);
 });
 
 test("without an answer about the steps, nothing is said to be published", () => {

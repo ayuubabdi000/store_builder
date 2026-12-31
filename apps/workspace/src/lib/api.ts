@@ -248,6 +248,7 @@ export type Workspace = {
 export type Account = {
   email: string;
   confirmed: boolean;
+  silent: boolean; // our emails do not reach this address
   language: "en" | "so";
   created_at: string;
   delete_at: string | null;
@@ -759,7 +760,7 @@ export type Order = {
 };
 
 /** Other orders with the same payment number: one payment may have been used twice. */
-export type OneOrder = Order & { same_reference: number[] };
+export type OneOrder = Order & { same_reference: number[]; /** Our emails do not reach this shopper. */ mail_silent: boolean };
 
 export type Customer = {
   order: number; // the number of the newest order, which names this customer in an address
@@ -798,6 +799,37 @@ export type Overview = {
   latest: (Pick<Order, "number" | "state" | "total_minor" | "created_at"> & { step: Step | null })[];
   /** Products count as sold out when at least one version is. */
   attention: { new_orders: number; waiting: Waiting | null; sold_out: number; almost_sold_out: number };
+};
+
+/** Which emails somebody gets about a store (013). */
+export type MailChoice = "orders" | "stock" | "week";
+export type MailChoices = Record<MailChoice, boolean> & { offered: MailChoice[]; mail: boolean; newsletters: boolean };
+export type Newsletter = {
+  id: string;
+  subject: string;
+  text: string;
+  state: "draft" | "sending" | "sent" | "stopped";
+  to: number;
+  arrived: number;
+  spam: number;
+  waiting: number;
+  sent_at: string | null;
+};
+export type Newsletters = { readers: number; left: number; days: number; newsletters: Newsletter[] };
+export type Reader = { id: string; email: string; since: string };
+
+/** Whether a store can be deleted at once, and what would go (013). */
+export type DeleteNow = {
+  closed: {
+    why: "no_mail" | "blocked" | "reported" | "open_orders" | "not_confirmed" | "address_silent" | "address_new";
+    orders: number[];
+    until: string | null;
+  }[];
+  name: string;
+  products: number;
+  orders: number;
+  receipts: number;
+  code_needed: boolean;
 };
 
 export type Deployments = {

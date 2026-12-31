@@ -3716,3 +3716,8 @@ dialog.question::backdrop {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* A table with many columns moves inside its card, and never the whole page. */
+.wide-table {
+  overflow-x: auto;
+}

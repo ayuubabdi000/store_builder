@@ -142,6 +142,7 @@ export function RealOrder({ path, order, real }: { path: string; order: OneOrder
                   <a href={`tel:${real.customer_phone}`}>{real.customer_phone}</a>
                   {order.customer_email && <><br /><a href={`mailto:${order.customer_email}`}>{order.customer_email}</a></>}
                 </p>
+                {order.mail_silent && <p className="notice"><strong>Our email did not arrive.</strong> Please call.</p>}
                 <p className="address lines">
                   {delivery.kind === "area" ? `${delivery.name}\n${real.customer_address}` : `Collects it: ${delivery.name}`}
                   {delivery.time && `\n${delivery.time}`}
