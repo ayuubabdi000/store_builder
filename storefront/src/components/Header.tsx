@@ -5,12 +5,24 @@ import { CartLink } from "./cart/CartLink";
 import { Menu } from "./Menu";
 
 export function Header() {
+  const { logo } = config;
   const links = config.navigation.map((item) => ({ label: item.label, address: menuAddress(item) }));
   return (
     <header className="header">
       <div className="wide header-row">
         <Link className="store-name" href="/">
-          {config.brand.name}
+          {logo ? (
+            <img
+              className={logo.plate ? "logo plate" : "logo"}
+              src={`/images/${logo.id}?w=400`}
+              srcSet={`/images/${logo.id}?w=400 1x, /images/${logo.id}?w=800 2x`}
+              alt={config.brand.name}
+              width={logo.width}
+              height={logo.height}
+            />
+          ) : (
+            config.brand.name
+          )}
         </Link>
         <Menu links={links} />
         <div className="tools">

@@ -124,6 +124,23 @@ img {
   text-decoration: none;
 }
 
+/* The whole logo, never cut or stretched. */
+.logo {
+  width: auto;
+  max-width: min(100%, 14rem);
+  height: auto;
+  max-height: 3rem;
+  object-fit: contain; /* on a narrow phone, both limits can hold at once */
+  object-position: left;
+}
+
+/* For a logo that would be lost on the background. */
+.logo.plate {
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--text);
+}
+
 .menu {
   display: flex;
   flex-wrap: wrap;

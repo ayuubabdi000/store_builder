@@ -221,6 +221,41 @@
       "title": "Filter",
       "type": "object"
     },
+    "Logo": {
+      "additionalProperties": false,
+      "description": "In place of the name at the top. Its text for screen readers is the name.",
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "width": {
+          "maximum": 800,
+          "minimum": 1,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "maximum": 400,
+          "minimum": 1,
+          "title": "Height",
+          "type": "integer"
+        },
+        "plate": {
+          "default": false,
+          "title": "Plate",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "width",
+        "height"
+      ],
+      "title": "Logo",
+      "type": "object"
+    },
     "MenuItem": {
       "additionalProperties": false,
       "properties": {
@@ -444,6 +479,17 @@
       "default": false,
       "title": "Listed",
       "type": "boolean"
+    },
+    "logo": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Logo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [
