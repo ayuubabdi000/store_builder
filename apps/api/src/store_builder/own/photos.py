@@ -115,7 +115,7 @@ async def take(
     data = await read_body(request)
     fingerprint = hashlib.sha256(data).digest()
     if await store.find_one(IMAGES, {"fingerprint": fingerprint, "status": "kept"}):
-        raise _there_already()
+        raise there_already()
     try:
         async with one_at_a_time:
             clean = await asyncio.to_thread(fit, data, SIZES["product"], MOST_BYTES)
@@ -141,7 +141,7 @@ async def take(
     }
 
 
-def _there_already() -> AppError:
+def there_already() -> AppError:
     return AppError(
         409,
         "photo_there_already",
@@ -180,7 +180,7 @@ async def add_to_product(
             if before := await known(store, id):
                 return Added(id=id, first=before["current"])
             if await store.find_one(IMAGES, {"fingerprint": photo["fingerprint"], **HELD}):
-                raise _there_already() from None
+                raise there_already() from None
             continue  # another photo of this product was a moment faster
         return Added(id=id, first=first)
     raise AppError(
