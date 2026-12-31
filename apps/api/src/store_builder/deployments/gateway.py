@@ -27,6 +27,7 @@ from store_builder.core.database import (
     DatabaseUnavailable,
     Hosted,
     HostedData,
+    NewsData,
     SignData,
     TrustData,
     connect,
@@ -213,6 +214,7 @@ def create_shops(
         try:
             await require_replica_set(client)
             app.state.hosted = HostedData(client[settings.mongodb_database])
+            app.state.news = NewsData(client[settings.mongodb_database])
             app.state.trust = TrustData(client[settings.mongodb_database])
             app.state.accounts = AccountData(client[settings.mongodb_database])
             signs = SignData(client[settings.mongodb_database])

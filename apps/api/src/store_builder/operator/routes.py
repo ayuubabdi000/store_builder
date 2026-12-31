@@ -31,6 +31,7 @@ from store_builder.health.status import look
 from store_builder.operator.command import Refused, invite, link
 from store_builder.operator.credits import account_credits, dear_kinds
 from store_builder.operator.credits import router as credit_router
+from store_builder.operator.mail import router as mail_router
 from store_builder.operator.plans import router as plan_router
 from store_builder.operator.proof import step_of
 from store_builder.operator.searching import router as searching_router
@@ -561,7 +562,7 @@ async def _need_messages(request: Request) -> None:
     """Everybody finishes with a link from a message, so without messages nobody could."""
     settings: Settings = request.app.state.settings
     parts = await look(settings, request.app.state.mongo, datetime.now(UTC))
-    if settings.mail_provider == "off" or "mail" in parts:
+    if settings.mail_provider == "off" or {"mail", "mail_setting"} & set(parts):
         raise AppError(
             409,
             "mail_needed",
@@ -603,6 +604,7 @@ async def add_note(leak_id: UUID, body: Note, request: Request) -> None:
 
 
 router.include_router(plan_router)
+router.include_router(mail_router)
 router.include_router(credit_router)
 router.include_router(server_router)
 router.include_router(searching_router)

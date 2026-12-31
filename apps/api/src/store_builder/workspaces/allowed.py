@@ -18,6 +18,9 @@ ALLOWED: Mapping[str, frozenset[Part]] = {
     # The name of the store, and the marks in the menu
     "GET ": BOTH,
     "GET /steps": BOTH,
+    # Which emails they get themselves
+    "GET /emails": BOTH,
+    "PUT /emails": BOTH,
     # Orders, requests for help, and who ordered
     "GET /overview": ORDERS,
     "GET /orders": ORDERS,

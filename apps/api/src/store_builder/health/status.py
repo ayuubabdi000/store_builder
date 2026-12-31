@@ -22,11 +22,13 @@ from store_builder.core.database import (
     Client,
     CreditData,
     LookData,
+    MailData,
     OrderData,
     PlanData,
     ServerData,
     SignData,
     SignUpData,
+    SilentData,
     connect,
     is_ready,
 )
@@ -91,6 +93,22 @@ PARTS = {
         "Emails cannot be sent.",
         "Look at your account at the email service, and at MAIL_ in the settings.",
     ),
+    "mail_setting": (
+        "The email service refuses our key or our address. No email goes out, and all wait.",
+        "At the service, look whether the key is still valid and the domain is proven. Then look "
+        "at LETTR_KEY and MAIL_FROM. Emails are given up after 3 days.",
+    ),
+    "mail_amount": (
+        "Most of the emails that your plan allows are used. The rest is kept for signing in and "
+        "safety. All other emails wait for the next day, or the next month.",
+        "In your overview, look at Emails. If it happens often, choose a bigger plan at the "
+        "service, and then change MAIL_PER_DAY and MAIL_PER_MONTH.",
+    ),
+    "mail_silent": (
+        "More than 5 of 100 emails came back today. If this goes on, others stop taking our "
+        "emails.",
+        "At the email service, look at the events: which addresses, and why.",
+    ),
     "hosting": (
         "The hosting provider does not answer or refuses us. Your servers go on, but none can be "
         "bought or renewed.",
@@ -138,6 +156,8 @@ async def look(settings: Settings, client: Client, now: datetime) -> list[str]:
             sign_up = await SignUpData(client[settings.mongodb_database]).state()
             gone = await ServerData(client[settings.mongodb_database]).any_gone()
             unclear = await OrderData(client[settings.mongodb_database]).any_unclear()
+            mails = MailData(client[settings.mongodb_database])
+            mail, bounce = await mails.state(), await mails.many_bounce(now)
     except Exception:
         logger.exception("the database does not answer")
         return ["database"]
@@ -160,6 +180,14 @@ async def look(settings: Settings, client: Client, now: datetime) -> list[str]:
         found.append("renewals")
     if any(name == "credits" and trouble for name, _, trouble in signs):
         found.append("credits")
+    if "wrong_since" in mail and settings.mail_provider != "off":
+        found.append("mail_setting")
+    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    if settings.mail_provider == "lettr":
+        if today == mail.get("warned_day") or today.replace(day=1) == mail.get("warned_month"):
+            found.append("mail_amount")
+        if bounce:
+            found.append("mail_silent")
     if sign_up["closed_itself"]:
         found.append("sign_up")
     if settings.backup_sign and not _backed_up(Path(settings.backup_sign), now):
@@ -225,8 +253,10 @@ async def notes(user: CurrentUser, request: Request) -> dict[str, object]:
     suppliers = await LookData(request.app.state.mongo[settings.mongodb_database]).open_changes(
         user.id
     )
+    silent = SilentData(request.app.state.mongo[settings.mongodb_database])
     return {
         "trouble": trouble,
+        "address_silent": await silent.about(user.email) is not None,
         "near": near,
         "plan": note,
         "credits": few,

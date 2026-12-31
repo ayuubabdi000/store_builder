@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from store_builder.core.database import SignData
+from store_builder.core.database import MailData, SignData
 from store_builder.deployments.gateway import create_shops
 from store_builder.health import status
 from store_builder.health.outside import Outside
@@ -277,6 +277,7 @@ def test_owners_are_told(server: TestClient, app: FastAPI) -> None:
     owner = new_owner(app, server, "amina@example.com")
     assert owner.client.get(f"{API}/notes").json() == {
         "trouble": [],
+        "address_silent": False,
         "near": [],
         "plan": None,
         "credits": None,
@@ -299,6 +300,22 @@ def test_credits_that_do_not_add_up(server: TestClient, app: FastAPI) -> None:
     for trouble in (["credits"], []):
         server.portal.call(data(app).leave, "credits", old, trouble)
         assert parts(server) == trouble
+
+
+def test_a_wrong_setting_for_emails(server: TestClient, app: FastAPI) -> None:
+    now = datetime.now(UTC)
+    mail = MailData(app.state.mongo[app.state.settings.mongodb_database])
+    assert server.portal
+
+    async def refused() -> None:
+        await mail.pause(now, now, wrong=True)
+
+    server.portal.call(refused)
+    assert parts(server) == []  # without a service it does not matter
+    app.state.settings.mail_provider = "lettr"
+    assert parts(server) == ["mail_setting"]
+    server.portal.call(mail.works)
+    assert parts(server) == []
 
 
 def test_servers_and_orders(server: TestClient, app: FastAPI) -> None:

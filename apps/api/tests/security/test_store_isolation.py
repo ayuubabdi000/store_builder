@@ -73,6 +73,28 @@ EXAMPLES = {
         "created_at": NOW,
         "updated_at": NOW,
     },
+    "mail_choices": {
+        "user_id": uuid4(),
+        "orders": True,
+        "stock": True,
+        "week": False,
+        "stop_key": "k" * 32,
+    },
+    "readers": {
+        "email": "reader@example.com",
+        "state": "reads",
+        "asked_at": NOW,
+        "agreed_at": NOW,
+        "words": "1/en",
+        "stop_key": "r" * 32,
+    },
+    "newsletters": {
+        "subject": "New dresses",
+        "text": "They are here.",
+        "state": "draft",
+        "created_at": NOW,
+        "updated_at": NOW,
+    },
     "product_candidates": {
         "job_id": uuid4(),
         "marketplace": "1688",

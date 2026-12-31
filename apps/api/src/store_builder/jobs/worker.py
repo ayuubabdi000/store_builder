@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 
-from store_builder.accounts.deleting import delete_what_is_due
+from store_builder.accounts.deleting import delete_what_is_due, end_what_is_old
 from store_builder.accounts.plans import look_after_plans
 from store_builder.commerce.ending import end_unpaid_orders
 from store_builder.commerce.retention import forget_old_shoppers
@@ -23,6 +23,7 @@ from store_builder.core.database import (
     JobQueueData,
     LeavingData,
     LookData,
+    MailChoiceData,
     OrderData,
     PlaceData,
     PlanData,
@@ -54,6 +55,7 @@ from store_builder.jobs.kinds import JobKind, Waiting
 from store_builder.jobs.queue import ClaimedJob, ClaimLost, JobFailed, claim_next
 from store_builder.jobs.registry import KINDS
 from store_builder.jobs.services import Services
+from store_builder.mail.owners import begin_weeks
 from store_builder.mail.providers import open_mail
 from store_builder.mail.sending import send_messages
 from store_builder.marketplace.providers import open_marketplace
@@ -247,6 +249,7 @@ async def main() -> None:
                     asyncio.create_task(unpaid),
                     asyncio.create_task(forget_old_shoppers(RetentionData(database))),
                     asyncio.create_task(delete_what_is_due(LeavingData(database))),
+                    asyncio.create_task(end_what_is_old(LeavingData(database))),
                     asyncio.create_task(look_after_plans(PlanData(database), settings)),
                     asyncio.create_task(look_after_start(CreditData(database), settings)),
                     asyncio.create_task(keep_credits(CreditData(database), SignData(database))),
@@ -316,6 +319,7 @@ async def main() -> None:
                     beside.append(asyncio.create_task(keep_renewing(renewer)))
                 if mail:
                     access = AccessData(database)
+                    beside.append(asyncio.create_task(begin_weeks(MailChoiceData(database))))
                     sender = outside.watch("mail", mail)
                     beside.append(asyncio.create_task(send_messages(access, sender, settings)))
                 try:

@@ -66,6 +66,9 @@ OF_NOBODY = {
     "exchange_rates",
     "search_answers",
     "search_use",
+    # How many emails went out, and fingerprints of addresses that do not work.
+    "mail_days",
+    "silent_addresses",
 } | {
     "settings",
     "proofs",
@@ -160,6 +163,8 @@ async def fill(db: Database, owner_id: UUID, store: Store, online: bool) -> None
             "url": f"http://{store.address}.shops.localhost:8003",
         },
         "products": {"status": "approved"},
+        "mail_choices": {"user_id": owner_id, "stop_key": uuid4().hex},
+        "readers": {"stop_key": uuid4().hex},
         "brand_profiles": {"status": "approved", "name": store.name},
     }
     for name, example in EXAMPLES.items():
