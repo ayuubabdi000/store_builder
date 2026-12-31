@@ -66,7 +66,7 @@ CHANGES = (
         1,
     ),
     ("      CHAINPAYMENTS_WEBHOOK_SECRET: ${CHAINPAYMENTS_WEBHOOK_SECRET:-}\n", "", 1),
-    (" || Path(`/hooks/chainpayments`)", "", 1),
+    (" || Path(`/hooks/chainpayments`) || Path(`/hooks/lettr`)", "", 1),
     # It can never reach the account in which servers are bought.
     ("HOSTING_PROVIDER: ${HOSTING_PROVIDER:-off}", 'HOSTING_PROVIDER: "off"', 1),
     (
@@ -120,7 +120,7 @@ def make(text: str) -> str:
         f"    image: {FINISHED}-workspace:${{VERSION:?}}\n",
     )
     # The keys of the services that the copy does not use.
-    text = re.sub(r"^      (CODING_MODEL|IMAGE_MODEL|MARKETPLACE|MAIL)_\w+: \$.*\n", "", text, flags=re.M)
+    text = re.sub(r"^      (CODING_MODEL|IMAGE_MODEL|MARKETPLACE|MAIL|LETTR)_\w+: \$.*\n", "", text, flags=re.M)
     # Other names, so that both can run on one server. The web server knows its rules by name, and a
     # program is found by its name, so none may be there twice.
     kept = text.replace(FINISHED, "FINISHED")

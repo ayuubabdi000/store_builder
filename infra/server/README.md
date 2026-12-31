@@ -185,7 +185,39 @@ If your server was installed before stores could be published on it, do this fir
 
   For a wrong address: `python -m store_builder.operator.command address old@example.com new@example.com`
 
-- **Emails**: once you have chosen a service, set these lines in **Environment** with what the service shows you, save, and press **Deploy**.
+- **Emails with Lettr**: do this once. The free plan allows 100 emails a day for all stores together.
+
+  1. Make an account at `https://app.lettr.com/register`.
+  2. Under **Domains**, add `store.garaadcommerce.tech` as a sending domain. Lettr shows entries for DKIM, CNAME, and DMARC. In Hostinger, open
+     **Domains**, then **DNS / Nameservers**, and add each one exactly as it is shown. Go back to Lettr and press **Verify**. It can take some hours.
+     Lettr also judges the address. If it is not accepted, write to `support@lettr.com`.
+  3. Under **API Keys**, create a key of the type **Live** with the permission **Sending Only**, and allow only this domain. Copy it. It is shown once,
+     and it can write to people in your name, so never put it into a chat or the project.
+  4. In Dokploy, in **Environment**, add these lines. Save, and press **Deploy**.
+
+     ```text
+     MAIL_PROVIDER=lettr
+     LETTR_KEY=<your key>
+     MAIL_FROM=Store Builder <hello@store.garaadcommerce.tech>
+     ```
+
+  5. Ask for a new password for your own account. The email must come within a minute. If it does not, `/status` and your overview say what is wrong.
+
+  6. So that you and owners see what did not arrive: make a password in your password manager, with at least 32 letters and numbers. Add it in Dokploy as
+     `MAIL_REPORTS_PASSWORD=`, save, and press **Deploy**. Then, in Lettr under **Webhooks**, create one with the address
+     `https://api.store.garaadcommerce.tech/hooks/lettr`, the events **delivery**, **bounce**, **spam complaint**, **list unsubscribe**, and
+     **link unsubscribe**, and the authentication **Basic** with the user name `lettr` and that password. Lettr tries the address when you save.
+     Your overview then shows the numbers under **Emails**.
+
+  With a paid plan, also set `MAIL_PER_DAY=0`, and `MAIL_PER_MONTH` to what the plan allows. If the day is used up, emails wait for the next one. 20 of
+  100 are kept for signing in and safety. While the key or the domain is refused, all emails wait, for at most 3 days.
+  Before others get emails, the privacy page must name Lettr (`docs/personal-data.md`).
+
+- **Newsletters of stores** are locked. **First a lawyer has to agree**, and the privacy page must name them. Then set `NEWSLETTERS=on`, save, press **Deploy**,
+  and allow each store by itself in your overview, under **Emails**. A store with too many complaints stops by itself.
+
+- **Emails with another service**: set these lines with what the service shows you, save, and press **Deploy**. Here, an email whose sending broke off is
+  not sent again, because it could arrive twice.
 
   ```text
   MAIL_PROVIDER=smtp
@@ -467,7 +499,14 @@ You need two things that must not be on the lost server: the newest two backup f
 6. Restore the database as described above, in the terminal of `store-builder-backup`, and press **Deploy**.
 7. Open the website and sign in. Published stores open again by themselves, one after another, within some minutes.
 
-Nobody knows what people deleted after the newest backup, which is at most a day. Those people must ask again.
+8. Look in your mailbox for emails with the subject "A store was deleted at once" that are **newer than the backup**. For each one, run its last line in
+   the terminal of `store-builder-api`. It deletes that store again, because its owner wanted it gone for good:
+
+   ```bash
+   python -m store_builder.operator.command gone THE-NUMBER
+   ```
+
+Nobody knows what else people deleted after the newest backup, which is at most a day. Those people must ask again.
 
 ## Alarms
 
