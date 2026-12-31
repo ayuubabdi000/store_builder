@@ -23,9 +23,9 @@ NOTICE = timedelta(days=7)  # owners read a higher price so long before it count
 EACH_PICTURE = frozenset({"create_missing_images"})  # the price counts for each of them
 WITH_PICTURES = frozenset({"build_store"})  # each picture that it makes costs extra (009, L8)
 # No AI, or only in a rare case. A new kind of work must be here or above, or a test fails.
-FREE = frozenset({"update_store", "publish_store", "use_supplier_photo"})
+FREE = frozenset({"update_store", "make_own_store", "publish_store", "use_supplier_photo"})
 # Uses no AI and puts nothing online, so it is work by hand. All other work needs a running plan.
-WITHOUT_PLAN = frozenset({"use_supplier_photo"})
+WITHOUT_PLAN = frozenset({"use_supplier_photo", "make_own_store"})
 
 
 def price_of(kind: str, pictures: int | None = None, prices: dict[str, int] = FIRST) -> int:

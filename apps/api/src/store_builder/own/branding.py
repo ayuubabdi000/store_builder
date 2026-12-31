@@ -5,7 +5,8 @@ from store_builder.core.database import Record
 from store_builder.own.colors import TEXT, WHITE, mix, readable, surface_of
 
 MODEL = "owner"  # who made it, where another brand names its AI
-COLOR = "#1f5c4a"  # until the owner has chosen one
+# To choose from. White words can be read on all of them. The first one counts until then.
+COLORS = ["#1f5c4a", "#7a2f45", "#1d4f82", "#8a4b1c", "#3d3a63"]
 FONT = "DM Sans"
 VOICE = Voice(tone="Friendly and plain", use=[], avoid=[])
 
@@ -31,7 +32,7 @@ def own_brand(name: str, what: str, color: str | None) -> BrandProfile:
         name=name,
         **words_of(name, what),
         voice=VOICE,
-        look=Look(colors=colors_from(color or COLOR), font=FONT, style_words=[]),
+        look=Look(colors=colors_from(color or COLORS[0]), font=FONT, style_words=[]),
         reason="It is made from your own words and your color.",
     )
 

@@ -55,6 +55,16 @@ def with_a_picture(shop: Shop) -> None:
     shop.post(f"images/{picture['id']}/keep")
 
 
+def sells_already(shop: Shop) -> None:
+    """As if this owner had said so at the beginning (012)."""
+    approved(shop)
+
+    async def change() -> None:
+        await shop.db["stores"].update_one({}, {"$set": {"way": "own"}})
+
+    shop.call(change)
+
+
 def start_edit(shop: Shop) -> Any:
     return shop.post("jobs", {"kind": "edit_store", "request": "Make the buttons square"})
 
@@ -87,6 +97,11 @@ WORK: dict[str, tuple[Callable[[Shop], None], Callable[[Shop], Any] | None, tupl
     "update_store": (
         with_a_picture,
         start("update_store"),
+        ("arrange_store", "check_store", "save_store"),
+    ),
+    "make_own_store": (
+        sells_already,
+        start("make_own_store"),
         ("arrange_store", "check_store", "save_store"),
     ),
     "publish_store": (
