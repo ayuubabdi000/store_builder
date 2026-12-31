@@ -65,6 +65,14 @@ EXAMPLES = {
         "own_currency": "USD",
     },
     "source_changes": {"product_id": uuid4(), "at": NOW, "what": "gone", "open": True},
+    "photo_drafts": {
+        "position": 1,
+        "photos": [uuid4()],
+        "name": "Red dress",
+        "revision": 1,
+        "created_at": NOW,
+        "updated_at": NOW,
+    },
     "product_candidates": {
         "job_id": uuid4(),
         "marketplace": "1688",

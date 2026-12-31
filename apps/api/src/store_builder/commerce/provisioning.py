@@ -19,6 +19,7 @@ from store_builder.agents.store_builder_agent import arrange_store
 from store_builder.commerce.selling import is_real
 from store_builder.commerce.store_config import (
     SCHEMA_VERSION,
+    Logo,
     Picture,
     Section,
     StoreConfig,
@@ -43,6 +44,7 @@ from store_builder.images.jobs import make_with_store, pictures_of_store
 from store_builder.images.storage import IMAGES
 from store_builder.jobs.kinds import JobKind
 from store_builder.jobs.queue import ClaimedJob, JobFailed
+from store_builder.own.colors import needs_plate
 from store_builder.sandbox.checks import check_store, passed
 from store_builder.sandbox.provider import SandboxUnavailable
 from store_builder.workspaces.access import Workspace
@@ -117,7 +119,8 @@ async def read(workspace: Workspace, request: Request) -> StoreView:
 
 
 async def _made_by_ai(store: StoreData) -> int:
-    shown = {"current": True, "from_supplier": False, "kind": {"$ne": "brand"}}
+    kinds = {"$nin": ["brand", "logo"]}
+    shown = {"current": True, "from_supplier": False, "own": {"$ne": True}, "kind": kinds}
     found = await store.aggregate(IMAGES, [{"$match": shown}, {"$project": {"_id": 1}}])
     return len(found)
 
@@ -161,6 +164,16 @@ async def _settings_of(store: StoreData, version: Record) -> StoreConfig:
     return StoreConfig.model_validate(config["settings"])
 
 
+async def _logo(store: StoreData, background: str) -> Logo | None:
+    here = {"kind": "logo", "current": True}
+    found = await store.aggregate(IMAGES, [{"$match": here}, {"$unset": "data"}])
+    if not found:
+        return None
+    one = found[0]
+    plate = needs_plate(one["tone"], background)
+    return Logo(id=one["_id"], width=one["width"], height=one["height"], plate=plate)
+
+
 async def _refreshed(store: StoreData, settings: StoreConfig) -> StoreConfig:
     """The same arrangement, with the approved brand and the pictures in use now."""
     record = await store.find_one("brand_profiles", APPROVED)
@@ -180,7 +193,8 @@ async def _refreshed(store: StoreData, settings: StoreConfig) -> StoreConfig:
         heading = brand.tagline if len(brand.tagline) <= 80 else brand.name
         section = Section(type="banner", heading=heading, image=pictures["banner"])
         home.insert(len(home) - (home[-1].type == "about"), section)
-    refreshed = settings.model_copy(update={"brand": brand, "home": home})
+    logo = await _logo(store, brand.colors.background)
+    refreshed = settings.model_copy(update={"brand": brand, "home": home, "logo": logo})
     return with_choices(refreshed, await store.about())
 
 
@@ -305,7 +319,10 @@ async def _arrange(job: ClaimedJob, old: Record | None = None) -> Record:
         return saved
     settings = await _refreshed(job.store, await _settings_of(job.store, old)) if old else None
     if settings is None or config_problems(settings, await approved_products(job.store)):
-        settings = with_choices(await arrange_store(job), await job.store.about())
+        arranged = await arrange_store(job)
+        logo = await _logo(job.store, arranged.brand.colors.background)
+        arranged = arranged.model_copy(update={"logo": logo})
+        settings = with_choices(arranged, await job.store.about())
     earlier = await job.store.find("store_configs", {}, sort=[("revision", -1)], limit=1)
     config: Record = {
         "_id": config_id,

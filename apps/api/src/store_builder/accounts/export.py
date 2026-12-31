@@ -118,6 +118,10 @@ async def _store(
         "contact": _plain(workspace["store"].get("contact")),
         "payment_and_delivery": _plain(await store.find_one("selling", {})),
         "shipping_and_customs": _plain(await store.find_one("sourcing", {})),
+        "products_from_photos": [
+            {**_plain(one), "price": _money(one["price_minor"]) if "price_minor" in one else None}
+            for one in await _all(store, "photo_drafts")
+        ],
         "changes_at_suppliers": [_plain(one) for one in await _all(store, "source_changes")],
         "brief": _plain(brief),
         "brand": _plain(brands[0]) if brands else None,

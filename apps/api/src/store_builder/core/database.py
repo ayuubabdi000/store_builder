@@ -83,6 +83,7 @@ STORE_COLLECTIONS = frozenset(
         "sourcing",
         "product_costs",
         "source_changes",
+        "photo_drafts",
     }
 )
 
@@ -273,6 +274,10 @@ _STORE_FIELDS = frozenset(
         "listed",
         "real",
         "closed_for",
+        "way",
+        "look",
+        "photos_allowed",
+        "photos_to_ai",
     }
 )
 Reason = Literal["owner", "operator", "deletion", "contact", "unpaid"]

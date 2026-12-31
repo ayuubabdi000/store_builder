@@ -71,10 +71,10 @@ async def write_contact(
     if (contact := _automatic(suggested)) is None:
         need_contact(workspace.record["store"])
         return
-    await _keep(contact, workspace.store.store_id, request)
+    await keep_contact(contact, workspace.store.store_id, request)
 
 
-async def _keep(contact: Contact, store_id: UUID, request: Request) -> None:
+async def keep_contact(contact: Contact, store_id: UUID, request: Request) -> None:
     """A store that was closed because this was missing opens again."""
     settings: Settings = request.app.state.settings
     trust: TrustData = request.app.state.trust
@@ -115,5 +115,5 @@ async def save(
             "Keep a phone number, or stop real orders first.",
             work_saved=True,
         )
-    await _keep(body, workspace.store.store_id, request)
+    await keep_contact(body, workspace.store.store_id, request)
     return await _view(workspace.store, accounts, user)

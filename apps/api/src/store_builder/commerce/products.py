@@ -233,6 +233,7 @@ class ProductView(Strict):
     needs_size: bool
     notes: list[str]
     image_id: UUID | None  # a picture that the owner kept
+    number: str | None  # the owner's own, from a table
     private: SourceView | PhotoView | None
     costs: CostView | None  # only for the owner
 
@@ -470,6 +471,7 @@ def _product_view(
         usual_minor=price.usual,
         needs_size="size" in product.get("needs", []),
         image_id=product["image"]["ref"] if product["image"].get("kind") == "image" else None,
+        number=product.get("item_number"),
         private=_source_view(source, helper) if source else None,
         costs=costs,
     )

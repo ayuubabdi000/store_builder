@@ -1,6 +1,7 @@
 """A store's configuration are data that is checked before it is saved (FR-020)."""
 
 import json
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
@@ -18,6 +19,7 @@ from store_builder.commerce.store_config import (
 )
 from store_builder.models_gateway.stand_in import _arrange
 
+RECORDED = Path(__file__).resolve().parents[1] / "recorded" / "store_settings.json"
 BRAND: dict[str, Any] = {
     "name": "Golden Hive",
     "tagline": "Light from the hive",
@@ -69,6 +71,12 @@ def test_the_schema_file_is_current() -> None:
 
 def test_the_example_store_is_valid() -> None:
     StoreConfig.model_validate_json((SCHEMA_FILE.parent / "store.config.json").read_text("utf-8"))
+
+
+def test_settings_from_before_stay_the_same() -> None:
+    """Letter by letter, so that an older storefront still accepts them (012, FR-1129)."""
+    for one in json.loads(RECORDED.read_text("utf-8")):
+        assert StoreConfig.model_validate(one).model_dump(mode="json") == one
 
 
 def test_a_plain_arrangement_is_complete() -> None:

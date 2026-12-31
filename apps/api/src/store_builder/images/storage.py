@@ -11,7 +11,7 @@ from typing import Any
 from uuid import UUID
 
 from store_builder.core.database import Change, Record, StoreData
-from store_builder.core.errors import not_found
+from store_builder.core.errors import AppError, not_found
 from store_builder.marketplace.catalog import placeholder_for
 
 IMAGES = "store_images"
@@ -40,9 +40,21 @@ async def find_image(store: StoreData, image_id: str) -> Record:
     return image
 
 
+async def check_room(store: StoreData) -> None:
+    if len(await store.aggregate(IMAGES, [{"$match": HELD}, {"$project": {"_id": 1}}])) >= MOST:
+        raise AppError(
+            409,
+            "too_many_images",
+            f"A store can hold at most {MOST} pictures.",
+            "Discard a picture that you do not use.",
+            work_saved=True,
+        )
+
+
 async def in_a_version(store: StoreData, image: Record) -> bool:
     """Whether a version of the store shows it. Every version must stay complete (NFR-008)."""
-    shown = {"settings.home.image.id": str(image["_id"])}
+    number = str(image["_id"])
+    shown = {"$or": [{"settings.home.image.id": number}, {"settings.logo.id": number}]}
     return await store.find_one("store_configs", shown) is not None
 
 

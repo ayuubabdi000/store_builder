@@ -43,6 +43,7 @@ ALLOWED: Mapping[str, frozenset[Part]] = {
     "PATCH /products/{product_id}": PRODUCTS,
     "DELETE /products/{product_id}": PRODUCTS,
     "POST /products/{product_id}/photo-rights": PRODUCTS,
+    "POST /products/{product_id}/photos": PRODUCTS,
     "POST /catalog/approve": PRODUCTS,
     "GET /products/table": PRODUCTS,
     "POST /products/table/look": PRODUCTS,

@@ -66,6 +66,15 @@ class Picture(Strict):
     alt: Phrase
 
 
+class Logo(Strict):
+    """In place of the name at the top. Its text for screen readers is the name."""
+
+    id: UUID
+    width: int = Field(ge=1, le=800)
+    height: int = Field(ge=1, le=400)
+    plate: bool = False  # it would be hard to see on the background without one
+
+
 class Section(Strict):
     type: Literal["hero", "featured", "collections", "banner", "about"]
     heading: Heading
@@ -109,6 +118,8 @@ class StoreConfig(Strict):
     language: Literal["en", "so"] = "en"  # of all words that are not the owner's own
     real: bool = False  # whether it takes real orders, once the operator has said yes
     listed: bool = False  # whether search engines may show it. Never for a test store.
+    # Left out completely if there is none, as in all settings from before (012, FR-1129).
+    logo: Logo | None = Field(default=None, exclude_if=lambda logo: logo is None)
 
 
 def _members(collection: Collection, products: Sequence[Record]) -> set[UUID]:

@@ -2,6 +2,7 @@
 
 import secrets
 from datetime import UTC, datetime
+from typing import Literal
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel
@@ -26,6 +27,7 @@ class WorkspaceView(BaseModel):
     closed_for: list[str]  # why shoppers cannot open it. Empty for an open store.
     delete_at: datetime | None = None
     helps: Helps | None = None  # nothing for the owner
+    way: Literal["own", "idea"] = "idea"
 
 
 class WorkspaceListItem(WorkspaceView):
@@ -42,12 +44,17 @@ def view(record: Record) -> WorkspaceView:
         store_status=record["store"]["status"],
         closed_for=closed_for(record["store"]),
         delete_at=record.get("delete_at"),
+        way=record["store"].get("way", "idea"),
         helps=Helps(orders=helper["orders"], products=helper["products"]) if helper else None,
     )
 
 
 async def create_workspace(
-    accounts: AccountData, owner_id: UUID, name: str, allowance: Allowance | None = None
+    accounts: AccountData,
+    owner_id: UUID,
+    name: str,
+    allowance: Allowance | None = None,
+    way: str = "idea",
 ) -> WorkspaceView:
     now = datetime.now(UTC)
     workspace: Record = {"_id": uuid4(), "owner_id": owner_id, "name": name, "created_at": now}
@@ -58,6 +65,7 @@ async def create_workspace(
         "status": "draft",
         "public_access": False,
         "created_at": now,
+        **({"way": way} if way == "own" else {}),
     }
     # Whoever has a store already sells in the same country, unless they say something else.
     before = next(iter(await accounts.other_stores(owner_id)), {}).get("brief", {})

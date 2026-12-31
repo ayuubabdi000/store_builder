@@ -71,6 +71,9 @@ from store_builder.marketplace.routes import router as search_router
 from store_builder.operator.routes import PREFIX as OPERATOR
 from store_builder.operator.routes import gate
 from store_builder.operator.routes import router as operator_router
+from store_builder.own.logos import router as logo_router
+from store_builder.own.photos import router as own_photo_router
+from store_builder.own.routes import router as own_router
 from store_builder.payments.pretend import router as pretend_router
 from store_builder.payments.providers import open_payments
 from store_builder.payments.routes import router as checkout_router
@@ -197,6 +200,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         search_router,
         photo_router,
         image_router,
+        own_photo_router,
+        own_router,
+        logo_router,
         store_router,
         preview_router,
         deployment_router,

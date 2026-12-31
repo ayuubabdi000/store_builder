@@ -10,6 +10,7 @@ from PIL import Image, ImageOps, ImageStat, UnidentifiedImageError
 
 MOST_PIXELS = 50_000_000
 SMALLEST_SIDE = 100
+LOGO, LOWEST_LOGO = (800, 400), 40  # a wide logo is often not high
 FORMATS = ("JPEG", "PNG", "WEBP")
 MOST_STORED = 1024 * 1024
 FLAT = 2.0  # how little the colors of a blank picture differ
@@ -21,6 +22,13 @@ class BadPicture(Exception):
 
 def decode(data: bytes, most_bytes: int) -> Image.Image:
     """The picture on white, the right way up, without any of the file's other contents."""
+    turned = _open(data, most_bytes, SMALLEST_SIDE)
+    clean = Image.new("RGB", turned.size, "white")
+    clean.paste(turned, mask=turned.getchannel("A"))
+    return clean
+
+
+def _open(data: bytes, most_bytes: int, smallest: int) -> Image.Image:
     if not data:
         raise BadPicture("Choose a photo first.")
     if len(data) > most_bytes:
@@ -31,9 +39,9 @@ def decode(data: bytes, most_bytes: int) -> Image.Image:
             with Image.open(io.BytesIO(data), formats=FORMATS) as image:
                 if image.width * image.height > MOST_PIXELS:
                     raise BadPicture("This photo has too many pixels.")
-                if min(image.size) < SMALLEST_SIDE:
+                if min(image.size) < smallest:
                     raise BadPicture("This photo is too small.")
-                turned = ImageOps.exif_transpose(image).convert("RGBA")
+                return ImageOps.exif_transpose(image).convert("RGBA")
     except UnidentifiedImageError:
         raise BadPicture("This is not a JPEG, PNG, or WebP photo.") from None
     except (
@@ -44,9 +52,19 @@ def decode(data: bytes, most_bytes: int) -> Image.Image:
         Image.DecompressionBombError,
     ):
         raise BadPicture("This photo is damaged and could not be opened.") from None
-    clean = Image.new("RGB", turned.size, "white")
-    clean.paste(turned, mask=turned.getchannel("A"))
-    return clean
+
+
+def clean_logo(data: bytes, most_bytes: int) -> tuple[Image.Image, bytes]:
+    """A logo in its own shape, with its see-through parts. Only empty edges are left out."""
+    opened = _open(data, most_bytes, LOWEST_LOGO)
+    seen = opened.getchannel("A").getbbox()
+    if seen is None:
+        raise BadPicture("This picture is empty.")
+    fresh = Image.new("RGBA", opened.size)
+    fresh.paste(opened)
+    logo = fresh.crop(seen)
+    logo.thumbnail(LOGO, Image.Resampling.LANCZOS)
+    return logo, to_webp(logo)
 
 
 def check_generated(data: bytes, size: tuple[int, int], most_bytes: int) -> bytes:
