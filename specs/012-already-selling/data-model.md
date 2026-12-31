@@ -11,6 +11,8 @@ Migration `0044_own_things.py`. It only adds, so the version before still works.
 | `photos_allowed` | `at`, `user_id` | FR-1115: the owner may use what they bring in |
 | `photos_to_ai` | date, or missing | FR-1116: the owner has read that photos go to an outside AI service, and wants it |
 
+A whole idea in the brief is never written over by the few words of "What do you sell?". Then the brand holds those words.
+
 The step where the owner continues is worked out from what is there, and not kept.
 
 ## `store_images`

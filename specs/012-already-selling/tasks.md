@@ -55,23 +55,23 @@ description: "Tasks for I Already Sell"
 
 **Goal**: many photos become products. **Independent test**: 10 photos, 10 names, 10 prices, 10 products.
 
-- [ ] T927 [P] [US2] Write tests for 30 at once with one bad, a broken connection, together and apart, one price for all, a newer change on another device, and 100 products, in `TESTS/integration/test_photo_drafts.py` · FR-1112, FR-1113, FR-1118 to FR-1120
-- [ ] T928 [US2] Build adding, reading, changing, and removing drafts in `API/own/drafts.py`, with DM `photo_drafts.position`, `.photos`, `.name`, `.description`, `.category`, `.price_minor`, `.options`, and `.revision` · FR-1105, FR-1112, FR-1120 · *After* T926, T927
-- [ ] T929 [US2] Add putting together, taking apart, and one price for empty ones · FR-1113, FR-1119 · *After* T928 · *Then*: no photo is ever lost or in two drafts
-- [ ] T930 [US2] Build `POST /photo-drafts/finish`, which makes products that wait for today's approval, and take the currency of an own store from its brief in `API/commerce/products.py` and `API/marketplace/{routes,jobs}.py` · FR-1118, FR-1122, FR-1127 · *After* T929 · *Then*: rules for forbidden goods hold, and a missing name or price stops it with the names of the drafts
-- [ ] T931 [US2] Build `PAGES/own/business/` and `PAGES/own/products/` like the preview, with everything saved while typing, and the ways to a table and to typing by hand · FR-1103, FR-1105, FR-1107, FR-1112, FR-1113, FR-1119, FR-1120, FR-1122 · *After* T917, T924, T930
+- [x] T927 [P] [US2] Write tests for 30 at once with one bad, a broken connection, together and apart, one price for all, a newer change on another device, and 100 products, in `TESTS/integration/test_photo_drafts.py` · FR-1112, FR-1113, FR-1118 to FR-1120
+- [x] T928 [US2] Build adding, reading, changing, and removing drafts in `API/own/drafts.py`, with DM `photo_drafts.position`, `.photos`, `.name`, `.description`, `.category`, `.price_minor`, `.options`, and `.revision` · FR-1105, FR-1112, FR-1120 · *After* T926, T927
+- [x] T929 [US2] Add putting together, taking apart, and one price for empty ones · FR-1113, FR-1119 · *After* T928 · *Then*: no photo is ever lost or in two drafts
+- [x] T930 [US2] Build `POST /photo-drafts/finish`, which makes products that wait for today's approval, and take the currency of an own store from its brief in `API/commerce/products.py` and `API/marketplace/{routes,jobs}.py` · FR-1118, FR-1122, FR-1127 · *After* T929 · *Then*: rules for forbidden goods hold, and a missing name or price stops it with the names of the drafts
+- [x] T931 [US2] Build `PAGES/own/business/` and `PAGES/own/products/` like the preview, with everything saved while typing, and the ways to a table and to typing by hand · FR-1103, FR-1105, FR-1107, FR-1112, FR-1113, FR-1119, FR-1120, FR-1122 · *After* T917, T924, T930
 
 ## Phase 6: Look and publish, User Story 4 (P1)
 
 **Goal**: a store online without AI. **Independent test**: each look, a publication, and a test order.
 
-- [ ] T932 [P] [US4] Write tests for 1, 12, and 100 products and 1 to 15 categories, in English and Somali, in `TESTS/unit/test_own_arrangement.py` · FR-1125, FR-1126
-- [ ] T933 [US4] Build `API/own/arranging.py` with the present shape of an arrangement and the present checks · FR-1126 · *After* T932
-- [ ] T934 [US4] Build `make_own_store` in `API/commerce/provisioning.py`, `API/jobs/registry.py`, and `API/credits/prices.py`: free, without a plan, without AI, and without new pictures. Updates of own stores use the same rules · FR-1123, FR-1125, FR-1126 · *After* T930, T933 · *Then*: the way from the start to a version passes with every AI switched off (SC-1105)
-- [ ] T935 [US4] Add the looks "strong", "soft", and "calm" (DM `stores.look`) to `API/commerce/store_config.py`, `API/own/routes.py`, `storefront/config.schema.json`, `SHOP/app/layout.tsx`, and `SHOP/styles/globals.css` · FR-1125, FR-1129 · *After* T909, T922 · *Then*: a store without a look is as before, and a design by AI still wins
-- [ ] T936 [US4] Build `PAGES/own/selling/` with the present records for payment and delivery, and "Later" with what waits for it · FR-1124 · *After* T931
-- [ ] T937 [US4] Build `PAGES/own/look/`: three small pictures with the owner's products, "Make my store", the present preview, and the present publishing with its link to share · FR-1125, FR-1126 · *After* T934 to T936
-- [ ] T938 [US4] Give own stores their four steps in `API/workspaces/steps.py`, `APP/lib/steps.ts`, and `APP/components/Menu.tsx`, with a plan, suppliers, and AI pictures as extra help · FR-1103, FR-1105, FR-1127 · *After* T937 · *Then*: after publishing, the menu for running a store is the same as for others
+- [x] T932 [P] [US4] Write tests for 1, 12, and 100 products and 1 to 15 categories, in English and Somali, in `TESTS/unit/test_own_arrangement.py` · FR-1125, FR-1126
+- [x] T933 [US4] Build `API/own/arranging.py` with the present shape of an arrangement and the present checks · FR-1126 · *After* T932
+- [x] T934 [US4] Build `make_own_store` in `API/commerce/provisioning.py`, `API/jobs/registry.py`, and `API/credits/prices.py`: free, without a plan, without AI, and without new pictures. Updates of own stores use the same rules · FR-1123, FR-1125, FR-1126 · *After* T930, T933 · *Then*: the way from the start to a version passes with every AI switched off (SC-1105)
+- [x] T935 [US4] Add the looks "strong", "soft", and "calm" (DM `stores.look`) to `API/commerce/store_config.py`, `API/own/routes.py`, `storefront/config.schema.json`, `SHOP/app/layout.tsx`, and `SHOP/styles/globals.css` · FR-1125, FR-1129 · *After* T909, T922 · *Then*: a store without a look is as before, and a design by AI still wins
+- [x] T936 [US4] Build `PAGES/own/selling/` with the present records for payment and delivery, and "Later" with what waits for it · FR-1124 · *After* T931
+- [x] T937 [US4] Build `PAGES/own/look/`: three small pictures with the owner's products, "Make my store", the present preview, and the present publishing with its link to share · FR-1125, FR-1126 · *After* T934 to T936
+- [x] T938 [US4] Give own stores their four steps in `API/workspaces/steps.py`, `APP/lib/steps.ts`, and `APP/components/Menu.tsx`, with a plan, suppliers, and AI pictures as extra help · FR-1103, FR-1105, FR-1127 · *After* T937 · *Then*: after publishing, the menu for running a store is the same as for others
 
 **Checkpoint**: the whole short way works by its address.
 
@@ -79,9 +79,9 @@ description: "Tasks for I Already Sell"
 
 **Goal**: everybody finds their way. **Independent test**: each answer, signed out and signed in.
 
-- [ ] T939 [US1] Build `PUT /own/way` in `API/own/routes.py`, with tests in `TESTS/integration/test_own_way.py` that nothing entered is lost · FR-1104 · *After* T926
-- [ ] T940 [US1] Build `APP/components/Question.tsx`, and use it in `APP/app/page.tsx` and `APP/app/workspaces/page.tsx`. The answer waits on the device through signing up, like the idea today, in `APP/lib/unsaved.ts` · FR-1101, FR-1102, FR-1104 · *After* T938, T939 · *Then*: "I have an idea" leads to today's box and way
-- [ ] T941 [US1] Say before the first step what needs a paid plan, what it costs, and what works without one, once credits have begun, in `PAGES/own/` · FR-1106 · *After* T940
+- [x] T939 [US1] Build `PUT /own/way` in `API/own/routes.py`, with tests in `TESTS/integration/test_own_way.py` that nothing entered is lost · FR-1104 · *After* T926
+- [x] T940 [US1] Build `APP/components/Question.tsx`, and use it in `APP/app/page.tsx` and `APP/app/workspaces/page.tsx`. The answer waits on the device through signing up, like the idea today, in `APP/lib/unsaved.ts` · FR-1101, FR-1102, FR-1104 · *After* T938, T939 · *Then*: "I have an idea" leads to today's box and way
+- [x] T941 [US1] Say before the first step what needs a paid plan, what it costs, and what works without one, once credits have begun, in `PAGES/own/` · FR-1106 · *After* T940
 
 **Checkpoint**: can go to GitHub. This is the smallest useful whole.
 

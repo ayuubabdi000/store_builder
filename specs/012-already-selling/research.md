@@ -50,10 +50,11 @@ A product needs a name, a text, and a price above zero, in the program and in th
 
 Three places ask for a business plan or the AI today: the currency, arranging the shop, and updating it.
 
-- **Decision**: a store knows its way (`own` or `idea`). For `own`, the currency comes from the brief, and **fixed rules arrange the shop**: one collection for each category, the usual menu, the newest products first on the page, and plain words. The result goes through the same checks as the AI's.
+- **Decision**: a store knows its way (`own` or `idea`). For `own`, the currency comes from the brief, and **fixed rules arrange the shop**: one collection for each category, the usual menu, one product of each category first, in the owner's order, and plain words. The result goes through the same checks as the AI's.
 - Later updates of such a store use the same rules, and so stay free and possible without AI.
-- The brand is made by rules: the owner's name and words, their color, and a font that belongs to the look. The background is always light, and a color that is too light is made darker until words on it are readable.
+- The brand is made by rules: the owner's name and words, their color, and one plain font that fits all looks. The background is always light, and a color that is too light is made darker until words on it are readable.
 - "What do you sell?" is kept in today's brief. An owner who wants a plan later finds it there.
+- One kind of work, `make_own_store`, makes the first version and every later one. It is free and needs no paid plan. **It still uses the server's processor for some minutes**, one store after the other.
 - **Refused**: inventing a plan by code. Later AI work would believe it.
 
 ## R7. Logo
