@@ -1,6 +1,6 @@
 # Personal Data in Store Builder
 
-**Checked against the code on 2026-12-27, for suppliers and costs on 2026-12-30, and for photos and logos of owners on 2026-12-31.** This is the list behind the privacy page. The lawyer needs it, and article 19 of Somalia's
+**Checked against the code on 2026-12-27, for suppliers and costs on 2026-12-30, and for photos and logos of owners and for Lettr on 2026-12-31.** This is the list behind the privacy page. The lawyer needs it, and article 19 of Somalia's
 Data Protection Act asks for the list of services.
 
 ## What is kept
@@ -15,8 +15,13 @@ Data Protection Act asks for the list of services.
 | The second step: since when, a random number, and fingerprints of spare codes. The number alone makes no codes. | Owners | Protecting the account | Until it is switched off, or the account is deleted |
 | Questions about our rules: the found words with a little of the text around them, what the owner answered, and the decision | Owners | Refusing forbidden goods, with a person who decides | Until the store is deleted |
 | Fingerprints of one-time links | Owners and invited people | Password, confirming, invitation | 60 minutes to 7 days |
-| Messages that wait to be sent: address and kind, never the link | Owners | Sending them | 3 days |
-| Messages about an order that wait: only which order and step | Shoppers | Sending them | 3 days |
+| Messages that wait to be sent: address and kind, never the link | Owners | Sending them | Until it is sent, 3 days at most. That a message was sent, without the address: 30 days. |
+| That a message arrived, came back, or was marked as spam, with a fingerprint of the address | Whoever got it | Noticing wrong addresses | 30 days |
+| Addresses that do not work: only a fingerprint, the day, and the reason. The number of the account, if its owner says that it works again. | Owners, helpers, shoppers | Sending nothing more there | 180 days |
+| Which emails somebody wants about a store | Owners, helpers | Sending only those | Until the store is deleted |
+| Readers of a newsletter (**locked until the lawyer agrees**): address, the day, and which words they agreed to | Shoppers who ticked an empty box and confirmed it by email | The newsletter of this one store | Until they leave, or the store is deleted. 7 days without the second yes. |
+| How many emails of each kind went out on a day. **Only sums.** | Nobody | Limits, and seeing that it works | 40 days |
+| Messages about an order that wait: only which order and step, and to owners and helpers which order is new | Shoppers, owners, helpers | Sending them. Emails to owners and helpers hold **no** name, number, or address of the shopper. | 3 days |
 | Briefs, plans, brands, products, pictures, wishes for changes | Owners | The store itself | Until the store is deleted |
 | Photos and logos that owners bring in. **Drawn again before they are kept, so the place, the time, and everything else hidden in the file is gone.** What can be seen stays, and a person can be in it. Kept with it: who added it, and a fingerprint that finds the same photo again. | Owners, helpers, and whoever is in a photo | The store itself. **Public** once the product is sold in a published store, and the logo with the next version. A photo without an approved product is seen by no shopper. | Until the store is deleted, or until the photo is removed and no version of the store shows it |
 | That the owner may use the photos that they bring in: who said it, and the day | Owners | Proof | Until the store is deleted |
@@ -57,7 +62,8 @@ Data Protection Act asks for the list of services.
 | What was used in each month | Owners | Fair limits | Until the account is deleted |
 | Why an account or store is blocked | Owners | The owner must know it | Until the block is lifted |
 
-Every night everything is copied. Copies are deleted after 14 days.
+Every night everything is copied. Copies are deleted after 14 days. This is also true for a store that its owner has deleted at once. So that
+such a store never comes back from an older copy, the operator gets an email with its number, and nothing else about it.
 
 ## Who receives it
 
@@ -70,7 +76,7 @@ Every night everything is copied. Copies are deleted after 14 days.
 | Cloudflare (names from photos, **off until you switch it on**) | A smaller copy of an owner's photo without hidden details, and the names of the store's categories. **Only after the owner's yes.** No name, no store, no price. Cloudflare says that it [neither keeps nor learns from it](https://developers.cloudflare.com/workers-ai/platform/data-usage/). | Several countries | **Open**, the same as above |
 | API.SH (product search), which asks Alibaba, and 1688 about products that a store already has | Search words, or a photo by a secret link. Once a week, the numbers of products whose prices are looked at again. Never whose they are. | **Not known** | **Open** |
 | ExchangeRate-API (exchange rates) | Only the internet address of the server, once a day. **Nothing about anybody.** | **Not known** | Not needed for personal data |
-| Email service | Address and text of a message | **Open: not decided** | **Open** |
+| Lettr (emails, **off until you connect it**), which delivers through SparkPost | Address and text of a message, and a number without meaning. Opens and clicks are **not** followed. It keeps emails for about 10 days, logs for 30 days, and addresses that do not work without end ([source](https://docs.lettr.com/knowledge-base/compliance/data-retention.md)). | Lettr says: the EU. **SparkPost: not known** | Lettr says that its terms hold one. **The lawyer checks it.** |
 | Let's Encrypt (certificates) | The addresses of stores, which become public | United States | Not needed for personal data |
 | GitHub (watcher, if switched on) | Only that something has stopped | United States | Not needed |
 

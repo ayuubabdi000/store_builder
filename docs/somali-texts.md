@@ -1039,3 +1039,23 @@ The new pages for owners themselves are only in English for now, like all their 
 | 863 | More (a group for products that fit in no other) | Kuwa kale | |
 | 864 | (Privacy page, draft) From your own photos and your logo we take out everything that is hidden in the file, such as the place and the time, before we keep them. We also keep the day on which you said that you may use them. | Sawirradaada iyo astaantaada, intaanan kaydin, waxaan ka saarnaa wax kasta oo faylka ku qarsoon, sida goobta iyo waqtiga. Waxaan sidoo kale haynaa maalinta aad sheegtay inaad isticmaali karto. | |
 | 865 | (Privacy page, draft) Only if you say yes: Cloudflare also gets smaller copies of your own photos, to suggest names for them. | Haddii aad haa tiraahdo oo keliya: Cloudflare waxay sidoo kale heshaa nuqullo yaryar oo sawirradaada ah, si ay magacyo ugu soo jeediso. | |
+| 866 | (Privacy page, draft) Emails: Lettr, which delivers them through SparkPost. We do not follow whether you open an email. | Iimaylada: Lettr, oo ku gudbisa SparkPost. Ma raacno inaad iimaylka furtay iyo in kale. | |
+
+## Emails to owners about new orders
+
+In `apps/api/src/store_builder/mail/texts.py`, under `ORDERS`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 867 | {store}: new order {number}, {total} | {store}: dalab cusub {number}, {total} | |
+| 868 | somebody has ordered in your store. Order {number}: | qof ayaa wax ka dalbaday dukaankaaga. Dalabka {number}: | |
+| 869 | Total: {total} | Wadarta: {total} | |
+| 870 | The shopper pays you directly, with {service}. Look whether the money has arrived before you send anything. | Macmiilku si toos ah ayuu lacagta kuugu soo dirayaa, {service}. Hubi in lacagtu timid ka hor intaadan waxba dirin. | |
+| 871 | The shopper pays in cash, when they get it. | Macmiilku lacag caddaan ah ayuu bixinayaa markuu helo. | |
+| 872 | This order is canceled already. You do not have to do anything. | Dalabkan mar hore ayaa la joojiyay. Waxba looma baahna inaad samayso. | |
+| 873 | See the order, and whom it is for: {link} | Eeg dalabka iyo cidda uu u yahay: {link} | |
+| 874 | {store}: 1 more new order | {store}: 1 dalab cusub oo kale | |
+| 875 | {store}: {count} more new orders | {store}: {count} dalab cusub oo kale | |
+| 876 | many people have ordered in the same hour, so here are the others together. | dad badan ayaa isla saacaddaas wax dalbaday, markaa kuwa kale waa kuwan oo wada jira. | |
+| 877 | Order {number}: {total} | Dalabka {number}: {total} | |
+| 878 | You get this email because you work with orders of {store}.<br><br>Store Builder | Iimaylkan waxaad ku heshay maadaama aad ka shaqayso dalabyada {store}.<br><br>Store Builder | |

@@ -19,7 +19,7 @@ strangers. Real orders are built, with money that goes directly to the owner, bu
 |---|---------|----------------|-----|
 | A1 | **A private AI text service.** The free one may learn from what people write. | Owners' business ideas are private | You choose and pay, I connect it |
 | ~~A2~~ | ~~Forgotten passwords~~ | **Built on 2026-12-26.** Until A3 is decided, you hand over the link yourself. | Done |
-| A3 | **Choosing an email service.** Sending is built, and works with nearly every service. | Without one you make each link on the server | You choose a service and enter its settings |
+| A3 | **Connecting Lettr**, the email service that you chose. Sending is built. | Without one you make each link on the server | You do the steps "Emails with Lettr" in `infra/server/README.md` |
 | ~~A4~~ | ~~Checking that an email address is real~~ | **Built on 2026-12-26.** Without a confirmed address nobody can publish. | Done |
 | ~~A5~~ | ~~Taking a store offline, and deleting a store or an account~~ | **Built on 2026-12-26**, together with downloading one's own data | Done |
 | A6 | **Legal texts, approved by a lawyer.** Pages, drafts in two languages, a contact page for each store, and reports are built. | Nobody outside sees the drafts until you approve them | You, with a lawyer. The gaps are in [brackets]. |
