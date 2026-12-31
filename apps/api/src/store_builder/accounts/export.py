@@ -144,6 +144,15 @@ async def _store(
             {name: _plain(value) for name, value in one.items() if name not in _INSIDE}
             for one in await store.find("visit_days", {}, sort=[("day", 1)], limit=100)
         ],
+        "emails_wanted": [
+            {name: one[name] for name in ("orders", "stock", "week")}
+            for one in await _all(store, "mail_choices")
+        ],
+        "newsletters": [_plain(one) for one in await _all(store, "newsletters")],
+        "newsletter_readers": [
+            {name: _plain(one.get(name)) for name in ("email", "state", "asked_at", "agreed_at")}
+            for one in await _all(store, "readers")
+        ],
         "web_address": _plain((workspace["store"].get("domain") or {}).get("address")),
         "questions_about_rules": [
             {k: _plain(one.get(k)) for k in ("state", "objection", "answer", "at", "decided_at")}

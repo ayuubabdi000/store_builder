@@ -18,7 +18,7 @@ from store_builder.core.errors import AppError
 from store_builder.core.events import new_event
 from store_builder.jobs.queue import cancel, unfinished_job
 from store_builder.mail.messages import tell
-from store_builder.workspaces.access import LeavingWorkspace, being_deleted
+from store_builder.workspaces.access import LeavingWorkspace, OwnedWorkspace, being_deleted
 from store_builder.workspaces.text import clean_line
 
 logger = logging.getLogger(__name__)
@@ -26,6 +26,7 @@ router = APIRouter(prefix="/workspaces/{workspace_id}/deletion", tags=["deleting
 # As long as backups are kept, so nearly every backup that exists already holds the request.
 TIME_TO_THINK = timedelta(days=14)
 PAUSE = 60 * 60.0  # seconds
+SOON = 30.0  # seconds, for what is due. Somebody waits for it (013, FR-1216).
 
 
 class DeletionView(Strict):
@@ -38,6 +39,19 @@ class DeleteStore(Password):
 
 def _same(one: str, other: str) -> bool:
     return clean_line(one).casefold() == clean_line(other).casefold()
+
+
+async def need_name(workspace: OwnedWorkspace, typed: str) -> None:
+    brand = await latest_brand(workspace.store)
+    # The menu shows the name of the brand, and the list of stores the first name.
+    names = [workspace.record["name"], *([brand["name"]] if brand else [])]
+    if not any(_same(typed, name) for name in names):
+        raise AppError(
+            422,
+            "wrong_name",
+            "That is not the name of this store.",
+            "Type the name as it is written above.",
+        )
 
 
 async def stop_work(store: StoreData, user_id: UUID) -> None:
@@ -53,16 +67,7 @@ async def ask(
     accounts: Accounts,
     request: Request,
 ) -> DeletionView:
-    brand = await latest_brand(workspace.store)
-    # The menu shows the name of the brand, and the list of stores the first name.
-    names = [workspace.record["name"], *([brand["name"]] if brand else [])]
-    if not any(_same(body.name, name) for name in names):
-        raise AppError(
-            422,
-            "wrong_name",
-            "That is not the name of this store.",
-            "Type the name as it is written above.",
-        )
+    await need_name(workspace, body.name)
     await confirm_password(accounts, user, body.password)
     leaving: LeavingData = request.app.state.leaving
     if await leaving.waiting(workspace.store.store_id):
@@ -120,16 +125,25 @@ async def _request(
     return due
 
 
-async def delete_what_is_due(leaving: LeavingData, pause: float = PAUSE) -> None:
+async def delete_what_is_due(leaving: LeavingData, pause: float = SOON) -> None:
     """Runs in the worker until it is cancelled."""
     while True:
         try:
             if done := await leaving.delete_due(datetime.now(UTC)):
                 logger.info("deleted for good", extra={"entries": done})
+        except Exception:  # tried again a moment later
+            logger.exception("could not look for what must be deleted")
+        await asyncio.sleep(pause)
+
+
+async def end_what_is_old(leaving: LeavingData, pause: float = PAUSE) -> None:
+    """The same, for what has time."""
+    while True:
+        try:
             if fakes := await leaving.delete_fakes(datetime.now(UTC)):
                 logger.info("accounts deleted that nobody confirmed", extra={"accounts": fakes})
             if closed := await leaving.close_without_contact(datetime.now(UTC)):
                 logger.info("stores without a contact closed", extra={"stores": closed})
         except Exception:  # tried again an hour later
-            logger.exception("could not look for what must be deleted")
+            logger.exception("could not look for what is old")
         await asyncio.sleep(pause)

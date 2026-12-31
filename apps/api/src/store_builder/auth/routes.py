@@ -4,6 +4,7 @@ import logging
 import re
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
@@ -314,6 +315,7 @@ class UseLink(LinkKey):
 class LinkSeen(BaseModel):
     kind: LinkKind
     email: str
+    workspace_id: UUID | None = None  # of the store that it would delete. Only a number.
 
 
 async def _look(body: LinkKey, request: Request, accounts: Accounts, access: Access) -> LinkSeen:
@@ -321,21 +323,33 @@ async def _look(body: LinkKey, request: Request, accounts: Accounts, access: Acc
     found = await access.find_link(service.hash_token(body.key), datetime.now(UTC))
     if found is None:
         raise link_over()
-    return LinkSeen(kind=found["kind"], email=found["email"])
+    store = found.get("on_store")
+    space = await access.workspace_of(store) if store else None
+    if store and space is None:
+        raise link_over()  # the store is gone already
+    return LinkSeen(kind=found["kind"], email=found["email"], workspace_id=space)
 
 
-@router.post("/links/look")
+@router.post("/links/look", response_model_exclude_none=True)
 async def look(body: LinkKey, request: Request, accounts: Accounts, access: Access) -> LinkSeen:
     """What a link is for. It can still be used afterwards."""
     return await _look(body, request, accounts, access)
 
 
-@router.post("/links")
+@router.post("/links", response_model_exclude_none=True)
 async def use(
     body: UseLink, request: Request, response: Response, accounts: Accounts, access: Access
 ) -> LinkSeen:
     """Works without signing in, because a message is often opened on another device."""
     seen = await _look(body, request, accounts, access)
+    if seen.kind == "delete_store":  # only its owner, signed in, with the last button (FR-1212)
+        raise AppError(
+            409,
+            "sign_in_first",
+            "This link needs its owner.",
+            "Sign in, open the link again, and press the last button.",
+            work_saved=True,
+        )
     password_hash = None
     if seen.kind in ("password", "join"):
         if body.password is None:

@@ -13,12 +13,14 @@ python -m store_builder.operator.command people the-stores-address (or: all)
 python -m store_builder.operator.command sign-everybody-out
 python -m store_builder.operator.command secret (makes the secret for your authenticator app)
 python -m store_builder.operator.command leak "What happened, in a few words"
+python -m store_builder.operator.command gone the-number (after a restore on a new server)
 
 Hand the link over personally, after making sure who it is. Whoever has it can use it, once.
 """
 
 import asyncio
 import sys
+from datetime import UTC, datetime
 from typing import Literal, cast
 from uuid import UUID
 
@@ -29,6 +31,7 @@ from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
     AccessData,
     AccountData,
+    LeavingData,
     LinkKind,
     Record,
     TrustData,
@@ -141,6 +144,17 @@ async def people(trust: TrustData, name: str) -> str:
     return "\n".join([*found, f"{len(found)} people"])
 
 
+async def gone(leaving: LeavingData, number: str) -> str:
+    """A store that was deleted at once, and that an older backup has brought back (013, R8)."""
+    try:
+        store_id = UUID(number.strip())
+    except ValueError:
+        raise Refused("That is not the number of a store. Copy it from the email.") from None
+    if await leaving.gone(store_id, datetime.now(UTC)):
+        return "The store was here again. Now it is deleted."
+    return "The store is not here. Nothing was needed."
+
+
 async def main(words: list[str]) -> str:
     if words == ["secret"]:
         return f"OPERATOR_SECRET={new_secret()}"
@@ -177,6 +191,8 @@ async def main(words: list[str]) -> str:
                 return (
                     f"{await access.end_all_access()} sessions ended. All open links are over too."
                 )
+            case ["gone", number]:
+                return await gone(LeavingData(database), number)
             case ["leak", what]:
                 await trust.add_leak(what[:2000])
                 return "Recorded, with the time. Now follow docs/leak-plan.md."
