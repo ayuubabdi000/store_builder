@@ -8,7 +8,7 @@ import { Icon } from "@/components/Icon";
 import { Menu, MenuTop } from "@/components/Menu";
 import { callApi, type StoreSteps, type User, type WorkspaceListItem } from "@/lib/api";
 import { dayIn, fill, textsFor, type Language } from "@/lib/language";
-import { adminPages, isRunning, onNews, STEPS } from "@/lib/steps";
+import { adminPages, isRunning, onNews, OWN, OWN_MORE, STEPS } from "@/lib/steps";
 import { NEAR, TROUBLE } from "@/lib/texts";
 
 const TOGETHER = 150; // several pieces of news at once need only one look
@@ -103,14 +103,19 @@ export function Frame({ user, stores, store, language, title, children }: Props)
     return () => wide.removeEventListener("change", close);
   }, []);
 
-  const page = path.split("/")[3];
-  const at = id ? STEPS.findIndex((step) => page === step.page || page === step.also) : -1;
-  const step = STEPS[at];
+  const mine = stores.find((one) => one.id === id);
+  const own = mine?.way === "own" && !mine.helps;
+  const [first, second] = path.split("/").slice(3);
+  const page = first === "own" ? `own/${second}` : first;
+  const steps = own ? OWN : STEPS;
+  const find = (all: typeof STEPS) => all.findIndex((one) => page === one.page || page === one.also);
+  const at = id ? find(steps) : -1;
+  const step = steps[at] ?? (id && own ? OWN_MORE[find(OWN_MORE)] : undefined);
   const name = state?.name ?? stores.find((one) => one.id === id)?.name ?? "Your store";
-  const helps = stores.find((one) => one.id === id)?.helps ?? null;
+  const helps = mine?.helps ?? null;
   const runs = isRunning(state?.steps);
   const admin = id ? adminPages(runs && !helps).find((one) => page === one.page) : undefined; // the address decides which menu is shown
-  const open = id ? { id, name, helps, here: (admin ?? step)?.id, admin: Boolean(admin), steps: state?.steps ?? null } : null;
+  const open = id ? { id, name, helps, here: (admin ?? step)?.id, admin: Boolean(admin), own, steps: state?.steps ?? null } : null;
   const close = () => phone.current?.close();
 
   return (
@@ -127,7 +132,7 @@ export function Frame({ user, stores, store, language, title, children }: Props)
           </button>
           {open && <span className="tag open-store">{name}</span>}
           <strong>{(admin ?? step)?.name ?? title ?? "Your stores"}</strong>
-          {step && !helps && !runs && <span className="hint">Step {at + 1} of {STEPS.length}</span>}
+          {at >= 0 && !helps && !runs && !admin && <span className="hint">Step {at + 1} of {steps.length}</span>}
         </header>
         <div id="content" tabIndex={-1}>
           <div role="status">

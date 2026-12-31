@@ -242,6 +242,7 @@ export type Workspace = {
   delete_at: string | null;
   /** What a helper may do here. Nothing for the owner. */
   helps: { orders: boolean; products: boolean } | null;
+  way: "own" | "idea"; // whether the owner sold already
 };
 
 export type Account = {
@@ -300,7 +301,7 @@ export type WorkspaceListItem = Workspace & { brief_submitted: boolean; server_l
 export type StoreSteps = {
   name: string;
   steps: {
-    id: "brief" | "plan" | "brand" | "products" | "pictures" | "store" | "change" | "publish" | "orders" | "stock";
+    id: "brief" | "plan" | "brand" | "products" | "pictures" | "store" | "change" | "publish" | "orders" | "stock" | "selling";
     state: "done" | "waiting" | "open" | "locked"; // waiting: the owner has something to do
     count: number | null;
   }[];
@@ -565,6 +566,53 @@ export type ImagePlace = {
 
 export type Logo = { id: string; width: number; height: number; colors: string[] };
 
+export type OwnBusiness = {
+  name: string;
+  what: string;
+  phone: string;
+  whatsapp: boolean;
+  country: string;
+  currency: string;
+  color: string | null; // as shoppers see it
+};
+
+/** A store of somebody who sells already (012). */
+export type OwnStore = {
+  way: "own" | "idea";
+  next: "business" | "products" | "selling" | "look"; // the first step that is not finished
+  business: OwnBusiness;
+  logo: Logo | null;
+  colors: string[]; // to choose from
+  look: "strong" | "soft" | "calm" | null;
+  photos_allowed: boolean;
+  photos_to_ai: boolean;
+  needs_plan: boolean;
+};
+
+/** A product that began as a photo, and is not complete yet. */
+export type PhotoDraft = {
+  id: string;
+  revision: number;
+  position: number;
+  photos: string[];
+  name: string;
+  description: string;
+  category: string;
+  price_minor: number | null;
+  options: { name: string; values: string[] }[];
+  suggested: ("name" | "description" | "category")[];
+  missing: ("name" | "price")[];
+};
+
+export type PhotoDrafts = {
+  drafts: PhotoDraft[];
+  currency: string;
+  products: number; // that are in the store already
+  room: number; // how many more products fit
+  left: number; // how many more pictures fit
+  photos_allowed: boolean;
+};
+
 export type StoreImages = {
   available: boolean;
   ready: boolean; // a brand is needed for the AI
@@ -589,6 +637,8 @@ export type StoreState = {
   pictures: number; // places that have none. A new store fills them, and each one costs extra.
   pictures_on: boolean; // whether pictures can be made at all
   ai_pictures: number; // how many it shows
+  way: "own" | "idea"; // whether its owner sold already
+  look: "strong" | "soft" | "calm" | null;
 };
 
 export type StoreVersion = {

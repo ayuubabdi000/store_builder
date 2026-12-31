@@ -39,6 +39,7 @@ const ORDER: Record<string, string[]> = {
   create_products: ["product", "review_content"],
   build_store: ["make_pictures", "arrange_store", ...STORE_DESIGN, "save_store"],
   update_store: ["arrange_store", "check_store", "save_store"],
+  make_own_store: ["arrange_store", "check_store", "save_store"],
   edit_store: STORE_DESIGN,
   publish_store: ["prepare_publish", "upload_store", "test_store", "go_live"],
 };

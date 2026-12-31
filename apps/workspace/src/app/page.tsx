@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Icon } from "@/components/Icon";
-import { IdeaBox } from "@/components/IdeaBox";
+import { Question } from "@/components/Question";
 import { TopBar } from "@/components/TopBar";
 import { findUser, openExample, openPrices } from "@/lib/session";
 import { HOW } from "@/lib/texts";
@@ -13,9 +13,7 @@ export default async function HomePage() {
       <div className="glow hero">
         <TopBar user={null} prices={prices ? "Prices" : undefined} />
         <main>
-          <h1>Your idea, open for business</h1>
-          <p>Describe the store you want. Store Builder helps you make it real.</p>
-          <IdeaBox signedIn={false} />
+          <Question signedIn={false} />
         </main>
       </div>
       {example && (

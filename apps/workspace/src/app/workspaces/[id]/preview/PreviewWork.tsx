@@ -9,17 +9,22 @@ import { callApi, failureOf, isUnfinished, type ApiError, type Deployments, type
 import { useStoreWork } from "@/lib/useStoreWork";
 import { Language } from "./Language";
 import { Listed } from "./Listed";
+import { Looks, type Shown } from "./Looks";
 import { PublishCard } from "./PublishCard";
 import { StorePreview } from "./StorePreview";
 
-type Props = { path: string; firstJob: Job | undefined; firstStore: StoreState };
+type Props = { path: string; firstJob: Job | undefined; firstStore: StoreState; /** Only for owners who sell already. */ shown?: Shown | null };
 
-const KIND = "build_store";
-const UPDATE = "update_store";
+/** For owners who sell already: made and renewed by fixed rules, without AI. */
+const BY_RULES = "make_own_store";
 const PUBLISH = "publish_store";
+const OWN_ASKS = { brand: "Say who you are", products: "Add your products" };
 const ASKS = { brand: "Approve your brand", products: "Approve your products" };
 
-export function PreviewWork({ path, firstJob, firstStore }: Props) {
+export function PreviewWork({ path, firstJob, firstStore, shown }: Props) {
+  const own = firstStore.way === "own";
+  const KIND = own ? BY_RULES : "build_store";
+  const UPDATE = own ? BY_RULES : "update_store";
   const { job, content: store, error, busy, working, act } = useStoreWork(
     path,
     "/store",
@@ -27,7 +32,7 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
     firstStore,
   );
   const price = usePrice();
-  const pictures = store.pictures_on ? store.pictures : 0;
+  const pictures = store.pictures_on && !own ? store.pictures : 0;
   const making = working && [KIND, UPDATE].includes(working.kind) ? working : null;
   const failure = failureOf(job, [KIND, UPDATE]);
 
@@ -82,6 +87,7 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
       </button>
     </section>
   );
+  const looks = shown && <Looks path={path} shown={shown} look={store.look} busy={busy || Boolean(isUnfinished(job))} act={act} />;
   if (store.created)
     return (
       <>
@@ -89,7 +95,7 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
           <h1>Your store</h1>
           <div className="actions">
             <Link className="pill light" href={`${path}/edit`}>
-              Change the look
+              Change the look{own && " with AI"}
             </Link>
             {canPublish && !sure && (
               <button type="button" disabled={busy || asking || Boolean(isUnfinished(job))} onClick={() => (online.url ? publish() : setSure(true))}>
@@ -124,11 +130,12 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
         {online && <PublishCard path={path} name={store.name} version={store.version} online={online} publishing={publishing} problem={refused ?? failureOf(job, [PUBLISH])} />}
         {failure && <Notice error={failure} />}
         {progress}
+        {!making && !store.own_design && looks}
         {!making && (store.changed || store.improved) && (
           <section className="card" aria-labelledby="newer">
             <h2 id="newer">Your store can be updated</h2>
             <p>
-              {store.changed && `You changed your brand, pictures, or language since version ${store.version} was made. `}
+              {store.changed && `You changed your ${own ? "look, brand, products," : "brand, pictures,"} or language since version ${store.version} was made. `}
               {store.improved && `Store Builder has better pages now than when version ${store.version} was made. `}
               An update makes a new version for you to look at. Shoppers see it once you publish it.
             </p>
@@ -143,13 +150,13 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
           </section>
         )}
         <StorePreview key={store.version} path={path} />
-        {!store.own_design && (
+        {!store.own_design && !own && (
           <p className="hint">
             Your store has the standard design, because making one of its own did not work this time. Choose
             “Change the look” to ask again.
           </p>
         )}
-        {!making && store.pictures > 0 && (
+        {!making && store.pictures > 0 && !own && (
           <p>
             <strong>{store.pictures === 1 ? "1 place still shows a placeholder." : `${store.pictures} places still show a placeholder.`}</strong>{" "}
             {store.pictures_on ? "You can make the pictures now. If that does not work, try again tomorrow." : "AI pictures are off now."}{" "}
@@ -170,23 +177,38 @@ export function PreviewWork({ path, firstJob, firstStore }: Props) {
 
   return (
     <>
-      <h1>Your store</h1>
+      <h1>{own ? "Look and publish" : "Your store"}</h1>
       {error && <Notice error={error} />}
       {failure && <Notice error={failure} />}
       {making ? (
         progress
       ) : store.needs.length > 0 ? (
         <section className="card" aria-labelledby="locked">
-          <h2 id="locked">Approve your brand and products first</h2>
-          <p>Your store is made from what you approved. This is still missing:</p>
+          <h2 id="locked">{own ? "Two steps come first" : "Approve your brand and products first"}</h2>
+          <p>Your store is made from {own ? "your own things" : "what you approved"}. This is still missing:</p>
           <ul className="plain">
             {store.needs.map((need) => (
               <li key={need}>
-                <Link href={`${path}/${need}`}>{ASKS[need]}</Link>
+                <Link href={own ? `${path}/own/${need === "brand" ? "business" : need}` : `${path}/${need}`}>{(own ? OWN_ASKS : ASKS)[need]}</Link>
               </li>
             ))}
           </ul>
         </section>
+      ) : own ? (
+        <>
+          {looks}
+          <section className="card" aria-labelledby="ready">
+            <h2 id="ready">Ready to make your store</h2>
+            <p>
+              We arrange {count} into a home page, categories, and a menu, then build and check everything. It needs no AI and no
+              credits, and usually takes a few minutes. You see the real store before anybody else does.
+            </p>
+            <button type="button" disabled={busy || Boolean(isUnfinished(job)) || !store.look} onClick={() => act("POST", "/jobs", { kind: KIND })}>
+              {failure ? "Try again" : "Make my store"}
+            </button>
+            <p className="hint" role="status">{!store.look ? "Choose a look first." : isUnfinished(job) ? "Store Builder is finishing other work on this store first." : "Nobody else can see it."}</p>
+          </section>
+        </>
       ) : (
         <section className="card" aria-labelledby="ready">
           <h2 id="ready">Ready to create your store</h2>

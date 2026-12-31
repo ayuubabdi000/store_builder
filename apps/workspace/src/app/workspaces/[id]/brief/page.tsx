@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OtherWay } from "@/components/OtherWay";
 import { RuleNotes } from "@/components/RuleNotes";
-import { isUnfinished, type Brief, type Job, type RuleQuestion } from "@/lib/api";
+import { isUnfinished, type Brief, type Job, type RuleQuestion, type Workspace } from "@/lib/api";
 import { load, loadIfPossible, requireUser } from "@/lib/session";
 import { BriefForm } from "./BriefForm";
 
@@ -10,10 +11,11 @@ export const metadata: Metadata = { title: "Brief" };
 export default async function BriefPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
   const path = `/workspaces/${encodeURIComponent((await params).id)}`;
-  const [brief, jobs, questions] = await Promise.all([
+  const [brief, jobs, questions, workspace] = await Promise.all([
     load<Brief>(`${path}/brief`),
     load<Job[]>(`${path}/jobs`),
     loadIfPossible<RuleQuestion[]>(`${path}/reviews`),
+    load<Workspace>(path),
   ]);
   return (
     <main className="page brief-page">
@@ -32,6 +34,7 @@ export default async function BriefPage({ params }: { params: Promise<{ id: stri
           )}
           <RuleNotes path={path} first={questions} />
           <BriefForm path={path} brief={brief} locked={isUnfinished(jobs[0])} />
+          {workspace.way === "idea" && workspace.store_status === "draft" && !isUnfinished(jobs[0]) && <OtherWay path={path} to="own" />}
         </div>
       </div>
     </main>

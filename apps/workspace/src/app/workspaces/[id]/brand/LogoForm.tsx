@@ -6,10 +6,10 @@ import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type Logo } from "@/lib/api";
 import { ask } from "@/lib/ask";
 
-type Props = { path: string; first: Logo | null; allowed: boolean; hasStore: boolean };
+type Props = { path: string; first: Logo | null; allowed: boolean; hasStore: boolean; changed?: (logo: Logo | null) => void };
 
 /** The owner's own logo, in place of the name at the top of the store. */
-export function LogoForm({ path, first, allowed, hasStore }: Props) {
+export function LogoForm({ path, first, allowed, hasStore, changed }: Props) {
   const [logo, setLogo] = useState(first);
   const [mine, setMine] = useState(allowed);
   const [asked, setAsked] = useState(allowed);
@@ -36,14 +36,20 @@ export function LogoForm({ path, first, allowed, hasStore }: Props) {
         setAsked(true);
       }
       const sent = await callApi<Logo>("PUT", `${path}/logo`, file);
-      if (sent.ok) setLogo(sent.data);
+      if (sent.ok) {
+        setLogo(sent.data);
+        changed?.(sent.data);
+      }
       return sent.ok ? null : sent.error;
     }, "Your logo is saved.");
 
   const remove = () =>
     run(async () => {
       const gone = await callApi("DELETE", `${path}/logo`);
-      if (gone.ok) setLogo(null);
+      if (gone.ok) {
+        setLogo(null);
+        changed?.(null);
+      }
       return gone.ok ? null : gone.error;
     }, "Your logo is removed. Your name is shown instead.");
 
