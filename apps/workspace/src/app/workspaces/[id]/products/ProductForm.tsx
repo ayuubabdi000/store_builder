@@ -6,7 +6,7 @@ import { LossQuestion } from "@/components/LossQuestion";
 import { Photo } from "@/components/Photo";
 import { SupplierFacts } from "@/components/SupplierFacts";
 import type { ApiError, Availability, Loss, Product } from "@/lib/api";
-import { minor, money } from "@/lib/money";
+import { minor, money, priced } from "@/lib/money";
 
 type Act = Promise<ApiError | null>;
 type Props = {
@@ -399,7 +399,7 @@ export function ProductForm({ product, currency, categories, busy, close, save, 
                   <dt>Supplier</dt>
                   <dd>{found.supplier_name ?? "Not listed"}</dd>
                   <dt>Supplier’s price</dt>
-                  <dd>{money(found.cost_minor)} {found.cost_currency}</dd>
+                  <dd>{priced(found.cost_minor, found.cost_currency)}</dd>
                   <dt>Smallest order</dt>
                   <dd>{found.min_quantity ?? "Not listed"}</dd>
                 </dl>

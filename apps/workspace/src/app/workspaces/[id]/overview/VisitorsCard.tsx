@@ -4,9 +4,8 @@ import { useEffect, useState } from "react";
 import { Chart } from "@/components/Chart";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type Visitors } from "@/lib/api";
+import { said } from "@/lib/texts";
 
-const said = (day: string, how: Intl.DateTimeFormatOptions) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString("en", { ...how, timeZone: "UTC" });
 const people = (count: number) => (count === 1 ? "1 person" : `${count} people`);
 
 /** Says in one sentence where people stop. Below 20 visitors, chance is stronger than any reason. */

@@ -64,7 +64,7 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }:
       <div className="compare">
         <section className="product" aria-label="In use">
           <h3>In use</h3>
-          <Picture path={path} place={place} image={current} />
+          <Picture path={path} place={place} image={current} full />
           {current ? (
             <div className="actions">
               <button
@@ -85,7 +85,7 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }:
         {draft && (
           <section className="product" aria-label="New draft">
             <h3>New draft</h3>
-            <Picture path={path} place={place} image={draft} />
+            <Picture path={path} place={place} image={draft} full />
             <div className="actions">
               <button
                 type="button"

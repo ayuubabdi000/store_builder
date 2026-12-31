@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T00:00:00Z",
+  "title": "Design System: Store Builder",
+  "extensions": {
+    "shadows": [
+      {
+        "name": "low",
+        "value": "0 2px 8px -1px var(--shade)",
+        "purpose": "cards and quiet buttons"
+      },
+      {
+        "name": "high",
+        "value": "0 12px 36px -12px var(--shade-strong)",
+        "purpose": "idea box, preview, questions"
+      }
+    ],
+    "motion": [],
+    "breakpoints": [
+      {
+        "name": "menu",
+        "value": "53.75em"
+      },
+      {
+        "name": "operator-menu",
+        "value": "60rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Main button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The next step.",
+      "html": "<button class=\"ds-main\">Create store</button>",
+      "css": ".ds-main{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem 1.25rem;border:1px solid transparent;border-radius:10px;background:linear-gradient(120deg,#1f66c7,#12758f 55%,#0f7a70) border-box;color:#fff;font:500 1rem/1.5 Inter,system-ui,sans-serif;cursor:pointer}.ds-main:hover{filter:brightness(1.08)}.ds-main:focus-visible{outline:3px solid #2c7be5;outline-offset:2px}"
+    },
+    {
+      "name": "Quiet button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Beside the main step.",
+      "html": "<button class=\"ds-quiet\">Cancel</button>",
+      "css": ".ds-quiet{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem 1.25rem;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:500 1rem/1.5 Inter,system-ui,sans-serif;cursor:pointer}.ds-quiet:hover{filter:brightness(1.08)}.ds-quiet:focus-visible{outline:3px solid #2c7be5;outline-offset:2px}"
+    },
+    {
+      "name": "Danger button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Takes something away.",
+      "html": "<button class=\"ds-danger\">Yes, remove it</button>",
+      "css": ".ds-danger{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem 1.25rem;border:1px solid transparent;border-radius:10px;background:#b4232b;color:#fff;font:500 1rem/1.5 Inter,system-ui,sans-serif;cursor:pointer}.ds-danger:hover{filter:brightness(1.08)}.ds-danger:focus-visible{outline:3px solid #2c7be5;outline-offset:2px}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Label above.",
+      "html": "<label class=\"ds-label\">Store name<input class=\"ds-input\"></label>",
+      "css": ".ds-label{display:block;color:var(--second);font:500 .9375rem/1.5 Inter,system-ui,sans-serif}.ds-input{display:block;box-sizing:border-box;width:100%;min-height:2.75rem;margin-top:.35rem;padding:.6rem .75rem;border:1px solid var(--field);border-radius:10px;background:var(--surface);color:var(--ink);font:400 1rem Inter,system-ui,sans-serif}.ds-input:focus-visible{outline:3px solid #2c7be5;outline-offset:2px}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "One part of a page.",
+      "html": "<section class=\"ds-card\"><h2>Title</h2><p>Text</p></section>",
+      "css": ".ds-card{padding:1.5rem;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--body);box-shadow:var(--shadow);font:1rem/1.5 Inter,system-ui,sans-serif}"
+    },
+    {
+      "name": "Tag",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "A state.",
+      "html": "<span class=\"ds-tag\">Approved</span>",
+      "css": ".ds-tag{padding:.125rem .625rem;border-radius:8px;background:var(--subtle);color:var(--second);font:500 .875rem Inter,system-ui,sans-serif}"
+    }
+  ],
+  "narrative": {
+    "overview": "A light, calm workspace for people who are not experts. Cool white surfaces, thin lines, soft shadows, and one blue-to-green color for what matters most. Every color has a light and a dark value, and the device decides until somebody chooses.",
+    "keyCharacteristics": [
+      "Quiet surfaces, and one strong button for the next step",
+      "Large, readable text and controls",
+      "Plain words before icons: every icon has a word beside it, or a name for screen readers",
+      "The same page in light and dark"
+    ],
+    "rules": [
+      {
+        "name": "The One Place Rule",
+        "body": "Colors stand only in `tokens.css`. `tests/tokens.test.ts` checks them.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readable Rule",
+        "body": "Text has at least 4.5 to 1, in light and in dark.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "**Do** use the colors of `tokens.css`, and give each new color a light and a dark value.",
+      "**Do** keep controls at least 2.75rem (44px) high.",
+      "**Do** ask before something is taken away, in a sentence that says what stays."
+    ],
+    "donts": [
+      "**Don't** write a color into a component or into `globals.css`.",
+      "**Don't** use color alone to say something. A word always stands beside it.",
+      "**Don't** put a card into a card.",
+      "**Don't** give a store of an owner the look of the workspace."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "cf72443f2a892e85db0426d56b02d1ff7532c7ab38682052558c911e436089a7"
+  }
+}

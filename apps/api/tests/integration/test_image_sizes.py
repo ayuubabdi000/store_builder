@@ -57,6 +57,28 @@ def online(shop: Shop, products: list[dict]) -> Shop:
     return shop
 
 
+def test_owners_get_sizes_too(shop: Shop, products: list[dict]) -> None:
+    original = photo()
+    image = add(shop, original, products[0]["id"])
+    draft = add(shop, original, products[0]["id"], status="draft")
+
+    def get(which: str, wish: str = "") -> Any:
+        return shop.client.get(f"{shop.path}/images/{which}/file{wish}")
+
+    for which in (image, draft):
+        assert get(which).content == original
+        assert [width_of(get(which, f"?w={one}")) for one in (160, 400, 400)] == [160, 400, 400]
+        assert get(which, "?w=160").headers["cache-control"] == "no-store"
+        for wrong in ("?w=161", "?w=", "?w=full"):
+            assert get(which, wrong).status_code == 404, wrong
+    # Most drafts are thrown away, so nothing is kept for them.
+    kept = shop.records("image_sizes")
+    assert sorted((str(one["image_id"]), one["width"]) for one in kept) == [
+        (image, 160),
+        (image, 400),
+    ]
+
+
 def test_each_size(online: Shop, shopper: Shopper, products: list[dict]) -> None:
     original = photo()
     image = add(online, original, products[0]["id"])

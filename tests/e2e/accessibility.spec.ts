@@ -20,7 +20,7 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await page.goto("/");
   await check(page, "Start");
   await page.goto("/nothing-here");
-  await expect(page.getByRole("link", { name: "Go to your stores" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Go to the front page" })).toBeVisible();
   await check(page, "Not found");
   for (const name of ["Privacy", "Terms", "Contact"]) {
     await page.goto(`/${name.toLowerCase()}`);

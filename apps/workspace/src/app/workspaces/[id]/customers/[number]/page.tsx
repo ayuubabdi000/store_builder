@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { OneCustomer } from "@/lib/api";
+import { priced } from "@/lib/money";
 import { load, requireUser } from "@/lib/session";
-import { OrderCard, price } from "../../orders/OrderCard";
+import { OrderCard } from "../../orders/OrderCard";
 import { ForgetCustomer } from "./ForgetCustomer";
 
 // Without the name, because browsers keep the titles of pages in their history.
@@ -23,7 +24,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       <p className="address">
         {customer.phone && <><a href={`tel:${customer.phone}`}>{customer.phone}</a>. </>}
         {customer.email && <><a href={`mailto:${customer.email}`}>{customer.email}</a>. </>}
-        {count}, {price(customer.total_minor, customer.currency)} in all,{" "}
+        {count}, {priced(customer.total_minor, customer.currency)} in all,{" "}
         {customer.is_test ? "without canceled ones. All of them are tests: nobody paid." : "without unpaid and canceled ones."}
       </p>
       <ul className="order-cards">

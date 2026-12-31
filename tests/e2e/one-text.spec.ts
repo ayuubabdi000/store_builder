@@ -51,8 +51,10 @@ test("one text, a few buttons, and the store has a link", async ({ page, browser
   await expect(page.getByRole("main").getByRole("button", { name: /^Publish/ })).toBeVisible({ timeout: BUILDING });
   await expect(page.getByText(/Shoppers then also see who is behind it:/)).toBeVisible();
   await check(page, "one-text-publish");
-  // One press, and the link appears on the same page.
+  // One question before everybody can see it, and the link appears on the same page.
   await press(/^Publish/);
+  await check(page, "one-text-question");
+  await press(/^Yes, make it public/);
   const link = page.getByRole("link", { name: "Open my store" });
   await expect(link).toBeVisible({ timeout: BUILDING });
   await expect(page.getByRole("button", { name: "Copy the link" })).toBeVisible();

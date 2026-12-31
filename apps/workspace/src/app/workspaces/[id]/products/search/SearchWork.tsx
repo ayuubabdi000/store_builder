@@ -11,7 +11,7 @@ import { Progress } from "@/components/Progress";
 import { RatesNote } from "@/components/RatesNote";
 import { SupplierFacts } from "@/components/SupplierFacts";
 import { failureOf, isUnfinished, type Job, type ProductSearch, type SearchResult } from "@/lib/api";
-import { minor, money } from "@/lib/money";
+import { minor, priced } from "@/lib/money";
 import { useStoreWork } from "@/lib/useStoreWork";
 
 type Props = {
@@ -42,6 +42,7 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
   const [verified, setVerified] = useState(false);
   const [ready, setReady] = useState(false);
   const [category, setCategory] = useState(categories[0] ?? "");
+  const [took, setTook] = useState(false); // something was added, maybe from a search before this one
   const [problems, setProblems] = useState<Record<string, string>>({});
   const { latest, photo_search } = content;
   const unfinished = Boolean(isUnfinished(job));
@@ -93,8 +94,10 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
     );
   }
 
-  const add = ({ marketplace, listing_id }: SearchResult) =>
-    act("POST", `/product-searches/${latest?.id}/add`, { marketplace, listing_id, category }, priceOf("add_product"));
+  async function add({ marketplace, listing_id }: SearchResult) {
+    const failed = await act("POST", `/product-searches/${latest?.id}/add`, { marketplace, listing_id, category }, priceOf("add_product"));
+    if (!failed) setTook(true);
+  }
 
   return (
     <>
@@ -208,14 +211,14 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
                   <div className="tags"><span className="tag">{places[result.marketplace]}</span></div>
                   <h3>{result.title}</h3>
                   <p>
-                    <strong>{money(result.cost_minor)} {result.cost_currency}</strong>
+                    <strong>{priced(result.cost_minor, result.cost_currency)}</strong>
                     {result.cost_in_store_currency !== null && result.cost_currency !== latest.currency && (
-                      <span className="hint"> · about {money(result.cost_in_store_currency)} {latest.currency}</span>
+                      <span className="hint"> · about {priced(result.cost_in_store_currency, latest.currency)}</span>
                     )}
                   </p>
                   {result.suggested_price_minor !== null && (
                     <p className="hint">
-                      You could sell it for {money(result.suggested_price_minor)} {latest.currency}
+                      You could sell it for {priced(result.suggested_price_minor, latest.currency)}
                     </p>
                   )}
                   <p className="hint">Smallest order: {result.min_quantity ?? "not listed"}</p>
@@ -238,7 +241,7 @@ export function SearchWork({ path, currency, categories, firstJob, firstSearch }
         </section>
       )}
       <p className="finish" role="status">
-        {latest?.results.some((result) => result.added) && (
+        {(took || latest?.results.some((result) => result.added)) && (
           <span>Added products wait for you on <Link href={`${path}/products`}>your products page</Link>.</span>
         )}
       </p>

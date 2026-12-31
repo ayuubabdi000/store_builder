@@ -33,18 +33,18 @@ test("an owner sees what they earn, and is asked before a loss", async ({ page }
   await page.getByLabel("What are you looking for?").fill("wooden spoon");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   const name = "Wooden spoon, compact";
-  await expect(page.locator(".finds .product").filter({ hasText: name })).toContainText("4.19 USD");
+  await expect(page.locator(".finds .product").filter({ hasText: name })).toContainText("$4.19");
   await page.getByRole("button", { name: `Add to my products ${name}` }).click();
   await expect(page.getByRole("button", { name: `Added ${name}` })).toBeDisabled();
   await page.goto(products);
   const spoon = page.locator(".product").filter({ has: page.getByRole("heading", { name }) });
-  await expect(spoon.getByText(/^You earn [\d.]+ USD on each piece$/)).toBeVisible();
+  await expect(spoon.getByText(/^You earn \$[\d.]+ on each piece$/)).toBeVisible();
   await spoon.locator("details.more > summary").click();
-  await spoon.getByRole("button", { name: `Costs of ${name}` }).click();
+  await spoon.getByRole("button", { name: `Change costs of ${name}` }).click();
   const costs = spoon.getByRole("form", { name: `Costs of ${name}` });
   await expect(costs.getByText("The marketplace says 206 grams with packing.")).toBeVisible();
   // 206 grams at 8.00 are 1.65, and 10 percent of 5.84 are 0.59, both rounded up.
-  for (const sum of ["4.19 USD", "1.65 USD", "0.59 USD", "6.43 USD"]) await expect(costs.locator(".sums")).toContainText(sum);
+  for (const sum of ["$4.19", "$1.65", "$0.59", "$6.43"]) await expect(spoon.locator(".sums")).toContainText(sum);
   await check(page, "Products: costs of one");
   await costs.getByRole("button", { name: "Close" }).click();
 
@@ -53,13 +53,13 @@ test("an owner sees what they earn, and is asked before a loss", async ({ page }
   await page.getByLabel("Price (USD)").fill("5");
   await page.getByRole("button", { name: "Save product" }).click();
   const question = page.getByRole("alertdialog", { name: "You would lose money with this." });
-  await expect(question).toContainText(`${name}: you lose 1.43 USD on each piece`);
+  await expect(question).toContainText(`${name}: you lose $1.43 on each piece`);
   await check(page, "Products: a loss");
   await question.getByRole("button", { name: "Go back" }).click();
   await expect(question).toBeHidden();
   await page.getByRole("button", { name: "Save product" }).click();
   await question.getByRole("button", { name: "Save it all the same" }).click();
-  await expect(spoon.getByText("You lose 1.43 USD on each piece")).toBeVisible();
+  await expect(spoon.getByText("You lose $1.43 on each piece")).toBeVisible();
 
   // The invented marketplace answers with the same price.
   await spoon.locator("details.more > summary").click();

@@ -41,7 +41,7 @@ test("an owner brings in a table, corrects a mistake, and changes a price", asyn
   await page.getByRole("link", { name: "Back to your products" }).click();
   const jar = page.locator(".product").filter({ hasText: "Honey jar" });
   await expect(jar).toHaveCount(1);
-  await expect(jar).toContainText("7 USD");
+  await expect(jar).toContainText("$7");
   await expect(page.locator(".product").filter({ hasText: "Morning candle" })).not.toContainText("99");
   await expect(page.getByRole("button", { name: "Approve 1 product" })).toBeVisible();
   expect(problems, problems.join("\n")).toEqual([]);

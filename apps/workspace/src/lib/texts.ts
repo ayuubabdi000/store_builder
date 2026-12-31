@@ -31,5 +31,9 @@ export const NEAR: Record<string, string> = {
 
 export const date = (when: string) => new Date(when).toLocaleDateString("en", { dateStyle: "medium" });
 
+/** A day without a time, like "2026-12-30", which is the same day everywhere. */
+export const said = (day: string, how: Intl.DateTimeFormatOptions) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString("en", { ...how, timeZone: "UTC" });
+
 export const day = (date: string) =>
   new Date(date).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" });

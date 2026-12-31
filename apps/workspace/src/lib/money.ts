@@ -1,8 +1,8 @@
-/** Prices are whole cents (or the like) everywhere except in what people read and type. */
+/** Prices are whole cents (or the like) everywhere except in what people read and type. This is for typing. */
 
 export const money = (minor: number) => (minor / 100).toFixed(2).replace(/\.00$/, "");
 
-/** With the sign of the currency, for a list: "$1.50". */
+/** For reading, everywhere the same: "$1.50", and "$2" without empty cents. */
 export const priced = (minor: number, currency: string) =>
   new Intl.NumberFormat("en", { style: "currency", currency, minimumFractionDigits: minor % 100 === 0 ? 0 : 2 }).format(minor / 100);
 
