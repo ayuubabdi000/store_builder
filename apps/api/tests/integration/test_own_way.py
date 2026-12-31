@@ -344,3 +344,20 @@ def test_the_way_is_fixed_once_there_is_a_store(own: Own) -> None:
     make_store(own)
     refused = change_way(own.client, own.path, "idea")
     assert (refused.status_code, code(refused)) == (409, "store_exists")
+
+
+def test_a_store_without_ai_changes_its_headings_with_its_language(own: Own) -> None:
+    own.save()
+    goods(own, "Red Dress", "Small Bags!")
+    make_store(own)
+
+    def headings() -> list[str]:
+        newest = max(own.shop.records("store_configs"), key=lambda one: one["revision"])
+        return [one["heading"] for one in newest["settings"]["home"]]
+
+    assert headings() == ["Hodan Fashion", "Our products", "Shop by category"]
+    own.shop.app.state.settings.languages = "en,so"
+    chosen = {"language": "so", "listed": False}
+    assert own.client.put(f"{own.path}/store/settings", json=chosen).status_code == 200
+    make_store(own)
+    assert headings() == ["Hodan Fashion", "Alaabtayada", "Ku raadi nooca"]

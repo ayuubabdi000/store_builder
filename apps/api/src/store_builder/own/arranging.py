@@ -39,7 +39,7 @@ WORDS = {
         "featured": "Alaabtayada",
         "collections": "Ku raadi nooca",
         "about": "Nagu saabsan",
-        "more": "Wax kale",
+        "more": "Kuwa kale",
     },
 }
 

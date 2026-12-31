@@ -345,7 +345,10 @@ async def _arrange(job: ClaimedJob, old: Record | None = None) -> Record:
     config_id = uuid5(NAMESPACE_URL, f"{job.id}/config")
     if saved := await job.store.find_one("store_configs", {"_id": config_id}):
         return saved
-    settings = await _refreshed(job.store, await _settings_of(job.store, old)) if old else None
+    before = await _settings_of(job.store, old) if old else None
+    settings = await _refreshed(job.store, before) if before else None
+    if before and await _speaks_another_language(job.store, before):
+        settings = None  # its headings are ours, and not the words of an AI or of the owner (012)
     if settings is None or config_problems(settings, await approved_products(job.store)):
         arranged = await _arranged(job)
         logo = await _logo(job.store, arranged.brand.colors.background)
@@ -362,6 +365,11 @@ async def _arrange(job: ClaimedJob, old: Record | None = None) -> Record:
     }
     await job.insert("store_configs", config)
     return config
+
+
+async def _speaks_another_language(store: StoreData, before: StoreConfig) -> bool:
+    about = await store.about()
+    return about.get("way") == "own" and before.language != about.get("language", "en")
 
 
 async def _arranged(job: ClaimedJob) -> StoreConfig:
