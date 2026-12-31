@@ -27,7 +27,7 @@ test("an owner pays with a coin, and only a proven payment begins the plan", asy
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByLabel("Describe your store idea")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
 
   const choose = async () => {
     await page.goto("/account/plan");

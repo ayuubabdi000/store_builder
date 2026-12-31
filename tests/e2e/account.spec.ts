@@ -22,7 +22,7 @@ async function register(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByLabel("Describe your store idea")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
 }
 
 async function signIn(page: Page, email: string, password: string) {
@@ -85,7 +85,7 @@ test("an owner confirms an address, forgets the password, and gets back in", asy
   await signIn(phone, email, PASSWORD);
   await expect(phone.getByText("That email and password do not match.")).toBeVisible();
   await signIn(phone, email, NEW);
-  await expect(phone.getByLabel("Describe your store idea")).toBeVisible();
+  await expect(phone.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
   expect(letters("nobody@example.com")).toEqual([]);
 });
 
@@ -97,7 +97,7 @@ test("an owner changes the password and the address, and signs out everywhere", 
   const phone = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
   phone.setDefaultTimeout(15_000);
   await signIn(phone, email, PASSWORD);
-  await expect(phone.getByLabel("Describe your store idea")).toBeVisible();
+  await expect(phone.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
 
   await page.goto("/account");
   await page.getByRole("button", { name: "Change password…" }).click();
@@ -123,7 +123,7 @@ test("an owner changes the password and the address, and signs out everywhere", 
   await expect(page.getByRole("heading", { name: `Your account now uses ${fresh}.` })).toBeVisible();
 
   await signIn(phone, fresh, NEW);
-  await expect(phone.getByLabel("Describe your store idea")).toBeVisible();
+  await expect(phone.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
   await page.goto("/account");
   await page.getByRole("button", { name: "Sign out everywhere" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
@@ -146,7 +146,7 @@ test("the account pages speak Somali, and remember it", async ({ page }) => {
   await page.getByLabel("Iimayl").fill(email);
   await page.getByLabel("Furaha sirta ah").fill(PASSWORD);
   await page.getByRole("button", { name: "Samee akoon" }).click();
-  await expect(page.getByLabel("Describe your store idea")).toBeVisible(); // the rest is in English
+  await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible(); // the rest is in English
   await page.goto("/account");
   await expect(page.getByRole("heading", { level: 1, name: "Akoonkaaga" })).toBeVisible();
   await looksRight(page, "so-account");

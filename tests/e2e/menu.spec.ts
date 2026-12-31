@@ -61,8 +61,9 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
   // Another store, and back.
   const stores = page.getByRole("navigation", { name: "Stores" });
   await stores.getByRole("link", { name: "All stores" }).click();
-  await expect(page.getByRole("heading", { name: "What will you sell?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Do you already sell?" })).toBeVisible();
   await expect(menu(page)).toHaveCount(0);
+  await page.getByRole("button", { name: /^I have an idea/ }).click();
   await page.getByRole("button", { name: "Create store" }).click();
   await expect(page.getByRole("banner").getByText("New store")).toBeVisible();
   await expect(step(page, "Brief")).toHaveAccessibleName("Brief waiting for you");
@@ -179,7 +180,7 @@ test("light or dark follows the device until somebody chooses, and the choice st
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByLabel("Describe your store idea")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
   expect(await isDark(page)).toBe(true);
   await page.setViewportSize({ width: 360, height: 700 });
   await page.getByRole("button", { name: "Menu" }).click();
@@ -233,7 +234,7 @@ test("an owner is told when a part of Store Builder does not answer", async ({ p
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByLabel("Describe your store idea")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
   const note = page.locator(".service-note");
   await expect(note).toHaveCount(0);
   await page.route("**/api/v1/notes", (route) => route.fulfill({ json: { trouble: ["text", "mail", "unknown"] } }));
@@ -253,6 +254,6 @@ test("an owner is told when a part of Store Builder does not answer", async ({ p
   }
   await page.unroute("**/api/v1/notes");
   await page.reload();
-  await expect(page.getByLabel("Describe your store idea")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
   await expect(note).toHaveCount(0);
 });

@@ -28,6 +28,8 @@ test("one text, a few buttons, and the store has a link", async ({ page, browser
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
+  // The rule counts from the description on. The question before it is one more press for everybody.
+  await page.getByRole("button", { name: /^I have an idea/ }).click();
   const idea = page.getByLabel("Describe your store idea");
   await expect(idea).toBeVisible();
   credits("on", "100");

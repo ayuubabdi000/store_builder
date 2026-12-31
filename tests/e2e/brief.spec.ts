@@ -15,6 +15,7 @@ async function register(page: Page) {
 async function openNewBrief(page: Page) {
   await page.goto("/register");
   await register(page);
+  await page.getByRole("button", { name: /^I have an idea/ }).click();
   await page.getByRole("button", { name: "Create store" }).click();
   await expect(page.getByRole("banner").getByText("New store")).toBeVisible(); // until its brand has a name
 }
@@ -117,7 +118,9 @@ test("an idea typed on the first page follows the person into their brief", asyn
   const idea = "A calm little shop for handmade ceramics.";
   await page.goto("/");
   // One input with one border, also while somebody writes in it.
+  await page.getByRole("button", { name: /^I have an idea/ }).click();
   const box = page.getByLabel("Describe your store idea");
+  await expect(box).toBeFocused();
   await box.fill(idea);
   await expect(page.locator(".chat-box :is(input, textarea)")).toHaveCount(1);
   await expect(box).toHaveCSS("border-top-width", "0px");
@@ -134,6 +137,7 @@ test("an idea typed on the first page follows the person into their brief", asyn
   await expect(page.getByLabel("What is your business?")).toHaveValue(idea);
 
   await page.getByRole("link", { name: "All stores" }).click();
+  await page.getByRole("button", { name: /^I have an idea/ }).click();
   await expect(page.getByLabel("Describe your store idea")).toHaveValue("");
 });
 

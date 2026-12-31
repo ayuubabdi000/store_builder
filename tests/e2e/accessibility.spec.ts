@@ -39,7 +39,7 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await write(page, page.getByLabel("Email"), email);
   await write(page, page.getByLabel("Password"), "a long test password");
   await press(page, button("Create account"));
-  await expect(page.getByLabel("Describe your store idea")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
   await check(page, "Your stores");
   await page.goto("/account");
   await press(page, button("Change password…"));
@@ -63,6 +63,9 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await expect(page.getByLabel("New password")).toBeVisible();
   await check(page, "New password");
   await page.goto("/workspaces");
+  await press(page, page.getByRole("button", { name: /^I have an idea/ }));
+  await expect(page.getByLabel("Describe your store idea")).toBeFocused();
+  await check(page, "A new idea");
   await press(page, button("Create store"));
 
   await expect(page.getByLabel("What is your business?")).toBeVisible();

@@ -351,6 +351,6 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await other.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await other.getByLabel("Password").fill("a long test password");
   await other.getByRole("button", { name: "Create account" }).click();
-  await expect(other.getByLabel("Describe your store idea")).toBeVisible();
+  await expect(other.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
   for (const path of ["orders", "orders/1", "customers", "customers/2", "stock", "overview"]) expect((await other.goto(`${store}/${path}`))!.status()).toBe(404);
 });
