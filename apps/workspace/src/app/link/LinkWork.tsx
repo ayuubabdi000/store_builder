@@ -7,8 +7,9 @@ import { AccountForm } from "@/components/AccountForm";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError } from "@/lib/api";
 import { explain, fill, textsFor, type Language } from "@/lib/language";
+import { DeleteLink } from "./DeleteLink";
 
-type Seen = { kind: "confirm" | "password" | "new_email" | "invite" | "join"; email: string };
+type Seen = { kind: "confirm" | "password" | "new_email" | "invite" | "join" | "delete_store"; email: string; workspace_id?: string };
 type State =
   | { at: "looking" }
   | { at: "over" }
@@ -77,6 +78,9 @@ export function LinkWork({ language, terms }: { language: Language; terms?: stri
 
   if (state.at === "open" && state.seen.kind === "invite")
     return <AccountForm mode="register" language={language} terms={terms} invitation={{ key: state.key, email: state.seen.email }} />;
+
+  if (state.at === "open" && state.seen.workspace_id)
+    return <DeleteLink language={language} workspace={state.seen.workspace_id} secret={state.key} />;
 
   const heading = (text: string) => <h1 ref={title} tabIndex={-1}>{text}</h1>;
   if (state.at === "looking")
