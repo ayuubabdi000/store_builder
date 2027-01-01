@@ -2,6 +2,15 @@
 
 import { fill, type Texts } from "./language.ts";
 
+type Power = { reserved: number; reserved_room: "yes" | "not_yet" | null };
+
+/** How much power a store has. No number of visitors, because there is no limit (015, FR-1419). */
+export function powerOf(words: Texts["plan"]["power"], { reserved, reserved_room }: Power): string {
+  if (reserved === 0) return words.shared;
+  const text = reserved === 1 ? words.reserved : fill(words.reservedMany, { count: String(reserved) });
+  return reserved_room === "not_yet" ? `${text}. ${words.notYet}` : text;
+}
+
 type Limits = { stores: number; online: number; ai?: number; searches?: number; pictures?: number };
 
 /** `look` is the price of one change of the look. Without `credits`, the old limits for each month count. */

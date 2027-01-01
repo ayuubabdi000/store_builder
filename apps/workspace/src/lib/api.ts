@@ -258,6 +258,34 @@ export type Account = {
 };
 
 /** What an owner pays the people who run Store Builder. They pay them directly. */
+/** Whether reserved power can be bought now. Null for a plan without it (015). */
+export type ReservedRoom = "yes" | "not_yet" | null;
+
+/** The power of an owner's stores (015). */
+export type Power = {
+  possible: boolean;
+  reserved: number; // how many stores may have it
+  how_to_pay: string | null;
+  stores: StorePower[];
+};
+export type StorePower = {
+  workspace_id: string;
+  name: string;
+  online: boolean;
+  power: "shared" | "waits" | "reserved" | "own";
+  chosen: boolean;
+  fixed_until: string | null;
+  server: {
+    state: "asked" | "offered" | "paid" | "given" | "refused" | "ended";
+    price_minor: number | null;
+    currency: string | null;
+    months: number | null;
+    reference: string | null;
+    until: string | null;
+    why: string | null;
+  } | null;
+};
+
 export type Plan = {
   credits_from: string | null; // a day that was announced, and has not come
   credits_on: boolean; // then AI work and publishing need a plan, and AI work costs credits
@@ -265,7 +293,7 @@ export type Plan = {
   name: string | null;
   paid_until: string | null;
   offline_at: string | null;
-  offers: { id: string; name: string; price_minor: number; currency: string; months: number; credits: number | null; limits: Record<"stores" | "online" | "ai" | "searches" | "pictures", number> }[];
+  offers: { id: string; name: string; price_minor: number; currency: string; months: number; credits: number | null; limits: Record<"stores" | "online" | "ai" | "searches" | "pictures", number>; reserved: number; reserved_room: ReservedRoom }[];
   how_to_pay: string | null;
   reason: string;
   payments: { name: string; price_minor: number; currency: string; reference: string; state: "waiting" | "confirmed" | "refused"; at: string; why: string | null; credits: number | null }[];
@@ -374,7 +402,7 @@ export type Credits = {
 /** Readable by everybody, from the day on which the operator has announced credits. */
 export type OpenPrices = {
   begins: string;
-  plans: { name: string; price_minor: number; currency: string; months: number; credits: number; stores: number; online: number }[];
+  plans: { name: string; price_minor: number; currency: string; months: number; credits: number; stores: number; online: number; reserved: number; reserved_room: ReservedRoom }[];
   pack: { credits: number; price_minor: number; currency: string } | null;
   work: Record<string, number>;
   next_prices: { begins: string; credits: Record<string, number> } | null;

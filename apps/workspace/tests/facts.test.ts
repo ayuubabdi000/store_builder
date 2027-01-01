@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { factsOf } from "../src/lib/facts.ts";
+import { factsOf, powerOf } from "../src/lib/facts.ts";
 import { textsFor } from "../src/lib/language.ts";
 
 const words = textsFor("en").plan.facts;
@@ -19,4 +19,12 @@ test("more of everything, and no example that would not be true", () => {
 test("before credits begin, the limits of a month are named", () => {
   const facts = factsOf(words, { stores: 2, online: 1, ai: 30, searches: 100, pictures: 60 }, null);
   assert.deepEqual(facts.slice(1), ["Put 1 store online", "30 AI works a month", "100 product searches a month", "60 pictures a month"]);
+});
+
+test("each plan says what power it brings, and nothing that is not there", () => {
+  const power = textsFor("en").plan.power;
+  assert.match(powerOf(power, { reserved: 0, reserved_room: null }), /^Shared power/);
+  assert.equal(powerOf(power, { reserved: 1, reserved_room: "yes" }), "Reserved power for 1 store");
+  assert.equal(powerOf(power, { reserved: 2, reserved_room: "not_yet" }), "Reserved power for 2 stores. Not available yet");
+  for (const one of ["en", "so"] as const) assert.doesNotMatch(JSON.stringify(textsFor(one).plan.power.kinds), /[0-9]/); // no promise that nobody measured
 });

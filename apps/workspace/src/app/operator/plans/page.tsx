@@ -18,6 +18,7 @@ type OnePlan = {
   currency: string;
   months: number;
   credits?: number; // for each month
+  reserved?: number; // stores with reserved power
   limits: Limits;
 };
 type Pack = { credits: number; price_minor: number; currency: string };
@@ -51,11 +52,12 @@ const paidFields = (one?: OnePlan): Field[] => [
   { name: "currency", label: "Currency", hint: "Three large letters, like USD", least: 3, value: one?.currency },
   { name: "months", label: "For how many months?", hint: "1 to 12", type: "number", value: one?.months },
   { name: "credits", label: "Credits a month", hint: "They count from the day on which credits begin. Until then, the limits below count.", type: "number", value: one?.credits, optional: true },
+  { name: "reserved", label: "Stores with reserved power", hint: "0 means shared power. How much it is, you decide under “Servers”. Until then, nobody can buy it.", type: "number", value: one?.reserved ?? 0 },
 ];
 
 function whole(one: OnePlan) {
-  const { name, limits, price_minor, currency, months, credits } = one;
-  return { name, ...limits, price_minor, currency, months, ...(credits && { credits }) };
+  const { name, limits, price_minor, currency, months, credits, reserved } = one;
+  return { name, ...limits, price_minor, currency, months, ...(credits && { credits }), reserved: reserved ?? 0 };
 }
 
 /** What Store Builder costs, whom owners pay, and who has paid. */
@@ -106,7 +108,7 @@ export default async function PlansPage() {
         {plans.map((one) => (
           <details key={one.id}>
             <summary>
-              {one.name}: {priced(one.price_minor, one.currency)} for {one.months} {one.months === 1 ? "month" : "months"}{one.credits ? `, ${one.credits} credits a month` : ""}
+              {one.name}: {priced(one.price_minor, one.currency)} for {one.months} {one.months === 1 ? "month" : "months"}{one.credits ? `, ${one.credits} credits a month` : ""}{one.reserved ? `, reserved power for ${one.reserved}` : ""}
               {one.state === "ended" && " (not offered any more)"}
             </summary>
             <OperatorForm method="PUT" path={`/plans/${one.id}`} more={{ state: one.state }} fields={[...paidFields(one), ...limitFields(one.limits)]} button="Save this plan" />

@@ -9,6 +9,7 @@ import { OperatorForm } from "../OperatorForm";
 import { Overview, ProofPage } from "../Overview";
 import { AddServer } from "./AddServer";
 import { LimitsForm } from "./LimitsForm";
+import { OwnServers, PowerCard, type Traffic } from "./PowerCard";
 
 export const metadata: Metadata = { title: "Servers" };
 
@@ -101,7 +102,7 @@ const ENTRIES: Record<string, string> = {
 const dollars = (cents: number) => priced(cents, "USD");
 const words = (all: string[]) => new Intl.ListFormat("en").format(all);
 
-function OneServer({ one }: { one: Server }) {
+function OneServer({ one, alone }: { one: Server; alone?: string }) {
   const name = one.id === "main" ? "Main server" : (one.name ?? "Server without a name");
   const use = (["memory", "disk", "load"] as const).filter((key) => one[key] !== null);
   const label = { memory: "Memory", disk: "Disk", load: "Processor" };
@@ -109,6 +110,7 @@ function OneServer({ one }: { one: Server }) {
     <li>
       <strong>{name}: {STATES[one.state]}</strong>
       <span>{one.used} of {one.most} places for stores are taken</span>
+      {alone !== undefined && <span>Only for “{alone}”. No other store goes there.</span>}
       {one.trouble && <span className="notice">{TROUBLES[one.trouble] ?? one.trouble}</span>}
       <span>{use.length > 0 ? use.map((key) => `${label[key]} ${one[key]}%`).join(" · ") : "How full it is, is not known yet."}</span>
       <span className="hint">
@@ -161,8 +163,8 @@ function OrderButtons({ one }: { one: Order }) {
 export default async function ServersPage({ searchParams }: { searchParams: Promise<{ before?: string | string[] }> }) {
   const wanted = (await searchParams).before;
   const before = typeof wanted === "string" && /^[1-9]\d{0,8}$/.test(wanted) ? wanted : "";
-  const found = await askOperator<Servers>(`/servers${before && `?before=${before}`}`);
-  if ("needs" in found) return <ProofPage />;
+  const [found, traffic] = await Promise.all([askOperator<Servers>(`/servers${before && `?before=${before}`}`), askOperator<Traffic>("/traffic")]);
+  if ("needs" in found || "needs" in traffic) return <ProofPage />;
   const { provider, on, missing, limits, servers, money, costs, orders, waiting, unpaid, entries } = found.data;
   const last = entries.at(-1);
   return (
@@ -171,8 +173,14 @@ export default async function ServersPage({ searchParams }: { searchParams: Prom
       <section className="card" aria-labelledby="servers">
         <h2 id="servers">Your servers</h2>
         {servers.length === 0 && <p>Your main server appears here once publishing is switched on.</p>}
-        <ul className="plain-list">{servers.map((one) => <OneServer key={one.id} one={one} />)}</ul>
+        <ul className="plain-list">{servers.map((one) => <OneServer key={one.id} one={one} alone={traffic.data.servers.find((its) => its.id === one.id)?.store ?? undefined} />)}</ul>
       </section>
+
+      <OwnServers
+        requests={traffic.data.requests}
+        servers={servers.filter((one) => one.id !== "main" && one.state === "ready").map((one) => ({ id: one.id, name: one.name ?? one.address ?? "Server", empty: one.used === 0, store: traffic.data.servers.find((its) => its.id === one.id)?.store ?? null }))}
+      />
+      <PowerCard traffic={traffic.data} />
 
       {waiting.length > 0 && (
         <section className="card" aria-labelledby="waiting">

@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { PlanFacts } from "@/components/PlanFacts";
+import { PowerKinds } from "@/components/PowerKinds";
 import { TopBar } from "@/components/TopBar";
-import { factsOf } from "@/lib/facts";
+import { factsOf, powerOf } from "@/lib/facts";
 import { thisLanguage } from "@/lib/here";
 import { dayIn, fill, workWithPrice } from "@/lib/language";
 import { priced } from "@/lib/money";
@@ -32,13 +33,15 @@ export default async function PricesPage() {
 
         <section className="card" aria-labelledby="plans">
           <h2 id="plans">{words.plans}</h2>
+          <p><strong>{t.plan.power.rule}</strong></p>
           <ul className="plan-cards">
             {plans.map((one) => (
               <li key={`${one.name}${one.price_minor}${one.months}`} className="plan-card">
-                <PlanFacts offer={one} facts={factsOf(t.plan.facts, one, one.credits, work.edit_store)} words={t.plan} />
+                <PlanFacts offer={one} facts={[...factsOf(t.plan.facts, one, one.credits, work.edit_store), powerOf(t.plan.power, one)]} words={t.plan} />
               </li>
             ))}
           </ul>
+          <PowerKinds words={t.plan.power} />
           <p>{words.noTrial}</p>
           <p><Link className="pill" href={user ? "/account/plan" : "/register"}>{user ? t.plan.open : words.begin}</Link></p>
         </section>

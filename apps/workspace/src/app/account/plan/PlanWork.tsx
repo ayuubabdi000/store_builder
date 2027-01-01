@@ -2,11 +2,39 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Notice } from "@/components/Notice";
 import { PayWays } from "@/components/PayWays";
 import { PlanFacts } from "@/components/PlanFacts";
-import { callApi, type Plan } from "@/lib/api";
-import { factsOf } from "@/lib/facts";
-import { fill, textsFor, type Language } from "@/lib/language";
+import { PowerKinds } from "@/components/PowerKinds";
+import { callApi, type ApiError, type Plan } from "@/lib/api";
+import { factsOf, powerOf } from "@/lib/facts";
+import { explain, fill, textsFor, type Language } from "@/lib/language";
+
+/** Reserved power that is not there cannot be bought, but we can hear that somebody wants it. */
+function NotYet({ language }: { language: Language }) {
+  const all = textsFor(language);
+  const t = all.plan.power;
+  const [asked, setAsked] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function ask() {
+    setBusy(true);
+    const result = await callApi("POST", "/account/power/ask");
+    setBusy(false);
+    setAsked(result.ok);
+    setError(result.ok ? null : explain(all, result.error));
+  }
+
+  return (
+    <div className="notice">
+      <p>{t.notYetText}</p>
+      {error && <Notice error={error} />}
+      <p role="status">{asked && <strong>{t.asked}</strong>}</p>
+      {!asked && <button type="button" className="quiet" disabled={busy} onClick={ask}>{t.ask}</button>}
+    </div>
+  );
+}
 
 /** Choosing a plan and how to pay. The money never goes through Store Builder. `look`: what one change of the look costs. */
 export function PlanWork({ plan, look, language }: { plan: Plan; look?: number; language: Language }) {
@@ -25,6 +53,7 @@ export function PlanWork({ plan, look, language }: { plan: Plan; look?: number; 
       {waiting && <p className="notice" role="status">{fill(t.waiting, { name: waiting.name })}</p>}
       <section className="card" aria-labelledby="choose">
         <h2 id="choose">{t.choose}</h2>
+        <p><strong>{t.power.rule}</strong></p>
         {plan.state === "runs" && <p className="hint">{t.early}</p>}
         <fieldset>
           <legend className="hidden-label">{t.choose}</legend>
@@ -32,12 +61,14 @@ export function PlanWork({ plan, look, language }: { plan: Plan; look?: number; 
             {plan.offers.map((one) => (
               <label key={one.id} className="plan-card pick">
                 <input type="radio" name="plan" value={one.id} checked={chosen === one.id} onChange={() => setChosen(one.id)} />
-                <PlanFacts offer={one} facts={factsOf(t.facts, one.limits, plan.credits_on || plan.credits_from ? one.credits : null, look)} words={t} />
+                <PlanFacts offer={one} facts={[...factsOf(t.facts, one.limits, plan.credits_on || plan.credits_from ? one.credits : null, look), powerOf(t.power, one)]} words={t} />
               </label>
             ))}
           </div>
         </fieldset>
-        {offer && (
+        <PowerKinds words={t.power} />
+        {offer?.reserved_room === "not_yet" && <NotYet language={language} />}
+        {offer && offer.reserved_room !== "not_yet" && (
           <PayWays
             key={offer.id}
             price={offer}

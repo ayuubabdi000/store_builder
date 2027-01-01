@@ -1,20 +1,22 @@
 import type { Metadata } from "next";
 import { Frame } from "@/components/Frame";
 import { RoomNote } from "@/components/RoomNote";
-import type { Account, Plan, WorkspaceListItem } from "@/lib/api";
+import type { Account, Plan, Power, WorkspaceListItem } from "@/lib/api";
 import { thisLanguage } from "@/lib/here";
 import { dayIn, fill } from "@/lib/language";
 import { priced } from "@/lib/money";
 import { load, openPrices, requireUser } from "@/lib/session";
 import { CheckoutCard } from "./CheckoutCard";
 import { PlanWork } from "./PlanWork";
+import { PowerWork } from "./PowerWork";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await thisLanguage()).t.plan.title });
 
 export default async function PlanPage() {
   const user = await requireUser();
-  const [plan, stores, account, prices, { language, t }] = await Promise.all([
+  const [plan, power, stores, account, prices, { language, t }] = await Promise.all([
     load<Plan>("/account/plan"),
+    load<Power>("/account/power"),
     load<WorkspaceListItem[]>("/workspaces"),
     load<Account>("/account"),
     openPrices(),
@@ -40,6 +42,7 @@ export default async function PlanPage() {
         {plan.checkout && <CheckoutCard key={plan.checkout.id} checkout={plan.checkout} language={language} />}
         <RoomNote plan={plan} mail={account.mail} language={language} />
         <PlanWork plan={plan} look={prices?.work.edit_store} language={language} />
+        {power.possible && power.stores.length > 0 && <PowerWork power={power} reason={plan.reason} language={language} />}
         {plan.payments.length > 0 && (
           <section className="card" aria-labelledby="payments">
             <h2 id="payments">{words.before}</h2>
