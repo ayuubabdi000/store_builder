@@ -239,6 +239,8 @@ EXAMPLES = {
         "invited_at": NOW,
     },
     "visit_days": {"day": "2027-01-05", "visitors": 3, "delete_at": LATER},
+    "store_loads": {"minute": NOW, "at": NOW, "pages": 3, "kept": 2, "made_ms": 90},
+    "server_requests": {"state": "asked", "created_at": NOW, "updated_at": NOW},
     "receipts": {
         "number": 1,
         "kind": "paid",

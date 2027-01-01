@@ -21,7 +21,13 @@ from store_builder.commerce.orders import Customer, OrderView, place_order
 from store_builder.core.config import Settings
 from store_builder.core.database import AccountData, HostedData, StoreData
 from store_builder.core.errors import AppError, error_response, not_found
-from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
+from store_builder.core.limits import (
+    MOST_PER_CLIENT,
+    MOST_PER_STORE,
+    Counter,
+    of_a_store,
+    visitor_of,
+)
 from store_builder.deployments.visitors import Visitors, person_of
 
 PREFIX = "/shop-api"
@@ -116,7 +122,9 @@ def shop_routes(settings: Settings, visits: Counter) -> APIRouter:
             kinds.append(("change", MOST_CHANGES_OF_ONE, MOST_CHANGES))
         if request.method == "POST":
             kinds.append(("order", MOST_ORDERS_OF_ONE, MOST_ORDERS))
-        limits = [(f"{kind} {host[1]}", most) for kind, _, most in kinds]
+        limits = [
+            (f"{kind} {host[1]}", of_a_store(most, settings.traffic)) for kind, _, most in kinds
+        ]
         # The visitor comes first, so that a refused one cannot use up what the store has.
         if visitor := visitor_of(request):
             limits = [(f"{kind} of {visitor}", most) for kind, most, _ in kinds] + limits

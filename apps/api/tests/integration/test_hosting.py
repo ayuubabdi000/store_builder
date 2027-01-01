@@ -227,7 +227,22 @@ def test_while_a_store_opens(hosted: Shop, app: FastAPI, shops: TestClient) -> N
 def test_unknown_addresses(hosted: Shop, shops: TestClient) -> None:
     for host in (BASE, f"nobody-12345678.{BASE}", "example.com", f"{uuid4().hex}.{BASE}"):
         assert open_page(shops, host).status_code == 404, host
-    assert shops.get("/_health").json() == {"status": "ok"}
+
+
+@pytest.mark.parametrize(
+    ("app_env", "test_copy", "said"),
+    [
+        ("production", "off", {"status": "ok"}),
+        ("production", "on", {"status": "ok", "copy": True}),
+        ("test", "off", {"status": "ok", "copy": True}),
+    ],
+)
+def test_only_the_real_website_refuses_the_traffic_test(
+    app: FastAPI, app_env: str, test_copy: str, said: dict[str, Any]
+) -> None:
+    told = app.state.settings.model_copy(update={"app_env": app_env, "test_copy": test_copy})
+    shops = TestClient(create_shops(told, FakeStore(page_of)))
+    assert shops.get("/_health").json() == said
 
 
 def test_only_published_stores_get_a_certificate(app: FastAPI, hosted: Shop) -> None:

@@ -43,7 +43,13 @@ from store_builder.commerce.storefront_routes import reviews_at
 from store_builder.core.config import Settings
 from store_builder.core.database import HostedData, Language, NewsData, Record, StoreData, TrustData
 from store_builder.core.errors import AppError
-from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
+from store_builder.core.limits import (
+    MOST_PER_CLIENT,
+    MOST_PER_STORE,
+    Counter,
+    of_a_store,
+    visitor_of,
+)
 from store_builder.images.files import as_png
 from store_builder.mail.news import PLACE, ask_reader, is_open
 from store_builder.mail.orders import LOGO
@@ -174,7 +180,7 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
     def refused(request: Request, kinds: list[tuple[str, int, int]]) -> bool:
         """Whether there were too many visits. The visitor comes first, as in shop_api.py."""
         host = request.headers.get("host", "").partition(".")[0]
-        limits = [(f"{kind} {host}", most) for kind, _, most in kinds]
+        limits = [(f"{kind} {host}", of_a_store(most, settings.traffic)) for kind, _, most in kinds]
         if visitor := visitor_of(request):
             limits = [(f"{kind} of {visitor}", most) for kind, most, _ in kinds] + limits
         return not all(visits.allows(name, most) for name, most in limits)

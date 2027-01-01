@@ -3,11 +3,13 @@
 Nothing here can take a payment. A real order only names whom the shopper pays.
 """
 
+import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
-from uuid import uuid4
+from uuid import UUID, uuid4
+from weakref import WeakValueDictionary
 
 from pydantic import BaseModel, Field
 
@@ -35,6 +37,7 @@ from store_builder.core.events import new_event
 DETAILS_LAST = timedelta(days=30)  # a shopper's name and email address (platform.md)
 OPEN_LASTS = timedelta(days=180)  # the same for a real order that nobody ever ends
 TRIES = 8
+_one_by_one: WeakValueDictionary[UUID, asyncio.Lock] = WeakValueDictionary()  # for each store
 
 
 class Customer(BaseModel):
@@ -252,6 +255,19 @@ async def place_real_order(
 
 
 async def _place(
+    store: StoreData,
+    token: str | None,
+    price_check: str,
+    complete: Callable[[Record], Record],
+    phone: bytes | None,
+) -> Record:
+    """Orders of one store take their numbers one after the other. Without waiting for each other,
+    many at the same moment would all try the same number, and some would give up."""
+    async with _one_by_one.setdefault(store.store_id, asyncio.Lock()):
+        return await _place_now(store, token, price_check, complete, phone)
+
+
+async def _place_now(
     store: StoreData,
     token: str | None,
     price_check: str,

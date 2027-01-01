@@ -12,15 +12,16 @@ import re
 import time
 from collections import Counter as Count
 from collections.abc import AsyncIterator, Callable, Mapping
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager, nullcontext, suppress
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import FastAPI, Request, Response
 
+from store_builder.commerce.carts import find_cart
 from store_builder.commerce.selling import takes
-from store_builder.commerce.shop_api import PREFIX, protect_shop_api, shop_routes
+from store_builder.commerce.shop_api import COOKIE, PREFIX, protect_shop_api, shop_routes
 from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
     AccountData,
@@ -39,6 +40,8 @@ from store_builder.core.logging import configure_logging
 from store_builder.deployments import kept as keeping
 from store_builder.deployments.doors import OwnAddresses
 from store_builder.deployments.kept import Answer, Kept, Remembered
+from store_builder.deployments.line import INSIDE, LASTS, MARK, NEW, OURS, SURE, Full, Mark, Turns
+from store_builder.deployments.loads import Loads
 from store_builder.deployments.server import NOT_STARTED, PROOF, proof
 from store_builder.deployments.smoke import STAMP, stamp
 from store_builder.deployments.visitors import Visitors, is_page, person_of, product_in
@@ -47,6 +50,7 @@ from store_builder.images.sizes import public_photo
 from store_builder.previews.pages import (
     ASKED,
     STORE_POLICY,
+    in_line,
     note,
     one_moment,
     protected,
@@ -63,7 +67,7 @@ from store_builder.sandbox.provider import (
     other_server,
 )
 from store_builder.shopping.pages import shopping_routes
-from store_builder.trust.line import lines
+from store_builder.trust.line import SOMALI, Lines, lines
 from store_builder.trust.pages import trust_routes
 
 logger = logging.getLogger(__name__)
@@ -207,6 +211,7 @@ async def keep_counted(
     hosted: HostedData,
     pause: float = COUNTED,
     sweep: Callable[[], None] = lambda: None,
+    loads: Loads | None = None,
 ) -> None:
     while True:
         await asyncio.sleep(pause)
@@ -215,6 +220,11 @@ async def keep_counted(
             await visitors.save(hosted)
         except Exception:  # the sums wait for the next time
             logger.exception("could not save how many people came")
+        try:
+            if loads:
+                await loads.save(hosted)
+        except Exception:
+            logger.exception("could not save how busy the stores are")
 
 
 def note_page(visitors: Visitors, store_id: UUID, request: Request) -> None:
@@ -241,6 +251,70 @@ def create_shops(
     photos = Kept(keeping.clock, most=keeping.MOST_PHOTOS)
     shown = Remembered(lambda name: app.state.hosted.shown_at(name), keeping.clock)
 
+    turns, loads = Turns(), Loads()
+    mark = Mark(settings.preview_signing_secret.get_secret_value().encode())
+    speaks: dict[str, str] = {}  # the language of each store, from its own pages
+
+    def rank_of(request: Request, name: str) -> int:
+        """Who has to wait first, if somebody has to."""
+        given = request.headers.get(PROOF, "").encode(errors="replace")
+        if given and hmac.compare_digest(given, proof(settings, name).encode()):
+            return OURS
+        if mark.ok(name, request.cookies.get(MARK, ""), time.time()):
+            return SURE
+        # Files, and the next page inside of a store that is open already.
+        opens = request.headers.get("sec-fetch-dest", "document") in ("document", "iframe")
+        inside = not opens or "rsc" in request.headers or request.url.path.startswith("/_next/")
+        return INSIDE if inside or COOKIE in request.cookies else NEW
+
+    async def has_cart(request: Request, name: str) -> bool:
+        token = request.cookies.get(COOKIE)
+        shop = await app.state.hosted.open_shop(name) if token else None
+        return shop is not None and await find_cart(shop, token) is not None
+
+    async def page_in_turn(
+        request: Request, name: str, deployment_id: UUID, store: Preview, added: Lines
+    ) -> Response:
+        """A kept page at once, and every other one in its turn. Raises Full."""
+        asked, rank, made = asked_of(request.headers), rank_of(request, name), -1
+
+        async def make() -> Answer:
+            nonlocal made
+            async with nullcontext() if rank == OURS else turns.take(name, rank):
+                began = time.monotonic()
+                page = await store_page(store, request, FRAMES, KEEP, added, asked)
+                made = round((time.monotonic() - began) * 1000)
+            if page.headers.get("content-type", "").startswith("text/html"):
+                speaks[name] = "so" if SOMALI.search(bytes(page.body)) else "en"
+            return as_answer(page)
+
+        # The number of the version is part of it, so a new one never shows an old page.
+        key = (deployment_id, name, target_of(request), tuple(sorted(asked.items())))
+        lasts = keeping.FILE if request.url.path.startswith("/_next/static/") else keeping.PAGE
+        looked = False
+        while True:
+            try:
+                # Without its text, an answer is of no use for others.
+                one = await (
+                    make() if request.method == "HEAD" else pages.get(name, key, make, lasts)
+                )
+                break
+            except Full as full:
+                if full.rank < rank:
+                    continue  # it was the turn of somebody who may wait less
+                if rank != INSIDE or looked or not await has_cart(request, name):
+                    raise
+                rank, looked = SURE, True
+        answer = Response(one.body, one.status, one.headers)
+        if one.status == 200:
+            loads.page(store.store_id, made if made >= 0 else None)
+            if rank == NEW and turns.rush(name):
+                answer.set_cookie(
+                    MARK, mark.make(name, time.time()), LASTS, secure=True, httponly=True,
+                    samesite="lax",
+                )  # fmt: skip
+        return answer
+
     def sweep() -> None:
         pages.sweep()
         photos.sweep()
@@ -260,9 +334,10 @@ def create_shops(
             shops = Shops(app.state.hosted, here, signs, lambda one: way_to(settings, one))
             app.state.shops = shops
             app.state.visitors = Visitors()
+            app.state.turns, app.state.loads = turns, loads
             arranging = asyncio.create_task(shops.keep_arranged(pause))
             counting = asyncio.create_task(
-                keep_counted(app.state.visitors, app.state.hosted, sweep=sweep)
+                keep_counted(app.state.visitors, app.state.hosted, sweep=sweep, loads=loads)
             )
             logger.info("shops started")
             try:
@@ -274,6 +349,7 @@ def create_shops(
                         await task
                 with suppress(Exception):  # the last sums, if the database is still there
                     await app.state.visitors.save(app.state.hosted)
+                    await loads.save(app.state.hosted)
                 await shops.close()
         finally:
             await client.close()
@@ -297,8 +373,10 @@ def create_shops(
         return note(404, "There is no store here", "Check the address and try again.", FRAMES)
 
     @app.get("/_health")
-    async def health() -> dict[str, str]:
-        return {"status": "ok"}
+    async def health() -> dict[str, str | bool]:
+        # Only where this is said does the traffic test (tests/load) run.
+        real_website = settings.app_env == "production" and settings.test_copy == "off"
+        return {"status": "ok"} if real_website else {"status": "ok", "copy": True}
 
     # Answered here, and never by the code of the store.
     app.include_router(shop_routes(settings, visits))
@@ -332,7 +410,7 @@ def create_shops(
             visitor = visitor_of(request)
             if visitor and not visits.allows(f"visitor {visitor}", MOST_PER_CLIENT):
                 return note(429, "Too many visits", "Try again in a minute.", FRAMES)
-            if not visits.allows(name, MOST_PER_STORE):
+            if not remembers and not visits.allows(name, MOST_PER_STORE):
                 return note(429, "This store is very busy", "Try again in a minute.", FRAMES)
             deployment_id = found
             # Smaller than what the store itself would send, also in stores from before (006).
@@ -362,17 +440,12 @@ def create_shops(
         store = app.state.shops.get(deployment_id)
         if store and store.state == "ready":
             added = lines(privacy=bool(settings.terms_version))
-            if remembers and not testing and request.method == "GET":
-                asked, path = asked_of(request.headers), request.url.path
-
-                async def make() -> Answer:
-                    return as_answer(await store_page(store, request, FRAMES, KEEP, added, asked))
-
-                # The number of the version is part of it, so a new one never shows an old page.
-                key = (deployment_id, name, target_of(request), tuple(sorted(asked.items())))
-                lasts = keeping.FILE if path.startswith("/_next/static/") else keeping.PAGE
-                one = await pages.get(name, key, make, lasts)
-                answer = Response(one.body, one.status, one.headers)
+            if remembers and not testing:
+                try:
+                    answer = await page_in_turn(request, name, deployment_id, store, added)
+                except Full:
+                    loads.waited(store.store_id)
+                    return in_line(speaks.get(name, "en"), FRAMES)
             else:
                 answer = await store_page(store, request, FRAMES, KEEP, added)
             if not testing and answer.status_code == 200 and request.method == "GET":

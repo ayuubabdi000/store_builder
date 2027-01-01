@@ -80,6 +80,8 @@ STORE_COLLECTIONS = frozenset(
         "code_uses",
         "receipts",
         "visit_days",
+        "store_loads",
+        "server_requests",
         "helpers",
         "request_photos",
         "product_reviews",
@@ -5072,6 +5074,19 @@ class HostedData:
                 return
             except DuplicateKeyError:
                 continue  # another one made the day in this moment
+
+    async def add_load(self, store_id: UUID, minute: datetime, sums: Mapping[str, int]) -> None:
+        """Adds to the sums of one minute, which delete themselves after a week (015)."""
+        for _ in range(2):
+            try:
+                await self._database["store_loads"].update_one(
+                    {"store_id": store_id, "minute": minute},
+                    {"$inc": dict(sums), "$setOnInsert": {"_id": uuid4(), "at": minute}},
+                    upsert=True,
+                )
+                return
+            except DuplicateKeyError:
+                continue  # another program made the minute in this moment
 
     async def find_shown(self, name: str) -> UUID | None:
         """What an address shows, unless it failed its first test there."""

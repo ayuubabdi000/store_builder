@@ -62,6 +62,7 @@ OF_NOBODY = {
     "server_looks",
     "server_orders",
     "waiting_owners",
+    "traffic_settings",
     # Exchange rates, answers of searches without a name, and how many were paid for.
     "exchange_rates",
     "search_answers",

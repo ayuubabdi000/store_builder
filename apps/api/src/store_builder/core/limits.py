@@ -15,6 +15,13 @@ from store_builder.core.errors import AppError
 WINDOW = 60  # seconds
 MOST_PER_CLIENT = 1_500
 MOST_PER_STORE = 3_000
+# With TRAFFIC on, a store may become famous. What stays is only against a flood (015, FR-1412).
+FAMOUS = 20
+
+
+def of_a_store(most: int, traffic: str) -> int:
+    """How often something may happen in one store in a minute, from all visitors together."""
+    return most * FAMOUS if traffic == "on" else most
 
 
 class Counter:

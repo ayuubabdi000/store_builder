@@ -71,14 +71,18 @@ class ServerPublisher:
     async def visit(self, address: str, path: str) -> tuple[int, str]:
         host = address.partition("://")[2]
         name = host.partition(".")[0]
-        headers = {}
+        # In a rush, this visit must not wait in the line of the shoppers.
+        headers = {PROOF: proof(self._settings, name)}
+        inside = True
         # An untested version has no public address, so it is visited inside the server. A public
         # one is visited over the internet, like a shopper does, to prove that this works too.
         if len(name) == 32 and "-" not in name:
-            headers = {"host": host, PROOF: proof(self._settings, name)}
+            headers["host"] = host
         elif self._origin.scheme == "http":  # a developer's computer
-            headers = {"host": host}
-        if headers:
+            headers["host"] = host
+        else:
+            inside = False
+        if inside:
             address = self._settings.shops_address
         try:
             response = await self._visitor.get(address + path, headers=headers)
