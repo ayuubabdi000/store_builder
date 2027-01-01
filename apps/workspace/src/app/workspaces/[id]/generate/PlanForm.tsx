@@ -187,7 +187,7 @@ export function PlanForm({ plan, busy, brandPage, canAskForChange, save, confirm
         <section className="card groups">
           <div className="field">
             <h2>Products to find {plan.kept.includes("categories") && <span className="tag good">Changed by you</span>}</h2>
-            <p className="hint">Between 6 and 12 products in total. This plan has {total}.</p>
+            <p className="hint">Between 1 and 12 products in total. This plan has {total}.</p>
             {problems.categories && <p className="problem" role="alert">{problems.categories}</p>}
           </div>
           {rows.map((row, i) => (

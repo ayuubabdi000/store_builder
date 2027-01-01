@@ -12,7 +12,7 @@ test("a brief becomes a plan that the owner corrects and confirms", async ({ pag
   await count.fill("12");
   await expect(page.getByRole("button", { name: "Confirm this plan" })).toBeHidden();
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByText("Plan 6 to 12 products in total. This plan has 15.")).toBeVisible();
+  await expect(page.getByText("Plan 1 to 12 products in total. This plan has 15.")).toBeVisible();
   await count.fill("5");
   await page.getByLabel("Lowest price").first().fill("7.5");
   await page.getByLabel("Customers", { exact: true }).fill("Students");

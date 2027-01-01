@@ -19,6 +19,22 @@ def test_counts_are_fitted(asked: list[int], fitted: list[int]) -> None:
     assert fit_counts(asked) == fitted
 
 
+@pytest.mark.parametrize(
+    ("asked", "fewest", "most", "fitted"),
+    [
+        ([1], 1, 12, [1]),
+        ([4, 3], 1, 1, [1]),  # one product has one category
+        ([4, 3, 2], 3, 3, [1, 1, 1]),
+        ([1, 1], 9, 9, [5, 4]),
+        ([2], 2, 12, [2]),  # an owner who has planned 2 keeps them
+    ],
+)
+def test_the_number_of_the_owner_counts(
+    asked: list[int], fewest: int, most: int, fitted: list[int]
+) -> None:
+    assert fit_counts(asked, fewest, most) == fitted
+
+
 def test_a_plan_that_is_too_long_is_shortened_and_the_owner_is_told() -> None:
     category = {
         "count": 4,

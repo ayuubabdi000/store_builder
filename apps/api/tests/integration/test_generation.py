@@ -267,8 +267,9 @@ def test_owner_corrects_the_plan(shop: Shop) -> None:
         return shop.client.put(address, json=corrections(first, **changes))
 
     [candles] = first["plan"]["categories"]
-    assert put(categories=[{**candles, "count": 2}]).json()["error"]["fields"] == {
-        "categories": "Plan 6 to 12 products in total. This plan has 2."
+    gift = {**candles, "name": "Gifts", "count": 1}
+    assert put(categories=[{**candles, "count": 12}, gift]).json()["error"]["fields"] == {
+        "categories": "Plan 1 to 12 products in total. This plan has 13."
     }
     assert put(categories=[{**candles, "price_low_minor": 9999}]).status_code == 422
     assert put(store_id="x").status_code == 422
@@ -283,6 +284,43 @@ def test_owner_corrects_the_plan(shop: Shop) -> None:
     assert (again["revision"], again["confirmed_at"]) == (3, None)  # must be approved again
     late = {"revision": 3, "request": "Make it cheaper"}
     assert shop.post("brief/summary/change", late).json()["error"]["code"] == "job_not_waiting"
+
+
+def counts(shop: Shop) -> list[int]:
+    found = shop.summary()
+    assert found
+    return [one["count"] for one in found["plan"]["categories"]]
+
+
+def test_the_owner_can_sell_one_product(shop: Shop) -> None:
+    """The brief says so. Whatever the model adds up, the plan has one."""
+    two = [*category(count=4), *category(count=3, name="Gifts")]
+    shop.start()
+    shop.work(FakeModel(plan(products_wanted=1, categories=two)))
+    assert counts(shop) == [1]
+
+
+def test_without_a_number_there_are_at_least_six(shop: Shop) -> None:
+    shop.start()
+    shop.work(FakeModel(plan(categories=category(count=1))))
+    assert counts(shop) == [6]
+
+
+@pytest.mark.parametrize("replied", [1, 2, 9])
+def test_a_lower_number_stays_when_the_ai_changes_something_else(shop: Shop, replied: int) -> None:
+    shop.start()
+    model = FakeModel(plan(), plan(categories=category(count=replied)))
+    shop.work(model)
+    first = shop.summary()
+    assert first
+    [candles] = first["plan"]["categories"]
+    fewer = corrections(first, categories=[{**candles, "count": 2}])
+    saved = shop.client.put(f"{shop.path}/brief/summary", json=fewer)
+    assert saved.status_code == 200, saved.text
+    change = {"revision": 2, "request": "We sell in Uganda"}
+    assert shop.post("brief/summary/change", change).status_code == 202
+    shop.work(model)
+    assert counts(shop) == [2]
 
 
 def test_plans_and_jobs_are_private(shop: Shop, app: FastAPI, checkpoints: Any) -> None:
