@@ -80,7 +80,8 @@ def test_everybody_can_read_all_prices(boss: Shop, anybody: TestClient, days: in
     found = prices(anybody).json()
     [plan] = found["plans"]  # and not the one without credits
     assert plan == {"name": "Small", "price_minor": 999, "currency": "USD", "months": 1,
-                    "credits": 300, "stores": 5, "online": 2}  # fmt: skip
+                    "credits": 300, "stores": 5, "online": 2, "reserved": 0,
+                    "reserved_room": None}  # fmt: skip
     assert found["pack"] == PACK and found["work"] == FIRST
     assert found["next_prices"] is None and found["example"] is None
     dearer = {"credits": {**FIRST, "edit_store": 20}}

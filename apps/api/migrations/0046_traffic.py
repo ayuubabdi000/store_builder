@@ -32,13 +32,19 @@ ADDED: tuple[tuple[str, str | None, dict[str, Any]], ...] = (
     ("plan_payments", None, {"reserved": WHOLE}),
     ("checkouts", None, {"reserved": WHOLE}),
     ("users", "plan", {"reserved": WHOLE}),
-    ("stores", None, {"reserved_at": DATE}),
+    # A plan that was paid before the newest one, and still runs.
+    ("users", "plan.before", {"reserved": WHOLE}),
+    # When somebody wanted reserved power that was not there yet.
+    ("users", None, {"asked_power": DATE, "power_changed": DATE}),
+    # `told_busy` is when the owner last read that reserved power would help.
+    ("stores", None, {"reserved_at": DATE, "told_busy": DATE}),
     (
         "places",
         None,
         {"size": SIZE, "moving": _exactly({"server_id": SERVER, "size": SIZE, "until": DATE})},
     ),
-    ("servers", None, {"only_for": ID}),
+    # When the operator was told that it is too full, and that no other one has room.
+    ("servers", None, {"only_for": ID, "told_busy": DATE, "told_full": DATE}),
 )
 NEW = {
     "traffic_settings": _exactly(
@@ -66,8 +72,11 @@ NEW = {
         price_minor=ABOVE,
         currency={"bsonType": "string", "pattern": "^[A-Z]{3}$"},
         months={**INT, "minimum": 1, "maximum": 12},
+        reference={"bsonType": "string", "minLength": 4, "maxLength": 40},
         payment_id=ID,
         server_id=SERVER,
+        until=DATE,
+        told_end=DATE,
         why={"bsonType": "string", "minLength": 1, "maxLength": 500},
     ),
 }
@@ -77,8 +86,10 @@ WEEK = 7 * 24 * 60 * 60
 async def up(database: Database) -> None:
     for name, inside, new in ADDED:
         validator = (await database[name].options())["validator"]
-        schema = validator["$jsonSchema"]
-        (schema["properties"][inside] if inside else schema)["properties"].update(new)
+        schema: dict[str, Any] = validator["$jsonSchema"]
+        for part in inside.split(".") if inside else ():
+            schema = schema["properties"][part]
+        schema["properties"].update(new)
         await database.command("collMod", name, validator=validator)
     existing = await database.list_collection_names()
     for name, rule in NEW.items():

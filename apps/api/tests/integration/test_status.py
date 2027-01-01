@@ -257,8 +257,8 @@ def test_a_store_that_stays_closed(
 ) -> None:
     """The programs run, but a published store cannot be opened."""
     new_owner(app, client, "amina@example.com").add_store("Honey")  # it has no files to start
-    monkeypatch.setattr("store_builder.deployments.gateway.LONGEST_CLOSED", 0.1)
-    monkeypatch.setattr("store_builder.deployments.gateway.SIGN", 0.01)
+    monkeypatch.setattr("store_builder.deployments.copies.LONGEST_CLOSED", 0.1)
+    monkeypatch.setattr("store_builder.deployments.copies.SIGN", 0.01)
 
     async def trouble() -> list[str]:
         return [one for _, _, found in await data(app).read() for one in found]

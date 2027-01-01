@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from store_builder.core.database import DuplicateRecord, HostedData
+from store_builder.deployments import copies
 from store_builder.deployments import gateway as shops_gateway
 from store_builder.deployments.gateway import create_shops
 from store_builder.deployments.server import ServerPublisher
@@ -189,7 +190,7 @@ def _store_of(shop: Shop) -> Any:
 def test_a_stopped_store_comes_back(
     hosted: Shop, shops: TestClient, store: FakeStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(shops_gateway, "RETRY", 0.05)
+    monkeypatch.setattr(copies, "RETRY", 0.05)
     publish(hosted, made(hosted))
     host = view(hosted)["url"].removeprefix("http://")
     starts = store.starts

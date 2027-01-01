@@ -13,8 +13,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from store_builder.core.database import HostedData
+from store_builder.deployments import copies, kept
 from store_builder.deployments import gateway as shops_gateway
-from store_builder.deployments import kept
 from store_builder.deployments.gateway import create_shops
 from tests.fakes.sandbox import FakeStore
 from tests.integration.test_deployments import add_version, publish, view
@@ -210,14 +210,17 @@ def test_photos_are_read_once_a_minute_and_then_gone(
 
 
 def test_a_store_that_stops_is_opening_again(
-    hosted: Shop, shops: TestClient, store: FakeStore, host: str, now: list[float]
+    hosted: Shop,
+    shops: TestClient,
+    store: FakeStore,
+    host: str,
+    now: list[float],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """ "Opening" is no page of the store, and must not be kept."""
     now[0] += 60
     assert shops.portal
     shops.portal.call(store.boxes[-1].queue.put, None)
     until(lambda: open_page(shops, host, "/a").status_code == 503)
-    shops.app.state.shops._started.clear()  # type: ignore[attr-defined]
-    for key in list(shops.app.state.shops._running):  # type: ignore[attr-defined]
-        shops.app.state.shops._started[key] = -100.0  # type: ignore[attr-defined]
+    monkeypatch.setattr(copies, "RETRY", 0.0)
     until(lambda: open_page(shops, host, "/a").status_code == 200)

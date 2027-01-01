@@ -10,10 +10,8 @@ import hmac
 import logging
 import re
 import time
-from collections import Counter as Count
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager, nullcontext, suppress
-from datetime import UTC, datetime
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -26,7 +24,6 @@ from store_builder.core.config import Settings, get_settings
 from store_builder.core.database import (
     AccountData,
     DatabaseUnavailable,
-    Hosted,
     HostedData,
     NewsData,
     SignData,
@@ -38,14 +35,14 @@ from store_builder.core.errors import AppError, error_response, install_error_ha
 from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
 from store_builder.core.logging import configure_logging
 from store_builder.deployments import kept as keeping
+from store_builder.deployments.copies import Shops, way_to
 from store_builder.deployments.doors import OwnAddresses
 from store_builder.deployments.kept import Answer, Kept, Remembered
 from store_builder.deployments.line import INSIDE, LASTS, MARK, NEW, OURS, SURE, Full, Mark, Turns
 from store_builder.deployments.loads import Loads
 from store_builder.deployments.server import NOT_STARTED, PROOF, proof
-from store_builder.deployments.smoke import STAMP, stamp
+from store_builder.deployments.smoke import STAMP
 from store_builder.deployments.visitors import Visitors, is_page, person_of, product_in
-from store_builder.hosting.capacity import MAIN
 from store_builder.images.sizes import public_photo
 from store_builder.previews.pages import (
     ASKED,
@@ -58,138 +55,17 @@ from store_builder.previews.pages import (
     target_of,
 )
 from store_builder.previews.running import Preview
-from store_builder.sandbox.provider import (
-    Box,
-    Program,
-    SandboxProvider,
-    SandboxUnavailable,
-    open_sandboxes,
-    other_server,
-)
+from store_builder.sandbox.provider import SandboxProvider, open_sandboxes
 from store_builder.shopping.pages import shopping_routes
 from store_builder.trust.line import SOMALI, Lines, lines
 from store_builder.trust.pages import trust_routes
 
 logger = logging.getLogger(__name__)
 PAUSE = 2.0  # seconds between looks at what is wanted
-RETRY = 30.0  # seconds before a store is started again
-SIGN = 20.0  # seconds between signs of life
-LONGEST_CLOSED = 5 * 60.0  # seconds until a store that does not open is trouble
 COUNTED = 30.0  # seconds between saving how many people came
-STARTING = 2  # at once on each server, because building takes the most work
 FRAMES = "'none'"
 KEEP = "public, max-age=31536000, immutable"
 PHOTO = re.compile(r"/images/([0-9a-f-]{36})")
-
-
-class NoWay:
-    """A server that cannot be reached with our settings. Its stores wait, and run nowhere else."""
-
-    def __init__(self, reason: str) -> None:
-        self._reason = reason
-
-    @asynccontextmanager
-    async def open(self, program: Program) -> AsyncIterator[Box]:
-        raise SandboxUnavailable(self._reason)
-        yield
-
-
-def way_to(settings: Settings, one: Hosted) -> SandboxProvider:
-    try:
-        return other_server(settings, one.server_id, one.address)
-    except SandboxUnavailable as problem:
-        return NoWay(str(problem))
-
-
-class Shops:
-    """Runs exactly the stores that the database asks for, each on the server of its place."""
-
-    def __init__(
-        self,
-        hosted: HostedData,
-        sandboxes: SandboxProvider,  # on the main server
-        signs: SignData | None = None,
-        door: Callable[[Hosted], SandboxProvider] | None = None,  # to any other one
-    ) -> None:
-        self._hosted, self._sandboxes, self._signs = hosted, sandboxes, signs
-        self._door = door or (lambda _: NoWay("only the main server is known"))
-        self._where: dict[UUID, UUID | str] = {}  # the server that each one was started on
-        self._closed_since: dict[UUID, float] = {}  # published stores that are not open
-        self._signed = 0.0
-        self._running: dict[UUID, Preview] = {}
-        self._started: dict[UUID, float] = {}
-        self._leaving: set[asyncio.Task[None]] = set()
-
-    def get(self, deployment_id: UUID) -> Preview | None:
-        return self._running.get(deployment_id)
-
-    async def arrange(self) -> None:
-        wanted = await self._hosted.wanted()
-        self._note_closed(wanted)
-        # Also one whose store has got another place. From now on shoppers reach only the new one.
-        right = {(one.deployment_id, one.server_id) for one in wanted}
-        for gone in [key for key in self._running if (key, self._where[key]) not in right]:
-            self._leave(self._running.pop(gone))
-            del self._started[gone], self._where[gone]
-        # One server that is slow does not hold up the stores of the others.
-        starting = Count(
-            self._where[key] for key, one in self._running.items() if one.state == "starting"
-        )
-        for one in sorted(wanted, key=lambda one: not one.live):  # published stores first
-            found = self._running.get(one.deployment_id)
-            if found and found.state in ("starting", "ready"):
-                continue
-            if found and found.state == "failed" and not one.live:
-                continue  # its publish job is told, and gives up
-            if found and time.monotonic() - self._started[one.deployment_id] < RETRY:
-                continue
-            if starting[one.server_id] >= STARTING:
-                continue
-            starting[one.server_id] += 1
-            self._started[one.deployment_id] = time.monotonic()
-            mark = stamp(one.public_id, str(one.version_id))
-            self._where[one.deployment_id] = one.server_id
-            there = self._sandboxes if one.server_id == MAIN else self._door(one)
-            self._running[one.deployment_id] = Preview(
-                there, one.store, one.version_id, "shop", {f"public/{STAMP}": mark}
-            )
-
-    def _note_closed(self, wanted: list[Hosted]) -> None:
-        now = time.monotonic()
-        closed = {}
-        for one in wanted:
-            found = self._running.get(one.deployment_id)
-            if one.live and not (found and found.state == "ready"):
-                closed[one.deployment_id] = self._closed_since.get(one.deployment_id, now)
-        self._closed_since = closed
-
-    async def _sign(self) -> None:
-        """Only after a good look, so that a program that cannot work counts as stopped."""
-        now = time.monotonic()
-        if self._signs is None or (self._signed and now - self._signed < SIGN):
-            return
-        late = any(now - since > LONGEST_CLOSED for since in self._closed_since.values())
-        await self._signs.leave("shops", datetime.now(UTC), ["stores"] if late else [])
-        self._signed = now
-
-    def _leave(self, preview: Preview) -> None:
-        preview.task.cancel()
-        self._leaving.add(preview.task)
-        preview.task.add_done_callback(self._leaving.discard)
-
-    async def keep_arranged(self, pause: float) -> None:
-        while True:
-            try:
-                await self.arrange()
-                await self._sign()
-            except Exception:  # stores that run go on, whatever happens
-                logger.exception("could not look for published stores")
-            await asyncio.sleep(pause)
-
-    async def close(self) -> None:
-        for one in self._running.values():
-            self._leave(one)
-        await asyncio.gather(*self._leaving, return_exceptions=True)
 
 
 def asked_of(headers: Mapping[str, str]) -> dict[str, str]:
@@ -277,10 +153,11 @@ def create_shops(
     ) -> Response:
         """A kept page at once, and every other one in its turn. Raises Full."""
         asked, rank, made = asked_of(request.headers), rank_of(request, name), -1
+        copies = max(1, app.state.shops.ready(deployment_id))  # one may stop at this moment
 
         async def make() -> Answer:
             nonlocal made
-            async with nullcontext() if rank == OURS else turns.take(name, rank):
+            async with nullcontext() if rank == OURS else turns.take(name, rank, copies):
                 began = time.monotonic()
                 page = await store_page(store, request, FRAMES, KEEP, added, asked)
                 made = round((time.monotonic() - began) * 1000)

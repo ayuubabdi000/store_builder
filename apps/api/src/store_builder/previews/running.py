@@ -70,6 +70,11 @@ class Preview:
         self._box: Box | None = None
         self.task = asyncio.create_task(self._run(sandboxes))
 
+    @property
+    def busy(self) -> int:
+        """How many pages it is making now."""
+        return len(self._pages)
+
     async def _run(self, sandboxes: SandboxProvider) -> None:
         about = {"version_id": self._version_id, "store_id": self._store.store_id}
         reason = ""

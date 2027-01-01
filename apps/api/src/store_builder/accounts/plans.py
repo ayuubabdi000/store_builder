@@ -86,6 +86,8 @@ class Offer(Strict):
     months: int
     limits: dict[str, int]
     credits: int | None = None  # for each month
+    reserved: int = 0  # how many stores get reserved power (015)
+    reserved_room: Literal["yes", "not_yet"] | None = None  # whether it is there now
 
 
 class Payment(Strict):
@@ -172,8 +174,25 @@ async def room_for(request: Request, account_id: UUID) -> Room:
     return await rooms.for_owner(account_id, has_plan=has_plan, now=now)
 
 
+async def power_for(request: Request, account_id: UUID, offer: Record) -> bool:
+    """Whether the reserved power of this offer is really there (015, FR-1416)."""
+    state, now = request.app.state, datetime.now(UTC)
+    plan = await data_of(request).of(account_id)
+    rooms = Rooms(state.places, state.hosting, state.orders, state.settings)
+    runs = plan if state_of(plan, now) in ("runs", "late") else None
+    return await rooms.for_power(account_id, runs, offer, now)
+
+
 async def need_room(request: Request, account_id: UUID, plan: Record) -> None:
     """Looked at again when somebody pays, because the page may be old (FR-908)."""
+    if plan.get("reserved") and not await power_for(request, account_id, plan):
+        raise AppError(
+            409,
+            "no_reserved_power",
+            "Reserved power is not available yet, so please do not pay now.",
+            "Choose another plan. The person who runs Store Builder can be told that you want it.",
+            work_saved=True,
+        )
     if not (await room_for(request, account_id)).allows(plan):
         raise AppError(
             409,
@@ -182,6 +201,14 @@ async def need_room(request: Request, account_id: UUID, plan: Record) -> None:
             "Load the page again. It says what is possible, and can tell you when there is room.",
             work_saved=True,
         )
+
+
+async def _says(
+    request: Request, account_id: UUID, offer: Record
+) -> Literal["yes", "not_yet"] | None:
+    if not offer.get("reserved"):
+        return None
+    return "yes" if await power_for(request, account_id, offer) else "not_yet"
 
 
 async def view(request: Request, account_id: UUID) -> PlanView:
@@ -206,7 +233,14 @@ async def view(request: Request, account_id: UUID) -> PlanView:
         name=plan["name"] if plan else None,
         paid_until=end,
         offline_at=end + await data.grace() if end else None,
-        offers=[Offer(id=one["_id"], **_only(Offer, one)) for one in offers],
+        offers=[
+            Offer(
+                id=one["_id"],
+                reserved_room=await _says(request, account_id, one),
+                **_only(Offer, one),
+            )
+            for one in offers
+        ],
         how_to_pay=how,
         reason=reason_of(account_id),
         payments=[Payment(**_only(Payment, one)) for one in await data.payments(account_id)],
@@ -268,8 +302,7 @@ async def pay(body: NewPayment, user: CurrentUser, request: Request) -> PlanView
         )
     await need_room(request, user.id, plan)
     agreed = {one: plan[one] for one in ("name", "price_minor", "currency", "months", "limits")}
-    if "credits" in plan:
-        agreed["credits"] = plan["credits"]
+    agreed |= {one: plan[one] for one in ("credits", "reserved") if one in plan}
     payment = {
         "_id": uuid4(),
         "account_id": user.id,

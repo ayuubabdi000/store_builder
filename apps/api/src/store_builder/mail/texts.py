@@ -37,6 +37,14 @@ KINDS = (
     "credits_7",
     "credits_1",
     "room",
+    "server_busy",
+    "servers_full",
+    "store_busy",
+    "power_asked",
+    "server_asked",
+    "server_offer",
+    "server_given",
+    "server_ends",
     "supplier_changed",
     "delete_store",
     "store_gone",
@@ -129,6 +137,53 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "because somebody asked for it. Signing in needs only your password again.\n\nPlease "
             "switch it on again: {home}/account\n\nIf you did not ask for it, set a new password "
             "now: {home}/forgot\n",
+        ),
+        "server_busy": (
+            "One of your servers is very busy",
+            "Hello,\n\none of your servers has been very busy for 10 minutes. Store Builder moves "
+            "the busiest store to another server, if there is room. Which server it is: "
+            "{home}/operator/servers\n\nThis message comes once, until the server is calm "
+            "again.\n",
+        ),
+        "servers_full": (
+            "You need another server",
+            "Hello,\n\none of your servers is very busy, and no other one has room. All stores "
+            "stay online, but they can be slow. Add a server here: {home}/operator/servers\n\n"
+            "This message comes once, until the server is calm again.\n",
+        ),
+        "store_busy": (
+            "{name} had many visitors",
+            "Hello,\n\nso many people came to {name} that some had to wait a moment. Your store "
+            "stays open, and there is no limit for visitors.\n\nWith reserved power, it stays "
+            "fast also when others are busy: {home}/account/plan\n\nYou do not have to do "
+            "anything. This message comes at most once a week.\n",
+        ),
+        "power_asked": (
+            "Somebody wants reserved power",
+            "Hello,\n\nan owner wants a plan with reserved power, and there is no room for it now. "
+            "Who it is, and how full your servers are: {home}/operator/servers\n",
+        ),
+        "server_asked": (
+            "Somebody asks for their own server",
+            "Hello,\n\nan owner asks for a server that only their store uses. Name a price, or say "
+            "no: {home}/operator/servers\n\nDo not buy a server before their payment has "
+            "arrived.\n",
+        ),
+        "server_offer": (
+            "The price for your own store server",
+            "Hello,\n\nyou asked for a server for {name} alone. The price, and how to pay, is on "
+            "this page: {home}/account/plan\n",
+        ),
+        "server_given": (
+            "{name} has its own server",
+            "Hello,\n\n{name} moves to its own server now. It stays online, with the same "
+            "address and design. Until when it is paid: {home}/account/plan\n",
+        ),
+        "server_ends": (
+            "Your own store server ends soon",
+            "Hello,\n\nthe paid time for the own server of {name} ends in 14 days or less. To "
+            "keep it, ask for it again: {home}/account/plan\n\nOtherwise your store goes on "
+            "without a break on a shared server. Nothing is deleted.\n",
         ),
         "room": (
             "There is room for your store",
@@ -342,6 +397,57 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
             "qof ayaa codsaday. Gelitaanku wuxuu u baahan yahay oo keliya furahaaga sirta ah.\n\n"
             "Fadlan mar kale shid: {home}/account\n\nHaddii aanad codsan, hadda samee furaha sirta "
             "ah oo cusub: {home}/forgot\n",
+        ),
+        "server_busy": (
+            "Mid ka mid ah server-radaada aad buu u mashquulsan yahay",
+            "Salaan,\n\nmid ka mid ah server-radaada ayaa 10 daqiiqo aad u mashquulsanaa. Store "
+            "Builder wuxuu dukaanka ugu mashquulsan u wareejinayaa server kale, haddii boos jiro. "
+            "Server-kee weeye: {home}/operator/servers\n\nFarriintani hal mar ayay timaaddaa, "
+            "ilaa server-ku dego.\n",
+        ),
+        "servers_full": (
+            "Waxaad u baahan tahay server kale",
+            "Salaan,\n\nmid ka mid ah server-radaada aad buu u mashquulsan yahay, mid kale oo boos "
+            "lehna ma jiro. Dukaamada oo dhan way furan yihiin, laakiin way gaabin karaan. Halkan "
+            "ku dar server: {home}/operator/servers\n\nFarriintani hal mar ayay timaaddaa, ilaa "
+            "server-ku dego.\n",
+        ),
+        "store_busy": (
+            "{name} dad badan ayaa booqday",
+            "Salaan,\n\ndad aad u badan ayaa yimid {name}, markaa qaar ayaa wax yar sugay. "
+            "Dukaankaagu wuu furan yahay, xad booqdayaalna ma jiro.\n\nAwood kuu gaar ah ayuu ku "
+            "sii dhaqsan karaa xitaa marka kuwa kale mashquul yihiin: {home}/account/plan\n\n"
+            "Waxba kama rabno inaad samayso. Farriintani ugu badnaan toddobaadkii hal mar ayay "
+            "timaaddaa.\n",
+        ),
+        "power_asked": (
+            "Qof ayaa rabaa awood gaar ah",
+            "Salaan,\n\nmilkiile ayaa rabaa qorshe leh awood gaar ah, hadda se boos uma jiro. Waa "
+            "kuma, iyo sida server-radaadu u buuxaan: {home}/operator/servers\n",
+        ),
+        "server_asked": (
+            "Qof ayaa codsanaya server u gaar ah",
+            "Salaan,\n\nmilkiile ayaa codsanaya server dukaankiisa oo keliya isticmaalo. Qiime u "
+            "sheeg, ama diid: {home}/operator/servers\n\nHa iibsan server ka hor inta aanay lacag "
+            "bixintiisu iman.\n",
+        ),
+        "server_offer": (
+            "Qiimaha server-ka dukaankaaga u gaarka ah",
+            "Salaan,\n\nwaxaad codsatay server u gaar ah {name}. Qiimaha iyo sida loo bixiyo "
+            "waxay ku yaalliin boggan: {home}/account/plan\n",
+        ),
+        "server_given": (
+            "{name} wuxuu leeyahay server u gaar ah",
+            "Salaan,\n\n{name} hadda wuxuu u guurayaa server-kiisa. Wuu sii furnaanayaa, "
+            "cinwaankii iyo naqshaddii isku mid ah. Ilaa goorma ayuu bixsan yahay: "
+            "{home}/account/plan\n",
+        ),
+        "server_ends": (
+            "Server-ka dukaankaaga u gaarka ah dhowaan ayuu dhammaanayaa",
+            "Salaan,\n\nwakhtiga la bixiyay ee server-ka u gaarka ah {name} wuxuu dhammaanayaa 14 "
+            "maalmood gudahood. Si aad u sii haysato, mar kale codso: {home}/account/plan\n\n"
+            "Haddii kale dukaankaagu hakad la'aan ayuu ugu sii shaqaynayaa server la wadaago. "
+            "Waxba lama tirtiro.\n",
         ),
         "room": (
             "Boos ayaa u bannaan dukaankaaga",
@@ -592,6 +698,7 @@ def write(
     kind: str, language: Language, to: str, link: str, home: str, name: str = "", number: str = ""
 ) -> Letter:
     subject, text = TEXTS[language][kind]
+    subject = subject.format(name=name)
     said = text.format(link=link, home=home, name=name, number=number)
     look_of_it = look(parts_of(said, home, language), Brand("Store Builder"), language, subject)
     return Letter(to, subject, said + "\nStore Builder\n", look_of_it)

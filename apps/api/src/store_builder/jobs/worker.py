@@ -28,6 +28,7 @@ from store_builder.core.database import (
     PlaceData,
     PlanData,
     RateData,
+    RequestData,
     RetentionData,
     ServerData,
     SignData,
@@ -45,6 +46,7 @@ from store_builder.deployments.waiting import keep_publishing
 from store_builder.health.outside import Outside
 from store_builder.health.signs import keep_signs
 from store_builder.hosting.adding import Adder, keep_adding
+from store_builder.hosting.moving import Mover, keep_moving
 from store_builder.hosting.offers import keep_offers
 from store_builder.hosting.orders import Buyer, keep_buying, may_buy
 from store_builder.hosting.providers import open_provider
@@ -278,6 +280,15 @@ async def main() -> None:
                         since=datetime.now(UTC),
                     )
                     beside.append(asyncio.create_task(keep_watching(watcher)))
+                    mover = Mover(
+                        ServerData(database),
+                        PlaceData(database),
+                        AccessData(database),
+                        RequestData(database),
+                        most=MOST_SHOPS,
+                        operator=settings.operator_account.strip().lower() if mail else "",
+                    )
+                    beside.append(asyncio.create_task(keep_moving(mover)))
                     telling = keep_telling(PlaceData(database), mail is not None)
                     beside.append(asyncio.create_task(telling))
                     waiting = keep_publishing(PlaceData(database), settings)

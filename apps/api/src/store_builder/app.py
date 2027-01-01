@@ -10,6 +10,7 @@ from store_builder.accounts.closing import router as closing_router
 from store_builder.accounts.deleting import router as store_deletion_router
 from store_builder.accounts.deleting_now import router as delete_now_router
 from store_builder.accounts.plans import router as plan_router
+from store_builder.accounts.power import router as power_router
 from store_builder.accounts.routes import router as account_router
 from store_builder.accounts.safety import router as safety_router
 from store_builder.auth.routes import router as auth_router
@@ -47,6 +48,7 @@ from store_builder.core.database import (
     PlaceData,
     PlanData,
     PurchaseData,
+    RequestData,
     RuleData,
     ServerData,
     SignUpData,
@@ -133,6 +135,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.orders = OrderData(client[settings.mongodb_database])
             app.state.servers = ServerData(client[settings.mongodb_database])
             app.state.places = PlaceData(client[settings.mongodb_database])
+            app.state.server_requests = RequestData(client[settings.mongodb_database])
             app.state.checkouts = CheckoutData(client[settings.mongodb_database])
             app.state.credits = CreditData(client[settings.mongodb_database])
             app.state.costs = CostData(client[settings.mongodb_database])
@@ -247,6 +250,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         domain_router,
         product_review_router,
         plan_router,
+        power_router,
         checkout_router,
     ):
         workspace_api.include_router(router)
