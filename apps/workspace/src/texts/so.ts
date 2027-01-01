@@ -1,6 +1,6 @@
 /**
- * The words of the account pages in Somali. A Somali speaker must check them before they are switched on
- * (LANGUAGES in the server's settings).
+ * The words of the account pages in Somali. They are shown once LANGUAGES in the server's settings
+ * holds "so".
  */
 
 import type { Texts } from "./en.ts";
@@ -206,7 +206,6 @@ export const so: Texts = {
     withCredits: {
       none: "Qorshe ma lihid. Waad diyaarin kartaa dukaankaaga, alaabtana gacanta ayaad ku geli kartaa. Shaqada AI iyo daabacaadda waxay u baahan yihiin qorshe.",
       late: "“{name}” wuxuu dhammaaday {date}. Shaqada AI iyo daabacaadda waxay u baahan yihiin qorshe cusub. Dukaamadaadu waxay online ahaanayaan ilaa {offline}.",
-      a: "{credits} dhibcood bishii oo loogu talagalay shaqada AI. {stores} dukaan, {online} ka mid ah online.",
     },
     room: {
       title: "Boosaska oo dhan waa la qaatay",
@@ -225,7 +224,18 @@ export const so: Texts = {
     noOffers: "Hadda ma jiro qorshe la doorto.",
     forMonths: "{price} muddo {months} bilood ah",
     forMonth: "{price} muddo 1 bil ah",
-    a: "Bishii: {ai} shaqo AI, {searches} raadin alaab, {pictures} sawir. {stores} dukaan, {online} ka mid ah online.",
+    facts: {
+      credits: "{count} dhibcood bishii oo loogu talagalay shaqada AI",
+      looks: "Waxay ku filan yihiin {count} beddel oo muuqaalka ah",
+      look: "Waxay ku filan yihiin 1 beddel oo muuqaalka ah",
+      ai: "{count} shaqo AI bishii",
+      searches: "{count} raadin alaab bishii",
+      pictures: "{count} sawir bishii",
+      stores: "Dhis {count} dukaan",
+      store: "Dhis 1 dukaan",
+      online: "{count} ka mid ah online geli",
+      oneOnline: "1 dukaan online geli",
+    },
     howTitle: "Sida loo bixiyo",
     how: "Adigu sidan u bixi. Store Builder weligiis lacagtaada ma taabto.",
     reason: "Tan u qor sababta, si aan u ogaanno inaad adigu tahay:",
@@ -411,7 +421,7 @@ export const so: Texts = {
     who: "Store Builder waxaa maamula:",
     stores: "Su'aalo ku saabsan dukaan? Dukaan kasta wuxuu leeyahay bog xiriir oo u gaar ah.",
     waiting: "Boggan weli waa la qorayaa. Halkan ayuu ka soo muuqan doonaa marka uu diyaar noqdo.",
-    draft: "Kani waa qabyo. Ma dhaqan gelin, qareenna ma hubin.",
+    draft: "Kani waa qabyo. Ma dhaqan gelin.",
     version: "Nooca {date}",
     agree: "Waxaan ahay 18 sano ama ka badan, waanan oggolahay shuruudaha iyo bogga asturnaanta.",
     agreeButton: "Waan oggolahay",

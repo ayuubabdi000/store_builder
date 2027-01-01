@@ -254,7 +254,7 @@ test("the operator announces the day, and owners read what changes", async ({ pa
   await somebody.goto("/");
   await somebody.getByRole("link", { name: "Prices" }).click();
   await expect(somebody.getByRole("heading", { level: 1, name: "Prices" })).toBeVisible();
-  await expect(somebody.getByText("Starter: $9.99 for 1 month")).toBeVisible();
+  await expect(somebody.getByRole("listitem").filter({ hasText: "Starter" })).toContainText("$9.99 for 1 month");
   await expect(somebody.getByRole("row", { name: "Changing the look 12" })).toBeVisible();
   await expect(somebody.getByText("There is no free trial.")).toBeVisible();
   await check(somebody, "open-prices");
@@ -263,7 +263,7 @@ test("the operator announces the day, and owners read what changes", async ({ pa
   await expect(page.getByText("AI work and publishing need a plan.")).toBeVisible();
   await page.getByRole("link", { name: "See what changes" }).click();
   await expect(page.getByRole("heading", { name: /^What changes on/ })).toBeVisible();
-  await expect(page.getByText("300 credits a month for AI work.")).toBeVisible();
+  await expect(page.getByText("300 credits a month for AI work", { exact: true })).toBeVisible();
   await check(page, "what-changes");
   await page.context().addCookies([{ name: "language", value: "so", url: "http://localhost:3100" }]);
   await page.reload();

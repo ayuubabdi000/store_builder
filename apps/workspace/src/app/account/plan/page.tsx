@@ -5,7 +5,7 @@ import type { Account, Plan, WorkspaceListItem } from "@/lib/api";
 import { thisLanguage } from "@/lib/here";
 import { dayIn, fill } from "@/lib/language";
 import { priced } from "@/lib/money";
-import { load, requireUser } from "@/lib/session";
+import { load, openPrices, requireUser } from "@/lib/session";
 import { CheckoutCard } from "./CheckoutCard";
 import { PlanWork } from "./PlanWork";
 
@@ -13,10 +13,11 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 
 export default async function PlanPage() {
   const user = await requireUser();
-  const [plan, stores, account, { language, t }] = await Promise.all([
+  const [plan, stores, account, prices, { language, t }] = await Promise.all([
     load<Plan>("/account/plan"),
     load<WorkspaceListItem[]>("/workspaces"),
     load<Account>("/account"),
+    openPrices(),
     thisLanguage(),
   ]);
   const words = t.plan;
@@ -38,7 +39,7 @@ export default async function PlanPage() {
         )}
         {plan.checkout && <CheckoutCard key={plan.checkout.id} checkout={plan.checkout} language={language} />}
         <RoomNote plan={plan} mail={account.mail} language={language} />
-        <PlanWork plan={plan} language={language} />
+        <PlanWork plan={plan} look={prices?.work.edit_store} language={language} />
         {plan.payments.length > 0 && (
           <section className="card" aria-labelledby="payments">
             <h2 id="payments">{words.before}</h2>

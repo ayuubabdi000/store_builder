@@ -3,12 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PayWays } from "@/components/PayWays";
+import { PlanFacts } from "@/components/PlanFacts";
 import { callApi, type Plan } from "@/lib/api";
+import { factsOf } from "@/lib/facts";
 import { fill, textsFor, type Language } from "@/lib/language";
-import { priced } from "@/lib/money";
 
-/** Choosing a plan and how to pay. The money never goes through Store Builder. */
-export function PlanWork({ plan, language }: { plan: Plan; language: Language }) {
+/** Choosing a plan and how to pay. The money never goes through Store Builder. `look`: what one change of the look costs. */
+export function PlanWork({ plan, look, language }: { plan: Plan; look?: number; language: Language }) {
   const router = useRouter();
   const t = textsFor(language).plan;
   const [chosen, setChosen] = useState<string | null>(null);
@@ -27,17 +28,14 @@ export function PlanWork({ plan, language }: { plan: Plan; language: Language })
         {plan.state === "runs" && <p className="hint">{t.early}</p>}
         <fieldset>
           <legend className="hidden-label">{t.choose}</legend>
-          {plan.offers.map((one) => (
-            <label key={one.id} className="pick">
-              <input type="radio" name="plan" value={one.id} checked={chosen === one.id} onChange={() => setChosen(one.id)} />
-              <span>
-                <strong>{one.name}</strong>:{" "}
-                {fill(one.months === 1 ? t.forMonth : t.forMonths, { price: priced(one.price_minor, one.currency), months: String(one.months) })}
-                <br />
-                <span className="hint">{fill(plan.credits_on || (plan.credits_from && one.credits) ? t.withCredits.a : t.a, Object.fromEntries(Object.entries({ ...one.limits, credits: one.credits ?? 0 }).map(([name, value]) => [name, String(value)])))}</span>
-              </span>
-            </label>
-          ))}
+          <div className="plan-cards">
+            {plan.offers.map((one) => (
+              <label key={one.id} className="plan-card pick">
+                <input type="radio" name="plan" value={one.id} checked={chosen === one.id} onChange={() => setChosen(one.id)} />
+                <PlanFacts offer={one} facts={factsOf(t.facts, one.limits, plan.credits_on || plan.credits_from ? one.credits : null, look)} words={t} />
+              </label>
+            ))}
+          </div>
         </fieldset>
         {offer && (
           <PayWays
