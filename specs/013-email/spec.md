@@ -6,6 +6,9 @@
 
 **Status**: Approved by the owner on 2026-12-31, with all numbers in ***bold italics***. Nothing is built.
 
+**Changed on 2026-12-31**: the owner dropped every step that waited for a lawyer or a Somali speaker. The owner decides alone. Where this
+specification still names one of them, read "the owner".
+
 **Input**: "Integrate Lettr email functionality into Store Builder", all 22 features of the list agreed on 2026-12-31, and "instant store delete with email".
 
 ## In Short

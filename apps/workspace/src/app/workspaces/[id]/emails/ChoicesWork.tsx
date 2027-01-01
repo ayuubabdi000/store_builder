@@ -24,9 +24,13 @@ export function ChoicesWork({ path, first }: { path: string; first: MailChoices 
     setSaid("");
     const next: Record<MailChoice, boolean> = { orders: choices.orders, stock: choices.stock, week: choices.week };
     next[what] = on;
+    setChoices((now) => ({ ...now, ...next })); // at once, and back again if it cannot be saved
     const result = await callApi<MailChoices>("PUT", `${path}/emails`, next);
     setBusy(false);
-    if (!result.ok) return setError(result.error);
+    if (!result.ok) {
+      setChoices(choices);
+      return setError(result.error);
+    }
     setChoices(result.data);
     setSaid(`Saved: ${WORDS[what][0]}, ${on ? "on" : "off"}.`);
   }
@@ -43,7 +47,7 @@ export function ChoicesWork({ path, first }: { path: string; first: MailChoices 
             <span><strong>{WORDS[what][0]}</strong><br /><span className="hint">{WORDS[what][1]}</span></span>
           </label>
         ))}
-        <p role="status" className="success">{said}</p>
+        <p role="status" className={said ? "success" : undefined}>{said}</p>
       </section>
       {choices.newsletters && (
         <section className="card" aria-labelledby="news">

@@ -55,8 +55,7 @@ export function NewsWork({ path, first, firstReaders }: { path: string; first: N
   return (
     <>
       {error && <Notice error={error} />}
-      <p role="status" className="success">{said}</p>
-      <p><strong>{people(news.readers)}</strong> {news.readers === 1 ? "reads" : "read"} it. You can send {news.left} more in these 30 days.</p>
+      <p role="status" className={said ? "success" : undefined}>{said}</p>
       {open ? (
         <form className="card" onSubmit={save}>
           <h2>{open === "new" ? "New newsletter" : "Change it"}</h2>
@@ -71,7 +70,10 @@ export function NewsWork({ path, first, firstReaders }: { path: string; first: N
           </div>
         </form>
       ) : (
-        <div className="actions"><button type="button" onClick={() => setOpen("new")}>Write a newsletter</button></div>
+        <section className="card" aria-label="Your readers now">
+          <p><strong>{people(news.readers)}</strong> {news.readers === 1 ? "reads" : "read"} it. You can send {news.left} more in these 30 days.</p>
+          <div className="actions"><button type="button" onClick={() => setOpen("new")}>Write a newsletter</button></div>
+        </section>
       )}
       {news.newsletters.map((one) => (
         <section key={one.id} className="card" aria-labelledby={`news-${one.id}`}>
@@ -102,7 +104,7 @@ export function NewsWork({ path, first, firstReaders }: { path: string; first: N
             {readers.map((one) => (
               <li key={one.id}>
                 <span className="address">{one.email}</span> <span className="hint">since {date(one.since)}</span>
-                <button type="button" className="quiet" aria-label={`Take ${one.email} off the list`} onClick={() => end(one)}>Take off</button>
+                <button type="button" className="quiet" aria-label={`Take off ${one.email}`} onClick={() => end(one)}>Take off</button>
               </li>
             ))}
           </ul>

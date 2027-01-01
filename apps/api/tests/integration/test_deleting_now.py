@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from store_builder.accounts.purge import clean_after_restore
+from store_builder.auth.service import hash_token
 from store_builder.core.database import STORE_COLLECTIONS, AccessData, LeavingData, SilentData
 from store_builder.operator.command import Refused, gone
 from tests.filled import OF_PEOPLE, PASSWORD, Owner, Store, counts, everything, new_owner
@@ -195,6 +196,18 @@ def test_a_link_works_once_and_only_the_newest(owner: Owner, post: Mailbox) -> N
     assert press(owner, store, third).status_code == 202
     assert code(press(owner, store, third)) == "link_over"
     assert press(owner, other, of_other).status_code == 202
+
+
+def test_the_link_is_used_up_in_the_same_change(owner: Owner, post: Mailbox) -> None:
+    """Two presses at the same moment both pass the first look. Only one of them deletes."""
+    store = ready(owner, "Honey")
+    number, now = hash_token(link(owner, store, post)), datetime.now(UTC)
+    leaving = LeavingData(owner.db)
+    assert owner.call(leaving.delete_now, uuid4(), number, owner.id, now) is False
+    assert owner.call(leaving.delete_now, store.id, number, uuid4(), now) is False
+    assert "closed_for" not in owner.record(store)
+    assert owner.call(leaving.delete_now, store.id, number, owner.id, now) is True
+    assert owner.call(leaving.delete_now, store.id, number, owner.id, now) is False
 
 
 def test_when_it_is_closed(app: FastAPI, owner: Owner, post: Mailbox) -> None:

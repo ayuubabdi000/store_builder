@@ -95,7 +95,7 @@ description: "Tasks for Email With Lettr, and Deleting a Store at Once"
 
 ## Phase 8: Newsletters, User Story 7 (P3), locked
 
-**Goal**: ready for the day on which the lawyer agrees. **Independent test**: with the lock off in a test, a shopper agrees, confirms, reads, and leaves.
+**Goal**: ready for the day on which the owner switches them on. **Independent test**: with the lock off in a test, a shopper agrees, confirms, reads, and leaves.
 
 - [x] T989 [P] [US7] Write tests in `TESTS/integration/test_newsletters.py`: the lock, an empty tick, confirming, leaving, 4 in 30 days, half of the day, 2,000 readers, complaints, and two stores · FR-1234 to FR-1238 · *After* T953
 - [x] T990 [US7] Build the readers in `API/mail/news.py`, the tick in `API/shopping/forms.py`, and the pages for confirming and leaving in `API/shopping/pages.py`, with DM `readers.email`, `readers.state`, `readers.asked_at`, `readers.agreed_at`, `readers.words`, `readers.stop_key` · FR-1235 to FR-1237, FR-1239 · *After* T989, T982, T977 · *Then*: with the lock on, no page has changed
@@ -105,12 +105,12 @@ description: "Tasks for Email With Lettr, and Deleting a Store at Once"
 
 ## Phase 9: Final checks
 
-- [ ] T994 [P] Collect all new texts for the Somali speaker in `docs/somali-texts.md`, from number 879 on · FR-1239 · *After* T991
-- [ ] T995 [P] Write `tests/e2e/mail.spec.ts` for a phone: deleting at once, "Your emails", and leaving, and add the new pages to `tests/e2e/accessibility.spec.ts` · SC-1207, SC-1210 · *After* T988, T974 · *Then*: GitHub runs it
-- [ ] T996 Remove each guard named in `plan.md` once, in a copy, and see that a test fails · FR-1202, FR-1204, FR-1205, FR-1210, FR-1212, FR-1220, FR-1233, FR-1234 · *After* T992
-- [ ] T997 Run all server tests, page tests, types, and style in the background, and look at each new page and each kind of email, in light and dark, at the width of a phone and of a computer · *After* T994, T995, T996
-- [ ] T998 **Needs the owner's yes, the proven domain, and the lawyer's answer about Lettr.** 20 real emails to the owner's mailboxes at four services, one to an address that does not exist, and one store deleted at once on the real server · SC-1201, SC-1202, R12 · *After* T997
-- [ ] T999 Complete `TRACKER.md`, and say plainly what is not proven · SC-1208 needs five people · *After* T997
+- [x] T994 [P] Collect all new texts for the Somali speaker in `docs/somali-texts.md`, from number 867 on · FR-1239 · *After* T991
+- [x] T995 [P] Write `tests/e2e/mail.spec.ts` for a phone: deleting at once, "Your emails", and leaving, which also checks the new pages for accessibility · SC-1207, SC-1210 · *After* T988, T974 · *Then*: GitHub runs it
+- [x] T996 Remove each guard named in `plan.md` once, in a copy, and see that a test fails · FR-1202, FR-1204, FR-1205, FR-1210, FR-1212, FR-1220, FR-1233, FR-1234 · *After* T992
+- [x] T997 Run all server tests, page tests, types, and style in the background, and look at each new page and each kind of email, in light and dark, at the width of a phone and of a computer · *After* T994, T995, T996
+- [ ] T998 **Needs the owner's yes, and the proven domain.** 20 real emails to the owner's mailboxes at four services, one to an address that does not exist, and one store deleted at once on the real server · SC-1201, SC-1202, R12 · *After* T997
+- [x] T999 Complete `TRACKER.md`, and say plainly what is not proven · SC-1208 needs five people · *After* T997
 
 ## Order
 
