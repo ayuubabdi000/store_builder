@@ -7,9 +7,13 @@ from uuid import UUID, uuid4
 import pytest
 from PIL import Image, ImageDraw
 
+from store_builder.commerce.storefront_routes import find_product, public_products
+from store_builder.core.database import StoreData
 from store_builder.models_gateway.stand_in import StandInModel
 from store_builder.own import photos
 from tests.integration.test_images import code, make, spot
+from tests.integration.test_provisioning import own_store
+from tests.integration.test_storefront_api import approve
 from tests.shop import Shop
 
 
@@ -127,22 +131,30 @@ def test_sending_again_never_adds_twice(shop: Shop, allowed: dict) -> None:
     assert send(shop, allowed, photo()).status_code == 201  # it was deleted, so it may come back
 
 
-def test_at_most_five_for_one_product(shop: Shop, allowed: dict) -> None:
-    for number in range(5):
+def test_a_product_has_as_many_photos_as_its_owner_wants(shop: Shop, allowed: dict) -> None:
+    for number in range(9):
         assert send(shop, allowed, photo(number)).status_code == 201
-    refused = send(shop, allowed, photo(9))
-    assert (refused.status_code, code(refused)) == (409, "too_many_photos")
-    assert len(spot(shop, "product", allowed["id"])["more"]) == 4
+    more = spot(shop, "product", allowed["id"])["more"]
+    assert len(more) == 8
+    same = {"pictures": more[::-1]}
+    assert shop.client.put(f"{shop.path}/images/more/{allowed['id']}", json=same).status_code == 200
+    # Its own page shows all of them, and a list of many products stays small.
+    approve(shop)
+    store = StoreData(shop.db, own_store(shop)["_id"])
+    [listed] = [one for one in shop.call(public_products, store) if str(one.id) == allowed["id"]]
+    whole = shop.call(find_product, store, listed.slug)
+    assert (len(listed.pictures), len(whole.pictures)) == (4, 8)
+    assert [one.ref for one in whole.pictures] == more[::-1]
 
 
 def test_the_limits_of_a_store(shop: Shop, allowed: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(photos, "MOST_A_DAY", 2)
     assert send(shop, allowed, photo(1)).status_code == 201
     left = shop.client.get(f"{shop.path}/images").json()["left"]
-    assert left == 199
+    assert left == 999
     monkeypatch.setattr("store_builder.images.storage.MOST", 1)
     assert code(send(shop, allowed, photo(2))) == "too_many_images"
-    monkeypatch.setattr("store_builder.images.storage.MOST", 200)
+    monkeypatch.setattr("store_builder.images.storage.MOST", 1_000)
     assert send(shop, allowed, photo(2)).status_code == 201
     assert code(send(shop, allowed, photo(3))) == "uploads_used_up"
 

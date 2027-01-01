@@ -37,7 +37,6 @@ from store_builder.images.storage import (
     HELD,
     IMAGES,
     MOST,
-    MOST_MORE,
     SIZES,
     check_room,
     find_image,
@@ -315,7 +314,7 @@ async def keep(
 
 
 class MorePictures(Strict):
-    pictures: list[UUID] = Field(max_length=MOST_MORE)
+    pictures: list[UUID] = Field(max_length=MOST)
 
 
 @router.put("/more/{product_id}")

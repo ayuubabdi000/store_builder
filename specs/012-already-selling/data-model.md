@@ -35,7 +35,7 @@ A photo of a draft is `kept`, not `current`, and has the draft's number as `prod
 |-------|------|------|
 | `_id` | | Also the number of the later product |
 | `position` | from 1 | The order in which photos were chosen |
-| `photos` | 1 to 5 pictures, each once | The first is the main one |
+| `photos` | 1 or more pictures, each once. At first 5, and since 2027-01-01 as many as the store can hold (1,000) | The first is the main one |
 | `name` | at most 120, or missing | |
 | `description` | at most 2,000, or missing | |
 | `category` | at most 60, or missing | |

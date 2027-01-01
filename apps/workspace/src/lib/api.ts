@@ -639,6 +639,7 @@ export type PhotoDrafts = {
   currency: string;
   products: number; // that are in the store already
   room: number; // how many more products fit
+  over: number; // how many products there are too many, before some photos are put together
   left: number; // how many more pictures fit
   photos_allowed: boolean;
   photos_to_ai: boolean; // the owner has read where photos go, and wants suggestions

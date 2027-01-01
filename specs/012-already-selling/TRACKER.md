@@ -41,3 +41,10 @@
 |------|-----|
 | Five people who sell already, for the 15 minutes (SC-1101) | You |
 | Switching on `SEEING_MODEL_PROVIDER` | You |
+
+## Changed on 2027-01-01, by the Owner
+
+- **As many photos as somebody likes**: at once, and for each product. A store holds 1,000 in all, before 200, and the page says so only when 50 are left. A store can take in 1,200 a day.
+- There can be more photos than the 100 products of a store. The owner puts those of one product together before going on.
+- One photo with its small sizes takes about 0.11 MB (measured with 20 photos). A full store takes about 0.11 GB, and 1.6 GB in 14 nights of backups.
+- A product page shows 12 photos at first, and more as somebody looks on. Stores that are online already get this with their next version.

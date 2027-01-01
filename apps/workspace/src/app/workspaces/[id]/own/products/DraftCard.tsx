@@ -114,7 +114,7 @@ export function DraftCard({ path, draft, number, currency, busy, marked, mark, s
           <li key={photo}>
             {/* Private, so Next.js cannot fetch it. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img {...small(`/api/v1${path}/images/${photo}/file`)} sizes={index ? "4rem" : "12rem"} alt={`Photo ${index + 1} of ${called}`} />
+            <img {...small(`/api/v1${path}/images/${photo}/file`)} sizes={index ? "4rem" : "12rem"} loading="lazy" alt={`Photo ${index + 1} of ${called}`} />
             {draft.photos.length > 1 && (
               <button type="button" className="quiet" disabled={busy} onClick={() => split(photo)}>
                 Apart<span className="hidden-label">: make photo {index + 1} of {called} a product of its own</span>

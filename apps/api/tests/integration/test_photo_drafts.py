@@ -118,18 +118,17 @@ def test_put_together_and_taken_apart(own: Own) -> None:
             assert str(image["product_id"]) == draft["id"]  # no photo is lost or in two
 
 
-def test_at_most_five_photos_of_one(own: Own) -> None:
-    for number in range(1, 7):
+def test_as_many_photos_of_one_as_the_owner_wants(own: Own) -> None:
+    for number in range(1, 9):
         send(own, number)
     ids = [one["id"] for one in drafts(own)]
-    assert post(own, "join", {"drafts": ids[:5]}).status_code == 200
-    assert code(post(own, "join", {"drafts": [ids[0], ids[5]]})) == "too_many_photos"
+    assert post(own, "join", {"drafts": ids[:7]}).status_code == 200
     assert post(own, "join", {"drafts": [ids[0], ids[0]]}).status_code == 404
     edit(own, drafts(own)[0], name="Bag", price_minor=500)
     edit(own, drafts(own)[1], name="Belt", price_minor=500)
     post(own, "finish")
     bag = next(one for one in own.read("images")["places"] if one["label"] == "Bag")
-    assert bag["current"]["alt"] == "Bag" and len(bag["more"]) == 4
+    assert bag["current"]["alt"] == "Bag" and len(bag["more"]) == 6
 
 
 def test_sizes_only_if_wanted(own: Own) -> None:
@@ -197,10 +196,20 @@ def test_removing_takes_its_photos_along(own: Own) -> None:
 def test_products_and_drafts_together_are_at_most_a_hundred(
     own: Own, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """More photos can come all the same, because some of them show the same product."""
     monkeypatch.setattr(code_under_test, "MOST", 2)
-    assert send(own, 1).status_code == send(own, 2).status_code == 201
-    assert code(send(own, 3)) == "too_many_products"
-    assert own.read("photo-drafts")["room"] == 0
+    for number in (1, 2, 3):
+        assert send(own, number).status_code == 201
+    seen = own.read("photo-drafts")
+    assert (seen["room"], seen["over"], seen["to_look_at"]) == (0, 1, 2)
+    ids = [one["id"] for one in seen["drafts"]]
+    for number, one in enumerate(seen["drafts"]):
+        edit(own, one, name=f"Dress {number}", price_minor=500)
+    refused = post(own, "finish")
+    assert code(refused) == "too_many_products" and len(drafts(own)) == 3  # nothing is lost
+    assert post(own, "join", {"drafts": ids[:2]}).json()["over"] == 0
+    assert post(own, "finish").status_code == 200
+    assert code(send(own, 4)) == "too_many_products"  # now no photo could help any more
 
 
 def test_forbidden_goods_are_held_as_always(own: Own) -> None:

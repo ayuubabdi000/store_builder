@@ -7,7 +7,6 @@ import { Price, usePrice } from "@/components/Prices";
 import type { ApiError, ImagePlace } from "@/lib/api";
 import { Picture } from "./Picture";
 
-const MOST_MORE = 4; // after the one in use
 
 type Props = {
   path: string;
@@ -176,7 +175,7 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, ready, own, a
           {product && (
             <p>
               {current
-                ? "Your product can show up to 5 pictures. The one in use comes first. Choose here which others shoppers see too."
+                ? "Your product can show as many pictures as you like. The one in use comes first. Choose here which others shoppers see too."
                 : "Choose a picture for “In use” first. Then your product can show others too."}
             </p>
           )}
@@ -198,7 +197,7 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, ready, own, a
                     <button
                       type="button"
                       className="quiet"
-                      disabled={busy || (!more.includes(image.id) && more.length >= MOST_MORE)}
+                      disabled={busy}
                       onClick={() =>
                         show(more.includes(image.id) ? more.filter((one) => one !== image.id) : [...more, image.id])
                       }

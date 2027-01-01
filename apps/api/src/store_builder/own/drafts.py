@@ -42,7 +42,7 @@ from store_builder.images.storage import DROP, HELD, IMAGES, place
 from store_builder.images.storage import MOST as MOST_PICTURES
 from store_builder.jobs.queue import FAILURES, enqueue
 from store_builder.marketplace.catalog import MAX_OPTIONS, MAX_VARIANTS, combine
-from store_builder.own.photos import MOST_OF_ONE, known, take, there_already
+from store_builder.own.photos import known, take, there_already
 from store_builder.trust.checking import check_products
 from store_builder.usage.limits import Needs
 from store_builder.workspaces.access import Workspace
@@ -84,7 +84,7 @@ class OnePrice(Strict):
 
 
 class Join(Strict):
-    drafts: list[UUID] = Field(min_length=2, max_length=MOST_OF_ONE)  # the first one stays
+    drafts: list[UUID] = Field(min_length=2, max_length=MOST_PICTURES)  # the first one stays
 
 
 class Looks(Strict):
@@ -115,6 +115,7 @@ class DraftsView(Strict):
     currency: str
     products: int  # that are in the store already
     room: int  # how many more products fit
+    over: int  # how many products there are too many, before some photos are put together
     left: int  # how many more pictures fit
     photos_allowed: bool
     photos_to_ai: bool  # the owner has read where photos go, and wants suggestions
@@ -146,12 +147,14 @@ def _view(draft: Record) -> DraftView:
 
 async def all_drafts(store: StoreData) -> list[Record]:
     order = [("position", 1), ("created_at", 1), ("_id", 1)]
-    return await store.find(DRAFTS, {}, sort=order, limit=MOST)
+    return await store.find(DRAFTS, {}, sort=order, limit=MOST_PICTURES)
 
 
 def to_look_at(drafts: list[Record]) -> list[Record]:
-    """Those without a name that the AI has not looked at. One that failed can be tried again."""
-    return [one for one in drafts if not one.get("name") and one.get("looked") in (None, "failed")]
+    """Those without a name that the AI has not looked at. One that failed can be tried again.
+    Not more at once than a store can have products."""
+    new = (one for one in drafts if not one.get("name") and one.get("looked") in (None, "failed"))
+    return list(new)[:MOST]
 
 
 async def _all(workspace: Workspace, request: Request) -> DraftsView:
@@ -167,6 +170,7 @@ async def _all(workspace: Workspace, request: Request) -> DraftsView:
         currency=plan.get("currency") or brief.get("currency") or "USD",
         products=len(products),
         room=max(0, MOST - len(products) - len(drafts)),
+        over=max(0, len(products) + len(drafts) - MOST),
         left=max(0, MOST_PICTURES - len(held)),
         photos_allowed="photos_allowed" in about,
         photos_to_ai=bool(about.get("photos_to_ai")),
@@ -241,7 +245,8 @@ async def add(
     store = workspace.store
     if before := await known(store, id):
         return _view(await _find(store, before["product_id"]))
-    if len(await active_products(store)) + len(await all_drafts(store)) >= MOST:
+    # More photos than products are fine: the owner puts those of one product together afterwards.
+    if len(await active_products(store)) >= MOST:
         raise AppError(
             409,
             "too_many_products",
@@ -300,14 +305,6 @@ async def join(body: Join, workspace: Workspace, request: Request) -> DraftsView
         raise not_found()
     first, *others = [await _find(store, one) for one in body.drafts]
     photos = [photo for one in (first, *others) for photo in one["photos"]]
-    if len(photos) > MOST_OF_ONE:
-        raise AppError(
-            409,
-            "too_many_photos",
-            f"A product can show at most {MOST_OF_ONE} pictures.",
-            "Choose fewer photos.",
-            work_saved=True,
-        )
     words: Record = {"photos": photos}
     suggested = list(first.get("suggested", []))
     for name in ("name", "description", "category", "price_minor", "options"):
@@ -402,6 +399,14 @@ async def finish(workspace: Workspace) -> CatalogView:
             work_saved=True,
         )
     products = await active_products(store)
+    if (count := len(products) + len(drafts)) > MOST:
+        raise AppError(
+            409,
+            "too_many_products",
+            f"These are {count} products, and a store can have at most {MOST}.",
+            "Put photos of the same product together, or remove some.",
+            work_saved=True,
+        )
     currency = await currency_by_hand(store)
     brief = await store.find_one("briefs", {}) or {}
     position = max((one["position"] for one in products), default=0)

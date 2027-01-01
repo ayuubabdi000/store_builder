@@ -30,7 +30,7 @@ from store_builder.images.files import BadPicture, fit
 from store_builder.images.storage import (
     HELD,
     IMAGES,
-    MOST_MORE,
+    MOST,
     SIZES,
     check_room,
     place,
@@ -40,8 +40,7 @@ from store_builder.workspaces.access import OwnedWorkspace, Workspace
 
 router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["own photos"])
 MOST_BYTES = 10 * 1024 * 1024
-MOST_A_DAY = 300  # of one store, also for the disk
-MOST_OF_ONE = MOST_MORE + 1
+MOST_A_DAY = MOST + 200  # of one store: all of them in one day, and some tries
 TRIES = 5  # for photos of one product that arrive at the same moment
 # A large photo needs much memory while it is open, so only one is, for all stores.
 one_at_a_time = asyncio.Semaphore(1)
@@ -165,14 +164,10 @@ async def add_to_product(
     if before := await known(store, id):
         return Added(id=id, first=before["current"])
     product = await find_product_of(store, product_id)
-    if not await _goes_first(store, product):
-        _need_place(product)
     photo = await take(request, workspace, accounts, id, user)
     for _ in range(TRIES):
         product = await find_product_of(store, product_id)
         first = await _goes_first(store, product)
-        if not first:
-            _need_place(product)
         image = {**photo, **place("product", product["_id"]), "alt": product["name"][:200]}
         try:
             await store.save_together(*_parts(product, image, first))
@@ -187,17 +182,6 @@ async def add_to_product(
         409, "product_busy", "This product is being changed.", "Send the photo again.",
         work_saved=True,
     )  # fmt: skip
-
-
-def _need_place(product: Record) -> None:
-    if product["image"].get("kind") == "image" and len(product.get("pictures", [])) >= MOST_MORE:
-        raise AppError(
-            409,
-            "too_many_photos",
-            f"A product can show at most {MOST_OF_ONE} pictures.",
-            "Hide or delete one first.",
-            work_saved=True,
-        )
 
 
 async def _goes_first(store: StoreData, product: Record) -> bool:

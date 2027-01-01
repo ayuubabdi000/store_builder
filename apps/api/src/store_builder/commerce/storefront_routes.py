@@ -16,6 +16,7 @@ from store_builder.core.errors import not_found
 
 router = APIRouter(prefix="/stores/{public_id}", tags=["storefront"])
 MOST = 100
+IN_A_LIST = 4  # further pictures of each product. Its own page has all of them.
 Availability = Literal["available", "unavailable"]
 APPROVED = {"status": "approved"}
 # What shoppers may see. A product that is against the rules is kept back (006, FR-504).
@@ -162,7 +163,11 @@ async def public_products(store: StoreData) -> list[PublicProduct]:
     pieces = await pieces_of(store)
     stars = await stars_of(store)
     return [
-        public_product(product, pieces, stars.get(product["_id"]))
+        public_product(
+            {**product, "pictures": product.get("pictures", [])[:IN_A_LIST]},
+            pieces,
+            stars.get(product["_id"]),
+        )
         for product in await approved_products(store)
     ]
 

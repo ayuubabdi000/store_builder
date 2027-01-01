@@ -14,8 +14,8 @@ import { Suggest } from "./Suggest";
 
 type Waiting = Chosen & { file: File; at: number };
 
-const MOST_AT_ONCE = 30;
-const MOST_OF_ONE = 5;
+const AT_FIRST = 50; // cards on the page, so that hundreds of photos do not make it slow
+const CLOSE = 50; // from here on, the page says how many more photos fit
 const count = (n: number, what: string) => (n === 1 ? `1 ${what}` : `${n} ${what}s`);
 const inOrder = (all: PhotoDraft[]) => [...all].sort((a, b) => a.position - b.position);
 
@@ -33,6 +33,7 @@ export function DraftsWork({ path, first, firstJob }: { path: string; first: Pho
   const [error, setError] = useState<ApiError | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [cards, setCards] = useState(AT_FIRST);
   const unsaved = useRef(new Map<string, () => Promise<boolean>>());
   const { drafts } = all;
   const open = drafts.filter((one) => one.missing.length > 0).length;
@@ -69,15 +70,15 @@ export function DraftsWork({ path, first, firstJob }: { path: string; first: Pho
     const chosen = [...(files ?? [])];
     if (chosen.length === 0) return;
     const start = Math.max(0, ...drafts.map((one) => one.position)) + 1;
-    const photos = chosen.slice(0, MOST_AT_ONCE).map((file, index) => {
-      const id = crypto.randomUUID();
-      return { id, target: id, name: file.name, file, at: start + index };
-    });
-    const left = chosen.length - photos.length;
-    void send(photos, left > 0 ? `${count(MOST_AT_ONCE, "photo")} at a time. Choose the other ${left} after these.` : "");
+    void send(
+      chosen.map((file, index) => {
+        const id = crypto.randomUUID();
+        return { id, target: id, name: file.name, file, at: start + index };
+      }),
+    );
   }
 
-  async function send(photos: Waiting[], after = "") {
+  async function send(photos: Waiting[]) {
     setError(null);
     setNote("");
     setFailed([]);
@@ -110,7 +111,6 @@ export function DraftsWork({ path, first, firstJob }: { path: string; first: Pho
     );
     setFailed([...waiting.values()]);
     setSent(null);
-    setNote(after);
     await refresh();
   }
 
@@ -137,8 +137,6 @@ export function DraftsWork({ path, first, firstJob }: { path: string; first: Pho
     router.push(`${path}/own/selling`);
   }
 
-  const photosOfMarked = drafts.filter((one) => marked.includes(one.id)).reduce((sum, one) => sum + one.photos.length, 0);
-
   return (
     <>
       <section className="card" aria-label="Photos">
@@ -146,8 +144,9 @@ export function DraftsWork({ path, first, firstJob }: { path: string; first: Pho
         <div className="field">
           <label htmlFor="photos">Choose photos from your phone or computer</label>
           <p id="photos-hint" className="hint">
-            JPEG, PNG, or WebP, up to {MOST_AT_ONCE} at once. Nothing is cut off.
-            {all.room < 20 && ` There is room for ${count(all.room, "more product")}.`}
+            JPEG, PNG, or WebP, as many as you like. Nothing is cut off.
+            {all.left < CLOSE && ` Your store has room for ${count(all.left, "more photo")}.`}
+            {all.room < 20 && all.over === 0 && ` There is room for ${count(all.room, "more product")}.`}
             {!mine && " Confirm first that you may use them."}
           </p>
           <input
@@ -155,7 +154,7 @@ export function DraftsWork({ path, first, firstJob }: { path: string; first: Pho
             type="file"
             multiple
             accept="image/jpeg,image/png,image/webp"
-            disabled={!mine || sent !== null || all.room === 0 || all.left === 0}
+            disabled={!mine || sent !== null || all.left === 0}
             aria-describedby="photos-hint"
             onChange={(event) => {
               choose(event.target.files);
@@ -182,6 +181,7 @@ export function DraftsWork({ path, first, firstJob }: { path: string; first: Pho
             <div>
               <h2>{count(drafts.length, "product")}</h2>
               <p className="hint">{open > 0 ? `${open} still ${open === 1 ? "needs" : "need"} a name or a price.` : "Everything is there."}</p>
+              {all.over > 0 && <p className="notice">{count(all.over, "product")} too many: a store can have at most 100. Put photos of the same product together, or remove some.</p>}
             </div>
             <div className="one-price">
               <label htmlFor="one-price">One price for all ({all.currency})</label>
@@ -194,7 +194,7 @@ export function DraftsWork({ path, first, firstJob }: { path: string; first: Pho
             <p className="hint">Several photos of the same product? Mark them, and put them together.</p>
           )}
           <ul className="photo-drafts">
-            {drafts.map((draft, index) => (
+            {drafts.slice(0, cards).map((draft, index) => (
               <DraftCard
                 key={draft.id}
                 path={path}
@@ -215,17 +215,19 @@ export function DraftsWork({ path, first, firstJob }: { path: string; first: Pho
               />
             ))}
           </ul>
+          {drafts.length > cards && (
+            <button type="button" className="quiet" onClick={() => setCards(cards + AT_FIRST)}>Show {Math.min(AT_FIRST, drafts.length - cards)} more of {drafts.length}</button>
+          )}
           {marked.length > 1 && (
             <div className="card together" role="status">
               <button
                 type="button"
-                disabled={busy || photosOfMarked > MOST_OF_ONE}
+                disabled={busy}
                 onClick={() => run(() => callApi<PhotoDrafts>("POST", `${path}/photo-drafts/join`, { drafts: drafts.filter((one) => marked.includes(one.id)).map((one) => one.id) }), "They are one product now.")}
               >
                 These {marked.length} are one product
               </button>
               <button type="button" className="quiet" onClick={() => setMarked([])}>Mark none</button>
-              {photosOfMarked > MOST_OF_ONE && <p className="hint">A product can have at most {MOST_OF_ONE} photos.</p>}
             </div>
           )}
         </>

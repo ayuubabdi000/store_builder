@@ -22,8 +22,9 @@ SIZES = {
     "hero": (1152, 864),
     "banner": (1536, 656),
 }
-MOST = 200  # pictures that one store can hold
-MOST_MORE = 4  # pictures of one product, after the first one
+# Pictures that one store can hold, for all its products together. One takes about 0.1 MB with its
+# small sizes, so a full store about 0.1 GB, and as much in each backup.
+MOST = 1_000
 DROP: Mapping[str, Any] = {"$set": {"status": "discarded", "current": False}, "$unset": {"data": 1}}
 # The same as SOLD in commerce/storefront_routes.py, which needs this file.
 SHOWN: Record = {"status": "approved", "held": {"$exists": False}}

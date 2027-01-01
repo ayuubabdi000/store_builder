@@ -1277,3 +1277,9 @@ In place of 185 and 499, and one sentence for owners.
 |-----|---------|--------|--------------|
 | 1022 | If very many people come at the same time, a second cookie remembers for 15 minutes that you have waited already. | Haddii dad aad u badan isku mar yimaadaan, mid labaad wuxuu 15 daqiiqo xasuustaa inaad horay u sugtay. | |
 | 1023 | If you ask for more power or for a server of your own: what you asked for, and the number of your payment. | Haddii aad codsato awood dheeraad ah ama server kuu gaar ah: waxa aad codsatay, iyo lambarka lacag bixintaada. | |
+
+## Many photos of a product, in a store
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 1024 | Show {count} more pictures | Tus {count} sawir oo kale | |

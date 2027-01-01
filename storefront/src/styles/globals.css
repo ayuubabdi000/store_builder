@@ -469,9 +469,12 @@ legend {
   display: flex;
   gap: 0.6rem;
   margin-top: 0.75rem;
+  padding-bottom: 0.5rem;
+  overflow-x: auto;
 }
 
 .thumbs button {
+  flex: none;
   width: 3.75rem;
   padding: 0;
   border: 2px solid transparent;
@@ -482,6 +485,11 @@ legend {
 
 .thumbs button[aria-current="true"] {
   border-color: var(--primary);
+}
+
+.thumbs .rest {
+  color: inherit;
+  border-color: currentColor;
 }
 
 .thumbs .picture {
