@@ -1198,3 +1198,82 @@ In place of 706 and 740.
 | 970 | Build 1 store | Dhis 1 dukaan | |
 | 971 | Put {count} of them online | {count} ka mid ah online geli | |
 | 972 | Put 1 store online | 1 dukaan online geli | |
+
+## Power of stores, on the page of plans
+
+In `apps/workspace/src/texts/`, under `plan.power`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 973 | Shared power: free power goes to whoever needs it | Awood la wadaago: awoodda bannaan waxay tagtaa ciddii u baahan | |
+| 974 | Reserved power for 1 store | Awood gaar ah oo loogu talagalay 1 dukaan | |
+| 975 | Reserved power for {count} stores | Awood gaar ah oo loogu talagalay {count} dukaan | |
+| 976 | Not available yet | Weli lama heli karo | |
+| 977 | Unlimited visitors. Speed depends on your plan. | Booqdayaal aan xad lahayn. Xawaaruhu wuxuu ku xiran yahay qorshahaaga. | |
+| 978 | How much power does a store have? | Dukaan intee awood ah ayuu leeyahay? | |
+| 979 | Shared: your store shares a server with others. It uses all power that is free. When many stores are busy at the same time, it can get slower. It never closes because of too many visitors. | La wadaago: dukaankaagu server ayuu la wadaagaa kuwa kale. Wuxuu isticmaalaa dhammaan awoodda bannaan. Marka dukaamo badan isku mar mashquul yihiin, wuu gaabin karaa. Weligiis uma xirmo booqdayaal badan awgood. | |
+| 980 | Reserved: part of a server always belongs to your store, also while others are busy. | Gaar ah: qayb server ka mid ah had iyo jeer dukaankaaga ayaa iska leh, xitaa marka kuwa kale mashquul yihiin. | |
+| 981 | Own store server: nobody else uses the server. You ask for it, and we tell you a price. | Server gaar ah: qof kale ma isticmaalo server-ka. Adiga ayaa codsada, annaguna qiimaha ayaan kuu sheegnaa. | |
+| 982 | Every server is full, so reserved power cannot be bought now. Please do not pay for it. | Server kasta wuu buuxaa, markaa awood gaar ah hadda lama iibsan karo. Fadlan ha u bixin lacag. | |
+| 983 | Tell us that you want it | Noo sheeg inaad rabto | |
+| 984 | We know now that you want it. Look at this page again later. | Hadda waan ognahay inaad rabto. Goor dambe boggan mar kale eeg. | |
+| 985 | Power of your stores | Awoodda dukaamadaada | |
+| 986 | Your plan brings reserved power for {count} of your stores. Choose which one. Its address, design, and orders stay as they are. | Qorshahaagu wuxuu keenaa awood gaar ah oo loogu talagalay {count} ka mid ah dukaamadaada. Dooro midka. Cinwaankiisa, naqshaddiisa, iyo dalabyadiisu sidooda ayay ahaanayaan. | |
+| 987 | Shared power | Awood la wadaago | |
+| 988 | Waits for its reserved power | Wuxuu sugayaa awooddiisa gaarka ah | |
+| 989 | Reserved power | Awood gaar ah | |
+| 990 | Own store server | Server gaar ah | |
+| 991 | There is not enough room at this moment. Your store gets it by itself as soon as there is, and stays online until then. You do not have to do anything. | Hadda boos ku filan ma jiro. Dukaankaagu iskii ayuu u helayaa marka boos la helo, ilaa markaasna wuu furan yahay. Waxba kama rabno inaad samayso. | |
+| 992 | This store is not online. It gets its power when you publish it. | Dukaankani online ma aha. Awooddiisa wuxuu helayaa markaad daabacdo. | |
+| 993 | Give it the reserved power | Sii awoodda gaarka ah | |
+| 994 | Take the reserved power back | Dib uga qaado awoodda gaarka ah | |
+| 995 | You can take it back after {date}. | Waxaad dib u qaadan kartaa {date} kaddib. | |
+| 996 | A server for one store alone | Server hal dukaan oo keliya | |
+| 997 | For a store with very many visitors. Nobody else uses this server. Orders and your data stay on the shared system, like those of every store. You cannot sign in to the server. We look after it. | Waxaa loogu talagalay dukaan booqdayaal aad u badan leh. Qof kale ma isticmaalo server-kan. Dalabyada iyo xogtaadu waxay ku sii jiraan nidaamka la wadaago, sida dukaan kasta. Server-ka ma geli kartid. Annaga ayaa ilaalinna. | |
+| 998 | Ask for the price | Weydii qiimaha | |
+| 999 | You asked for a server of its own. We answer with a price. | Waxaad codsatay server u gaar ah. Qiime ayaan kugu soo jawaabaynaa. | |
+| 1000 | The price is {price} for {months} months. If you do not want it, you do not have to do anything. | Qiimuhu waa {price} muddo {months} bilood ah. Haddii aanad rabin, waxba kama rabno inaad samayso. | |
+| 1001 | We are checking your payment {reference}. | Waxaan hubinaynaa lacag bixintaada {reference}. | |
+| 1002 | Your payment has arrived. We are getting the server ready. | Lacag bixintaadu way timid. Server-ka ayaan diyaarinaynaa. | |
+| 1003 | This store has its own server, paid until {date}. | Dukaankani wuxuu leeyahay server u gaar ah, wuxuuna bixsan yahay ilaa {date}. | |
+| 1004 | We cannot offer you a server of its own now. The reason: {why} | Hadda server gaar ah kuuma bixin karno. Sababtu waa: {why} | |
+| 1005 | The paid time of its own server has ended. Your store goes on with the others. | Wakhtigii la bixiyay ee server-kiisa gaarka ah wuu dhammaaday. Dukaankaagu wuxuu la sii socdaa kuwa kale. | |
+| 1006 | We did not find your last payment. The reason: {why} | Lacag bixintaadii u dambaysay ma helin. Sababtu waa: {why} | |
+| 1007 | Ask for more time | Codso wakhti dheeraad ah | |
+| 1008 | We tell you here soon how to pay. | Halkan ayaan dhowaan kugu sheegaynaa sida loo bixiyo. | |
+| 1009 | Reserved power is not available yet, so please do not pay now. Choose another plan. The person who runs Store Builder can be told that you want it. | Awood gaar ah weli lama heli karo, markaa fadlan hadda ha bixin. Qorshe kale dooro. Waxaad noo sheegi kartaa inaad rabto. | |
+| 1010 | Your plan has no reserved power left for this store. Take it back from another store first, or choose another plan. | Qorshahaagu awood gaar ah uma hayo dukaankan. Marka hore ka qaado dukaan kale, ama qorshe kale dooro. | |
+| 1011 | This can be changed once a day. Try again tomorrow. | Tan maalintii hal mar ayaa la beddeli karaa. Berri isku day. | |
+
+## When very many people come
+
+The small page that shoppers see while they wait.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 1012 | Many people are here right now | Dad badan ayaa hadda halkan jooga | |
+| 1013 | This page opens by itself in a moment. Please leave it open. | Boggan keligiis ayuu furmi doonaa daqiiqad gudaheed. Fadlan ha xirin. | |
+
+## Emails about power and servers
+
+In `apps/api/src/store_builder/mail/texts.py`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 1014 | One of your servers is very busy: Hello, / one of your servers has been very busy for 10 minutes. Store Builder moves the busiest store to another server, if there is room. Which server it is: {home}/operator/servers / This message comes once, until the server is calm again. | Mid ka mid ah server-radaada aad buu u mashquulsan yahay: Salaan, / mid ka mid ah server-radaada ayaa 10 daqiiqo aad u mashquulsanaa. Store Builder wuxuu dukaanka ugu mashquulsan u wareejinayaa server kale, haddii boos jiro. Server-kee weeye: {home}/operator/servers / Farriintani hal mar ayay timaaddaa, ilaa server-ku dego. | |
+| 1015 | You need another server: Hello, / one of your servers is very busy, and no other one has room. All stores stay online, but they can be slow. Add a server here: {home}/operator/servers / This message comes once, until the server is calm again. | Waxaad u baahan tahay server kale: Salaan, / mid ka mid ah server-radaada aad buu u mashquulsan yahay, mid kale oo boos lehna ma jiro. Dukaamada oo dhan way furan yihiin, laakiin way gaabin karaan. Halkan ku dar server: {home}/operator/servers / Farriintani hal mar ayay timaaddaa, ilaa server-ku dego. | |
+| 1016 | {name} had many visitors: Hello, / so many people came to {name} that some had to wait a moment. Your store stays open, and there is no limit for visitors. / With reserved power, it stays fast also when others are busy: {home}/account/plan / You do not have to do anything. This message comes at most once a week. | {name} dad badan ayaa booqday: Salaan, / dad aad u badan ayaa yimid {name}, markaa qaar ayaa wax yar sugay. Dukaankaagu wuu furan yahay, xad booqdayaalna ma jiro. / Awood kuu gaar ah ayuu ku sii dhaqsan karaa xitaa marka kuwa kale mashquul yihiin: {home}/account/plan / Waxba kama rabno inaad samayso. Farriintani ugu badnaan toddobaadkii hal mar ayay timaaddaa. | |
+| 1017 | Somebody wants reserved power: Hello, / an owner wants a plan with reserved power, and there is no room for it now. Who it is, and how full your servers are: {home}/operator/servers | Qof ayaa rabaa awood gaar ah: Salaan, / milkiile ayaa rabaa qorshe leh awood gaar ah, hadda se boos uma jiro. Waa kuma, iyo sida server-radaadu u buuxaan: {home}/operator/servers | |
+| 1018 | Somebody asks for their own server: Hello, / an owner asks for a server that only their store uses. Name a price, or say no: {home}/operator/servers / Do not buy a server before their payment has arrived. | Qof ayaa codsanaya server u gaar ah: Salaan, / milkiile ayaa codsanaya server dukaankiisa oo keliya isticmaalo. Qiime u sheeg, ama diid: {home}/operator/servers / Ha iibsan server ka hor inta aanay lacag bixintiisu iman. | |
+| 1019 | The price for your own store server: Hello, / you asked for a server for {name} alone. The price, and how to pay, is on this page: {home}/account/plan | Qiimaha server-ka dukaankaaga u gaarka ah: Salaan, / waxaad codsatay server u gaar ah {name}. Qiimaha iyo sida loo bixiyo waxay ku yaalliin boggan: {home}/account/plan | |
+| 1020 | {name} has its own server: Hello, / {name} moves to its own server now. It stays online, with the same address and design. Until when it is paid: {home}/account/plan | {name} wuxuu leeyahay server u gaar ah: Salaan, / {name} hadda wuxuu u guurayaa server-kiisa. Wuu sii furnaanayaa, cinwaankii iyo naqshaddii isku mid ah. Ilaa goorma ayuu bixsan yahay: {home}/account/plan | |
+| 1021 | Your own store server ends soon: Hello, / the paid time for the own server of {name} ends in 14 days or less. To keep it, ask for it again: {home}/account/plan / Otherwise your store goes on without a break on a shared server. Nothing is deleted. | Server-ka dukaankaaga u gaarka ah dhowaan ayuu dhammaanayaa: Salaan, / wakhtiga la bixiyay ee server-ka u gaarka ah {name} wuxuu dhammaanayaa 14 maalmood gudahood. Si aad u sii haysato, mar kale codso: {home}/account/plan / Haddii kale dukaankaagu hakad la'aan ayuu ugu sii shaqaynayaa server la wadaago. Waxba lama tirtiro. | |
+
+## Privacy, new parts
+
+In place of 185 and 499, and one sentence for owners.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 1022 | If very many people come at the same time, a second cookie remembers for 15 minutes that you have waited already. | Haddii dad aad u badan isku mar yimaadaan, mid labaad wuxuu 15 daqiiqo xasuustaa inaad horay u sugtay. | |
+| 1023 | If you ask for more power or for a server of your own: what you asked for, and the number of your payment. | Haddii aad codsato awood dheeraad ah ama server kuu gaar ah: waxa aad codsatay, iyo lambarka lacag bixintaada. | |

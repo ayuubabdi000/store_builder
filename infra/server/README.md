@@ -402,6 +402,52 @@ anything real, whatever is set here.
 - **A new secret between servers**: set `HOSTING_SECRET` to the new one, a comma, and the old one. Deploy, make the script of each server again, and run it there. Then
   remove the comma and the old one.
 
+### Many visitors, reserved power, and a server for one store
+
+**Switched off, and not tried on a real server yet.** Without the setting, everything is as before: a store that gets more than 3,000
+requests in a minute says that it is very busy.
+
+**Switch it on** (try it on the test copy first)
+
+1. In Dokploy, under **Environment**, add `TRAFFIC=on`. Save, and press **Deploy**. Only the program that shows stores gets it.
+2. Open a store, change a price, and look again after 10 seconds. Close the store, and look again after 5 seconds.
+3. To switch it off, write `TRAFFIC=off` and press **Deploy**. Nothing is lost.
+
+With it, a finished page is kept for 10 seconds and shown to everybody, a store has no limit for visitors any more, and a store takes up
+to 600 orders in a minute, before 30. Somebody who opens hundreds of pages in a minute is still stopped.
+
+**The traffic test on a server** (before you decide how much reserved power is)
+
+It refuses your real website. So it needs the test copy, or another server like yours with invented stores.
+
+1. Start the copy at a quiet time, with `TRAFFIC=on` and two invented stores that are online. The copy has one place, so set `MOST_SHOPS`
+   to 2 in its compose file for this day. It uses the same processor as your real stores, so they get slower during the test.
+2. On **another** computer, in the project folder:
+
+   ```powershell
+   uv run --directory apps/api python ../../tests/load/run.py https://first-store.shops.copy.example.com --neighbor https://second-store.shops.copy.example.com
+   ```
+
+3. It opens more and more pages until they get slow, and says how many a minute went well. Write it into `docs/measurements.md`.
+
+**Decide how much reserved power is**
+
+Under **Servers**, **Power of stores**, choose how many copies of itself such a store runs: 2 to 8. Each copy takes one place. With 6 places and 3
+copies, one reserved store leaves room for three others. Then write under **Plans** how many stores of a plan have reserved power. Before you
+have chosen the number, nobody can buy it.
+
+**Give a server to one store**
+
+1. Somebody asks, and you get an email. Under **Servers**, name a price for all months. It has to cover the server. Nobody is held to it until they pay.
+2. The owner pays you and types the number of the payment. Look into your own account, and say "Yes, it has arrived" only if it has.
+3. **Only now** buy the server, and add it as in the part above.
+4. When it says "in use" and is empty, press **Give it to this store**. The store moves there by itself, without being offline.
+
+The owner gets an email 14 days before the end and can ask again. Otherwise the store goes on, and others may use the server too.
+
+**Before you go back to a version from before this part**: it counts stores and not copies, so it would think that there is more room than there is. Press
+"Do not offer it any more" for each plan with reserved power, and wait until the page says that no store has it. If somebody has paid for it, do not go back.
+
 ### New versions, the test copy, and going back
 
 **Not tried on a real server yet.** Until you do these steps, everything goes on as before.
