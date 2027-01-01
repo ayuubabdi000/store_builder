@@ -1,6 +1,6 @@
 # Personal Data in Store Builder
 
-**Checked against the code on 2026-12-27, for suppliers and costs on 2026-12-30, and for photos and logos of owners and for Lettr on 2026-12-31.** This is the list behind the privacy page. Article 19 of Somalia's
+**Checked against the code on 2026-12-27, for suppliers and costs on 2026-12-30, for photos and logos of owners and for Lettr on 2026-12-31, and for busy stores on 2027-01-01.** This is the list behind the privacy page. Article 19 of Somalia's
 Data Protection Act asks for the list of services.
 
 ## What is kept
@@ -41,6 +41,11 @@ Data Protection Act asks for the list of services.
 | Name, number, address, and choices for the next order, **only in the shopper's browser**, and only after a tick | Shoppers | Not typing them again | 180 days, or until the shopper forgets them |
 | Helpers of a store: email address, what they may do, and since when | Helpers | So that owners can share the work | Until the store is deleted. After helpers delete their own account: without their address. |
 | How many people came to a store on each day, and which products were opened. **Only sums.** To count somebody once a day, a fingerprint is in the memory of the program until midnight, and is never saved. | Nobody in particular | Numbers for the owner | 90 days |
+| How many pages of a store were opened in each minute, how long they took, and how often somebody had to wait. **Only sums.** | Nobody in particular | Sharing the power of the servers fairly | 7 days |
+| In a rush: that somebody has waited in line already, **only in the shopper's browser**. It holds a time and a seal, and nothing about the person. | Shoppers | Not waiting twice | 15 minutes |
+| Finished pages of a store, **only in the memory of the program**. A store never learns who asks, so nothing personal can be in them. | Nobody | Less work | 10 seconds, files of the design an hour |
+| Who asked for reserved power, and when | Owners | So that the operator knows that it is wanted | Until the account is deleted |
+| Who asked for a server for one store, the price, and the number of the payment | Owners | So that the operator can answer, and confirm the payment | Until the store is deleted |
 | Web address of a store, and the proof for it | Owners | **Public** | Until it is disconnected |
 | Requests for help, and answers to "How was it?" | Shoppers | So that the owner can help | The words 30 days after the end, like the other details. The reason stays. |
 | A list of orders in the browser of the shopper, only there | Shoppers | Finding them again without an account | 180 days, or until the shopper empties it |
@@ -91,3 +96,5 @@ Card numbers, PINs, codes of payment services, dates of birth, identity papers, 
 3. Whether each owner is responsible for the shoppers of their store, and what must be agreed between you and them (article 19).
 4. How long logs may be kept.
 5. Photos in which a person can be recognized: whether the owner's word that they may use them is enough.
+
+**Copies of pages at Cloudflare (FR-1424) are not built.** If they ever are, Cloudflare must first be named here and in the privacy page for what it then sees: the visits of shoppers.

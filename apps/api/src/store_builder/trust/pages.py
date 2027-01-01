@@ -87,7 +87,9 @@ WORDS: dict[Language, dict[str, Any]] = {
              "days later from safety copies. The order stays without them."),
             ("Your rights", "You can ask the owner for a copy, for a correction, or to delete "
              "your name and email address at once. Use the address on the contact page."),
-            ("Cookies", "One cookie, which remembers your cart. Nobody follows you."),
+            ("Cookies", "One cookie, which remembers your cart. If very many people come at the "
+             "same time, a second one remembers for 15 minutes that you have waited already. "
+             "Nobody follows you."),
             ("Counting visits", "The owner sees how many people came each day, and which products "
              "were opened. For one day we recognize a device, and at midnight we forget how. "
              "Internet addresses are not saved for this, and nobody is followed."),
@@ -114,9 +116,10 @@ WORDS: dict[Language, dict[str, Any]] = {
             ("Reviews", "If you write one, everybody reads your stars, your words, and the month, "
              "but "
              "not your name. You can remove it at any time on the page of your order."),
-            ("Cookies", "One remembers your cart for 7 days. One remembers "
+            ("Cookies", "One remembers your cart for 7 days. If very many people come at the same "
+             "time, one remembers for 15 minutes that you have waited already. One remembers "
              "which orders were placed on this device, for up to 180 days, and you can empty it "
-             "under \"My orders\". A third one remembers your name, number, and address, but only "
+             "under \"My orders\". Another one remembers your name, number, and address, but only "
              "if "
              "you tick the box for it, and only on your device. No program of the store can read "
              "them. Nobody follows you."),
@@ -172,7 +175,9 @@ WORDS: dict[Language, dict[str, Any]] = {
              "iyada oo aanay ku jirin."),
             ("Xuquuqdaada", "Waxaad milkiilaha weydiisan kartaa nuqul, sixid, ama inuu isla "
              "markiiba tirtiro magacaaga iyo iimaylkaaga. Isticmaal ciwaanka bogga xiriirka."),
-            ("Cookies", "Hal cookie oo xasuusta dambiishaada. Cidna kuma raacdo."),
+            ("Cookies", "Hal cookie oo xasuusta dambiishaada. Haddii dad aad u badan isku mar "
+             "yimaadaan, mid labaad wuxuu 15 daqiiqo xasuustaa inaad horay u sugtay. Cidna kuma "
+             "raacdo."),
             ("Tirinta booqashada", "Milkiiluhu wuxuu arkaa inta qof ee maalin kasta timid, iyo "
              "alaabta la furay. Hal maalin ayaan qalab garanaynaa, saqda dhexena waan ilownaa. "
              "Ciwaannada internetka looma kaydiyo arrintan, cidna lama raaco."),
@@ -201,9 +206,10 @@ WORDS: dict[Language, dict[str, Any]] = {
              "iyo "
              "bisha, laakiin ma arko magacaaga. Waqti kasta waad ka saari kartaa bogga "
              "dalabkaaga."),
-            ("Cookies", "Mid wuxuu xasuustaa dambiishaada 7 maalmood. Mid kale wuxuu "
+            ("Cookies", "Mid wuxuu xasuustaa dambiishaada 7 maalmood. Haddii dad aad u badan isku "
+             "mar yimaadaan, mid wuxuu 15 daqiiqo xasuustaa inaad horay u sugtay. Mid kale wuxuu "
              "xasuustaa dalabyada qalabkan laga sameeyay, ilaa 180 maalmood, waadna ka tirtiri "
-             "kartaa \"Dalabyadayda\". Mid saddexaad wuxuu xasuustaa magacaaga, lambarkaaga, iyo "
+             "kartaa \"Dalabyadayda\". Mid kale wuxuu xasuustaa magacaaga, lambarkaaga, iyo "
              "cinwaankaaga, laakiin keliya haddii aad calaamadiso, qalabkaaga oo keliyana. "
              "Barnaamij dukaanku leeyahay ma akhrin karo. Cidna kuma "
              "raacdo."),
