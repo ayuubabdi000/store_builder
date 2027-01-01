@@ -3,6 +3,7 @@
 import html
 import logging
 import re
+from collections.abc import Mapping
 
 from fastapi import Request, Response
 
@@ -62,14 +63,27 @@ def one_moment(request: Request, frames: str) -> Response:
     return note(503, "That did not work", "Go back, and press the button again.", frames)
 
 
-async def store_page(
-    preview: Preview, request: Request, frames: str, keep: str, added: Lines
-) -> Response:
-    """`keep` is how long a browser may keep files that never change. `added` is our own line."""
-    # As it was asked for: words in an address may have signs of their own, such as a question mark.
+def target_of(request: Request) -> str:
+    """As it was asked for: words in an address may have signs of their own, such as a question
+    mark."""
     path = request.scope.get("raw_path", b"").partition(b"?")[0].decode("ascii", "replace")
-    target = (path or request.url.path) + (f"?{request.url.query}" if request.url.query else "")
-    headers = {name: request.headers[name] for name in ASKED if name in request.headers}
+    return (path or request.url.path) + (f"?{request.url.query}" if request.url.query else "")
+
+
+async def store_page(
+    preview: Preview,
+    request: Request,
+    frames: str,
+    keep: str,
+    added: Lines,
+    asked: Mapping[str, str] | None = None,
+) -> Response:
+    """`keep` is how long a browser may keep files that never change. `added` is our own line.
+    `asked` is what the store learns about the visit, if that is less than usual."""
+    target = target_of(request)
+    if asked is None:
+        asked = {name: request.headers[name] for name in ASKED if name in request.headers}
+    headers = dict(asked)
     # A store does not know where it is shown. Messengers need the whole address of a picture.
     scheme = (
         "http" if request.url.hostname and request.url.hostname.endswith("localhost") else "https"

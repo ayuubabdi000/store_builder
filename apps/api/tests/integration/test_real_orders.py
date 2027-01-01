@@ -401,6 +401,7 @@ def test_a_short_outage(
     with monkeypatch.context() as broken:
         broken.setattr(HostedData, "open_shop", away)
         broken.setattr(HostedData, "find_shown", away)
+        broken.setattr(HostedData, "shown_at", away)
         for path in ("/", "/products", "/-/order", "/-/info"):
             page = shopper.client.get(path)
             assert page.status_code == 503 and page.headers["refresh"] == "2", path

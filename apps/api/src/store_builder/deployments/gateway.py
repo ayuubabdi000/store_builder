@@ -11,7 +11,7 @@ import logging
 import re
 import time
 from collections import Counter as Count
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
@@ -36,13 +36,23 @@ from store_builder.core.database import (
 from store_builder.core.errors import AppError, error_response, install_error_handlers
 from store_builder.core.limits import MOST_PER_CLIENT, MOST_PER_STORE, Counter, visitor_of
 from store_builder.core.logging import configure_logging
+from store_builder.deployments import kept as keeping
 from store_builder.deployments.doors import OwnAddresses
+from store_builder.deployments.kept import Answer, Kept, Remembered
 from store_builder.deployments.server import NOT_STARTED, PROOF, proof
 from store_builder.deployments.smoke import STAMP, stamp
 from store_builder.deployments.visitors import Visitors, is_page, person_of, product_in
 from store_builder.hosting.capacity import MAIN
 from store_builder.images.sizes import public_photo
-from store_builder.previews.pages import STORE_POLICY, note, one_moment, protected, store_page
+from store_builder.previews.pages import (
+    ASKED,
+    STORE_POLICY,
+    note,
+    one_moment,
+    protected,
+    store_page,
+    target_of,
+)
 from store_builder.previews.running import Preview
 from store_builder.sandbox.provider import (
     Box,
@@ -178,9 +188,29 @@ class Shops:
         await asyncio.gather(*self._leaving, return_exceptions=True)
 
 
-async def keep_counted(visitors: Visitors, hosted: HostedData, pause: float = COUNTED) -> None:
+def asked_of(headers: Mapping[str, str]) -> dict[str, str]:
+    """What changes a page. Everybody who asks for the same gets the same copy of it, so the words
+    of single browsers and languages are left out: a store has one language."""
+    asked = {name: headers[name] for name in ASKED if name in headers}
+    asked.pop("accept-language", None)
+    asked["accept"] = "text/html" if "text/html" in asked.get("accept", "") else "*/*"
+    return asked
+
+
+def as_answer(response: Response) -> Answer:
+    headers = {k: v for k, v in response.headers.items() if k != "content-length"}
+    return Answer(response.status_code, headers, bytes(response.body))
+
+
+async def keep_counted(
+    visitors: Visitors,
+    hosted: HostedData,
+    pause: float = COUNTED,
+    sweep: Callable[[], None] = lambda: None,
+) -> None:
     while True:
         await asyncio.sleep(pause)
+        sweep()
         try:
             await visitors.save(hosted)
         except Exception:  # the sums wait for the next time
@@ -206,6 +236,14 @@ def create_shops(
     base = re.escape(urlsplit(settings.shops_origin).netloc)
     address = re.compile(rf"([a-z0-9-]{{1,63}})\.{base}")
     visits = Counter()
+    remembers = settings.traffic == "on"
+    pages = Kept(keeping.clock)
+    photos = Kept(keeping.clock, most=keeping.MOST_PHOTOS)
+    shown = Remembered(lambda name: app.state.hosted.shown_at(name), keeping.clock)
+
+    def sweep() -> None:
+        pages.sweep()
+        photos.sweep()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -222,13 +260,15 @@ def create_shops(
             shops = Shops(app.state.hosted, here, signs, lambda one: way_to(settings, one))
             app.state.shops = shops
             app.state.visitors = Visitors()
-            keeping = asyncio.create_task(shops.keep_arranged(pause))
-            counting = asyncio.create_task(keep_counted(app.state.visitors, app.state.hosted))
+            arranging = asyncio.create_task(shops.keep_arranged(pause))
+            counting = asyncio.create_task(
+                keep_counted(app.state.visitors, app.state.hosted, sweep=sweep)
+            )
             logger.info("shops started")
             try:
                 yield
             finally:
-                for task in (keeping, counting):
+                for task in (arranging, counting):
                     task.cancel()
                     with suppress(asyncio.CancelledError):
                         await task
@@ -277,10 +317,17 @@ def create_shops(
                 return nothing_here()
             deployment_id, testing = UUID(name), True
         else:
-            found = await app.state.hosted.find_shown(name)
+            if remembers:
+                # Publishing asks for this file right after a change, and must see the new version.
+                fresh = request.url.path == f"/{STAMP}"
+                at = await shown.get(name, fresh=fresh)
+                found, closed = (at.deployment_id, at.closed) if at else (None, False)
+            else:
+                found = await app.state.hosted.find_shown(name)
+                closed = found is not None and await app.state.hosted.is_closed(name)
             if found is None:
                 return nothing_here()
-            if await app.state.hosted.is_closed(name):
+            if closed:
                 return note(404, "This store is closed", "Please come back another time.", FRAMES)
             visitor = visitor_of(request)
             if visitor and not visits.allows(f"visitor {visitor}", MOST_PER_CLIENT):
@@ -290,11 +337,21 @@ def create_shops(
             deployment_id = found
             # Smaller than what the store itself would send, also in stores from before (006).
             if photo := PHOTO.fullmatch(request.url.path):
-                shop = await app.state.hosted.open_shop(name)
-                if shop:
-                    data = await public_photo(shop, photo[1], request.query_params.get("w"))
+                wish = request.query_params.get("w")
+
+                async def read_photo() -> Answer:
+                    shop = await app.state.hosted.open_shop(name)
+                    if not shop:
+                        return Answer(404, {}, b"")
+                    return Answer(200, {}, await public_photo(shop, photo[1], wish))
+
+                if remembers:
+                    data = await photos.get(name, (photo[1], wish), read_photo, keeping.PHOTO)
+                else:
+                    data = await read_photo()
+                if data.status == 200:
                     headers = {"Cache-Control": "public, max-age=86400"}
-                    kept = Response(data, headers=headers, media_type="image/webp")
+                    kept = Response(data.body, headers=headers, media_type="image/webp")
                     return protected(kept, STORE_POLICY + FRAMES)
             # Where a real order begins. A store's own page for it is only made for tests.
             if request.url.path == "/checkout":
@@ -304,9 +361,20 @@ def create_shops(
                     return protected(leading, STORE_POLICY + FRAMES)
         store = app.state.shops.get(deployment_id)
         if store and store.state == "ready":
-            answer = await store_page(
-                store, request, FRAMES, KEEP, lines(privacy=bool(settings.terms_version))
-            )
+            added = lines(privacy=bool(settings.terms_version))
+            if remembers and not testing and request.method == "GET":
+                asked, path = asked_of(request.headers), request.url.path
+
+                async def make() -> Answer:
+                    return as_answer(await store_page(store, request, FRAMES, KEEP, added, asked))
+
+                # The number of the version is part of it, so a new one never shows an old page.
+                key = (deployment_id, name, target_of(request), tuple(sorted(asked.items())))
+                lasts = keeping.FILE if path.startswith("/_next/static/") else keeping.PAGE
+                one = await pages.get(name, key, make, lasts)
+                answer = Response(one.body, one.status, one.headers)
+            else:
+                answer = await store_page(store, request, FRAMES, KEEP, added)
             if not testing and answer.status_code == 200 and request.method == "GET":
                 note_page(app.state.visitors, store.store_id, request)
             return answer

@@ -187,6 +187,7 @@ services:
       - --no-server-header
     environment:
       <<: [*settings, *hosting]
+      TRAFFIC: ${TRAFFIC:-off}
     volumes: [storefronts:/data/storefronts]
     networks: [database, sandboxes, inside]
     mem_limit: 768m

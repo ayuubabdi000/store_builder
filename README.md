@@ -241,6 +241,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `MARKETPLACE_TOKEN` | Worker | Yes | Your API.SH key |
 | `ACCOUNT_SECRET` | API | Yes | Offers owners a second step when signing in. At least 32 characters, and it must never change. |
 | `OWN_ADDRESSES` | API, worker, stores | No | `on` lets stores have web addresses of their own. `off` until it was tried, see [infra/server/README.md](infra/server/README.md). |
+| `TRAFFIC` | Stores | No | `on` remembers finished pages for 10 seconds and photos for 60, so that a busy store stays fast. `off` at first. See [015](specs/015-traffic-and-plans/spec.md). |
 | `PAYMENT_PROVIDER` | API, worker | No | How owners pay for their plan beside paying by hand: `off`, `chainpayments`, or `pretend` with an invented page. `pretend` is refused in production. See [007](specs/007-chainpayments/spec.md). |
 | `CHAINPAYMENTS_ENVIRONMENT` | API, worker | No | `test` or `live`. The real website needs `live`, and everything else needs `test`. |
 | `CHAINPAYMENTS_API_KEY` | API, worker | Yes | Begins with `test_` or `crypt_`, and must fit the line above |

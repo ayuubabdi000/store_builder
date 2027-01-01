@@ -126,6 +126,9 @@ class Settings(BaseSettings):
     # from inside the server.
     # Whether stores can have web addresses of their own. The web server has to pass them on first.
     own_addresses: Literal["on", "off"] = "off"
+    # "on" remembers finished pages and photos for a moment, so that many visitors cost little
+    # (015). Only the program that shows stores reads it. "off" is exactly as before.
+    traffic: Literal["on", "off"] = "off"
     shops_origin: str = "http://shops.localhost:8003"
     shops_address: str = "http://127.0.0.1:8003"
 

@@ -4987,6 +4987,22 @@ class Hosted:
     address: str | None = None  # of another server
 
 
+@dataclass(frozen=True)
+class Shown:
+    """What shoppers get at an address."""
+
+    deployment_id: UUID
+    closed: bool
+
+
+def _closed(store: Record) -> bool:
+    """Its owner may test a corrected version while the store is closed."""
+    reasons, until = store.get("closed_for"), store.get("testing_until")
+    if not reasons:
+        return False
+    return not (reasons == ["owner"] and until and until > datetime.now(UTC))
+
+
 class HostedData:
     """Stores that are published on our servers, across all owners. Used only to show them."""
 
@@ -5068,6 +5084,31 @@ class HostedData:
         found = await self._database["deployments"].find_one(query, {"_id": 1})
         return found["_id"] if found else None
 
+    async def shown_at(self, name: str) -> Shown | None:
+        """`find_shown` and `is_closed` in one question, for stores with many visitors (015)."""
+        found = await self._database["stores"].aggregate(
+            [
+                {"$match": {"public_name": name}},
+                {"$project": {"shown_deployment_id": 1, "closed_for": 1, "testing_until": 1}},
+                {
+                    "$lookup": {
+                        "from": "deployments",
+                        "localField": "shown_deployment_id",
+                        "foreignField": "_id",
+                        "pipeline": [
+                            {"$match": {"status": {"$in": _HOSTED}}},
+                            {"$project": {"_id": 1}},
+                        ],
+                        "as": "shown",
+                    }
+                },
+            ]
+        )
+        stores = await found.to_list()
+        if not stores or not stores[0]["shown"]:
+            return None
+        return Shown(stores[0]["shown"][0]["_id"], _closed(stores[0]))
+
     async def store_at(self, host: str) -> tuple[str, str] | None:
         """An own web address, with or without "www.", and the old one of its store."""
         wanted = {"$in": [host, host.removeprefix("www.")]}
@@ -5089,11 +5130,7 @@ class HostedData:
         store = await self._database["stores"].find_one(
             {"public_name": name}, {"closed_for": 1, "testing_until": 1}
         )
-        reasons = store.get("closed_for") if store else None
-        if not store or not reasons:
-            return False
-        until = store.get("testing_until")
-        return not (reasons == ["owner"] and until and until > datetime.now(UTC))
+        return store is not None and _closed(store)
 
     async def open_shop(self, name: str) -> StoreData | None:
         """The store at an address where shoppers can order. Only a published one."""
