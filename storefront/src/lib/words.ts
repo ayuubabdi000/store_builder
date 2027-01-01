@@ -1,6 +1,6 @@
 /**
  * Every fixed word of a store, in both languages. No page or component has words of its own.
- * The Somali ones are only offered to owners once a Somali speaker has approved them.
+ * The Somali ones are only offered to owners once the operator has switched Somali on.
  */
 
 const en = {

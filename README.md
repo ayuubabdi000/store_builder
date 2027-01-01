@@ -274,7 +274,7 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `LETTR_KEY` | Worker | **Yes** | With `lettr`, together with `MAIL_FROM`. The real website takes only a real key, and everything else only one that begins with `lttr_sandbox_`. |
 | `MAIL_REPORTS_PASSWORD` | API | Yes | With `lettr`: proves that a report about an email comes from Lettr. At least 32 characters. Not used if not set. |
 | `MAIL_PER_DAY`, `MAIL_PER_MONTH` | API, worker | No | With `lettr`: how many emails your plan allows. Uses 100 and 3000 if not set. 0 is no limit. |
-| `NEWSLETTERS` | API, worker | No | `off` (used if not set) or `on`, once a lawyer has agreed |
+| `NEWSLETTERS` | API, worker | No | `off` (used if not set) or `on` |
 | `DEPLOYMENT_PROVIDER` | API, worker | No | `fake` (nothing goes online), `server` (this server shows the stores), or `off` (not connected yet). Uses `fake` if not set, which production refuses. |
 | `SHOPS_ORIGIN` | API, worker, preview gateway, shops | No | Public address of published stores. Each one gets its own name below it. Uses `http://shops.localhost:8003` if not set. |
 | `SHOPS_ADDRESS` | Worker | No | The shops program, reached from inside the server. Uses `http://127.0.0.1:8003` if not set. |

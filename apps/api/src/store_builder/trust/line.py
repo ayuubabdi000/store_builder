@@ -29,7 +29,6 @@ html, body {{ height: auto !important; max-height: none !important;
   overflow-y: visible !important; }}
 {NAME}::before, {NAME}::after, {NAME} *::before, {NAME} *::after {{ content: none !important; }}
 }}</style>"""
-# The Somali words must be approved by a Somali speaker, like all others.
 WORDS = {
     "en": (
         "Contact",

@@ -229,8 +229,8 @@ services:
       TEST_COPY: "on"
       API_URL: http://store-copy-api:8000
       PREVIEW_ORIGIN: https://preview.${DOMAIN}
-      LANGUAGES: ${LANGUAGES:-en} # "en,so" once a Somali speaker has approved the texts
-      TERMS_VERSION: ${TERMS_VERSION:-} # once a lawyer has approved the legal texts
+      LANGUAGES: ${LANGUAGES:-en} # "en,so" shows the Somali texts too
+      TERMS_VERSION: ${TERMS_VERSION:-} # once you have approved the legal texts
       OPERATOR_NAME: ${OPERATOR_NAME:-}
       OPERATOR_COUNTRY: ${OPERATOR_COUNTRY:-}
       OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}

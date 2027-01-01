@@ -6,6 +6,9 @@
 
 **Status**: Approved by the project owner on 2026-12-27, with the suggestions under "Assumptions". It was widened on the same day from paying to the whole journey.
 
+**Changed on 2026-12-31**: the owner dropped every step that waited for a lawyer or a Somali speaker. The owner decides alone. Where this
+specification still names one of them, read "the owner".
+
 **Input**: User description: "spec for complete costmer jorney inte store manulpayment", understood as: the complete journey of a customer in
 the store, with manual payment
 

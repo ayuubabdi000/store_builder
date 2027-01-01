@@ -6,6 +6,9 @@
 
 **Status**: Approved by the owner on 2026-12-31, with all numbers in ***bold italics***. Nothing is built.
 
+**Changed on 2026-12-31**: the owner dropped every step that waited for a lawyer or a Somali speaker. The owner decides alone. Where this
+specification still names one of them, read "the owner".
+
 **Input**: "Not everyone builds a store from scratch. Some already have their products, their business, and their name." One question at the start decides the way. Whoever has an idea goes the present way. Whoever already sells goes a short way with their own name, logo, photos, and prices.
 
 **Preview**: [preview.html](preview.html) shows the way with invented examples. Where it differs from this text, this text counts.

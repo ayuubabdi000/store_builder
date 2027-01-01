@@ -97,7 +97,7 @@ export default async function MailPage() {
       <section className="card" aria-labelledby="news">
         <h2 id="news">Newsletters of stores</h2>
         {mail.newsletters === "off" ? (
-          <p>They are locked for everybody. First a lawyer has to agree. Then the server guide says how to open them.</p>
+          <p>They are locked for everybody. The server guide says how to open them.</p>
         ) : (
           <>
             <p>Only stores that you allow can write to their readers. One with too many complaints stops by itself, and waits for you.</p>

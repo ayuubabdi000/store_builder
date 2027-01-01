@@ -1,6 +1,6 @@
 # Personal Data in Store Builder
 
-**Checked against the code on 2026-12-27, for suppliers and costs on 2026-12-30, and for photos and logos of owners and for Lettr on 2026-12-31.** This is the list behind the privacy page. The lawyer needs it, and article 19 of Somalia's
+**Checked against the code on 2026-12-27, for suppliers and costs on 2026-12-30, and for photos and logos of owners and for Lettr on 2026-12-31.** This is the list behind the privacy page. Article 19 of Somalia's
 Data Protection Act asks for the list of services.
 
 ## What is kept
@@ -19,7 +19,7 @@ Data Protection Act asks for the list of services.
 | That a message arrived, came back, or was marked as spam, with a fingerprint of the address | Whoever got it | Noticing wrong addresses | 30 days |
 | Addresses that do not work: only a fingerprint, the day, and the reason. The number of the account, if its owner says that it works again. | Owners, helpers, shoppers | Sending nothing more there | 180 days |
 | Which emails somebody wants about a store | Owners, helpers | Sending only those | Until the store is deleted |
-| Readers of a newsletter (**locked until the lawyer agrees**): address, the day, and which words they agreed to | Shoppers who ticked an empty box and confirmed it by email | The newsletter of this one store | Until they leave, or the store is deleted. 7 days without the second yes. |
+| Readers of a newsletter (**locked until you switch them on**): address, the day, and which words they agreed to | Shoppers who ticked an empty box and confirmed it by email | The newsletter of this one store | Until they leave, or the store is deleted. 7 days without the second yes. |
 | How many emails of each kind went out on a day. **Only sums.** | Nobody | Limits, and seeing that it works | 40 days |
 | Messages about an order that wait: only which order and step, and to owners and helpers which order is new | Shoppers, owners, helpers | Sending them. Emails to owners and helpers hold **no** name, number, or address of the shopper. | 3 days |
 | Briefs, plans, brands, products, pictures, wishes for changes | Owners | The store itself | Until the store is deleted |
@@ -71,12 +71,12 @@ such a store never comes back from an older copy, the operator gets an email wit
 |---------|--------------|---------|-----------|
 | Hostinger (server) | Everything, on its computers | **Not known. You see it in Hostinger.** | **Open** |
 | Hostinger (more servers, **off until you switch it on**) | The published stores that run there, and what a page of them needs. **No database, no backup, no orders kept, no key, and no email address.** When a server is ordered: its size, place, and a name without meaning, such as `sb-` and a number. | **The place that you allow in your limits** | **Open**, the same as above |
-| AI service for texts | Briefs, brands, products, wishes. No email addresses, no shoppers. | **Open: the service is not decided** | **Open** |
+| DeepInfra (AI for texts). **Chosen on 2026-12-31, not connected yet** | Briefs, brands, products, wishes. No email addresses, no shoppers. Its terms say that it [neither keeps nor learns from them](https://docs.deepinfra.com/account/data-privacy). | United States | Part of its [terms](https://deepinfra.com/terms) |
 | Cloudflare (pictures) | A description of a picture, or a picture to change | Several countries | **Open** |
 | Cloudflare (names from photos, **off until you switch it on**) | A smaller copy of an owner's photo without hidden details, and the names of the store's categories. **Only after the owner's yes.** No name, no store, no price. Cloudflare says that it [neither keeps nor learns from it](https://developers.cloudflare.com/workers-ai/platform/data-usage/). | Several countries | **Open**, the same as above |
 | API.SH (product search), which asks Alibaba, and 1688 about products that a store already has | Search words, or a photo by a secret link. Once a week, the numbers of products whose prices are looked at again. Never whose they are. | **Not known** | **Open** |
 | ExchangeRate-API (exchange rates) | Only the internet address of the server, once a day. **Nothing about anybody.** | **Not known** | Not needed for personal data |
-| Lettr (emails, **off until you connect it**), which delivers through SparkPost | Address and text of a message, and a number without meaning. Opens and clicks are **not** followed. It keeps emails for about 10 days, logs for 30 days, and addresses that do not work without end ([source](https://docs.lettr.com/knowledge-base/compliance/data-retention.md)). | Lettr says: the EU. **SparkPost: not known** | Lettr says that its terms hold one. **The lawyer checks it.** |
+| Lettr (emails, **off until you connect it**), which delivers through SparkPost | Address and text of a message, and a number without meaning. Opens and clicks are **not** followed. It keeps emails for about 10 days, logs for 30 days, and addresses that do not work without end ([source](https://docs.lettr.com/knowledge-base/compliance/data-retention.md)). | Lettr says: the EU. **SparkPost: not known** | Lettr says that its terms hold one. **Not checked.** |
 | Let's Encrypt (certificates) | The addresses of stores, which become public | United States | Not needed for personal data |
 | GitHub (watcher, if switched on) | Only that something has stopped | United States | Not needed |
 
@@ -84,7 +84,7 @@ such a store never comes back from an older copy, the operator gets an email wit
 
 Card numbers, PINs, codes of payment services, dates of birth, identity papers, places, and what somebody looks at in a store.
 
-## To decide with the lawyer
+## For you to decide
 
 1. The basis for each row (article 14), and the condition for each country (articles 30 and 31).
 2. Whether you must register with the Authority and name a data protection officer (articles 32 and 34).

@@ -79,7 +79,7 @@
 - [x] T745 Let `/hooks/chainpayments` through in `infra/server/compose.yaml`, add the settings, and make the test copy anew with `infra/copy/make.py`, where it stays `pretend` · FR-604, FR-614
 - [x] T746 Write the settings into `README.md`, the setup of messages and keys into `infra/server/README.md`, and add `docs/personal-data.md`, the download, the legal draft, and `docs/somali-texts.md` · FR-616
 - [ ] T747 Try steps 2 of `quickstart.md` with a test key, and answer U3 and U4 in `research.md`. **Needs the owner.** · FR-601
-- [ ] T748 Ask a lawyer and an accountant about cryptocurrency, tax, receipts, and refunds. **Needs the owner.**
+- [ ] T748 Ask an accountant about cryptocurrency, tax, receipts, and refunds. **Needs the owner.**
 - [x] T749 Write `tests/e2e/chainpayments.spec.ts` for the whole way with `pretend`, then run all tests, also the present ones, and fix what they find · FR-613, NFR-604
 - [ ] T750 Make one small real payment on the real server, step 3 of `quickstart.md`. **Needs the owner.** · NFR-605
 - [x] T751 Write the results into `TRACKER.md`, and report plainly what works and what is not proven · NFR-605

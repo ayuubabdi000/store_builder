@@ -1,6 +1,6 @@
 """Newsletters and their readers (013, story 7, FR-1234 to FR-1238).
 
-Two locks keep all of it closed: NEWSLETTERS in the settings, which waits for a lawyer, and the
+Two locks keep all of it closed: NEWSLETTERS in the settings of the server, and the
 operator's yes for each store. While one of them is closed, nobody sees anything of it.
 """
 

@@ -1,6 +1,6 @@
 """The words of every message, in English and Somali.
 
-The Somali ones must be checked by a Somali speaker before they are used for real people.
+The Somali ones are used once LANGUAGES holds "so".
 """
 
 from store_builder.core.database import Language
@@ -528,7 +528,7 @@ WEEK: dict[Language, dict[str, str]] = {
         "end": "Iimaylkan waxaad ku heshay maadaama aad codsatay toddobaadka {store}.",
     },
 }
-# To readers of a newsletter. A lawyer has to agree before the first one is sent.
+# To readers of a newsletter.
 NEWS: dict[Language, dict[str, str]] = {
     "en": {
         "confirm_subject": "{store}: do you want its newsletter?",

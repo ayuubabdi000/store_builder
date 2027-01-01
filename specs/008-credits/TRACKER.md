@@ -19,7 +19,7 @@
 | You set prices and give credits | ✅ | 2 of 2 | With a warning when work costs more than 30 percent of what it brings in |
 | Owners from before | ✅ | 2 of 2 | You choose the day on your page "Plans", at least 30 days ahead |
 | Prices and an example for everybody | ✅ | 2 of 2 | The example takes one of your 6 places |
-| Final checks | 🔨 | 2 of 6 | Download, deleting, and speed are done. The browser tests did not run completely. |
+| Final checks | 🔨 | 3 of 6 | Download, deleting, and speed are done. The browser tests did not run completely. |
 
 ## Proven or Not
 
@@ -36,7 +36,6 @@
 |------|------|------|
 | 🙋 Say yes to the plan, and to 4 small prices that were missing in the specification | Now | ✅ 2026-12-28 |
 | 🙋 The price of your AI provider for a million tokens, and what your server costs | Before prices are set. It helps now. | |
-| 🙋 Lawyer: credits that end, money back, owners from before | Can begin today | |
 | 🙋 Real prices, and the day | At the end | |
 
 ## What Happened

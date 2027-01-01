@@ -17,12 +17,12 @@ strangers. Real orders are built, with money that goes directly to the owner, bu
 
 | # | Missing | Why it matters | Who |
 |---|---------|----------------|-----|
-| A1 | **A private AI text service.** The free one may learn from what people write. | Owners' business ideas are private | You choose and pay, I connect it |
+| A1 | **A private AI text service.** The free one may learn from what people write. | Owners' business ideas are private | **DeepInfra, chosen on 2026-12-31.** You make the account and the key, I test it |
 | ~~A2~~ | ~~Forgotten passwords~~ | **Built on 2026-12-26.** Until A3 is decided, you hand over the link yourself. | Done |
 | A3 | **Connecting Lettr**, the email service that you chose. Sending is built. | Without one you make each link on the server | You do the steps "Emails with Lettr" in `infra/server/README.md` |
 | ~~A4~~ | ~~Checking that an email address is real~~ | **Built on 2026-12-26.** Without a confirmed address nobody can publish. | Done |
 | ~~A5~~ | ~~Taking a store offline, and deleting a store or an account~~ | **Built on 2026-12-26**, together with downloading one's own data | Done |
-| A6 | **Legal texts, approved by a lawyer.** Pages, drafts in two languages, a contact page for each store, and reports are built. | Nobody outside sees the drafts until you approve them | You, with a lawyer. The gaps are in [brackets]. |
+| A6 | **Legal texts.** Pages, drafts in two languages, a contact page for each store, and reports are built. | Nobody outside sees the drafts until you approve them | You. The gaps are in [brackets]. |
 | A7 | **Copies of the database in another place.** They are made and tested every night, but lie on the same server. | If the server is lost, everything is lost | You turn on Hostinger's backups or Dokploy's "Volume Backups" |
 | A8 | **Switching the alarm on.** It is built: a status address, and a watcher that can run on GitHub. | Until then nobody is told when something stops | You agree to the timer, or choose a service that watches addresses |
 | A9 | **Proof with people**: five testers, and one complete run on the real server | No stranger has used it yet | You |
@@ -36,7 +36,7 @@ strangers. Real orders are built, with money that goes directly to the owner, bu
 | ~~B3~~ | ~~Limits for each owner~~ | **Built on 2026-12-27.** You can change the numbers in your overview. | Done |
 | B4 | **Paying for Store Builder** | You pay for AI, searches, and the server | You decide the prices, I build it |
 | ~~B5~~ | ~~An overview for you, and a way to block somebody~~ | **Built on 2026-12-27** | Done |
-| B6 | **Rules about what may be sold.** Reporting and blocking are built. | Forbidden goods, fraud, and copied brands would be at your address | You write the rules, with the lawyer |
+| B6 | **Rules about what may be sold.** Reporting and blocking are built. | Forbidden goods, fraud, and copied brands would be at your address | You write the rules |
 | B7 | **Security test by somebody else** | I tested my own work. A second person finds other things. | You hire somebody |
 | B8 | **A second server**, or a tested plan for moving within an hour | One server means that everything stops together | We plan it |
 | B9 | **Trying updates first.** Today a new version goes straight to the real website. | A mistake reaches everybody at once | I set up a copy for testing |
@@ -45,12 +45,12 @@ strangers. Real orders are built, with money that goes directly to the owner, bu
 
 | # | Missing | Who |
 |---|---------|-----|
-| ~~C1~~ | ~~Real payments~~. **Built on 2026-12-27**: shoppers pay the owner directly, by mobile money, bank, or cash, and the owner confirms it. Money back is noted, not sent. Automatic payment with a company is not built. | Switched off until the lawyer has agreed |
+| ~~C1~~ | ~~Real payments~~. **Built on 2026-12-27**: shoppers pay the owner directly, by mobile money, bank, or cash, and the owner confirms it. Money back is noted, not sent. Automatic payment with a company is not built. | Switched off until you switch it on |
 | ~~C2~~ | ~~Shipping: areas, costs, and steps such as "on the way"~~ | **Built on 2026-12-27** |
 | C3 | Taxes for each country. **Receipts with one tax rate for each store were built on 2026-12-28.** Open: which rate is right, what must be on a receipt, and how long they must be kept. | You, with an accountant |
 | ~~C4~~ | ~~Stock, so that nobody buys what does not exist~~ | **Built on 2026-12-27** |
 | C5 | Emails to shoppers about their order. **Built on 2026-12-27**, one for each step. | Needs A3 |
-| C5b | **The lawyer's answer to three questions**: Store Builder's part in a sale, the text about returns, and whether showing payment details needs a permission in Somalia | You, with the lawyer |
+| C5b | **Your answer to three questions**: Store Builder's part in a sale, the text about returns, and whether showing payment details needs a permission in Somalia | You |
 | C5c | **One complete order on the real server with a real phone**, before the first real shopper | You, with [quickstart.md](../specs/005-customer-journey/quickstart.md) |
 | C6 | Each owner's own web address, such as `honeywick.com`. Built on 2026-12-28, **switched off, and not tried on a real server.** | One trial, together with you |
 | ~~C7~~ | ~~Stores in Google.~~ Test stores ask search engines to stay away. The owner of a store with real orders can let them in. | **Built on 2026-12-28** |
@@ -86,7 +86,7 @@ These are not mistakes. They are how it is built now.
 | Orders that the owner can see | All, in pages of 25 |
 | Names of shoppers | Deleted after 30 days, and up to 2 weeks later from the nightly copies |
 | Currency | One, which cannot change after products are approved |
-| Language | The workspace is in English. A store's buttons are in English, or in Somali once a Somali speaker has approved the words. |
+| Language | The workspace is in English. A store's buttons are in English, or in Somali once you switch it on. |
 | People who can manage it | 1 |
 
 ### For one AI job

@@ -37,7 +37,7 @@ Nothing goes ahead before the owner has approved it. Each store runs on Store Bu
 - A new store takes only test orders. Real ones need the operator's yes.
 - AI may change only a store's own look. It never changes the backend, orders, or prices.
 - What nobody knows is shown as "not known", and never as zero or as a guess.
-- The pages of a store's workspace are only in English. Account, legal, and shopper pages exist in Somali too, which a Somali speaker must still approve.
+- The pages of a store's workspace are only in English. Account, legal, and shopper pages exist in Somali too, switched off until the operator turns them on.
 - No package may be added without a need. The interface uses Next.js 16, React 19, and plain CSS, without a component library.
 - **Not decided**: prices of plans, the email service, and the way for owners who already sell (`specs/012-already-selling`).
 

@@ -48,12 +48,12 @@ class Settings(BaseSettings):
     # What the plan at Lettr allows for everybody together. 0 is no limit.
     mail_per_day: int = Field(100, ge=0)
     mail_per_month: int = Field(3_000, ge=0)
-    # Off until a lawyer has agreed. The operator then also decides about each store.
+    # Off until the operator switches them on, who then also decides about each store.
     newsletters: Literal["on", "off"] = "off"
     # Lets the watcher see which part has stopped. Others learn only that something has.
     watch_key: SecretStr = SecretStr("")
     backup_sign: str = ""  # a file that changes with every good backup
-    languages: str = "en"  # "en,so" once a Somali speaker has approved the texts
+    languages: str = "en"  # "en,so" shows the Somali texts too
     # The version of the terms and privacy texts that the operator has approved. While it is empty,
     # nobody sees or agrees to them.
     terms_version: str = Field("", max_length=40)

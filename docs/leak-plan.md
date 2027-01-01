@@ -1,7 +1,7 @@
 # If Personal Data Leaks
 
 A leak is when somebody could see, change, or lose data that they should not. **The clock starts when you notice it: 72 hours** until
-the Data Protection Authority of Somalia must know, if there is a risk for people (articles 25 to 27). A lawyer must confirm this plan.
+the Data Protection Authority of Somalia must know, if there is a risk for people (articles 25 to 27).
 
 ## The first hour
 
@@ -35,7 +35,7 @@ the Data Protection Authority of Somalia must know, if there is a risk for peopl
    ```
 
 6. Ask Claude to look at the logs with you: what, since when, and through which way?
-7. Call your lawyer.
+7. If you know somebody who knows Somalia's data law, call them.
 
 ## Within 72 hours
 

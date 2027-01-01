@@ -142,6 +142,17 @@ If your server was installed before stores could be published on it, do this fir
   With more than 2 at the same time, set `WORKER_CONCURRENCY` to the same number. Each one needs more memory. If your service has trouble
   with the form of answers, set `CODING_MODEL_FORMAT=off`.
 
+  For **DeepInfra**, the chosen service, make the key at `https://deepinfra.com/dash/keys`, and set a spending limit there. Not tried yet:
+
+  ```text
+  CODING_MODEL_PROVIDER=compatible
+  CODING_MODEL_URL=https://api.deepinfra.com/v1/openai
+  CODING_MODEL_TOKEN=<your key>
+  CODING_MODEL_NAME=deepseek-ai/DeepSeek-V4.1-Flash
+  CODING_MODEL_PER_MINUTE=0
+  CODING_MODEL_AT_ONCE=2
+  ```
+
 - **Pictures from Cloudflare**: set these lines, save, and press **Deploy**. Remove any other `IMAGE_MODEL_` line. In
   Cloudflare, open **Workers AI**, then **Use REST API**, to make the token and copy the account ID. Stay on the
   **Workers Free** plan: it stops at its daily amount, and the paid plan charges for more.
@@ -213,7 +224,7 @@ If your server was installed before stores could be published on it, do this fir
   100 are kept for signing in and safety. While the key or the domain is refused, all emails wait, for at most 3 days.
   Before others get emails, the privacy page must name Lettr (`docs/personal-data.md`).
 
-- **Newsletters of stores** are locked. **First a lawyer has to agree**, and the privacy page must name them. Then set `NEWSLETTERS=on`, save, press **Deploy**,
+- **Newsletters of stores** are locked. To open them, set `NEWSLETTERS=on`, save, press **Deploy**,
   and allow each store by itself in your overview, under **Emails**. A store with too many complaints stops by itself.
 
 - **Emails with another service**: set these lines with what the service shows you, save, and press **Deploy**. Here, an email whose sending broke off is
@@ -229,7 +240,7 @@ If your server was installed before stores could be published on it, do this fir
   ```
 
 - **Your name and address**: set `OPERATOR_NAME`, `OPERATOR_COUNTRY`, and `OPERATOR_EMAIL`. The page "Contact" then shows them to everybody.
-- **Legal texts**: they are drafts in `apps/workspace/src/texts/legal/index.ts`. When a lawyer has approved them and no gap in brackets is left, set
+- **Legal texts**: they are drafts in `apps/workspace/src/texts/legal/index.ts`. When you have approved them and no gap in brackets is left, set
   `TERMS_VERSION` to the version at the top of that file, save, and press **Deploy**. From then on everybody can read them, and each owner is
   asked once to agree. If the version does not match, the pages stay hidden, but owners would be asked all the same, so copy it exactly.
 - **Your overview**: all accounts, stores, limits, reports, blocking, invitations, and links, at `https://store.garaadcommerce.tech/operator`. For
@@ -256,7 +267,7 @@ If your server was installed before stores could be published on it, do this fir
   `REAL_ORDERS=on` is set. **Leave it off** until everything under "What must be true
   first" in `specs/005-customer-journey/spec.md` is done. The private page of each order depends on `PREVIEW_SIGNING_SECRET`: with a new value, every link
   that shoppers saved stops working. Owners find the new ones on the page of each order.
-- **Somali**: sign-in, sign-up, the account page, and emails exist in Somali too. When a Somali speaker has approved the texts, set
+- **Somali**: sign-in, sign-up, the account page, and emails exist in Somali too. To show them, set
   `LANGUAGES=en,so`, save, and press **Deploy**.
 - **Backups**: made every night at 02:30 UTC, tested by restoring them into a separate database, and deleted after 14 days. They
   are on the same server, so they do not help if the whole server is lost. Turn on Hostinger's own VPS backups too, or
@@ -312,7 +323,7 @@ stores need no plan. Owners pay nothing for it. You do: each look costs one cred
 ### Payments with ChainPayments
 
 Owners can pay for their plan with USDC or USDT, and it begins by itself. It is **off**, and **not tried with a real key yet**. Leave it off until
-your lawyer and your accountant have answered, and every step below is done. Paying by hand always stays.
+your accountant has answered, and every step below is done. Paying by hand always stays.
 
 1. Make an account at ChainPayments, and add **your own** wallet for each coin that you offer. Whoever loses its secret words loses the money.
    Never type these words into any website, and never send them to anybody.

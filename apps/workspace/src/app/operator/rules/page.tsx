@@ -13,7 +13,7 @@ export default async function OperatorRulesPage() {
   if ("needs" in found) return <ProofPage />;
   return (
     <Overview here="Rules" title="Rules">
-      <p className="notice"><strong>Not yet checked by a lawyer.</strong> This first list is in force, and you can change all of it.</p>
+      <p className="notice">This first list is in force, and you can change all of it.</p>
       <p><Link href="/rules" prefetch={false}>What everybody can read</Link>. The words below are only for you.</p>
       <section className="card" aria-labelledby="try">
         <h2 id="try">Try the rules</h2>

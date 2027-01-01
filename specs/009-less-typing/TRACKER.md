@@ -16,7 +16,7 @@
 | Brand as a PDF, and for every AI | 🔨 server tests green | 4 of 4 | 3 |
 | Better agents (seven weak points) | 🔨 server tests green | 7 of 8 | |
 | Borders | 🔨 server tests green | 2 of 2 | 2 |
-| Final checks | 🔨 | 2 of 6 | |
+| Final checks | 🔨 | 3 of 6 | |
 
 ## Proven or Not
 
@@ -34,7 +34,6 @@
 |------|------|------|
 | 🙋 A screenshot of the two borders | Any time | ✅ You said it: the box for the idea |
 | 🙋 Your yes to try 10 texts with your real AI service | At the end | |
-| 🙋 Lawyer: is a store's name and an email address enough for shoppers? | Before real owners publish this way | |
 
 ## What Happened
 

@@ -38,7 +38,6 @@
 | Asking API.SH in writing whether their data and photos may be used commercially | Before the first real customers |
 | Five people who have never sold anything | |
 | An email service. Without one, owners read changes only on their pages. | |
-| A Somali speaker for the new texts (`docs/somali-texts.md`, 190, 198, 851, and 852) | |
 
 ## What Happened
 

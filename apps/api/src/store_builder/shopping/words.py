@@ -1,6 +1,6 @@
 """The words of the shopper's pages, in both languages (FR-410, FR-430).
 
-The Somali ones are only shown once a Somali speaker has approved them.
+The Somali ones are only shown once LANGUAGES holds "so".
 """
 
 from typing import Any

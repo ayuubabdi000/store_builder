@@ -16,7 +16,7 @@
 | 4. Looks, and a store without AI | ✅ | 7 of 7 | Strong, soft, and calm. Making and renewing the store is free and asks no AI. |
 | 5. The question on the front page | ✅ | 3 of 3 | From here on, visitors find the way. Everybody presses one button more than before. |
 | 6. Suggestions from photos | ✅ | 5 of 5 | Really tried on 2026-12-31, and the names are good enough for you |
-| Final checks | ✅ | 6 of 6 | See below. The Somali texts wait for a speaker: 859 to 865 in `docs/somali-texts.md` |
+| Final checks | ✅ | 6 of 6 | See below. The Somali texts are 859 to 865 in `docs/somali-texts.md` |
 
 ## Proven or Not
 
@@ -40,6 +40,4 @@
 | What | Who |
 |------|-----|
 | Five people who sell already, for the 15 minutes (SC-1101) | You |
-| The Somali texts 859 to 865 | A Somali speaker |
-| The new sentences on the privacy page, and photos in which a person can be recognized | The lawyer |
-| Switching on `SEEING_MODEL_PROVIDER`, after the lawyer | You |
+| Switching on `SEEING_MODEL_PROVIDER` | You |

@@ -6,6 +6,9 @@
 
 **Status**: Approved on 2026-12-28, with the PDF package and the pictures for more credits
 
+**Changed on 2026-12-31**: the owner dropped every step that waited for a lawyer or a Somali speaker. The owner decides alone. Where this
+specification still names one of them, read "the owner".
+
 **Input**: Nine requirements of the project owner from 2026-12-28
 
 ## In Short
