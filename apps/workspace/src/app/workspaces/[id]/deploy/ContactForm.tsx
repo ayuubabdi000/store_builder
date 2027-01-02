@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type StoreContact } from "@/lib/api";
 import { date } from "@/lib/texts";
@@ -18,6 +18,11 @@ export function ContactForm({ path, first }: Props) {
   const [busy, setBusy] = useState(false);
   const { contact, automatic, due, suggested } = first;
   const shown = contact ?? automatic;
+
+  // Whoever was sent here to add a phone number finds the form open.
+  useEffect(() => {
+    if (window.location.hash === "#contact") setOpen(true);
+  }, []);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

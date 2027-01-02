@@ -7,8 +7,10 @@ import { dayIn, fill } from "@/lib/language";
 import { priced } from "@/lib/money";
 import { load, openPrices, requireUser } from "@/lib/session";
 import { CheckoutCard } from "./CheckoutCard";
+import { GoOn } from "./GoOn";
 import { PlanWork } from "./PlanWork";
 import { PowerWork } from "./PowerWork";
+import { ReadyStore } from "./ReadyStore";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await thisLanguage()).t.plan.title });
 
@@ -40,9 +42,13 @@ export default async function PlanPage() {
           </section>
         )}
         {plan.checkout && <CheckoutCard key={plan.checkout.id} checkout={plan.checkout} language={language} />}
+        {plan.idea && (plan.credits_on || plan.state === "runs") && (
+          <GoOn idea={plan.idea} runs={plan.state === "runs"} price={plan.credits_on ? prices?.work.create_store : undefined} language={language} />
+        )}
+        {plan.ready && (plan.credits_on || plan.state === "runs") && <ReadyStore ready={plan.ready} runs={plan.state === "runs"} words={words.ready} />}
         <RoomNote plan={plan} mail={account.mail} language={language} />
         <PlanWork plan={plan} look={prices?.work.edit_store} language={language} />
-        {power.possible && power.stores.length > 0 && <PowerWork power={power} reason={plan.reason} language={language} />}
+        {power.possible && power.stores.length > 0 && (plan.state !== "none" || power.stores.some((one) => one.server)) && <PowerWork power={power} reason={plan.reason} language={language} />}
         {plan.payments.length > 0 && (
           <section className="card" aria-labelledby="payments">
             <h2 id="payments">{words.before}</h2>

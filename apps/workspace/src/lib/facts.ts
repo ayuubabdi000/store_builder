@@ -20,6 +20,7 @@ export function factsOf(words: Texts["plan"]["facts"], limits: Limits, credits: 
   return [
     say(limits.stores === 1 ? words.store : words.stores, limits.stores),
     say(limits.online === 1 ? words.oneOnline : words.online, limits.online),
+    words.hosting,
     ...(credits === null
       ? [say(words.ai, limits.ai ?? 0), say(words.searches, limits.searches ?? 0), say(words.pictures, limits.pictures ?? 0)]
       : [say(words.credits, credits)]),

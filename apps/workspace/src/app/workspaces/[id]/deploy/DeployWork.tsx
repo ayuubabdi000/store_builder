@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmAddress } from "@/components/ConfirmAddress";
 import { Notice } from "@/components/Notice";
@@ -35,6 +36,7 @@ const STATES: Record<Deployments["deployments"][number]["status"], string> = {
 };
 
 export function DeployWork({ path, version, firstJob, firstDeployments, account, contact, name }: Props) {
+  const router = useRouter();
   const { job, content, error, busy, working, act, refresh } = useStoreWork(
     path,
     "/deployments",
@@ -255,8 +257,9 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
                         autoFocus
                         disabled={busy}
                         onClick={async () => {
-                          await act("POST", `/versions/${version.id}/deploy`);
+                          const problem = await act("POST", `/versions/${version.id}/deploy`);
                           setAsking(false);
+                          if (problem?.code === "no_plan") router.push("/account/plan"); // it leads back here
                         }}
                       >
                         Yes, make it public

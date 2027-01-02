@@ -229,6 +229,7 @@ export type Selling = {
   currency: string;
   real: { state: "asked" | "given" | "refused" | "stopped"; reason: string | null; asked_at: string | null; decided_at: string | null } | null;
   missing: ("email" | "phone" | "method" | "delivery" | "returns")[];
+  takes: "tests" | "real" | "nothing" | "example"; // the version that shoppers see, which may be older than the operator's yes
   /** What the owner has said elsewhere. Nothing of it is saved before the owner saves it. */
   suggested: Record<"number" | "receiver" | "area" | "returns", string | null>;
 };
@@ -301,6 +302,10 @@ export type Plan = {
   room: "free" | "upfront" | "none";
   months_needed: number | null; // at least, for "upfront"
   waits: "told" | "paid" | null;
+  /** An idea that was sent off and waits for a plan, so that the AI can begin. */
+  idea: { workspace_id: string; photos: number } | null;
+  /** A finished store that was never online. */
+  ready: { workspace_id: string; name: string; own: boolean } | null;
   /** To pay with at once, on the page of the payment service. Empty while that is off. */
   coins: { chain: string; token: string }[];
   checkout: {
@@ -641,6 +646,7 @@ export type PhotoDrafts = {
   room: number; // how many more products fit
   over: number; // how many products there are too many, before some photos are put together
   left: number; // how many more pictures fit
+  free: boolean; // there is no plan yet, so only a few photos fit
   photos_allowed: boolean;
   photos_to_ai: boolean; // the owner has read where photos go, and wants suggestions
   can_suggest: boolean; // whether an AI can look at photos at all

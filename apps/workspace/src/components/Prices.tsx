@@ -63,6 +63,7 @@ export function Price({ kind, count, pictures }: { kind: string; count?: number;
 
 const WAYS: Record<string, [address: string, words: string]> = {
   no_plan: ["/account/plan", "See the plans"],
+  photos_need_plan: ["/account/plan", "See the plans"],
   no_credits: ["/account/credits", "See your credits"],
 };
 

@@ -20,7 +20,7 @@ const count = (n: number, what: string) => (n === 1 ? `1 ${what}` : `${n} ${what
 const inOrder = (all: PhotoDraft[]) => [...all].sort((a, b) => a.position - b.position);
 
 /** From many photos to products. Everything is saved while it is typed. */
-export function DraftsWork({ path, first, firstJob }: { path: string; first: PhotoDrafts; firstJob: Job | undefined }) {
+export function DraftsWork({ path, first, firstJob, own }: { path: string; first: PhotoDrafts; firstJob: Job | undefined; /** Somebody who sells already, in four steps. Otherwise the store began with an idea. */ own: boolean }) {
   const router = useRouter();
   const [all, setAll] = useState(first);
   const [mine, setMine] = useState(first.photos_allowed);
@@ -134,7 +134,7 @@ export function DraftsWork({ path, first, firstJob }: { path: string; first: Pho
       // Something about them needs a closer look, which the page of all products has.
       if (!approved.ok) return router.push(`${path}/products`);
     }
-    router.push(`${path}/own/selling`);
+    router.push(own ? `${path}/own/selling` : `${path}/products`);
   }
 
   return (
@@ -234,9 +234,9 @@ export function DraftsWork({ path, first, firstJob }: { path: string; first: Pho
       )}
 
       <div className="finish">
-        <Link className="pill light" href={`${path}/own/business`}>Back</Link>
+        <Link className="pill light" href={own ? `${path}/own/business` : `${path}/products`}>Back</Link>
         <button type="button" disabled={busy || sent !== null || (drafts.length === 0 && all.products === 0)} onClick={finish}>
-          {busy ? "One moment…" : "Next: how you sell"}
+          {busy ? "One moment…" : own ? "Next: how you sell" : "These are my products"}
         </button>
         {drafts.length === 0 && all.products === 0 && <span className="hint">Add at least one product.</span>}
         {drafts.length === 0 && all.products > 0 && <span className="hint">You have {count(all.products, "product")} already.</span>}

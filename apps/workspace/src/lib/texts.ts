@@ -10,7 +10,7 @@ export const HOW = [
 export const CHECKS: Record<string, string> = {
   types: "The code has no mistakes",
   build: "The store can be built",
-  pages: "Its pages open and say that it is a test store",
+  pages: "Its pages open and say rightly whether orders are real",
 };
 
 /** What stopped, for somebody who is working. The names come from the server. */

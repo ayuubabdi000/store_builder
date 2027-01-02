@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Notice } from "@/components/Notice";
 import { Price, usePrice } from "@/components/Prices";
@@ -22,6 +23,7 @@ const OWN_ASKS = { brand: "Say who you are", products: "Add your products" };
 const ASKS = { brand: "Approve your brand", products: "Approve your products" };
 
 export function PreviewWork({ path, firstJob, firstStore, shown }: Props) {
+  const router = useRouter();
   const own = firstStore.way === "own";
   const KIND = own ? BY_RULES : "build_store";
   const UPDATE = own ? BY_RULES : "update_store";
@@ -67,7 +69,8 @@ export function PreviewWork({ path, firstJob, firstStore, shown }: Props) {
       if (problem?.code === "waiting_for_server") {
         const found = await callApi<Deployments>("GET", `${path}/deployments`);
         if (found.ok) setOnline(found.data);
-      } else setRefused(problem);
+      } else if (problem?.code === "no_plan") router.push("/account/plan"); // it leads back here
+      else setRefused(problem);
     }
     setAsking(false);
   }
@@ -135,7 +138,7 @@ export function PreviewWork({ path, firstJob, firstStore, shown }: Props) {
           <section className="card" aria-labelledby="newer">
             <h2 id="newer">Your store can be updated</h2>
             <p>
-              {store.changed && `You changed your ${own ? "look, brand, products," : "brand, pictures,"} or language since version ${store.version} was made. `}
+              {store.changed && `You changed your ${own ? "look, brand, products," : "brand, pictures,"} language, or whether shoppers can pay since version ${store.version} was made. `}
               {store.improved && `Store Builder has better pages now than when version ${store.version} was made. `}
               An update makes a new version for you to look at. Shoppers see it once you publish it.
             </p>

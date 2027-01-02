@@ -14,7 +14,7 @@ import { ProductForm } from "./ProductForm";
 import { SizeQuestion } from "./SizeQuestion";
 import { SourcingForm } from "./SourcingForm";
 
-type Props = { path: string; /** For somebody else. Then nothing is made by the AI. */ helps: boolean; firstJob: Job | undefined; firstCatalog: Catalog; /** Only for the owner. */ sourcing: Sourcing | null };
+type Props = { path: string; /** For somebody else. Then nothing is made by the AI. */ helps: boolean; firstJob: Job | undefined; firstCatalog: Catalog; /** Only for the owner. */ sourcing: Sourcing | null; /** That were brought in, and have no name or price yet. */ photos: number };
 
 const KINDS = ["create_store", "create_products", "create_samples", "add_product"];
 const ATTENTION = "attention";
@@ -22,7 +22,7 @@ const needsAttention = (product: Product) => product.needs_size || product.notes
 const ASK_AGAIN = 3000;
 const count = (n: number) => (n === 1 ? "1 product" : `${n} products`);
 
-export function ProductsWork({ path, helps, firstJob, firstCatalog, sourcing }: Props) {
+export function ProductsWork({ path, helps, firstJob, firstCatalog, sourcing, photos }: Props) {
   const { job, content: catalog, error, busy, working, act, refresh } = useStoreWork(
     path,
     "/products",
@@ -94,7 +94,9 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog, sourcing }: 
     ...(products.some(needsAttention) ? [[ATTENTION, "Needs attention"]] : []),
     ...groups.map((group) => [group, group]),
   ] as [string, string][];
-  const missing = catalog.categories.filter((category) => category.found < category.planned);
+  // Whoever brings all products themselves is not told that the AI has found too few.
+  const own = Boolean(photos) || (products.length > 0 && products.every((product) => product.source === "manual"));
+  const missing = own ? [] : catalog.categories.filter((category) => category.found < category.planned);
 
   return (
     <>
@@ -117,6 +119,14 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog, sourcing }: 
         </section>
       )}
 
+      {photos > 0 && !making && (
+        <section className="card" aria-labelledby="photos">
+          <h2 id="photos">{photos === 1 ? "1 photo waits" : `${photos} photos wait`} for a name and a price</h2>
+          <p>{helps ? "" : "The AI can suggest the names, if you want. "}The price is always yours.</p>
+          <p><Link className="pill" href={`${path}/own/products`}>Name them now</Link></p>
+        </section>
+      )}
+
       {!catalog.plan_confirmed && (
         <p>
           <Link href={`${path}/generate`}>Confirm your business plan</Link>
@@ -128,7 +138,7 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog, sourcing }: 
         <div className="finish">
           {!helps && catalog.plan_confirmed && (
             <>
-              <button type="button" disabled={busy || unfinished} onClick={() => suggest()}>
+              <button type="button" className={photos > 0 ? "quiet" : undefined} disabled={busy || unfinished} onClick={() => suggest()}>
                 {failure ? "Try again" : "Find my products"}
                 <Price kind="create_products" />
               </button>
@@ -147,7 +157,7 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog, sourcing }: 
           <p className="success">
             <strong>{helps ? "The products" : "Your products"} are approved.</strong> Next, you can{" "}
             <Link href={`${path}/images`}>add pictures</Link>
-            {!helps && <> or <Link href={`${path}/preview`}>create your store</Link></>}.
+            {!helps && <> or <Link href={`${path}/preview`}>go to your store</Link></>}.
           </p>
         )}
       </div>
