@@ -95,6 +95,7 @@ def test_what_is_missing_is_named(owner: Owner, honey: Store) -> None:
     first = read(owner, honey)
     assert first["missing"] == ["email", "phone", "method", "delivery", "returns"]
     assert first["methods"] == first["areas"] == [] and first["real"] is None
+    assert first["takes"] == "tests"
     assert (first["pay_hours"], first["return_days"], first["revision"]) == (48, 14, 0)
     refused = ask(owner, honey)
     assert refused.status_code == 409 and code(refused) == "selling_incomplete"
@@ -216,6 +217,8 @@ def test_a_real_store_stays_complete(owner: Owner, honey: Store) -> None:
 
     owner.call(give)
     assert code(ask(owner, honey)) == "already_given"
+    # A yes alone changes nothing for shoppers. Their version is older, and says "test".
+    assert read(owner, honey)["takes"] == "tests"
     refused = methods(owner, honey, {**MOBILE, "on": False}, {**CASH, "on": False})
     assert refused.status_code == 409 and code(refused) == "selling_needed"
     nowhere = {**WAYS, "areas": [], "collect": {"on": False, "place": "", "time": ""}}
