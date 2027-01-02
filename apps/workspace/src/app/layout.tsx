@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Source_Serif_4 } from "next/font/google";
+import { DM_Sans } from "next/font/google";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { LegalLinks } from "@/components/LegalLinks";
@@ -8,7 +8,6 @@ import "./tokens.css";
 import "./globals.css";
 
 // Downloaded once during the build, and then served from this site.
-const display = Source_Serif_4({ subsets: ["latin"], variable: "--font-display" });
 const text = DM_Sans({ subsets: ["latin"], variable: "--font-text" });
 
 export const metadata: Metadata = {
@@ -22,7 +21,7 @@ export const viewport: Viewport = { colorScheme: "light dark" };
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const theme = readTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (
-    <html lang="en" className={`${display.variable} ${text.variable}`} data-theme={theme}>
+    <html lang="en" className={text.variable} data-theme={theme}>
       <body>
         {process.env.TEST_COPY === "on" && (
           <p className="test-copy">

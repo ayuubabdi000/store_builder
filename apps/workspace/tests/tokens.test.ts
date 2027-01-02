@@ -28,7 +28,7 @@ test("colors are only in the list", () => {
 
 test("every name that is used exists", () => {
   const names = new Set([...read(TOKENS).matchAll(/--([\w-]+):/g)].map(([, name]) => name!));
-  for (const own of ["font-display", "font-text"]) names.add(own); // from layout.tsx
+  names.add("font-text"); // from layout.tsx
   const used = [...read(join(SOURCE, "app", "globals.css")).matchAll(/var\(--([\w-]+)/g)];
   assert.deepEqual([...new Set(used.map(([, name]) => name!))].filter((name) => !names.has(name)), []);
 });
@@ -46,7 +46,7 @@ function contrast(one: string, other: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-const SURFACES = ["canvas", "sidebar", "surface", "subtle"];
+const SURFACES = ["canvas", "sidebar", "surface", "subtle", "chosen"];
 const READ: [string, string[]][] = [
   ...["ink", "second", "body", "muted", "link"].map((name): [string, string[]] => [name, SURFACES]),
   ["bad", ["surface", "canvas", "bad-surface"]],
@@ -55,7 +55,7 @@ const READ: [string, string[]][] = [
   ["second", ["tint"]],
   ["link", ["tint"]],
   ["on-button", ["accent"]],
-  ["on-accent", ["deep", "deep-b", "danger"]],
+  ["on-accent", ["danger"]],
 ];
 
 for (const [mode, index] of [["light", 0], ["dark", 1]] as const) {
