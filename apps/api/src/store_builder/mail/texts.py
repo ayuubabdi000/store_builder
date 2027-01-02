@@ -216,8 +216,8 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
         ),
         "plan_confirmed": (
             "Your payment has arrived",
-            "Hello,\n\nthank you. Your plan is paid. Until when it runs is on this page: "
-            "{home}/account/plan\n",
+            "Hello,\n\nthank you. Your plan is paid. If your idea or your store waits for it, go "
+            "on with it here. The page also says until when your plan runs: {home}/account/plan\n",
         ),
         "plan_refused": (
             "We could not find your payment",
@@ -483,8 +483,9 @@ TEXTS: dict[Language, dict[str, tuple[str, str]]] = {
         ),
         "plan_confirmed": (
             "Lacag bixintaadu way timid",
-            "Salaan,\n\nmahadsanid. Qorshahaaga waa la bixiyay. Ilaa goorma uu socdo waxay ku "
-            "taallaa boggan: {home}/account/plan\n",
+            "Salaan,\n\nmahadsanid. Qorshahaaga waa la bixiyay. Haddii fikraddaada ama "
+            "dukaankaagu sugayo, halkan ka sii wad. Boggu wuxuu kaloo sheegayaa ilaa "
+            "goorma qorshuhu socdo: {home}/account/plan\n",
         ),
         "plan_refused": (
             "Ma helin lacag bixintaada",

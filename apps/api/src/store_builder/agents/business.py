@@ -259,6 +259,8 @@ async def run_business(
         planned = sum(one["count"] for one in previous["plan"]["categories"])
         if planned < USUAL_PRODUCTS or "categories" in (brief.get("kept") or {}):
             fewest = most = planned
+    elif photos := len(await job.store.find("photo_drafts", {}, limit=MOST_PRODUCTS)):
+        fewest = most = photos  # they have brought their own products
 
     def find_problems(reply: Reply) -> list[str]:
         if may_ask and reply.questions:

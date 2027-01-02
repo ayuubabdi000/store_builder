@@ -93,7 +93,8 @@ async def _plans(store: StoreData, brand: Record | None, by_hand: bool, own: boo
     products: State = _waiting(not catalog.approved)
     if not confirmed and not catalog.products:
         products = "open" if by_hand else "locked"
-    if own and (await store.find_one("photo_drafts", {}) or not catalog.approved):
+    photos = await store.find_one("photo_drafts", {}) is not None
+    if (own and (photos or not catalog.approved)) or (photos and confirmed):
         products = "waiting"  # photos without a name or price, or nothing to sell yet
     pictures: State = _waiting(drafts > 0, "open") if brand else "locked"
     return [

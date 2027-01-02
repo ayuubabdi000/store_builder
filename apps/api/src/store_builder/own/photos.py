@@ -41,6 +41,7 @@ from store_builder.workspaces.access import OwnedWorkspace, Workspace
 router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["own photos"])
 MOST_BYTES = 10 * 1024 * 1024
 MOST_A_DAY = MOST + 200  # of one store: all of them in one day, and some tries
+FREE = 20  # before somebody has a plan, so that strangers cannot fill the disk
 TRIES = 5  # for photos of one product that arrive at the same moment
 # A large photo needs much memory while it is open, so only one is, for all stores.
 one_at_a_time = asyncio.Semaphore(1)
@@ -73,6 +74,15 @@ def _unusable(problem: str) -> AppError:
         422, "photo_unusable", problem, "Choose another photo. The others go on.",
         work_saved=True, fields={"photo": problem},
     )  # fmt: skip
+
+
+async def free_left(store: StoreData) -> int | None:
+    """How many more photos somebody without a plan may bring in. None with a plan, and before the
+    day on which plans are needed."""
+    if store.allowance is None or not store.allowance.needs_plan:
+        return None
+    mine = [{"$match": {"own": True, **HELD}}, {"$project": {"_id": 1}}]
+    return max(0, FREE - len(await store.aggregate(IMAGES, mine)))
 
 
 async def read_body(request: Request) -> bytes:
@@ -110,6 +120,16 @@ async def take(
     store = workspace.store
     need_allowed(workspace)
     await check_room(store)
+    if await free_left(store) == 0:
+        raise AppError(
+            409,
+            "photos_need_plan",
+            f"Without a plan, a store can hold {FREE} of your photos.",
+            "Everything so far is saved. With a plan, you can add as many as you like."
+            if workspace.helper is None
+            else "Ask the owner of this store.",
+            work_saved=True,
+        )
     await count_upload(store, accounts)
     data = await read_body(request)
     fingerprint = hashlib.sha256(data).digest()

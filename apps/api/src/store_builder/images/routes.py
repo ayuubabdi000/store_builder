@@ -48,8 +48,9 @@ from store_builder.images.storage import (
     without,
 )
 from store_builder.jobs.queue import FAILURES, enqueue
+from store_builder.own.photos import free_left
 from store_builder.usage.limits import Needs
-from store_builder.workspaces.access import Workspace
+from store_builder.workspaces.access import Workspace, know_what_is_paid
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/images", tags=["store images"])
 public_router = APIRouter(prefix="/stores/{public_id}/images", tags=["storefront"])
@@ -119,6 +120,7 @@ async def _view(store: StoreData, settings: Settings) -> ImagesView:
         limit=MOST_PRODUCTS * 3,
     )
     usable = {source["product_id"] for source in sources}
+    left, free = max(0, MOST - len(images)), await free_left(store)
 
     def one(kind: Kind, product: Record | None) -> PlaceView:
         product_id = product["_id"] if product else None
@@ -141,7 +143,7 @@ async def _view(store: StoreData, settings: Settings) -> ImagesView:
         available=settings.image_model_provider != "off",
         ready=await latest_brand(store) is not None,
         photos_allowed="photos_allowed" in await store.about(),
-        left=max(0, MOST - len(images)),
+        left=left if free is None else min(left, free),
         places=[
             one("brand", None),
             one("hero", None),
@@ -205,7 +207,8 @@ async def _start(
 
 
 @router.get("")
-async def read(workspace: Workspace, request: Request) -> ImagesView:
+async def read(workspace: Workspace, request: Request, user: CurrentUser) -> ImagesView:
+    await know_what_is_paid(workspace, request, user)
     return await _view(workspace.store, _settings(request))
 
 

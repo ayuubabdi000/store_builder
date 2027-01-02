@@ -312,8 +312,16 @@ async def _brand(job: ClaimedJob, state: State) -> Update:
     return _finished(state, "brand", {"id": str(brand_id)})
 
 
+async def _brings_photos(job: ClaimedJob) -> bool:
+    """Whether the owner has added photos of their own products to the idea. Then nothing is found
+    or invented for the new store. They name them afterwards, by hand or with the AI."""
+    return job.kind == "create_store" and await job.store.find_one("photo_drafts", {}) is not None
+
+
 async def _search(job: ClaimedJob, state: State) -> Update:
     """While the brand is made. What was found is kept, and the Product Agent goes on with it."""
+    if await _brings_photos(job):
+        return _finished(state, "search", {"done": {}})
     return _finished(state, "search", {"done": await search_ahead(job)})
 
 
@@ -323,7 +331,7 @@ async def _product(job: ClaimedJob, state: State) -> Update:
     returned = [Problem(**item) for r in asked for item in r.get("items", [])]
     if returned:
         await fix_products(job, returned)
-    else:
+    elif not await _brings_photos(job):
         searched = state["results"].get("search", {}).get("value", {}).get("done")
         await suggest_products(job, asked[-1]["why"] if asked else None, searched)
 
@@ -349,6 +357,8 @@ async def _product(job: ClaimedJob, state: State) -> Update:
 
 async def _review_content(job: ClaimedJob, state: State) -> Update:
     """Sends each problem to the Product Agent, or to the owner after two returns (FR-048)."""
+    if await _brings_photos(job):
+        return _finished(state, "review_content", {"problems": 0})
     spec = await read_business_spec(job.store)
     problems = await find_problems(
         job,

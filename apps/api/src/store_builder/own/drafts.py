@@ -42,10 +42,10 @@ from store_builder.images.storage import DROP, HELD, IMAGES, place
 from store_builder.images.storage import MOST as MOST_PICTURES
 from store_builder.jobs.queue import FAILURES, enqueue
 from store_builder.marketplace.catalog import MAX_OPTIONS, MAX_VARIANTS, combine
-from store_builder.own.photos import known, take, there_already
+from store_builder.own.photos import free_left, known, take, there_already
 from store_builder.trust.checking import check_products
 from store_builder.usage.limits import Needs
-from store_builder.workspaces.access import Workspace
+from store_builder.workspaces.access import Workspace, know_what_is_paid
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/photo-drafts", tags=["own things"])
 DRAFTS = "photo_drafts"
@@ -117,6 +117,7 @@ class DraftsView(Strict):
     room: int  # how many more products fit
     over: int  # how many products there are too many, before some photos are put together
     left: int  # how many more pictures fit
+    free: bool  # there is no plan yet, so only a few photos fit
     photos_allowed: bool
     photos_to_ai: bool  # the owner has read where photos go, and wants suggestions
     can_suggest: bool  # whether an AI can look at photos at all. Only the owner starts it.
@@ -165,13 +166,15 @@ async def _all(workspace: Workspace, request: Request) -> DraftsView:
     brief = await store.find_one("briefs", {}) or {}
     plan = (brief.get("summary") or {}).get("plan") or {}
     held = await store.aggregate(IMAGES, [{"$match": HELD}, {"$project": {"_id": 1}}])
+    left, free = max(0, MOST_PICTURES - len(held)), await free_left(store)
     return DraftsView(
         drafts=[_view(one) for one in drafts],
         currency=plan.get("currency") or brief.get("currency") or "USD",
         products=len(products),
         room=max(0, MOST - len(products) - len(drafts)),
         over=max(0, len(products) + len(drafts) - MOST),
-        left=max(0, MOST_PICTURES - len(held)),
+        left=left if free is None else min(left, free),
+        free=free is not None,
         photos_allowed="photos_allowed" in about,
         photos_to_ai=bool(about.get("photos_to_ai")),
         can_suggest=settings.seeing_model_provider != "off" and workspace.helper is None,
@@ -227,7 +230,8 @@ def _touch(draft: Record, update: Record) -> Change:
 
 
 @router.get("")
-async def read(workspace: Workspace, request: Request) -> DraftsView:
+async def read(workspace: Workspace, request: Request, user: CurrentUser) -> DraftsView:
+    await know_what_is_paid(workspace, request, user)
     return await _all(workspace, request)
 
 

@@ -123,6 +123,21 @@ class CheckoutView(Strict):
     credits: int | None = None
 
 
+class Idea(Strict):
+    """A business idea that waits for a plan, so that the AI can begin."""
+
+    workspace_id: UUID
+    photos: int
+
+
+class Ready(Strict):
+    """A finished store that was never online. Publishing it needs a plan."""
+
+    workspace_id: UUID
+    name: str
+    own: bool  # its owner sold before, and has other pages
+
+
 class PlanView(Strict):
     state: State
     name: str | None
@@ -139,6 +154,8 @@ class PlanView(Strict):
     room: Literal["free", "upfront", "none"] = "free"  # for a store of theirs
     months_needed: int | None = None  # at least, if a server would have to be bought
     waits: Literal["told", "paid"] | None = None
+    idea: Idea | None = None
+    ready: Ready | None = None
 
 
 class NewPayment(Strict):
@@ -250,6 +267,8 @@ async def view(request: Request, account_id: UUID) -> PlanView:
         room="none" if room.room == "upfront" and not upfront else room.room,
         months_needed=min(one["months"] for one in offers) if upfront else None,
         waits=await request.app.state.places.waits(account_id),
+        idea=Idea(**idea) if (idea := await data.waiting_idea(account_id)) else None,
+        ready=Ready(**ready) if (ready := await data.ready_store(account_id)) else None,
     )
 
 

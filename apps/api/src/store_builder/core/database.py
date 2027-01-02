@@ -3486,6 +3486,40 @@ class PlanData(PaymentData):
         same = {"_id": account_id, "plan.paid_until": until}
         await self._database["users"].update_one(same, {"$unset": {"plan.put_back": 1}})
 
+    async def waiting_idea(self, account_id: UUID) -> Record | None:
+        """The newest idea that was sent off, and for which no work has begun. Without a plan, the
+        button for it leads to the plans, and this is how its owner finds back."""
+        found: list[tuple[datetime, Record]] = []
+        for store in await LeavingData(self._database)._stores_of(account_id):
+            if store.get("way", "idea") == "own" or store["status"] != "draft":
+                continue
+            here = {"store_id": store["_id"]}
+            sent = {"submitted_at": {"$type": "date"}, "summary": None}
+            brief = await self._database["briefs"].find_one({**here, **sent}, {"submitted_at": 1})
+            if brief is None or store.get("closed_for"):
+                continue
+            going = {**here, "finished_at": None}
+            if await self._database["jobs"].find_one(going, {"_id": 1}):
+                continue
+            mine = {**here, "own": True, "status": {"$in": ["draft", "kept"]}}
+            photos = await self._database["store_images"].count_documents(mine)
+            about = {"workspace_id": store["workspace_id"], "photos": photos}
+            found.append((brief["submitted_at"], about))
+        return max(found, key=lambda one: one[0])[1] if found else None
+
+    async def ready_store(self, account_id: UUID) -> Record | None:
+        """The newest store that is built and was never online, so that its owner finds back to it
+        after paying."""
+        mine = {"owner_id": account_id}
+        cursor = self._database["workspaces"].find(mine).sort("created_at", -1)
+        for workspace in await cursor.to_list():
+            ready = {"workspace_id": workspace["_id"], "status": "provisioned"}
+            store = await self._database["stores"].find_one(ready)
+            if store and not store.get("closed_for") and not store.get("delete_at"):
+                own = store.get("way", "idea") == "own"
+                return {"workspace_id": workspace["_id"], "name": workspace["name"], "own": own}
+        return None
+
     async def grace(self) -> timedelta:
         """So long everything goes on after the end (BD-EXP-001)."""
         return timedelta(days=grace_days(await HostingData(self._database).limits()))
