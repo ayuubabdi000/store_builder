@@ -15,6 +15,7 @@ async function register(page: Page) {
 async function openNewBrief(page: Page) {
   await page.goto("/register");
   await register(page);
+  await page.getByRole("button", { name: "I only have an idea" }).click();
   await page.getByRole("button", { name: "Create store" }).click();
   await expect(page.getByRole("banner").getByText("New store")).toBeVisible(); // until its brand has a name
 }
@@ -118,6 +119,7 @@ test("a failed save says so, then recovers by itself", async ({ page }) => {
 test("an idea typed on the first page follows the person into their brief", async ({ page }) => {
   const idea = "A calm little shop for handmade ceramics.";
   await page.goto("/");
+  await page.getByRole("button", { name: "I only have an idea" }).click();
   // One input with one border, also while somebody writes in it.
   const box = page.getByLabel("Describe your store idea");
   await page.getByRole("button", { name: "Handmade bags for women" }).click();
@@ -139,6 +141,7 @@ test("an idea typed on the first page follows the person into their brief", asyn
   await expect(page.getByLabel("What is your business?")).toHaveValue(idea);
 
   await page.getByRole("link", { name: "All stores" }).click();
+  await page.getByRole("button", { name: "I only have an idea" }).click();
   await expect(page.getByLabel("Describe your store idea")).toHaveValue("");
 });
 

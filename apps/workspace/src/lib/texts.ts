@@ -1,10 +1,10 @@
 /** Words that more than one page uses. */
 
-/** What Upstoro does, in three steps, each with its icon. */
+/** How a shop gets online, in three steps, each with its icon. */
 export const HOW = [
-  ["brief", "Describe it", "Say what you sell, who it is for, and the style you like."],
-  ["change", "Shape it", "Review a suggested brand and products. Nothing goes ahead until you approve it."],
-  ["publish", "Publish it", "Preview your store in private, then put it online when you are ready."],
+  ["pictures", "Add your photos", "Photos from your phone are enough. Each one becomes a product."],
+  ["payment", "Set your prices", "Say how customers pay you, for example with mobile money or in cash, and where you deliver."],
+  ["publish", "Share your link", "Send it on WhatsApp, put it on your Instagram or Facebook page, or hang it up in your shop."],
 ] as const;
 
 export const CHECKS: Record<string, string> = {

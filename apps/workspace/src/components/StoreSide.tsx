@@ -38,7 +38,7 @@ export function StoreSide({ path, first, children }: { path: string; first: Show
           <figure>
             <ShopSketch path={path} shown={side} look="strong" />
             <figcaption className="hint">
-              {side.brand ? "A sketch of your store. Only you see it." : "Your store grows here. Its name and colors come after the plan."}
+              {side.brand ? "A sketch of your store. Only you see it." : "Your store grows here with every step. Only you see it."}
             </figcaption>
             {side.offered && <button type="button" className="quiet" onClick={() => setAsked(true)}>Show my store here</button>}
           </figure>

@@ -9,7 +9,7 @@ const PASSWORD = "a long test password";
 async function begin(page: Page, name: string) {
   const email = `e2e-${crypto.randomUUID()}@example.com`;
   await page.goto("/");
-  await page.getByRole("button", { name: /^I already sell/ }).click();
+  await page.getByRole("button", { name: "Begin with my shop" }).click();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();

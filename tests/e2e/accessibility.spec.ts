@@ -39,7 +39,7 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await write(page, page.getByLabel("Email"), email);
   await write(page, page.getByLabel("Password"), "a long test password");
   await press(page, button("Create account"));
-  await expect(page.getByRole("button", { name: /^I already sell/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Begin with my shop/ })).toBeVisible();
   await check(page, "Your stores");
   await page.goto("/account");
   await press(page, button("Change password…"));
@@ -64,6 +64,8 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await check(page, "New password");
   await page.goto("/workspaces");
   await check(page, "A new idea");
+  await press(page, button("I only have an idea"));
+  await check(page, "A new idea, chosen");
   await press(page, button("Create store"));
 
   await expect(page.getByLabel("What is your business?")).toBeVisible();
@@ -288,7 +290,7 @@ test("the way of somebody who sells already is accessible, and works with only a
   watchPolicy(page);
   const button = (name: string | RegExp) => page.getByRole("button", { name });
   await page.goto("/");
-  await press(page, button(/^I already sell/));
+  await press(page, button("Begin with my shop"));
   await write(page, page.getByLabel("Email"), `e2e-${crypto.randomUUID()}@example.com`);
   await write(page, page.getByLabel("Password"), "a long test password");
   await press(page, button("Create account"));

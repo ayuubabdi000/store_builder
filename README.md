@@ -3,16 +3,16 @@
   <img src="brand/logo/kit/upstoro-primary-color.svg" alt="Upstoro" height="56">
 </picture>
 
-Upstoro turns a sentence about a business into an online store. The owner describes what they sell, approves the plan,
-brand, and products that the AI suggests, and publishes a store that they run themselves.
+Upstoro puts small shops online. Owners who sell in a shop or on WhatsApp bring their own photos and prices, and get a
+store that they run themselves. For those who only have an idea, AI suggests the plan, brand, and products.
 
-![The front page of Upstoro, which asks: What do you want to sell?](docs/images/home.png)
+![The front page of Upstoro, which says: Put your shop online](docs/images/home.png)
 
 **Status:** in development, before launch. See [what is still missing](docs/production-ready.md).
 
 ## Features
 
-- **Two ways to begin:** from an idea, or from an existing business with its own photos and prices
+- **Two ways to begin:** from an existing shop with its own photos and prices, or from an idea
 - **Guided creation:** plan, brand, products, and pictures, each approved by the owner
 - **Changes in plain language:** every change is tested and shown before it is accepted
 - **Store management:** orders, customers, stock, discounts, receipts, reviews, and helpers

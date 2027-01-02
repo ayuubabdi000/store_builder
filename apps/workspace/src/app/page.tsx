@@ -26,7 +26,7 @@ export default async function HomePage() {
         </section>
       )}
       <section className="page" aria-labelledby="how">
-        <h2 id="how" className="big">From a sentence to a store</h2>
+        <h2 id="how" className="big">From your shop to an online store</h2>
         <ol className="steps">
           {HOW.map(([icon, title, text]) => (
             <li key={title}>
@@ -38,6 +38,7 @@ export default async function HomePage() {
             </li>
           ))}
         </ol>
+        <p className="lead">Only an idea so far? The AI plans the store with you: its name, its colors, and its first products.</p>
       </section>
     </>
   );

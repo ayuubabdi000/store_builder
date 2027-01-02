@@ -35,13 +35,13 @@ export async function enterAsOperator(page: Page) {
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
   const refused = page.getByText("You need an invitation to make an account.").first();
-  await expect(page.getByRole("button", { name: /^I already sell/ }).or(refused)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Begin with my shop/ }).or(refused)).toBeVisible();
   if (await refused.isVisible()) {
     await page.goto("/sign-in");
     await page.getByLabel("Email").fill(OPERATOR.email);
     await page.getByLabel("Password").fill("a long test password");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("button", { name: /^I already sell/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Begin with my shop/ })).toBeVisible();
   }
 }
 

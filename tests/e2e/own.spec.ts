@@ -18,20 +18,22 @@ async function picture(page: Page, name: string, color: string, width = 400, hei
 /** From the business to approved products, without any AI (012). The first question and publishing follow. */
 test("somebody who sells already is led to their own store", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "What do you want to sell?" })).toBeVisible();
-  await page.getByRole("button", { name: /^I already sell/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Put your shop online" })).toBeVisible();
+  await page.getByLabel("Name of your shop").fill("Hodan");
+  await page.getByRole("button", { name: "Begin with my shop" }).click();
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL(/own\/business/); // the answer from before signing up, and only one store from it
   await page.goto("/workspaces");
   await expect(page.locator(".stores > li")).toHaveCount(1);
-  await expect(page.getByRole("heading", { level: 2, name: "What should we open next?" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Open another store" })).toBeVisible();
   await page.locator(".stores a").click();
   await page.waitForURL(/own\/business/);
   const id = page.url().match(/workspaces\/([^/]+)/)![1];
   await page.getByRole("button", { name: "Next: your products" }).click();
-  await expect(page.getByText("Write the name of your business.")).toBeVisible();
+  await expect(page.getByText("Write the name of your business.")).toBeHidden(); // it is known from the front page
+  await expect(page.getByLabel("Name of your business")).toHaveValue("Hodan");
   await page.getByLabel("Name of your business").fill("Hodan Fashion");
   await page.getByLabel("What do you sell?").fill("Dresses, hijabs, and bags");
   await page.getByLabel("WhatsApp or phone").fill("061 2345678");
@@ -81,6 +83,7 @@ test("a wrong answer can be changed, and nothing is lost", async ({ page }) => {
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("button", { name: "I only have an idea" }).click();
   await page.getByLabel("Describe your store idea").fill("A calm little shop for handmade ceramics.");
   await page.getByRole("button", { name: "Create store" }).click();
   await page.waitForURL(/\/brief$/);
@@ -96,7 +99,7 @@ test("a wrong answer can be changed, and nothing is lost", async ({ page }) => {
 
 test("suggestions come only after a yes, and typed words stay", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /^I already sell/ }).click();
+  await page.getByRole("button", { name: "Begin with my shop" }).click();
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
@@ -122,7 +125,7 @@ test("on a phone: from a logo and two photos to a store that is published, with 
   page.setDefaultTimeout(15_000);
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/");
-  await page.getByRole("button", { name: /^I already sell/ }).click();
+  await page.getByRole("button", { name: "Begin with my shop" }).click();
   const email = `e2e-${crypto.randomUUID()}@example.com`;
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("a long test password");

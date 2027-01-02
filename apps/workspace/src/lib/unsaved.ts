@@ -27,6 +27,9 @@ export const ideaBeforeSignIn = kept<string>("idea");
 /** Only this one word, and in all tabs: the link that finishes signing up opens a new one. */
 export const wayBeforeSignIn = kept<"own">("way", () => localStorage);
 
+/** The name of the shop of somebody who sells already. */
+export const shopBeforeSignIn = kept<string>("shop");
+
 export const unsavedBrief = {
   read: (path: string) => kept<Partial<BriefContent>>(`unsaved:${path}`).read(),
   write: (path: string, content: Partial<BriefContent> | null) =>
@@ -34,8 +37,8 @@ export const unsavedBrief = {
 };
 
 export const unsavedBusiness = {
-  read: (path: string) => kept<OwnBusiness>(`business:${path}`).read(),
-  write: (path: string, said: OwnBusiness | null) => kept<OwnBusiness>(`business:${path}`).write(said),
+  read: (path: string) => kept<Partial<OwnBusiness>>(`business:${path}`).read(),
+  write: (path: string, said: Partial<OwnBusiness> | null) => kept<Partial<OwnBusiness>>(`business:${path}`).write(said),
 };
 
 /** The newest copy that the server has confirmed. A page can be older, if it was prepared just before the save. */
