@@ -14,7 +14,7 @@ from store_builder.agents.brand import contrast
 from store_builder.core.database import Language
 
 INK, SOFT, LINE, PAGE, CARD = "#1f2933", "#52606d", "#d9dee3", "#f3f5f7", "#ffffff"
-OURS = "#0f6b6b"  # of Store Builder
+OURS = "#c2410c"  # of Upstoro
 FONT = "font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
 # Programs that can, show it dark. The others turn the colors around by themselves.
 DARK = (

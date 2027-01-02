@@ -97,7 +97,7 @@ button,
   border: 1px solid transparent;
   border-radius: var(--round-m);
   background: var(--accent) border-box;
-  color: var(--on-accent);
+  color: var(--on-button);
   font: inherit;
   font-weight: 500;
   text-decoration: none;
@@ -146,6 +146,7 @@ button:disabled {
 /* What takes something away */
 button.danger {
   background: var(--danger);
+  color: var(--on-accent);
   box-shadow: none;
 }
 
@@ -185,15 +186,18 @@ button.quiet.danger:hover {
 /* Top bar */
 
 .logo {
-  display: inline-flex;
-  white-space: nowrap;
-  align-items: center;
-  gap: 0.625rem;
+  display: block;
+  width: auto;
+  height: 2rem;
+  aspect-ratio: 4631 / 1152;
   color: var(--ink);
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+}
+
+/* On the colored side, which is dark in both modes. */
+.glow .logo {
+  --door: var(--door-lit);
+  --door-leaf: var(--door-leaf-lit);
+  color: var(--on-accent);
 }
 
 .mark {
@@ -202,8 +206,8 @@ button.quiet.danger:hover {
   width: 2rem;
   height: 2rem;
   border-radius: var(--round-m);
-  background: var(--bright);
-  color: var(--on-accent);
+  background: var(--accent);
+  color: var(--on-button);
 }
 
 .home-link {
@@ -284,12 +288,11 @@ button.quiet.danger:hover {
   width: 100%;
 }
 
-.hero :is(.logo, .email, h1),
+.hero :is(.email, h1),
 .hero main > p {
   color: var(--on-accent);
 }
 
-.hero .mark,
 .hero .bar :is(.pill, button) {
   border: 1px solid color-mix(in srgb, var(--on-accent) 45%, transparent);
   background: color-mix(in srgb, var(--on-accent) 12%, transparent);
@@ -504,7 +507,7 @@ select {
 }
 
 input:is([type="checkbox"], [type="radio"]) {
-  accent-color: var(--accent-b);
+  accent-color: var(--link);
 }
 
 input[type="radio"] {
@@ -779,15 +782,6 @@ textarea[aria-invalid="true"] {
   padding: 1rem;
 }
 
-.welcome .logo {
-  color: var(--on-accent);
-}
-
-.welcome .mark {
-  border: 1px solid color-mix(in srgb, var(--on-accent) 45%, transparent);
-  background: color-mix(in srgb, var(--on-accent) 12%, transparent);
-}
-
 .welcome :focus-visible {
   outline-color: var(--on-accent);
 }
@@ -939,9 +933,9 @@ legend {
 
 .progress li[data-status="done"]::before {
   content: "✓" / "";
-  border-color: var(--accent-b);
-  background: var(--accent-b);
-  color: var(--on-accent);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-button);
 }
 
 .progress li[data-status="failed"]::before {
@@ -982,7 +976,7 @@ legend {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--bright);
+  background: var(--accent);
   transition: width 0.4s;
 }
 
@@ -2374,7 +2368,7 @@ aside.side,
   left: 0.2rem;
   width: 3px;
   border-radius: var(--round-s);
-  background: var(--bright);
+  background: var(--accent);
 }
 
 .sign {
@@ -2705,7 +2699,7 @@ aside.side,
 .glow .switch button[aria-pressed="true"],
 .hero .bar .switch button[aria-pressed="true"] {
   background: var(--on-accent);
-  color: var(--deep-a);
+  color: var(--deep);
 }
 
 .service-note {
@@ -2738,7 +2732,7 @@ aside.side,
   border-radius: var(--round-s);
   overflow: hidden;
   background: var(--subtle);
-  accent-color: var(--accent-b);
+  accent-color: var(--link);
 }
 
 .use progress::-webkit-progress-bar {

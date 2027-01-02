@@ -54,7 +54,8 @@ const READ: [string, string[]][] = [
   ["ink", ["tint", "bad-surface", "warn-surface"]],
   ["second", ["tint"]],
   ["link", ["tint"]],
-  ["on-accent", ["accent-a", "accent-b", "accent-c", "deep-a", "deep-b", "deep-c"]],
+  ["on-button", ["accent"]],
+  ["on-accent", ["deep", "deep-b", "danger"]],
 ];
 
 for (const [mode, index] of [["light", 0], ["dark", 1]] as const) {
