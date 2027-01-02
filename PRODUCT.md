@@ -10,7 +10,7 @@ web
 
 ## Users
 
-- **Store owners**: people without technical knowledge who want an online store. The first market is Somalia, which is the default country, with mobile money, WhatsApp, and Somali as a second language. Most of them probably work on a phone **(inferred)**.
+- **Store owners**: people without technical knowledge who want an online store. Most of them sell already, in a shop or on WhatsApp, Instagram, or Facebook, and have no website. They come first in every page and text. People with only an idea come second. The first market is Somalia, which is the default country, with mobile money, WhatsApp, and Somali as a second language. Most of them probably work on a phone **(inferred)**.
 - **Helpers**: up to 5 people whom an owner invites, for orders or for products.
 - **Shoppers**: they visit a published store, order, and pay its owner directly.
 - **The operator**: one person who runs Upstoro, allows real orders, checks payments for plans, and decides about reports.
