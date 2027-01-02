@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { TermsBox } from "@/components/AgreeTerms";
 import { CodeForm } from "@/components/CodeForm";
@@ -24,7 +23,6 @@ type Props = {
 };
 
 export function AccountForm({ mode, language, invitation, byInvitation, open, terms }: Props) {
-  const router = useRouter();
   const [fields, setFields] = useState<Fields>({});
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -54,8 +52,7 @@ export function AccountForm({ mode, language, invitation, byInvitation, open, te
   }
 
   function enter() {
-    router.replace("/workspaces");
-    router.refresh();
+    window.location.replace("/workspaces"); // a whole new page, so that nothing old cancels what it does first
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {

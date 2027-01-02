@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AccountForm } from "@/components/AccountForm";
 import { Notice } from "@/components/Notice";
@@ -19,7 +18,6 @@ type State =
 export function LinkWork({ language, terms }: { language: Language; terms?: string | null }) {
   const all = textsFor(language);
   const t = all.link;
-  const router = useRouter();
   const [state, setState] = useState<State>({ at: "looking" });
   const [error, setError] = useState<ApiError | null>(null);
   const [short, setShort] = useState(false);
@@ -58,8 +56,7 @@ export function LinkWork({ language, terms }: { language: Language; terms?: stri
     const body = { key: state.key, ...(password === undefined ? {} : { password }) };
     const result = await callApi<Seen>("POST", "/auth/links", body);
     if (result.ok && result.data.kind === "join") {
-      router.replace("/workspaces");
-      return router.refresh();
+      return window.location.replace("/workspaces"); // as after signing in
     }
     setBusy(false);
     if (result.ok) setState({ ...state, at: "used" });
