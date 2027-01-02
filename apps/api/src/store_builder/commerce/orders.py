@@ -3,11 +3,13 @@
 Nothing here can take a payment. A real order only names whom the shopper pays.
 """
 
+import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
-from uuid import uuid4
+from uuid import UUID, uuid4
+from weakref import WeakValueDictionary
 
 from pydantic import BaseModel, Field
 
@@ -26,6 +28,8 @@ from store_builder.core.database import (
     Record,
     StoreData,
     Tell,
+    TellPeople,
+    TellStock,
 )
 from store_builder.core.errors import AppError
 from store_builder.core.events import new_event
@@ -33,6 +37,7 @@ from store_builder.core.events import new_event
 DETAILS_LAST = timedelta(days=30)  # a shopper's name and email address (platform.md)
 OPEN_LASTS = timedelta(days=180)  # the same for a real order that nobody ever ends
 TRIES = 8
+_one_by_one: WeakValueDictionary[UUID, asyncio.Lock] = WeakValueDictionary()  # for each store
 
 
 class Customer(BaseModel):
@@ -195,9 +200,12 @@ def _events(order: Record) -> list[Record]:
     return [new_event("order.step", number=order["number"], before=None, after=after, by="shopper")]
 
 
-def _messages(order: Record) -> list[Tell]:
-    wanted = not order["is_test"] and order["customer_email"]
-    return [Tell(order["_id"], order["step"])] if wanted else []
+def _messages(order: Record) -> list[Tell | TellPeople]:
+    """To the shopper, if they want it, and to everybody who works with orders."""
+    if order["is_test"]:
+        return []
+    shopper = [Tell(order["_id"], order["step"])] if order["customer_email"] else []
+    return [*shopper, TellPeople(order["_id"], order["created_at"])]
 
 
 async def _not_available(store: StoreData, seen: CartView) -> AppError:
@@ -253,6 +261,19 @@ async def _place(
     complete: Callable[[Record], Record],
     phone: bytes | None,
 ) -> Record:
+    """Orders of one store take their numbers one after the other. Without waiting for each other,
+    many at the same moment would all try the same number, and some would give up."""
+    async with _one_by_one.setdefault(store.store_id, asyncio.Lock()):
+        return await _place_now(store, token, price_check, complete, phone)
+
+
+async def _place_now(
+    store: StoreData,
+    token: str | None,
+    price_check: str,
+    complete: Callable[[Record], Record],
+    phone: bytes | None,
+) -> Record:
     """Makes one order from a cart, however often this is asked. Without `phone`, it is a test."""
     for _ in range(TRIES):
         cart = await find_cart(store, token)
@@ -295,6 +316,7 @@ async def _place(
                 Insert("orders", [order]),
                 Insert("events", _events(order)),
                 *_messages(order),
+                *([TellStock()] if taken and not order["is_test"] else []),
             )
         except (ConditionFailed, DuplicateRecord):
             continue  # another one took this number, or the last piece. Look again.

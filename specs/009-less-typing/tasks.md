@@ -73,7 +73,7 @@
 - [x] T809 Correct the browser tests that fill in the old fields, 004 and 001 where this replaces them, and the legal draft about the contact · NFR-803
 - [ ] T810 Measure how long a store takes with pictures, and write it into `docs/measurements.md`
 - [ ] T811 Try 10 different texts with the real AI. **Needs the owner's yes**, because it uses your AI service. · SC-801, SC-803
-- [ ] T812 Ask a lawyer whether a store's name and an email address are enough. **Needs the owner.**
+- [x] T812 ~~Ask a lawyer whether a store's name and an email address are enough. **Needs the owner.**~~ **Dropped by the owner on 2026-12-31.** Nobody was asked.
 - [ ] T813 Run all tests, write the results into `TRACKER.md`, and say plainly what is not proven
 
 ## Phase 9: Better Agents

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Frame } from "@/components/Frame";
-import { IdeaBox } from "@/components/IdeaBox";
+import { Question } from "@/components/Question";
 import type { WorkspaceListItem } from "@/lib/api";
 import { thisLanguage } from "@/lib/here";
 import { load, requireUser } from "@/lib/session";
@@ -16,6 +16,7 @@ const progress = (store: WorkspaceListItem) => {
   if (store.server_lost) return "Cannot be opened now";
   if (store.store_status === "live") return "Online";
   if (store.store_status !== "draft") return "Store created";
+  if (store.way === "own") return "Not finished yet";
   return store.brief_submitted ? "Brief submitted" : "Brief not finished";
 };
 
@@ -24,20 +25,17 @@ export default async function WorkspacesPage() {
   const stores = await load<WorkspaceListItem[]>("/workspaces");
   const { language } = await thisLanguage();
   // Whoever has stores already comes for them, and not for another one.
-  const Idea = stores.length === 0 ? "h1" : "h2";
   const Mine = stores.length === 0 ? "h2" : "h1";
-  const idea = (
+  const another = (
     <div className="glow hero compact" id="new">
       <main>
-        <Idea>What will you sell?</Idea>
-        <p>Describe your idea in your own words. The AI suggests the rest, and you can change it.</p>
-        <IdeaBox signedIn />
+        <Question signedIn hasStores={stores.length > 0} />
       </main>
     </div>
   );
   return (
     <Frame user={user} stores={stores} language={language}>
-      {stores.length === 0 && idea}
+      {stores.length === 0 && another}
       <section className="page" aria-labelledby="stores">
         <Mine id="stores" className="big">Your stores</Mine>
         {stores.length === 0 ? (
@@ -60,7 +58,7 @@ export default async function WorkspacesPage() {
           </ul>
         )}
       </section>
-      {stores.length > 0 && idea}
+      {stores.length > 0 && another}
     </Frame>
   );
 }

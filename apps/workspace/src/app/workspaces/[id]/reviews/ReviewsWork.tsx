@@ -10,7 +10,7 @@ const REASONS = {
   no_review: "It is no review of this product",
 } as const;
 const STATES = {
-  waiting: "You reported it. It stays visible until the people who run Store Builder have decided.",
+  waiting: "You reported it. It stays visible until the people who run Upstoro have decided.",
   kept: "You reported it, and it stays.",
   removed: "It was removed.",
 };

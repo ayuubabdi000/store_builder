@@ -1,0 +1,391 @@
+[
+ {
+  "schema_version": 1,
+  "brand": {
+   "name": "Golden Hive",
+   "tagline": "Light from the hive",
+   "description": "Beeswax candles.",
+   "colors": {
+    "background": "#ffffff",
+    "surface": "#fff8e7",
+    "text": "#2b1d14",
+    "primary": "#7a4a00",
+    "accent": "#f2b84b"
+   },
+   "font": "Lora"
+  },
+  "navigation": [
+   {
+    "label": "Shop all",
+    "page": "products",
+    "collection": null
+   },
+   {
+    "label": "Tops",
+    "page": "collection",
+    "collection": "tops"
+   },
+   {
+    "label": "Bags",
+    "page": "collection",
+    "collection": "bags"
+   },
+   {
+    "label": "About",
+    "page": "about",
+    "collection": null
+   }
+  ],
+  "collections": [
+   {
+    "slug": "tops",
+    "name": "Tops",
+    "intro": "",
+    "category": "Tops",
+    "product_ids": []
+   },
+   {
+    "slug": "bags",
+    "name": "Bags",
+    "intro": "",
+    "category": "Bags",
+    "product_ids": []
+   }
+  ],
+  "home": [
+   {
+    "type": "hero",
+    "heading": "Light from the hive",
+    "text": "Beeswax candles.",
+    "product_ids": [],
+    "image": null
+   },
+   {
+    "type": "featured",
+    "heading": "Featured",
+    "text": "",
+    "product_ids": [
+     "60aecc9f-45d0-4cdd-b369-41e402677567",
+     "193b354d-15ed-4c46-820c-2bc9fbcc170f",
+     "808c5f2d-47ee-41b5-a67c-c0bd33ac52eb"
+    ],
+    "image": null
+   },
+   {
+    "type": "collections",
+    "heading": "Shop by category",
+    "text": "",
+    "product_ids": [],
+    "image": null
+   },
+   {
+    "type": "about",
+    "heading": "Our story",
+    "text": "Beeswax candles.",
+    "product_ids": [],
+    "image": null
+   }
+  ],
+  "catalog": {
+   "default_sort": "featured",
+   "filters": [
+    {
+     "kind": "category",
+     "name": null
+    },
+    {
+     "kind": "price",
+     "name": null
+    },
+    {
+     "kind": "option",
+     "name": "Size"
+    }
+   ]
+  },
+  "pages": {
+   "about_heading": "Our story",
+   "about_text": "Beeswax candles.",
+   "notices": [
+    "This is a test store. Orders are not real."
+   ]
+  },
+  "commerce": {
+   "currency": "USD",
+   "delivery_area": "Nairobi",
+   "checkout": "test_orders"
+  },
+  "footer": "Light from the hive",
+  "language": "en",
+  "real": false,
+  "listed": false
+ },
+ {
+  "schema_version": 1,
+  "brand": {
+   "name": "Golden Hive",
+   "tagline": "Light from the hive",
+   "description": "Beeswax candles.",
+   "colors": {
+    "background": "#ffffff",
+    "surface": "#fff8e7",
+    "text": "#2b1d14",
+    "primary": "#7a4a00",
+    "accent": "#f2b84b"
+   },
+   "font": "Lora"
+  },
+  "navigation": [
+   {
+    "label": "Shop all",
+    "page": "products",
+    "collection": null
+   },
+   {
+    "label": "Tops",
+    "page": "collection",
+    "collection": "tops"
+   },
+   {
+    "label": "Bags",
+    "page": "collection",
+    "collection": "bags"
+   },
+   {
+    "label": "About",
+    "page": "about",
+    "collection": null
+   }
+  ],
+  "collections": [
+   {
+    "slug": "tops",
+    "name": "Tops",
+    "intro": "",
+    "category": "Tops",
+    "product_ids": []
+   },
+   {
+    "slug": "bags",
+    "name": "Bags",
+    "intro": "",
+    "category": "Bags",
+    "product_ids": []
+   }
+  ],
+  "home": [
+   {
+    "type": "hero",
+    "heading": "Light from the hive",
+    "text": "Beeswax candles.",
+    "product_ids": [],
+    "image": {
+     "id": "29898ea6-17a1-45e5-945f-28c6f13f831e",
+     "alt": "Candles"
+    }
+   },
+   {
+    "type": "featured",
+    "heading": "Featured",
+    "text": "",
+    "product_ids": [
+     "60aecc9f-45d0-4cdd-b369-41e402677567",
+     "193b354d-15ed-4c46-820c-2bc9fbcc170f",
+     "808c5f2d-47ee-41b5-a67c-c0bd33ac52eb"
+    ],
+    "image": null
+   },
+   {
+    "type": "collections",
+    "heading": "Shop by category",
+    "text": "",
+    "product_ids": [],
+    "image": null
+   },
+   {
+    "type": "banner",
+    "heading": "Golden Hive",
+    "text": "",
+    "product_ids": [],
+    "image": {
+     "id": "823df739-dfa4-406a-90a3-57d8fc92943c",
+     "alt": "Candles"
+    }
+   },
+   {
+    "type": "about",
+    "heading": "Our story",
+    "text": "Beeswax candles.",
+    "product_ids": [],
+    "image": null
+   }
+  ],
+  "catalog": {
+   "default_sort": "featured",
+   "filters": [
+    {
+     "kind": "category",
+     "name": null
+    },
+    {
+     "kind": "price",
+     "name": null
+    },
+    {
+     "kind": "option",
+     "name": "Size"
+    }
+   ]
+  },
+  "pages": {
+   "about_heading": "Our story",
+   "about_text": "Beeswax candles.",
+   "notices": [
+    "This is a test store. Orders are not real."
+   ]
+  },
+  "commerce": {
+   "currency": "USD",
+   "delivery_area": "Nairobi",
+   "checkout": "test_orders"
+  },
+  "footer": "Light from the hive",
+  "language": "en",
+  "real": false,
+  "listed": false
+ },
+ {
+  "schema_version": 1,
+  "brand": {
+   "name": "Golden Hive",
+   "tagline": "Light from the hive",
+   "description": "Beeswax candles.",
+   "colors": {
+    "background": "#ffffff",
+    "surface": "#fff8e7",
+    "text": "#2b1d14",
+    "primary": "#7a4a00",
+    "accent": "#f2b84b"
+   },
+   "font": "Lora"
+  },
+  "navigation": [
+   {
+    "label": "Dhammaan alaabta",
+    "page": "products",
+    "collection": null
+   },
+   {
+    "label": "Tops",
+    "page": "collection",
+    "collection": "tops"
+   },
+   {
+    "label": "Bags",
+    "page": "collection",
+    "collection": "bags"
+   },
+   {
+    "label": "Ku saabsan",
+    "page": "about",
+    "collection": null
+   }
+  ],
+  "collections": [
+   {
+    "slug": "tops",
+    "name": "Tops",
+    "intro": "",
+    "category": "Tops",
+    "product_ids": []
+   },
+   {
+    "slug": "bags",
+    "name": "Bags",
+    "intro": "",
+    "category": "Bags",
+    "product_ids": []
+   }
+  ],
+  "home": [
+   {
+    "type": "hero",
+    "heading": "Light from the hive",
+    "text": "Beeswax candles.",
+    "product_ids": [],
+    "image": {
+     "id": "29898ea6-17a1-45e5-945f-28c6f13f831e",
+     "alt": "Candles"
+    }
+   },
+   {
+    "type": "featured",
+    "heading": "Featured",
+    "text": "",
+    "product_ids": [
+     "60aecc9f-45d0-4cdd-b369-41e402677567",
+     "193b354d-15ed-4c46-820c-2bc9fbcc170f",
+     "808c5f2d-47ee-41b5-a67c-c0bd33ac52eb"
+    ],
+    "image": null
+   },
+   {
+    "type": "collections",
+    "heading": "Shop by category",
+    "text": "",
+    "product_ids": [],
+    "image": null
+   },
+   {
+    "type": "banner",
+    "heading": "Golden Hive",
+    "text": "",
+    "product_ids": [],
+    "image": {
+     "id": "823df739-dfa4-406a-90a3-57d8fc92943c",
+     "alt": "Candles"
+    }
+   },
+   {
+    "type": "about",
+    "heading": "Our story",
+    "text": "Beeswax candles.",
+    "product_ids": [],
+    "image": null
+   }
+  ],
+  "catalog": {
+   "default_sort": "featured",
+   "filters": [
+    {
+     "kind": "category",
+     "name": null
+    },
+    {
+     "kind": "price",
+     "name": null
+    },
+    {
+     "kind": "option",
+     "name": "Size"
+    }
+   ]
+  },
+  "pages": {
+   "about_heading": "Our story",
+   "about_text": "Beeswax candles.",
+   "notices": [
+    "Lacagta waxaad si toos ah u siinaysaa milkiilaha dukaankan."
+   ]
+  },
+  "commerce": {
+   "currency": "USD",
+   "delivery_area": "Nairobi",
+   "checkout": "test_orders"
+  },
+  "footer": "Light from the hive",
+  "language": "so",
+  "real": true,
+  "listed": true
+ }
+]

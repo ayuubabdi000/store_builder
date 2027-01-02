@@ -29,7 +29,7 @@ type Props = {
   after: () => void;
 };
 
-/** How to pay for a plan, or for more credits. The money never goes through Store Builder. */
+/** How to pay for a plan, or for more credits. The money never goes through Upstoro. */
 export function PayWays({ price, coins, howToPay, reason, language, coinText, byHand, openPage, after }: Props) {
   const all = textsFor(language);
   const t = all.plan;

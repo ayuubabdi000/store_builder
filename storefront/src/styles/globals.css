@@ -124,6 +124,23 @@ img {
   text-decoration: none;
 }
 
+/* The whole logo, never cut or stretched. */
+.logo {
+  width: auto;
+  max-width: min(100%, 14rem);
+  height: auto;
+  max-height: 3rem;
+  object-fit: contain; /* on a narrow phone, both limits can hold at once */
+  object-position: left;
+}
+
+/* For a logo that would be lost on the background. */
+.logo.plate {
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--text);
+}
+
 .menu {
   display: flex;
   flex-wrap: wrap;
@@ -452,9 +469,12 @@ legend {
   display: flex;
   gap: 0.6rem;
   margin-top: 0.75rem;
+  padding-bottom: 0.5rem;
+  overflow-x: auto;
 }
 
 .thumbs button {
+  flex: none;
   width: 3.75rem;
   padding: 0;
   border: 2px solid transparent;
@@ -465,6 +485,11 @@ legend {
 
 .thumbs button[aria-current="true"] {
   border-color: var(--primary);
+}
+
+.thumbs .rest {
+  color: inherit;
+  border-color: currentColor;
 }
 
 .thumbs .picture {
@@ -870,4 +895,94 @@ dd {
 .reviews .reply {
   padding-left: 1rem;
   border-left: 3px solid var(--border);
+}
+
+/*
+ * Three ready-made looks for owners who do not want to ask for a design. They come last, but ":where"
+ * gives them no weight of their own, so a store's own design in store.css still wins.
+ */
+
+/* Strong: the main color across the page, and big names. */
+:where([data-look="strong"]) .header {
+  border-bottom: 3px solid var(--primary);
+}
+
+:where([data-look="strong"]) .hero {
+  background: var(--primary);
+  box-shadow: 0 0 0 100vmax var(--primary);
+  color: var(--on-primary);
+  clip-path: inset(0 -100vmax);
+}
+
+:where([data-look="strong"]) .hero h1 {
+  max-width: 14ch;
+  font-weight: 700;
+}
+
+:where([data-look="strong"]) .hero .button {
+  background: var(--on-primary);
+  color: var(--primary);
+}
+
+:where([data-look="strong"]) .card-name {
+  font-size: 1.0625rem;
+}
+
+/* Soft: round, light, and in the middle. */
+:where([data-look="soft"]) .hero {
+  margin-top: 1rem;
+  border-radius: 2rem;
+  background: var(--surface);
+  text-align: center;
+}
+
+@media (max-width: 47.99rem) {
+  :where([data-look="soft"]) .hero {
+    margin-inline: 0.75rem;
+  }
+}
+
+:where([data-look="soft"]) .hero:not(.with-picture) :is(h1, p) {
+  margin-inline: auto;
+}
+
+:where([data-look="soft"]) .picture {
+  border-radius: 1.75rem;
+}
+
+:where([data-look="soft"]) .card {
+  text-align: center;
+}
+
+:where([data-look="soft"]) .card .tag {
+  align-self: center;
+}
+
+:where([data-look="soft"]) h2 {
+  text-align: center;
+}
+
+/* Calm: thin lines, corners, and much room. */
+:where([data-look="calm"]) .header {
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+}
+
+:where([data-look="calm"]) .hero {
+  padding-block: clamp(3rem, 9vw, 7rem);
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+}
+
+:where([data-look="calm"]) .hero h1 {
+  max-width: 20ch;
+  color: var(--primary);
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  font-weight: 500;
+}
+
+:where([data-look="calm"]) :is(.button, .picture, .hero img, .banner img) {
+  border-radius: 0;
+}
+
+:where([data-look="calm"]) .card-name {
+  font-weight: 500;
 }

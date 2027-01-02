@@ -140,6 +140,7 @@ def test_every_other_workspace_operation_needs_sign_in(app: FastAPI, client: Tes
     public |= {"/api/v1/prices", "/api/v1/example"}  # the example is a store of the operator
     public |= {f"{API}/helper/look", f"{API}/helper/join"}
     public.add("/api/v1/search-photos/{token}")  # the secret in the link is the key
+    public.add("/api/v1/mail/stop")  # the same. It can only switch emails off.
     checked = 0
     for path, operations in app.openapi()["paths"].items():
         if not path.startswith("/api/v1") or path in public:

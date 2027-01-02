@@ -26,7 +26,8 @@ from store_builder.core.database import Record, StoreData
 from store_builder.jobs.queue import ClaimedJob, JobFailed
 from store_builder.workspaces.briefs import HOME
 
-FEWEST_PRODUCTS, MOST_PRODUCTS = 6, 12
+FEWEST_PRODUCTS, MOST_PRODUCTS = 1, 12
+USUAL_PRODUCTS = 6  # at least so many are suggested to an owner who names no number
 MOST_LISTED = 3  # questions that an answer may contain. Only the first one is ever asked.
 COUNTS_CHANGED = "The number of products in each category was adjusted to fit the store's limit."
 BRIEF_FIELDS = (
@@ -50,7 +51,7 @@ Turn it into a plan for the store. Reply with one JSON object only, in this shap
 "market": "country or region",
 "language": "language of the store", "positioning": "what makes the store worth choosing",
 "style": "look and mood in a few words", "delivery_area": "where customers live",
-"quantity_limit": null,
+"quantity_limit": null, "products_wanted": null,
 "categories": [{{"name": "Tops", "count": 4, "price_low": 8, "price_high": 40,
 "features": ["cotton"], "search_terms": ["cotton t-shirt"]}}],
 "assumptions": ["what you guessed"], "unsupported": ["needs this store cannot meet"],
@@ -62,7 +63,11 @@ Rules:
 - "market" and "delivery_area" are in the brief's "country", unless the description names another
   country or a place. Then that one counts.
 - "name" is short and easy to say. If the brief has a "business_name", use exactly that one.
-- Plan {FEWEST_PRODUCTS} to {MOST_PRODUCTS} products in total: the sum of every "count".
+- "products_wanted" is how many different products the owner wants to sell, if they say a number,
+  such as 1 for "I sell one product". The newest wish counts. If a
+  "change_request" asks for more or fewer without a number, choose one. Otherwise it is null.
+- Plan exactly "products_wanted" products in total, which is the sum of every "count", but at most
+  {MOST_PRODUCTS}. If it is null, plan {USUAL_PRODUCTS} to {MOST_PRODUCTS}.
 - "language" is English, unless the brief asks for another language or is written in one.
 - Prices are normal amounts in the brief's currency, such as 12.50.
 - "quantity_limit" is the most the owner wants to buy of one product, or null if they did not say.
@@ -109,6 +114,7 @@ class Draft(BaseModel):
     style: Annotated[Text, Field(max_length=300)] = ""
     delivery_area: Phrase
     quantity_limit: int | None = Field(None, ge=1, le=100_000)
+    products_wanted: int | None = Field(None, ge=1, le=100_000)  # only if the owner said so
     categories: Annotated[list[DraftCategory], _first(6)] = Field(min_length=1)
     assumptions: Annotated[list[Phrase], _first(10)] = Field(default_factory=list)
     unsupported: Annotated[list[Phrase], _first(10)] = Field(default_factory=list)
@@ -116,12 +122,22 @@ class Draft(BaseModel):
     @model_validator(mode="after")
     def fit(self) -> Self:
         """Small models choose good categories but cannot add up, so code does the sum."""
-        counts = fit_counts([category.count for category in self.categories])
-        if counts != [category.count for category in self.categories]:
-            for category, count in zip(self.categories, counts, strict=True):
-                category.count = count
-            self.assumptions = [*self.assumptions, COUNTS_CHANGED]
+        self.make_fit(FEWEST_PRODUCTS)
         return self
+
+    def make_fit(self, fewest: int, most: int = MOST_PRODUCTS) -> None:
+        """Both count only if the owner has named no number."""
+        if self.products_wanted is not None:
+            fewest = most = min(self.products_wanted, MOST_PRODUCTS)
+        before = [category.count for category in self.categories]
+        counts = fit_counts(before, fewest, most)
+        if counts == before:
+            return
+        self.categories = self.categories[: len(counts)]
+        for category, count in zip(self.categories, counts, strict=True):
+            category.count = count
+        if COUNTS_CHANGED not in self.assumptions:
+            self.assumptions = [*self.assumptions, COUNTS_CHANGED]
 
 
 class Reply(BaseModel):
@@ -162,12 +178,15 @@ def answer_form(may_ask: bool) -> dict[str, Any]:
     return form
 
 
-def fit_counts(counts: list[int]) -> list[int]:
-    """The nearest counts whose sum is allowed. Takes from the largest, and adds to the smallest."""
-    fitted = [min(count, MOST_PRODUCTS) for count in counts]
-    while sum(fitted) > MOST_PRODUCTS:
+def fit_counts(
+    counts: list[int], fewest: int = USUAL_PRODUCTS, most: int = MOST_PRODUCTS
+) -> list[int]:
+    """The nearest counts whose sum is allowed. Takes from the largest, and adds to the smallest.
+    With fewer products than categories, only the first categories stay."""
+    fitted = [min(count, most) for count in counts[:most]]
+    while sum(fitted) > most:
         fitted[fitted.index(max(fitted))] -= 1
-    while sum(fitted) < FEWEST_PRODUCTS:
+    while sum(fitted) < fewest:
         fitted[fitted.index(min(fitted))] += 1
     return fitted
 
@@ -234,12 +253,21 @@ async def run_business(
     given["country"] = given["country"] or HOME
     previous = brief.get("summary") if change_request else None
     may_ask = answers is None and not change_request
+    fewest, most = USUAL_PRODUCTS, MOST_PRODUCTS
+    if previous:
+        # A number that the owner has chosen stays when they only ask for something else.
+        planned = sum(one["count"] for one in previous["plan"]["categories"])
+        if planned < USUAL_PRODUCTS or "categories" in (brief.get("kept") or {}):
+            fewest = most = planned
+    elif photos := len(await job.store.find("photo_drafts", {}, limit=MOST_PRODUCTS)):
+        fewest = most = photos  # they have brought their own products
 
     def find_problems(reply: Reply) -> list[str]:
         if may_ask and reply.questions:
             return []
         if reply.draft is None:
             return ['Return the complete plan, with at least one item in "categories".']
+        reply.draft.make_fit(fewest, most)
         return [f"{key}: {text}" for key, text in plan_problems(_categories(reply.draft)).items()]
 
     rules = MAY_ASK if may_ask else MAY_NOT_ASK

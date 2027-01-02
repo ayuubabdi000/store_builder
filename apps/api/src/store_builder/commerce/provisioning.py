@@ -19,6 +19,8 @@ from store_builder.agents.store_builder_agent import arrange_store
 from store_builder.commerce.selling import is_real
 from store_builder.commerce.store_config import (
     SCHEMA_VERSION,
+    Logo,
+    LookName,
     Picture,
     Section,
     StoreConfig,
@@ -43,6 +45,8 @@ from store_builder.images.jobs import make_with_store, pictures_of_store
 from store_builder.images.storage import IMAGES
 from store_builder.jobs.kinds import JobKind
 from store_builder.jobs.queue import ClaimedJob, JobFailed
+from store_builder.own.arranging import arrange_by_rules
+from store_builder.own.colors import needs_plate
 from store_builder.sandbox.checks import check_store, passed
 from store_builder.sandbox.provider import SandboxUnavailable
 from store_builder.workspaces.access import Workspace
@@ -51,6 +55,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/workspaces/{workspace_id}/store", tags=["store"])
 Language = Literal["en", "so"]
 Needed = Literal["brand", "products"]
+MAKE_OWN = "make_own_store"
 NEXT = {
     ("brand",): "Approve your brand first.",
     ("products",): "Approve your products first.",
@@ -63,7 +68,7 @@ class StoreView(Strict):
     version: int | None  # the newest one
     own_design: bool  # false while it has the standard one
     changed: bool  # the brand or pictures are newer than that version
-    improved: bool  # Store Builder has newer pages, such as a cart, than that version
+    improved: bool  # Upstoro has newer pages, such as a cart, than that version
     name: str  # from the approved brand, or empty
     products: int  # how many are approved
     needs: list[Needed]  # what the owner still has to approve
@@ -74,6 +79,8 @@ class StoreView(Strict):
     pictures: int  # places that have none. A new store fills them, and each one costs extra.
     pictures_on: bool  # whether pictures can be made at all
     ai_pictures: int  # how many it shows. They can be wrong, and the page says so.
+    way: Literal["own", "idea"]
+    look: LookName | None  # a ready-made one that the owner has chosen
 
 
 class StoreChoices(Strict):
@@ -113,11 +120,14 @@ async def read(workspace: Workspace, request: Request) -> StoreView:
         pictures=await pictures_of_store(store),
         pictures_on=settings.image_model_provider != "off",
         ai_pictures=await _made_by_ai(store),
+        way=about.get("way", "idea"),
+        look=about.get("look"),
     )
 
 
 async def _made_by_ai(store: StoreData) -> int:
-    shown = {"current": True, "from_supplier": False, "kind": {"$ne": "brand"}}
+    kinds = {"$nin": ["brand", "logo"]}
+    shown = {"current": True, "from_supplier": False, "own": {"$ne": True}, "kind": kinds}
     found = await store.aggregate(IMAGES, [{"$match": shown}, {"$project": {"_id": 1}}])
     return len(found)
 
@@ -161,6 +171,16 @@ async def _settings_of(store: StoreData, version: Record) -> StoreConfig:
     return StoreConfig.model_validate(config["settings"])
 
 
+async def _logo(store: StoreData, background: str) -> Logo | None:
+    here = {"kind": "logo", "current": True}
+    found = await store.aggregate(IMAGES, [{"$match": here}, {"$unset": "data"}])
+    if not found:
+        return None
+    one = found[0]
+    plate = needs_plate(one["tone"], background)
+    return Logo(id=one["_id"], width=one["width"], height=one["height"], plate=plate)
+
+
 async def _refreshed(store: StoreData, settings: StoreConfig) -> StoreConfig:
     """The same arrangement, with the approved brand and the pictures in use now."""
     record = await store.find_one("brand_profiles", APPROVED)
@@ -180,7 +200,8 @@ async def _refreshed(store: StoreData, settings: StoreConfig) -> StoreConfig:
         heading = brand.tagline if len(brand.tagline) <= 80 else brand.name
         section = Section(type="banner", heading=heading, image=pictures["banner"])
         home.insert(len(home) - (home[-1].type == "about"), section)
-    refreshed = settings.model_copy(update={"brand": brand, "home": home})
+    logo = await _logo(store, brand.colors.background)
+    refreshed = settings.model_copy(update={"brand": brand, "home": home, "logo": logo})
     return with_choices(refreshed, await store.about())
 
 
@@ -271,6 +292,26 @@ async def _run_update(job: ClaimedJob) -> None:
         await _make_version(job, old)
 
 
+async def _run_own(job: ClaimedJob) -> None:
+    """Makes the first version, or a newer one. It asks no AI, and makes no picture (FR-1123)."""
+    old = await _current_version(job.store)
+    if old is None or old["_id"] != _version_id(job):  # or it was saved just before a restart
+        await _make_version(job, old)
+
+
+async def _check_own(store: StoreData) -> None:
+    about = await store.about()
+    if about.get("way") != "own":
+        raise AppError(
+            409,
+            "other_way",
+            "This store began with an idea.",
+            "Create it on the page “Your store”.",
+            work_saved=True,
+        )
+    await (_check_update if about.get("current_version_id") else _check)(store)
+
+
 def _version_id(job: ClaimedJob) -> UUID:
     return uuid5(NAMESPACE_URL, f"{job.id}/version")
 
@@ -285,7 +326,8 @@ async def _make_version(job: ClaimedJob, old: Record | None) -> None:
         else:
             commit = await latest_commit()
             files = await build_source(commit, config["settings"], "")
-        design = None if old else await design_new_store(job, commit, config, files)
+        by_rules = job.kind == MAKE_OWN
+        design = None if old or by_rules else await design_new_store(job, commit, config, files)
         if design:  # it passed every check already
             commit, patch = design["storefront_commit"], design["patch"]
             files = await rebuild(job.store, design["_id"])
@@ -303,9 +345,15 @@ async def _arrange(job: ClaimedJob, old: Record | None = None) -> Record:
     config_id = uuid5(NAMESPACE_URL, f"{job.id}/config")
     if saved := await job.store.find_one("store_configs", {"_id": config_id}):
         return saved
-    settings = await _refreshed(job.store, await _settings_of(job.store, old)) if old else None
+    before = await _settings_of(job.store, old) if old else None
+    settings = await _refreshed(job.store, before) if before else None
+    if before and await _speaks_another_language(job.store, before):
+        settings = None  # its headings are ours, and not the words of an AI or of the owner (012)
     if settings is None or config_problems(settings, await approved_products(job.store)):
-        settings = with_choices(await arrange_store(job), await job.store.about())
+        arranged = await _arranged(job)
+        logo = await _logo(job.store, arranged.brand.colors.background)
+        arranged = arranged.model_copy(update={"logo": logo})
+        settings = with_choices(arranged, await job.store.about())
     earlier = await job.store.find("store_configs", {}, sort=[("revision", -1)], limit=1)
     config: Record = {
         "_id": config_id,
@@ -317,6 +365,25 @@ async def _arrange(job: ClaimedJob, old: Record | None = None) -> Record:
     }
     await job.insert("store_configs", config)
     return config
+
+
+async def _speaks_another_language(store: StoreData, before: StoreConfig) -> bool:
+    about = await store.about()
+    return about.get("way") == "own" and before.language != about.get("language", "en")
+
+
+async def _arranged(job: ClaimedJob) -> StoreConfig:
+    """By the AI, or by fixed rules for an owner who sells already (012, FR-1125)."""
+    about = await job.store.about()
+    if about.get("way") != "own":
+        return await arrange_store(job)
+    brand = await job.store.find_one("brand_profiles", APPROVED)
+    products = await approved_products(job.store)
+    if brand is None or not products:
+        raise JobFailed("not_approved")
+    wanted = {"kind": {"$in": ["hero", "banner"]}, "current": True}
+    images = await job.store.find("store_images", wanted, limit=2)
+    return arrange_by_rules(brand, products, images, about.get("language", "en"))
 
 
 async def _check_source(job: ClaimedJob, files: Files) -> None:
@@ -380,3 +447,4 @@ async def _still_fits(store: StoreData, config: Record, products: Sequence[Recor
 
 BUILD_STORE = JobKind(_run, _check, pictures=pictures_of_store)
 UPDATE_STORE = JobKind(_run_update, _check_update)
+MAKE_OWN_STORE = JobKind(_run_own, _check_own)

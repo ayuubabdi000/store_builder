@@ -1,4 +1,4 @@
-/** Reads the messages that Store Builder would send. The tests' own mail service writes them into a folder. */
+/** Reads the messages that Upstoro would send. The tests' own mail service writes them into a folder. */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";

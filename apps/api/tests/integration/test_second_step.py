@@ -84,7 +84,7 @@ def test_switching_it_on(app: FastAPI, amina: TestClient, post: Mailbox) -> None
     assert amina.post(STEPS, json={"password": "wrong password"}).status_code == 403
     made = amina.post(STEPS, json={"password": PASSWORD}).json()
     assert len(made["key"]) == 16 and made["key"].isalnum()
-    assert made["link"].startswith("otpauth://totp/Store%20Builder%3Aamina%40example.com?secret=")
+    assert made["link"].startswith("otpauth://totp/Upstoro%3Aamina%40example.com?secret=")
     # Not on before the first right code. So nobody locks themselves out by accident.
     assert amina.get(STEPS).json() == {"offered": True, "on_since": None, "spare_left": 0}
     assert sign_in(browser(app, amina)) == 200

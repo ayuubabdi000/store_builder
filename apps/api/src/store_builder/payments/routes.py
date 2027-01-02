@@ -85,7 +85,7 @@ async def start(
     """Opens a payment page. It counts only once the service itself has proven the payment."""
     service_of(request)
     if is_operator(request.app.state.settings, user.email):
-        raise AppError(409, "yourself", "You run Store Builder.", "Nothing is limited for you.")
+        raise AppError(409, "yourself", "You run Upstoro.", "Nothing is limited for you.")
     await limit_attempts(accounts, ("checkout", str(user.id), 10))
     plan = next((one for one in await data_of(request).plans() if one["_id"] == body.plan_id), None)
     if plan is None or plan["free"] or plan["state"] != "offered":
@@ -101,9 +101,8 @@ async def start(
         )
     await need_room(request, user.id, plan)
     agreed = {"plan_id": plan["_id"]}
-    agreed |= {
-        name: plan[name] for name in ("price_minor", "months", "limits", "credits") if name in plan
-    }
+    whole = ("price_minor", "months", "limits", "credits", "reserved")
+    agreed |= {name: plan[name] for name in whole if name in plan}
     about = {"name": plan["name"], "currency": plan["currency"]}
     checkouts: CheckoutData = request.app.state.checkouts
     await open_page(request, checkouts, user.id, agreed, about, (body.chain, body.token))

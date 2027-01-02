@@ -42,7 +42,7 @@ def sections(shop: Shop, number: int) -> dict[str, Any]:
 
 
 def test_an_older_store_gets_the_newest_pages(shop: Shop) -> None:
-    """Store Builder itself improved, and the owner changed nothing."""
+    """Upstoro itself improved, and the owner changed nothing."""
     created(shop)
     assert not view(shop)["improved"]
 
@@ -284,7 +284,7 @@ def test_a_product_shows_several_pictures(shop: Shop, client: TestClient) -> Non
     # The one in use, another product's, one that is there twice, and too many are refused.
     for wrong in ([three], [foreign], [one, one], [str(uuid4())]):
         assert code(show(*wrong)) == "image_changed"
-    assert show(*[str(uuid4()) for _ in range(5)]).status_code == 422
+    assert show(*[str(uuid4()) for _ in range(1_001)]).status_code == 422
     assert seen() == (three, [two, one])
 
     # A picture is never shown twice, and a deleted one is not shown at all.

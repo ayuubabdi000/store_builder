@@ -94,8 +94,8 @@ test("without a plan, everything by hand works, and the rest leads to the plans"
   await check(page, "no-plan-publish");
   await publish.click();
   await page.getByRole("button", { name: "Yes, make it public" }).click();
-  await expect(page.getByText("This needs a plan that is paid.")).toBeVisible();
-  await page.getByRole("link", { name: "See the plans" }).click();
+  await page.waitForURL(/account\/plan/); // and after paying, it leads back
+  await expect(page.getByText("Choose a plan, and you can put it online.")).toBeVisible();
   await expect(page.getByText("You have no plan. You can prepare your store and add products by hand.")).toBeVisible();
   await check(page, "no-plan");
 
@@ -104,9 +104,12 @@ test("without a plan, everything by hand works, and the rest leads to the plans"
   await submitBrief(page);
   const plan = page.getByRole("button", { name: "Create my business plan" });
   await expect(plan).toContainText("15 credits, needs a plan");
+  const store = page.url().replace(/\/brief$/, "");
   await plan.click();
-  await expect(page.getByRole("link", { name: "See the plans" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your idea is waiting" })).toBeVisible();
+  await expect(page.getByText("Your idea is saved. Choose a plan, and the AI begins.")).toBeVisible();
   await check(page, "no-plan-button");
+  await page.goto(`${store}/generate`);
   await openStep(page, "Products");
   await expect(page.getByText("to let the AI find products. You can add your own now.")).toBeVisible();
   await page.getByRole("button", { name: "Add a product" }).click();
@@ -254,7 +257,7 @@ test("the operator announces the day, and owners read what changes", async ({ pa
   await somebody.goto("/");
   await somebody.getByRole("link", { name: "Prices" }).click();
   await expect(somebody.getByRole("heading", { level: 1, name: "Prices" })).toBeVisible();
-  await expect(somebody.getByText("Starter: $9.99 for 1 month")).toBeVisible();
+  await expect(somebody.getByRole("listitem").filter({ hasText: "Starter" })).toContainText("$9.99 for 1 month");
   await expect(somebody.getByRole("row", { name: "Changing the look 12" })).toBeVisible();
   await expect(somebody.getByText("There is no free trial.")).toBeVisible();
   await check(somebody, "open-prices");
@@ -263,7 +266,7 @@ test("the operator announces the day, and owners read what changes", async ({ pa
   await expect(page.getByText("AI work and publishing need a plan.")).toBeVisible();
   await page.getByRole("link", { name: "See what changes" }).click();
   await expect(page.getByRole("heading", { name: /^What changes on/ })).toBeVisible();
-  await expect(page.getByText("300 credits a month for AI work.")).toBeVisible();
+  await expect(page.getByText("300 credits a month for AI work", { exact: true })).toBeVisible();
   await check(page, "what-changes");
   await page.context().addCookies([{ name: "language", value: "so", url: "http://localhost:3100" }]);
   await page.reload();

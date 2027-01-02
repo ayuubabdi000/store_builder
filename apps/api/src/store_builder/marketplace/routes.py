@@ -14,7 +14,7 @@ from store_builder.commerce.products import (
     ACTIVE,
     check_not_making,
     check_room,
-    confirmed_plan,
+    currency_of,
 )
 from store_builder.core.config import Settings
 from store_builder.core.database import PhotoLinkData, Record, StoreData
@@ -162,13 +162,13 @@ def _details(filters: Filters, currency: str, **more: object) -> Record:
 
 @router.post("", status_code=202)
 async def search(body: Search, workspace: Workspace, user: CurrentUser) -> SearchView:
-    plan = await confirmed_plan(workspace.store)
+    currency = await currency_of(workspace.store)
     job = await enqueue(
         workspace.store,
         "search_products",
         SEARCH_PRODUCTS.version,
         user.id,
-        details=_details(body, plan["currency"]),
+        details=_details(body, currency),
     )
     return await _view(workspace.store, job)
 
@@ -186,7 +186,7 @@ async def search_with_photo(
     if not settings.photo_search:
         message, next_action = FAILURES["photo_search_off"]
         raise AppError(409, "photo_search_off", message, next_action, work_saved=True)
-    plan = await confirmed_plan(store)
+    currency = await currency_of(store)
     try:
         photo = await asyncio.to_thread(clean_photo, await _read_body(request))
     except UnsuitablePhoto as problem:
@@ -214,7 +214,7 @@ async def search_with_photo(
             "search_products",
             SEARCH_PRODUCTS.version,
             user.id,
-            details=_details(filters, plan["currency"], by_photo=True),
+            details=_details(filters, currency, by_photo=True),
             job_id=job_id,
         )
     except AppError:
@@ -238,7 +238,7 @@ async def add(job_id: str, body: Choice, workspace: Workspace, user: CurrentUser
     """Prepares one result as a new draft product, in the background."""
     store = workspace.store
     await check_not_making(store)
-    await confirmed_plan(store)
+    await currency_of(store)
     await check_room(store)
     job = await _find(store, job_id)
     chosen = {

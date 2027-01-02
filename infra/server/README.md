@@ -142,6 +142,17 @@ If your server was installed before stores could be published on it, do this fir
   With more than 2 at the same time, set `WORKER_CONCURRENCY` to the same number. Each one needs more memory. If your service has trouble
   with the form of answers, set `CODING_MODEL_FORMAT=off`.
 
+  For **DeepInfra**, the chosen service, make the key at `https://deepinfra.com/dash/keys`, and set a spending limit there. Not tried yet:
+
+  ```text
+  CODING_MODEL_PROVIDER=compatible
+  CODING_MODEL_URL=https://api.deepinfra.com/v1/openai
+  CODING_MODEL_TOKEN=<your key>
+  CODING_MODEL_NAME=deepseek-ai/DeepSeek-V4.1-Flash
+  CODING_MODEL_PER_MINUTE=0
+  CODING_MODEL_AT_ONCE=2
+  ```
+
 - **Pictures from Cloudflare**: set these lines, save, and press **Deploy**. Remove any other `IMAGE_MODEL_` line. In
   Cloudflare, open **Workers AI**, then **Use REST API**, to make the token and copy the account ID. Stay on the
   **Workers Free** plan: it stops at its daily amount, and the paid plan charges for more.
@@ -150,6 +161,16 @@ If your server was installed before stores could be published on it, do this fir
   IMAGE_MODEL_PROVIDER=cloudflare
   IMAGE_MODEL_ACCOUNT=<your account ID>
   IMAGE_MODEL_TOKEN=<your Workers AI token>
+  ```
+
+- **Names from owners' photos**: owners who sell already can let an AI suggest names, texts, and categories for their photos. It is off
+  until you add this line, save, and press **Deploy**. It uses the account and the token of "Pictures from Cloudflare" above, so set those
+  lines first. Pictures and names share the daily amount of the free plan: a photo needs about 36 of 10,000 neurons, so at most about 280
+  photos a day for all stores together. After that, owners type the names themselves. Each owner is asked before the first photo is sent.
+  Before you switch it on, the privacy page must name it (`docs/personal-data.md`).
+
+  ```text
+  SEEING_MODEL_PROVIDER=cloudflare
   ```
 
 - **Pictures from Kaggle**: each new session has another address. Put the new `IMAGE_MODEL_URL` in **Environment**, save, and press
@@ -175,7 +196,39 @@ If your server was installed before stores could be published on it, do this fir
 
   For a wrong address: `python -m store_builder.operator.command address old@example.com new@example.com`
 
-- **Emails**: once you have chosen a service, set these lines in **Environment** with what the service shows you, save, and press **Deploy**.
+- **Emails with Lettr**: do this once. The free plan allows 100 emails a day for all stores together.
+
+  1. Make an account at `https://app.lettr.com/register`.
+  2. Under **Domains**, add `store.garaadcommerce.tech` as a sending domain. Lettr shows entries for DKIM, CNAME, and DMARC. In Hostinger, open
+     **Domains**, then **DNS / Nameservers**, and add each one exactly as it is shown. Go back to Lettr and press **Verify**. It can take some hours.
+     Lettr also judges the address. If it is not accepted, write to `support@lettr.com`.
+  3. Under **API Keys**, create a key of the type **Live** with the permission **Sending Only**, and allow only this domain. Copy it. It is shown once,
+     and it can write to people in your name, so never put it into a chat or the project.
+  4. In Dokploy, in **Environment**, add these lines. Save, and press **Deploy**.
+
+     ```text
+     MAIL_PROVIDER=lettr
+     LETTR_KEY=<your key>
+     MAIL_FROM=Store Builder <hello@store.garaadcommerce.tech>
+     ```
+
+  5. Ask for a new password for your own account. The email must come within a minute. If it does not, `/status` and your overview say what is wrong.
+
+  6. So that you and owners see what did not arrive: make a password in your password manager, with at least 32 letters and numbers. Add it in Dokploy as
+     `MAIL_REPORTS_PASSWORD=`, save, and press **Deploy**. Then, in Lettr under **Webhooks**, create one with the address
+     `https://api.store.garaadcommerce.tech/hooks/lettr`, the events **delivery**, **bounce**, **spam complaint**, **list unsubscribe**, and
+     **link unsubscribe**, and the authentication **Basic** with the user name `lettr` and that password. Lettr tries the address when you save.
+     Your overview then shows the numbers under **Emails**.
+
+  With a paid plan, also set `MAIL_PER_DAY=0`, and `MAIL_PER_MONTH` to what the plan allows. If the day is used up, emails wait for the next one. 20 of
+  100 are kept for signing in and safety. While the key or the domain is refused, all emails wait, for at most 3 days.
+  Before others get emails, the privacy page must name Lettr (`docs/personal-data.md`).
+
+- **Newsletters of stores** are locked. To open them, set `NEWSLETTERS=on`, save, press **Deploy**,
+  and allow each store by itself in your overview, under **Emails**. A store with too many complaints stops by itself.
+
+- **Emails with another service**: set these lines with what the service shows you, save, and press **Deploy**. Here, an email whose sending broke off is
+  not sent again, because it could arrive twice.
 
   ```text
   MAIL_PROVIDER=smtp
@@ -187,7 +240,7 @@ If your server was installed before stores could be published on it, do this fir
   ```
 
 - **Your name and address**: set `OPERATOR_NAME`, `OPERATOR_COUNTRY`, and `OPERATOR_EMAIL`. The page "Contact" then shows them to everybody.
-- **Legal texts**: they are drafts in `apps/workspace/src/texts/legal/index.ts`. When a lawyer has approved them and no gap in brackets is left, set
+- **Legal texts**: they are drafts in `apps/workspace/src/texts/legal/index.ts`. When you have approved them and no gap in brackets is left, set
   `TERMS_VERSION` to the version at the top of that file, save, and press **Deploy**. From then on everybody can read them, and each owner is
   asked once to agree. If the version does not match, the pages stay hidden, but owners would be asked all the same, so copy it exactly.
 - **Your overview**: all accounts, stores, limits, reports, blocking, invitations, and links, at `https://store.garaadcommerce.tech/operator`. For
@@ -214,7 +267,7 @@ If your server was installed before stores could be published on it, do this fir
   `REAL_ORDERS=on` is set. **Leave it off** until everything under "What must be true
   first" in `specs/005-customer-journey/spec.md` is done. The private page of each order depends on `PREVIEW_SIGNING_SECRET`: with a new value, every link
   that shoppers saved stops working. Owners find the new ones on the page of each order.
-- **Somali**: sign-in, sign-up, the account page, and emails exist in Somali too. When a Somali speaker has approved the texts, set
+- **Somali**: sign-in, sign-up, the account page, and emails exist in Somali too. To show them, set
   `LANGUAGES=en,so`, save, and press **Deploy**.
 - **Backups**: made every night at 02:30 UTC, tested by restoring them into a separate database, and deleted after 14 days. They
   are on the same server, so they do not help if the whole server is lost. Turn on Hostinger's own VPS backups too, or
@@ -270,7 +323,7 @@ stores need no plan. Owners pay nothing for it. You do: each look costs one cred
 ### Payments with ChainPayments
 
 Owners can pay for their plan with USDC or USDT, and it begins by itself. It is **off**, and **not tried with a real key yet**. Leave it off until
-your lawyer and your accountant have answered, and every step below is done. Paying by hand always stays.
+your accountant has answered, and every step below is done. Paying by hand always stays.
 
 1. Make an account at ChainPayments, and add **your own** wallet for each coin that you offer. Whoever loses its secret words loses the money.
    Never type these words into any website, and never send them to anybody.
@@ -348,6 +401,52 @@ anything real, whatever is set here.
   also delete the token in Hostinger.
 - **A new secret between servers**: set `HOSTING_SECRET` to the new one, a comma, and the old one. Deploy, make the script of each server again, and run it there. Then
   remove the comma and the old one.
+
+### Many visitors, reserved power, and a server for one store
+
+**Switched off, and not tried on a real server yet.** Without the setting, everything is as before: a store that gets more than 3,000
+requests in a minute says that it is very busy.
+
+**Switch it on** (try it on the test copy first)
+
+1. In Dokploy, under **Environment**, add `TRAFFIC=on`. Save, and press **Deploy**. Only the program that shows stores gets it.
+2. Open a store, change a price, and look again after 10 seconds. Close the store, and look again after 5 seconds.
+3. To switch it off, write `TRAFFIC=off` and press **Deploy**. Nothing is lost.
+
+With it, a finished page is kept for 10 seconds and shown to everybody, a store has no limit for visitors any more, and a store takes up
+to 600 orders in a minute, before 30. Somebody who opens hundreds of pages in a minute is still stopped.
+
+**The traffic test on a server** (before you decide how much reserved power is)
+
+It refuses your real website. So it needs the test copy, or another server like yours with invented stores.
+
+1. Start the copy at a quiet time, with `TRAFFIC=on` and two invented stores that are online. The copy has one place, so set `MOST_SHOPS`
+   to 2 in its compose file for this day. It uses the same processor as your real stores, so they get slower during the test.
+2. On **another** computer, in the project folder:
+
+   ```powershell
+   uv run --directory apps/api python ../../tests/load/run.py https://first-store.shops.copy.example.com --neighbor https://second-store.shops.copy.example.com
+   ```
+
+3. It opens more and more pages until they get slow, and says how many a minute went well. Write it into `docs/measurements.md`.
+
+**Decide how much reserved power is**
+
+Under **Servers**, **Power of stores**, choose how many copies of itself such a store runs: 2 to 8. Each copy takes one place. With 6 places and 3
+copies, one reserved store leaves room for three others. Then write under **Plans** how many stores of a plan have reserved power. Before you
+have chosen the number, nobody can buy it.
+
+**Give a server to one store**
+
+1. Somebody asks, and you get an email. Under **Servers**, name a price for all months. It has to cover the server. Nobody is held to it until they pay.
+2. The owner pays you and types the number of the payment. Look into your own account, and say "Yes, it has arrived" only if it has.
+3. **Only now** buy the server, and add it as in the part above.
+4. When it says "in use" and is empty, press **Give it to this store**. The store moves there by itself, without being offline.
+
+The owner gets an email 14 days before the end and can ask again. Otherwise the store goes on, and others may use the server too.
+
+**Before you go back to a version from before this part**: it counts stores and not copies, so it would think that there is more room than there is. Press
+"Do not offer it any more" for each plan with reserved power, and wait until the page says that no store has it. If somebody has paid for it, do not go back.
 
 ### New versions, the test copy, and going back
 
@@ -457,7 +556,14 @@ You need two things that must not be on the lost server: the newest two backup f
 6. Restore the database as described above, in the terminal of `store-builder-backup`, and press **Deploy**.
 7. Open the website and sign in. Published stores open again by themselves, one after another, within some minutes.
 
-Nobody knows what people deleted after the newest backup, which is at most a day. Those people must ask again.
+8. Look in your mailbox for emails with the subject "A store was deleted at once" that are **newer than the backup**. For each one, run its last line in
+   the terminal of `store-builder-api`. It deletes that store again, because its owner wanted it gone for good:
+
+   ```bash
+   python -m store_builder.operator.command gone THE-NUMBER
+   ```
+
+Nobody knows what else people deleted after the newest backup, which is at most a day. Those people must ask again.
 
 ## Alarms
 

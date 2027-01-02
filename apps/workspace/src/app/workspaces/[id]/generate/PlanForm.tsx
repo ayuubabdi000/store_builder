@@ -8,6 +8,7 @@ import { minor, money } from "@/lib/money";
 type Act = Promise<ApiError | null>;
 type Props = {
   plan: BusinessPlan;
+  photos: number;
   busy: boolean;
   brandPage: string;
   canAskForChange: boolean;
@@ -34,7 +35,7 @@ function toRow(category: Category, key: number): Row {
   };
 }
 
-export function PlanForm({ plan, busy, brandPage, canAskForChange, save, confirm, askForChange }: Props) {
+export function PlanForm({ plan, photos, busy, brandPage, canAskForChange, save, confirm, askForChange }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const nextKey = useRef(plan.plan.categories.length);
   const [about, setAbout] = useState({
@@ -187,7 +188,13 @@ export function PlanForm({ plan, busy, brandPage, canAskForChange, save, confirm
         <section className="card groups">
           <div className="field">
             <h2>Products to find {plan.kept.includes("categories") && <span className="tag good">Changed by you</span>}</h2>
-            <p className="hint">Between 6 and 12 products in total. This plan has {total}.</p>
+            <p className="hint">Between 1 and 12 products in total. This plan has {total}.</p>
+            {photos > 0 && (
+              <p className="notice">
+                <strong>{photos === 1 ? "Your photo becomes your product." : `Your ${photos} photos become your products.`}</strong> The AI
+                looks for no others now. These groups count only if you let it look for more later.
+              </p>
+            )}
             {problems.categories && <p className="problem" role="alert">{problems.categories}</p>}
           </div>
           {rows.map((row, i) => (

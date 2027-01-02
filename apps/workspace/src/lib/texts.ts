@@ -1,6 +1,6 @@
 /** Words that more than one page uses. */
 
-/** What Store Builder does, in three steps, each with its icon. */
+/** What Upstoro does, in three steps, each with its icon. */
 export const HOW = [
   ["brief", "Describe it", "Say what you sell, who it is for, and the style you like."],
   ["change", "Shape it", "Review a suggested brand and products. Nothing goes ahead until you approve it."],
@@ -10,12 +10,12 @@ export const HOW = [
 export const CHECKS: Record<string, string> = {
   types: "The code has no mistakes",
   build: "The store can be built",
-  pages: "Its pages open and say that it is a test store",
+  pages: "Its pages open and say rightly whether orders are real",
 };
 
 /** What stopped, for somebody who is working. The names come from the server. */
 export const TROUBLE: Record<string, string> = {
-  worker: "New work waits at the moment, because a part of Store Builder has stopped. Everything is saved.",
+  worker: "New work waits at the moment, because a part of Upstoro has stopped. Everything is saved.",
   text: "The AI service is not answering well at the moment. Your work is saved, and you can edit by hand.",
   pictures: "Pictures cannot be made at the moment. Everything else works.",
   search: "The product search is not answering at the moment. You can still write products yourself.",

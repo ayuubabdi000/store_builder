@@ -67,7 +67,7 @@ FAILURES = {
     "unexpected": ("Something went wrong on our side.", "Try again in a moment."),
     "worker_stopped": ("This work kept stopping before it finished.", "Try again in a moment."),
     "workflow_changed": (
-        "Store Builder was updated while this was waiting, so it could not continue.",
+        "Upstoro was updated while this was waiting, so it could not continue.",
         "Start it again.",
     ),
     "brief_changed": (
@@ -83,7 +83,7 @@ FAILURES = {
         "Your work is saved. Try again in a few minutes.",
     ),
     "model_access": (
-        "The AI service did not let Store Builder in.",
+        "The AI service did not let Upstoro in.",
         "Check the address, key, and remaining allowance of the AI service, then try again.",
     ),
     "model_refused": (
@@ -99,7 +99,7 @@ FAILURES = {
         "Your work is saved. Try again in a few minutes, or use samples.",
     ),
     "search_access": (
-        "The product search service did not let Store Builder in.",
+        "The product search service did not let Upstoro in.",
         "Check the search service's key, then try again.",
     ),
     "search_credits": (
@@ -118,12 +118,36 @@ FAILURES = {
         "Pictures are not available right now.",
         "Your store can still go ahead with placeholders.",
     ),
+    "seeing_off": (
+        "Suggestions from photos are not available right now.",
+        "Type the names yourself. Everything else works.",
+    ),
+    "photos_not_shared": (
+        "Your photos are not shown to an AI.",
+        "Allow it on the page “Your products”, or type the names yourself.",
+    ),
+    "seeing_unavailable": (
+        "The AI that looks at photos is off or too busy.",
+        "Try again in a few minutes, or type the names yourself.",
+    ),
+    "seeing_access": (
+        "The AI that looks at photos did not let Upstoro in.",
+        "Type the names yourself for now. The person who runs Upstoro can repair this.",
+    ),
+    "seeing_used_up": (
+        "Today's looks at photos are used up, for all stores together.",
+        "Try again after midnight UTC, or type the names yourself.",
+    ),
+    "seeing_refused": (
+        "The AI would not look at these photos.",
+        "Type the names yourself.",
+    ),
     "image_unavailable": (
         "The picture service is off or too busy.",
         "Try again in a few minutes. Your store can still go ahead with placeholders.",
     ),
     "image_access": (
-        "The picture service did not let Store Builder in.",
+        "The picture service did not let Upstoro in.",
         "Check the address and token of the picture service, then try again.",
     ),
     "image_refused": (
@@ -151,7 +175,7 @@ FAILURES = {
         "Approve your brand and your products, then try again.",
     ),
     "content_changed": (
-        "Your brand or products changed while Store Builder was working on your store.",
+        "Your brand or products changed while Upstoro was working on your store.",
         "Try again.",
     ),
     "sandbox_unavailable": (
@@ -167,7 +191,7 @@ FAILURES = {
         "Ask for it in other words, or for a smaller change.",
     ),
     "change_outdated": (
-        "Your store changed while Store Builder was working on this.",
+        "Your store changed while Upstoro was working on this.",
         "Nothing was lost. Ask for the change again.",
     ),
     "version_unusable": (
@@ -225,7 +249,7 @@ def job_running(job: Record | None) -> AppError:
     return AppError(
         409,
         "job_running",
-        "Store Builder is already working on this store.",
+        "Upstoro is already working on this store.",
         "Wait for the current work to finish, or cancel it, then try again.",
         work_saved=True,
         job_id=str(job["_id"]) if job else None,
@@ -268,6 +292,9 @@ async def enqueue(
         most = taken.amounts["pictures"] if taken else needs.pictures
         each = (store.allowance.prices or {}).get(ONE_PICTURE, 0) if store.allowance else 0
         job["input"] = {**job["input"], "pictures": most, "each": each}
+    if needs.photos:  # only what arrives is charged in the end
+        each = (store.allowance.prices or {}).get(kind, 0) if store.allowance else 0
+        job["input"] = {**job["input"], "photos": needs.photos, "each": each}
     if taken:
         job["reserved"] = {
             **{name: taken.amounts.get(name, 0) for name in COUNTED},
@@ -308,7 +335,7 @@ async def _price(store: StoreData, kind: str, needs: Needs, user_id: UUID) -> in
         if running := await unfinished_job(store):
             raise job_running(running)
         raise no_plan(helper=user_id != allowance.account_id)
-    price = price_of(kind, needs.pictures, allowance.prices)
+    price = price_of(kind, needs.photos or needs.pictures, allowance.prices)
     if price and price != allowance.agreed:
         if running := await unfinished_job(store):
             raise job_running(running)
@@ -564,6 +591,13 @@ class ClaimedJob:
                 "images": old.get("images", 0) + 1,
                 "image_seconds": round(old.get("image_seconds", 0) + seconds, 1),
             }
+            await self._change({"usage": usage})
+            self.usage = usage
+
+    async def add_photo(self) -> None:
+        """One suggestion for a photo has arrived. Only these are charged (012, FR-1121)."""
+        async with self._saving:
+            usage = {**self.usage, "photos": self.usage.get("photos", 0) + 1}
             await self._change({"usage": usage})
             self.usage = usage
 

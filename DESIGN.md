@@ -1,54 +1,54 @@
 ---
-name: Store Builder
+name: Upstoro
 description: A calm workspace in which people without technical knowledge make and run an online store.
 colors:
-  canvas: "light-dark(#fbfcfd, #0b0e13)"
-  sidebar: "light-dark(#f6f7f9, #0a0d13)"
-  surface: "light-dark(#ffffff, #111721)"
-  subtle: "light-dark(#f1f4f7, #151c26)"
-  tint: "light-dark(#e9f4f2, #102329)"
-  line: "light-dark(#e3e7ec, #232b37)"
-  field: "light-dark(#7c8794, #5d6b7d)"
-  ink: "light-dark(#10151c, #e9edf3)"
-  second: "light-dark(#3b4552, #c6cdd8)"
-  body: "light-dark(#4e5865, #a6aebb)"
-  muted: "light-dark(#66707c, #8b95a3)"
-  link: "light-dark(#15748f, #63a8d8)"
-  bad: "light-dark(#b4232b, #f19399)"
-  warn: "light-dark(#8a5a12, #e8be72)"
-  danger: "#b4232b"
-  on-accent: "#ffffff"
-  accent-a: "#1f66c7"
-  accent-b: "#12758f"
-  accent-c: "#0f7a70"
-  deep-b: "#146a72"
-  focus: "#2c7be5"
+  canvas: "light-dark(#fff7ed, #16110d)"
+  sidebar: "light-dark(#fff1e2, #120e0a)"
+  surface: "light-dark(#ffffff, #201913)"
+  subtle: "light-dark(#fbf0e4, #2a211a)"
+  tint: "light-dark(#ffedd5, #3a2712)"
+  line: "light-dark(#eedfcf, #3a2e24)"
+  field: "light-dark(#8f7d6c, #7d6b5b)"
+  ink: "light-dark(#292018, #fff3e6)"
+  second: "light-dark(#463a2f, #e0d1c2)"
+  body: "light-dark(#5c4f43, #bfae9e)"
+  muted: "light-dark(#6f6053, #a39283)"
+  link: "light-dark(#b93c09, #fdba74)"
+  bad: "light-dark(#a5123f, #f5a3b5)"
+  warn: "light-dark(#735400, #e8cf72)"
+  danger: "#a5123f"
+  on-accent: "#fff7ed"
+  accent: "#f97316"
+  on-button: "#292018"
+  deep: "#292018"
+  deep-b: "#3a2b1d"
+  focus: "#ea580c"
 typography:
   display:
-    fontFamily: "Geist, system-ui, sans-serif"
+    fontFamily: "Source Serif 4, system-ui, sans-serif"
     fontSize: "clamp(2.25rem, 7vw, 3.75rem)"
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "-0.035em"
   headline:
-    fontFamily: "Geist, system-ui, sans-serif"
+    fontFamily: "Source Serif 4, system-ui, sans-serif"
     fontSize: "1.75rem"
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "-0.02em"
   title:
-    fontFamily: "Geist, system-ui, sans-serif"
+    fontFamily: "Source Serif 4, system-ui, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "-0.02em"
   body:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "DM Sans, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "DM Sans, system-ui, sans-serif"
     fontSize: "0.9375rem"
     fontWeight: 500
 rounded:
@@ -58,7 +58,8 @@ rounded:
   xl: "18px"
 components:
   button-primary:
-    textColor: "{colors.on-accent}"
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-button}"
     rounded: "{rounded.m}"
     padding: "0.5rem 1.25rem"
     height: "2.75rem"
@@ -89,13 +90,13 @@ components:
     padding: "0.125rem 0.625rem"
 ---
 
-# Design System: Store Builder
+# Design System: Upstoro
 
-Read from `apps/workspace/src/app/tokens.css` and `globals.css` on 2026-12-30. It describes the workspace only. Each store in `storefront/` takes its colors and font from its own brand.
+Read from `apps/workspace/src/app/tokens.css` and `globals.css` on 2027-01-02. It describes the workspace only. Each store in `storefront/` takes its colors and font from its own brand.
 
 ## Overview
 
-A light, calm workspace for people who are not experts. Cool white surfaces, thin lines, soft shadows, and one blue-to-green color for what matters most. Every color has a light and a dark value, and the device decides until somebody chooses.
+A light, calm workspace for people who are not experts. Warm white surfaces, thin lines, soft shadows, and one orange for what matters most. Every color has a light and a dark value, and the device decides until somebody chooses.
 
 A named guiding picture ("north star") does not exist in the project, and none was invented here.
 
@@ -107,12 +108,12 @@ A named guiding picture ("north star") does not exist in the project, and none w
 
 ## Colors
 
-Cool neutrals with one blue-green family.
+Warm neutrals with one orange family and one dark brown. They are the brand's: `brand/identity/colors.md`.
 
 ### Primary
-- **Accent gradient** (120deg, #1f66c7 to #12758f at 55% to #0f7a70): the main button. Dark enough for white text.
-- **Deep teal** (#146a72): the sales box and the side of the brief. The front page and account pages use the deep gradient (#17528d, #146a72, #0f6e5a).
-- **Link** (light #15748f, dark #63a8d8): links, and what is chosen, together with the tint.
+- **Accent** (#f97316): the main button, always with dark words (#292018). White words on it cannot be read well.
+- **Deep** (#292018, #3a2b1d): the front page, account pages, the sales box, and the side of the brief, with light words.
+- **Link** (light #b93c09, dark #fdba74): links, and what is chosen, together with the tint.
 
 ### Neutral
 - **Canvas, Sidebar, Surface, Subtle**: page, menu, cards, and quiet fills.
@@ -128,7 +129,7 @@ Cool neutrals with one blue-green family.
 
 ## Typography
 
-**Display Font:** Geist. **Body Font:** Inter. Both are served from the site itself.
+**Display Font:** Source Serif 4. **Body Font:** DM Sans. Both are served from the site itself.
 
 ### Hierarchy
 - **Display** (600, clamp(2.25rem, 7vw, 3.75rem)): only the front page and the box for an idea.
@@ -157,7 +158,7 @@ Corners: 8px for labels, 10px for buttons and fields, 12px for cards, 18px for l
 
 ## Components
 
-- **Button, main**: gradient, white text, 44 pixels high. One for each part of a page. Hover is a little brighter.
+- **Button, main**: orange, dark text, 44 pixels high. One for each part of a page. Hover is a little brighter.
 - **Button, quiet**: white with a thin line. For everything beside the main step.
 - **Button, danger**: solid red for the last step, and red text on white for opening the question.
 - **Disabled button**: dashed line on a quiet fill.

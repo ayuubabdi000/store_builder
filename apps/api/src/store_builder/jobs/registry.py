@@ -7,7 +7,7 @@ from store_builder.agents.graph import (
     CREATE_SAMPLES,
     CREATE_STORE,
 )
-from store_builder.commerce.provisioning import BUILD_STORE, UPDATE_STORE
+from store_builder.commerce.provisioning import BUILD_STORE, MAKE_OWN_STORE, UPDATE_STORE
 from store_builder.deployments.service import PUBLISH_STORE
 from store_builder.images.jobs import (
     CHANGE_IMAGE,
@@ -17,6 +17,7 @@ from store_builder.images.jobs import (
 )
 from store_builder.jobs.kinds import JobKind
 from store_builder.marketplace.jobs import ADD_PRODUCT, SEARCH_PRODUCTS
+from store_builder.own.suggesting import SUGGEST_FROM_PHOTOS
 
 KINDS: dict[str, JobKind] = {
     "create_store": CREATE_STORE,
@@ -31,6 +32,8 @@ KINDS: dict[str, JobKind] = {
     "use_supplier_photo": USE_SUPPLIER_PHOTO,
     "build_store": BUILD_STORE,
     "update_store": UPDATE_STORE,
+    "make_own_store": MAKE_OWN_STORE,
+    "suggest_from_photos": SUGGEST_FROM_PHOTOS,
     "edit_store": EDIT_STORE,
     "publish_store": PUBLISH_STORE,
 }

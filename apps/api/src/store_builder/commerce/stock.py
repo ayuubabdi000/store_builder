@@ -42,6 +42,22 @@ def enough(pieces: Pieces, product_id: UUID, variant_id: UUID | None, wanted: in
     return left is None or left >= wanted
 
 
+async def levels(store: StoreData) -> list[tuple[Record, list[tuple[UUID | None, int]]]]:
+    """Each product of which something is low or sold out, with these versions and their pieces."""
+    pieces = await pieces_of(store)
+    if not pieces:
+        return []
+    found = []
+    products = await store.find(
+        "products", {"status": "approved"}, sort=[("position", 1)], limit=100
+    )
+    for one in products:
+        few = [(v, n) for v in lines_of(one) if (n := pieces.get((one["_id"], v))) is not None]
+        if few := [(v, n) for v, n in few if level_of(n) in ("low", "sold_out")]:
+            found.append((one, few))
+    return found
+
+
 async def running_out(store: StoreData) -> tuple[int, int]:
     """How many products are sold out, or almost, in at least one version."""
     pieces = await pieces_of(store)

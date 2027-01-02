@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Inter } from "next/font/google";
+import { DM_Sans, Source_Serif_4 } from "next/font/google";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { LegalLinks } from "@/components/LegalLinks";
@@ -8,11 +8,11 @@ import "./tokens.css";
 import "./globals.css";
 
 // Downloaded once during the build, and then served from this site.
-const display = Geist({ subsets: ["latin"], variable: "--font-display" });
-const text = Inter({ subsets: ["latin"], variable: "--font-text" });
+const display = Source_Serif_4({ subsets: ["latin"], variable: "--font-display" });
+const text = DM_Sans({ subsets: ["latin"], variable: "--font-text" });
 
 export const metadata: Metadata = {
-  title: { default: "Store Builder", template: "%s · Store Builder" },
+  title: { default: "Upstoro", template: "%s · Upstoro" },
   description: "Turn a business idea into an online store.",
 };
 

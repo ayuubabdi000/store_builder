@@ -33,7 +33,7 @@
 |------|------|------|
 | Say yes to the specification, and to the change of the rules | | ✅ |
 | Say yes to the tests of "Owners pay you" (T720) | | ✅ |
-| 🙋 Lawyer and accountant: cryptocurrency, tax, refunds | Before real money. Can begin today. | |
+| 🙋 Accountant: cryptocurrency, tax, refunds | Before real money. Can begin today. | |
 | 🙋 Account, wallet, and test key at ChainPayments | After part 2 | |
 | 🙋 One small real payment | At the very end | |
 

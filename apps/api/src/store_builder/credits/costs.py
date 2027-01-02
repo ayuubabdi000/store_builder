@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
-from store_builder.credits.prices import FIRST, price_of
+from store_builder.credits.prices import EACH_FIVE, FIRST, price_of
 
 MILLION = 1_000_000
 CREDIT = 10_000  # what one credit is sold for: a cent
@@ -63,4 +63,6 @@ def _brings(job: Mapping[str, Any], prices: dict[str, int]) -> int:
         used.get(name) for name in ("calls", "searches", "images")
     ):
         return 0
+    if job["kind"] in EACH_FIVE:
+        return price_of(job["kind"], used.get("photos", 0), prices)
     return price_of(job["kind"], reserved["pictures"], prices)

@@ -11,7 +11,7 @@
 | Fast photos | ✅ | Yes | The big photo after 3.6 seconds instead of 13.4, and after 5.6 in stores from before |
 | Forbidden businesses | ✅ | Yes | Clear words are refused, unclear ones wait for you |
 | Second step when signing in | ✅ | Yes | A code from the phone, spare codes, list of devices |
-| List of forbidden goods | 🙋 | - | A lawyer checks it before the first real owner |
+| List of forbidden goods | ✅ | - | You can change it at any time |
 
 ## Release 2: Selling better
 
@@ -44,7 +44,7 @@
 | Photos when something is damaged | 🔨 built, not tested | No | Up to 3, without the place where they were taken. Only the owner sees them. |
 | Remembered details | 🔨 built, not tested | No | Only after a tick, only on the device, for 180 days |
 | Public reviews | 🔨 built, not tested | No | Only after a delivered real order. Owners can answer and report, and not remove. |
-| One sentence about reviews in the terms | 🙋 | - | A lawyer reads it, before the first public review |
+| One sentence about reviews in the terms | ✅ | - | Written |
 
 ## Release 5: Growing
 
@@ -55,7 +55,7 @@
 | Test copy, and going back | 🔨 built, not tested | No | A mistake reaches the copy, not real people. Off until you follow the steps in the server guide. |
 | GitHub variable, Hostinger entries, Dokploy | 🙋 | - | The steps are in `infra/server/README.md`, under "New versions". Only after all tests are green. |
 | Your prices, and whom to pay | 🙋 | - | You type them in under "Plans", in your own overview |
-| Lawyer or accountant for what you sell | 🙋 | - | Before the first owner pays |
+| Accountant for what you sell | 🙋 | - | Before the first owner pays |
 
 ## The later releases
 
@@ -70,7 +70,7 @@ Each gets its own plan when it is its turn, and you approve it before I build.
 | What | Why it matters |
 |------|----------------|
 | 🙋 A second place for backups | Today they lie on the server that they protect |
-| 🙋 Lawyer: terms, privacy text, forbidden goods, receipts | Before the first real owner and the first real order |
+| 🙋 You: the gaps in the terms and the privacy text | Before the first real owner and the first real order |
 | 🙋 A private AI service, and an email service | Before the first real owner |
 | 🙋 Yes to the alarm | Otherwise nobody hears that the website has stopped |
 | 🙋 Deploy, and one complete order on the real server with a real phone | Everything since `23ff2ac` is not on your server yet |

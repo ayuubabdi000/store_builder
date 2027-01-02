@@ -29,11 +29,16 @@ class RealProvider(RuntimeError):
     """A test tried to reach the hosting provider, where servers cost real money (NFR-904)."""
 
 
+# Servers cost real money, photos and pictures use up a real daily amount, and emails reach people.
+REAL = ("hostinger.com", "cloudflare.com", "lettr.com")
+
+
 def _never_the_real_provider(transport: Any, name: str) -> None:
     real = getattr(transport, name)
 
     def guarded(self: Any, request: httpx.Request) -> Any:
-        if request.url.host == "hostinger.com" or request.url.host.endswith(".hostinger.com"):
+        host = request.url.host
+        if any(host == one or host.endswith(f".{one}") for one in REAL):
             raise RealProvider(request.url.host)
         return real(self, request)
 

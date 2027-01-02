@@ -1,12 +1,12 @@
 "use client";
 
 import { ask } from "@/lib/ask";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { AddPhotos } from "@/components/AddPhotos";
 import { Price, usePrice } from "@/components/Prices";
 import type { ApiError, ImagePlace } from "@/lib/api";
 import { Picture } from "./Picture";
 
-const MOST_MORE = 4; // after the one in use
 
 type Props = {
   path: string;
@@ -14,12 +14,14 @@ type Props = {
   busy: boolean;
   canMake: boolean;
   canCopy: boolean;
+  ready: boolean; // the AI needs a brand
+  own: Omit<ComponentProps<typeof AddPhotos>, "products">;
   act: (method: string, target: string, body?: unknown, price?: number) => Promise<ApiError | null>;
   close: () => void;
 };
 
 /** The picture in use beside the new draft, and everything the owner can do with them. */
-export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }: Props) {
+export function PlaceEditor({ path, place, busy, canMake, canCopy, ready, own, act, close }: Props) {
   const price = usePrice();
   const [request, setRequest] = useState("");
   const [problem, setProblem] = useState("");
@@ -107,7 +109,13 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }:
         )}
       </div>
 
-      <section className="card" aria-label="Make a picture">
+      {product && (
+        <section className="card" aria-label="Your own photos">
+          <AddPhotos {...own} products={[{ id: place.product_id!, name: place.label, number: null }]} />
+        </section>
+      )}
+
+      {ready && <section className="card" aria-label="Make a picture">
         <div className="field">
           <label htmlFor="request">
             {latest ? "Describe the change" : "Describe the picture, if you like"}
@@ -116,7 +124,7 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }:
             {latest
               ? `This changes the ${draft ? "draft" : "picture in use"} and gives you a new draft. ` +
                 "You can also start over with a completely new picture."
-              : "Leave this empty to let Store Builder decide."}
+              : "Leave this empty to let Upstoro decide."}
           </p>
           <textarea
             id="request"
@@ -159,7 +167,7 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }:
             </button>
           )}
         </div>
-      </section>
+      </section>}
 
       {earlier.length > 0 && (
         <section aria-labelledby="earlier">
@@ -167,7 +175,7 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }:
           {product && (
             <p>
               {current
-                ? "Your product can show up to 5 pictures. The one in use comes first. Choose here which others shoppers see too."
+                ? "Your product can show as many pictures as you like. The one in use comes first. Choose here which others shoppers see too."
                 : "Choose a picture for “In use” first. Then your product can show others too."}
             </p>
           )}
@@ -189,7 +197,7 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, act, close }:
                     <button
                       type="button"
                       className="quiet"
-                      disabled={busy || (!more.includes(image.id) && more.length >= MOST_MORE)}
+                      disabled={busy}
                       onClick={() =>
                         show(more.includes(image.id) ? more.filter((one) => one !== image.id) : [...more, image.id])
                       }

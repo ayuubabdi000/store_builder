@@ -1,6 +1,7 @@
 /** Uses a page with only the keyboard. */
 
 import { expect, type Locator, type Page } from "@playwright/test";
+import { problems } from "./check";
 
 /** Moves with the Tab key until this has the focus, and expects to see where the focus is. */
 export async function reach(page: Page, target: Locator) {

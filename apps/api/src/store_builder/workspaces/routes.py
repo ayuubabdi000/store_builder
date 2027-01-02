@@ -1,7 +1,7 @@
 """Workspace routes."""
 
 import logging
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
@@ -26,6 +26,7 @@ class NewWorkspace(BaseModel):
         BeforeValidator(lambda value: clean_line(value) if isinstance(value, str) else value),
         Field(min_length=1, max_length=80),
     ] = service.NO_NAME
+    way: Literal["own", "idea"] = "idea"  # whether this owner sells already (012)
 
 
 @router.get("")
@@ -42,13 +43,13 @@ async def create(
             403,
             "helper_only",
             "Your account is only for helping.",
-            "For a store of your own, ask the person who runs Store Builder.",
+            "For a store of your own, ask the person who runs Upstoro.",
         )
     leaving: LeavingData = request.app.state.leaving
     if await leaving.waiting(user.id):
         raise being_deleted()
     workspace = await service.create_workspace(
-        accounts, user.id, body.name, await allowance(request, user)
+        accounts, user.id, body.name, await allowance(request, user), body.way
     )
     logger.info("workspace created", extra={"user_id": user.id, "workspace_id": workspace.id})
     return workspace

@@ -5,15 +5,23 @@ import { ProductPicture } from "@/components/Picture";
 import { picturesOf, type Product } from "@/lib/catalog";
 import { t } from "@/lib/text";
 
+const STEP = 12; // pictures that are on the page at first, and that come with each look further
+
 /** All pictures of a product. They move by touch, and a press enlarges them. */
 export function Gallery({ product }: { product: Product }) {
   const pictures = picturesOf(product);
   const [shown, setShown] = useState(0);
+  const [there, setThere] = useState(STEP);
   const strip = useRef<HTMLDivElement>(null);
   const large = useRef<HTMLDialogElement>(null);
+  const small = useRef<HTMLDivElement>(null);
   const last = useRef(0);
   useEffect(() => {
     last.current = shown;
+    // The small one of this picture stays in sight, without moving the page itself.
+    const row = small.current;
+    const one = row?.children[shown];
+    if (row && one instanceof HTMLElement) row.scrollTo({ left: one.offsetLeft - row.offsetLeft - (row.clientWidth - one.clientWidth) / 2 });
   }, [shown]);
   useEffect(() => {
     // A phone that is turned keeps its picture.
@@ -33,15 +41,22 @@ export function Gallery({ product }: { product: Product }) {
     list?.scrollTo({ left: index * list.clientWidth });
   }
 
+  function seen(index: number) {
+    setShown(index);
+    if (index > there - 3) setThere(there + STEP); // before somebody comes to the end
+  }
+
   const here = pictures[shown] ?? first;
+  const ready = pictures.slice(0, there);
+  const left = pictures.length - ready.length;
   return (
     <div className="gallery">
       <div
         className="strip"
         ref={strip}
-        onScroll={({ currentTarget: list }) => setShown(Math.round(list.scrollLeft / Math.max(1, list.clientWidth)))}
+        onScroll={({ currentTarget: list }) => seen(Math.round(list.scrollLeft / Math.max(1, list.clientWidth)))}
       >
-        {pictures.map((image, index) => (
+        {ready.map((image, index) => (
           <button
             key={image.ref}
             type="button"
@@ -54,8 +69,8 @@ export function Gallery({ product }: { product: Product }) {
         ))}
       </div>
       {pictures.length > 1 && (
-        <div className="thumbs" role="group" aria-label={t.pictures}>
-          {pictures.map((image, index) => (
+        <div className="thumbs" ref={small} role="group" aria-label={t.pictures}>
+          {ready.map((image, index) => (
             <button
               key={image.ref}
               type="button"
@@ -66,6 +81,11 @@ export function Gallery({ product }: { product: Product }) {
               <ProductPicture product={{ image }} place="tiny" named later />
             </button>
           ))}
+          {left > 0 && (
+            <button type="button" className="rest" aria-label={t.morePictures(Math.min(STEP, left))} onClick={() => setThere(there + STEP)}>
+              +{left}
+            </button>
+          )}
         </div>
       )}
       <dialog className="large" ref={large} aria-label={here.alt} onClick={() => large.current?.close()}>

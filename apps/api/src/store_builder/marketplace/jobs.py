@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 from store_builder.agents.product import add_found_product
-from store_builder.commerce.products import confirmed_plan
+from store_builder.commerce.products import currency_of
 from store_builder.core.database import Change, StoreData
 from store_builder.jobs.kinds import JobKind
 from store_builder.jobs.queue import ClaimedJob, JobFailed
@@ -19,7 +19,7 @@ LINK_WORKS = timedelta(minutes=15)
 
 
 async def _check(store: StoreData) -> None:
-    await confirmed_plan(store)
+    await currency_of(store)
 
 
 async def _search(job: ClaimedJob) -> None:

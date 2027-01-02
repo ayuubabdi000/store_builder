@@ -1,20 +1,21 @@
-/** Text kept in this browser tab until the server has it. It survives a reload. */
+/** What was typed and chosen, until the server has it. It survives a reload. */
 
-import type { Brief, BriefContent } from "@/lib/api";
+import type { Brief, BriefContent, OwnBusiness } from "@/lib/api";
 
-function kept<T>(key: string) {
+/** In this browser tab only, unless `storage` says something else. */
+function kept<T>(key: string, storage = () => sessionStorage) {
   return {
     read(): T | null {
       try {
-        return JSON.parse(sessionStorage.getItem(key) ?? "null") as T | null;
+        return JSON.parse(storage().getItem(key) ?? "null") as T | null;
       } catch {
         return null;
       }
     },
     write(value: T | null) {
       try {
-        if (value === null) sessionStorage.removeItem(key);
-        else sessionStorage.setItem(key, JSON.stringify(value));
+        if (value === null) storage().removeItem(key);
+        else storage().setItem(key, JSON.stringify(value));
       } catch {
         // Storage can be turned off. Normal saving still works.
       }
@@ -23,11 +24,18 @@ function kept<T>(key: string) {
 }
 
 export const ideaBeforeSignIn = kept<string>("idea");
+/** Only this one word, and in all tabs: the link that finishes signing up opens a new one. */
+export const wayBeforeSignIn = kept<"own">("way", () => localStorage);
 
 export const unsavedBrief = {
   read: (path: string) => kept<Partial<BriefContent>>(`unsaved:${path}`).read(),
   write: (path: string, content: Partial<BriefContent> | null) =>
     kept<Partial<BriefContent>>(`unsaved:${path}`).write(content),
+};
+
+export const unsavedBusiness = {
+  read: (path: string) => kept<OwnBusiness>(`business:${path}`).read(),
+  write: (path: string, said: OwnBusiness | null) => kept<OwnBusiness>(`business:${path}`).write(said),
 };
 
 /** The newest copy that the server has confirmed. A page can be older, if it was prepared just before the save. */

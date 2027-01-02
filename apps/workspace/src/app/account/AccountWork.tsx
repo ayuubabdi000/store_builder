@@ -79,6 +79,14 @@ export function AccountWork({ account, language, deleteDay, secondStep, creditsO
           </span>
         </h2>
         <p><strong className="address">{account.email}</strong></p>
+        {account.silent && (
+          <div className="notice">
+            <p>{t.silent}</p>
+            <div className="actions">
+              <button type="button" className="quiet" disabled={busy} onClick={() => press("POST", "/account/address-works", () => router.refresh())}>{t.silentWorks}</button>
+            </div>
+          </div>
+        )}
         {!account.confirmed && <ConfirmAddress language={language} mail={account.mail} creditsOn={creditsOn} />}
         {account.mail &&
           part("email", t.changeEmail, (cancel) => (

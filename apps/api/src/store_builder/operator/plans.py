@@ -29,10 +29,17 @@ class PlanBody(Strict):
     searches: Whole
     pictures: Whole
     credits: Annotated[int, Field(ge=1, le=100_000)] | None = None  # for each month (008)
+    reserved: Annotated[int, Field(ge=0, le=100)] = 0  # stores with reserved power (015)
     # There is no free plan (FR-707 of 008).
     price_minor: Annotated[int, Field(ge=1, le=100_000_000)]
     currency: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
     months: Annotated[int, Field(ge=1, le=12)]
+
+    @model_validator(mode="after")
+    def fits(self) -> Self:
+        if self.reserved > self.online:
+            raise ValueError("Only a store that is online can have reserved power.")
+        return self
 
     def record(self) -> Record:
         given: dict[str, Any] = self.model_dump(
@@ -40,7 +47,8 @@ class PlanBody(Strict):
         )
         given["limits"] = {name: getattr(self, name) for name in NORMAL}
         given["free"] = False  # the version before asks for it
-        return given | ({"credits": self.credits} if self.credits else {})
+        more = {"credits": self.credits, "reserved": self.reserved}
+        return given | {name: count for name, count in more.items() if count}
 
 
 class HowToPay(Strict):

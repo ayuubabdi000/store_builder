@@ -18,6 +18,8 @@ type Props = {
     admin: boolean;
     steps: StoreSteps["steps"] | null;
     helps: WorkspaceListItem["helps"];
+    /** The owner sold already, so the menu has other steps. */
+    own: boolean;
   } | null;
   /** On a page that is neither a store nor the list of stores. */
   elsewhere?: boolean;
@@ -53,7 +55,7 @@ export function Menu({ user, stores, open, elsewhere, help, chosen }: Props) {
         <nav aria-label={open.admin || open.helps ? "Admin" : "Steps"}>
           <span className="over">{open.name}</span>
           <ol>
-            {pagesFor(open.helps, open.admin, published).map(({ id, name, page, icon }) => {
+            {pagesFor(open.helps, open.admin, published, open.own).map(({ id, name, page, icon }) => {
               const step = open.steps?.find((one) => one.id === id);
               const count = step?.count != null ? COUNTED[step.id]?.(step.count) : undefined;
               const state = step?.state ?? "open";
@@ -83,7 +85,7 @@ export function Menu({ user, stores, open, elsewhere, help, chosen }: Props) {
         </nav>
       )}
       {open?.admin && !open.helps && (
-        <Link href={`/workspaces/${open.id}/preview`} className="pill light" prefetch={false} onClick={chosen}>
+        <Link href={`/workspaces/${open.id}/${open.own ? "own/look" : "preview"}`} className="pill light" prefetch={false} onClick={chosen}>
           <Icon name="change" /> Edit your store
         </Link>
       )}

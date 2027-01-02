@@ -16,6 +16,7 @@ from store_builder.commerce.order_routes import count_steps
 from store_builder.commerce.order_states import in_state
 from store_builder.commerce.products import view_catalog
 from store_builder.commerce.provisioning import approvals_needed, offers_update
+from store_builder.commerce.selling import ways
 from store_builder.commerce.stock import running_out
 from store_builder.core.database import CreditData, Record, StoreData
 from store_builder.deployments.service import DEPLOYMENTS
@@ -35,6 +36,7 @@ StepId = Literal[
     "publish",
     "orders",
     "stock",
+    "selling",
 ]
 State = Literal["done", "waiting", "open", "locked"]
 
@@ -58,12 +60,14 @@ async def read(workspace: Workspace, request: Request) -> StepsView:
     by_hand = await credits.prices(datetime.now(UTC)) is not None
     brand = await latest_brand(store)
     out, _ = await running_out(store)
+    own = (await store.about()).get("way") == "own"
     return StepsView(
         name=brand["name"] if brand else workspace.record["name"],
         steps=[
-            *await _plans(store, brand, by_hand),
+            *await _plans(store, brand, by_hand or own, own),
             *await _store(store),
             Step(id="stock", state=_waiting(out > 0, "open"), count=out or None),
+            *([await _selling(store)] if own else []),
         ],
     )
 
@@ -72,7 +76,7 @@ def _waiting(waiting: bool, otherwise: State = "done") -> State:
     return "waiting" if waiting else otherwise
 
 
-async def _plans(store: StoreData, brand: Record | None, by_hand: bool) -> list[Step]:
+async def _plans(store: StoreData, brand: Record | None, by_hand: bool, own: bool) -> list[Step]:
     """The steps before there is a store."""
     brief = await store.find_one("briefs", {}) or {}
     submitted = bool(brief.get("submitted_at"))
@@ -82,13 +86,16 @@ async def _plans(store: StoreData, brand: Record | None, by_hand: bool) -> list[
 
     plan: State = _waiting(not confirmed)
     if not submitted and not brief.get("summary"):
-        plan = "locked"
+        plan = "open" if own else "locked"  # whoever sells already needs none, but can have one
     look: State = _waiting(brand is None or brand["status"] != "approved")
-    if not confirmed and brand is None:
+    if not confirmed and brand is None and not own:
         look = "locked"
     products: State = _waiting(not catalog.approved)
     if not confirmed and not catalog.products:
         products = "open" if by_hand else "locked"
+    photos = await store.find_one("photo_drafts", {}) is not None
+    if (own and (photos or not catalog.approved)) or (photos and confirmed):
+        products = "waiting"  # photos without a name or price, or nothing to sell yet
     pictures: State = _waiting(drafts > 0, "open") if brand else "locked"
     return [
         Step(id="brief", state=_waiting(not submitted)),
@@ -97,6 +104,13 @@ async def _plans(store: StoreData, brand: Record | None, by_hand: bool) -> list[
         Step(id="products", state=products, count=len(catalog.questions) or None),
         Step(id="pictures", state=pictures, count=drafts or None),
     ]
+
+
+async def _selling(store: StoreData) -> Step:
+    """Only in the menu of owners who sell already. It can be done later, so nothing waits (012)."""
+    selling = await ways(store)
+    complete = selling["methods"] and (selling["areas"] or selling["collect"]["on"])
+    return Step(id="selling", state="done" if complete else "open")
 
 
 async def _store(store: StoreData) -> list[Step]:

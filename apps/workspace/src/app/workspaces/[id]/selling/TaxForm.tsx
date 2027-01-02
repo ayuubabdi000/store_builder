@@ -8,7 +8,7 @@ import { fromMoment } from "../TimeFields";
 
 const shown = (rate: number) => String(rate / 100);
 
-/** What the owner says about tax. Store Builder suggests no rate. */
+/** What the owner says about tax. Upstoro suggests no rate. */
 export function TaxForm({ path, selling }: { path: string; selling: Selling }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);

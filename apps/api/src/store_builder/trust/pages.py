@@ -1,4 +1,4 @@
-"""The pages of a store that Store Builder answers itself, below /-/ (contracts/public-pages.md).
+"""The pages of a store that Upstoro answers itself, below /-/ (contracts/public-pages.md).
 
 The store's own code never sees them. They need no JavaScript, and load nothing.
 """
@@ -55,11 +55,11 @@ WORDS: dict[Language, dict[str, Any]] = {
         "phone": "Phone",
         "whatsapp": "WhatsApp",
         "missing": "The owner of this store has not said yet who they are.",
-        "own": "This store belongs to its owner, and not to Store Builder. Store Builder takes no "
+        "own": "This store belongs to its owner, and not to Upstoro. Upstoro takes no "
         "part in anything that you agree on with the owner.",
         "test": "Orders in this store are only tests. Nobody pays, and nothing is sent.",
-        "real": "You pay the owner directly. Store Builder never receives your money.",
-        "report_text": "Tell the people who run Store Builder what is wrong. The owner of the "
+        "real": "You pay the owner directly. Upstoro never receives your money.",
+        "report_text": "Tell the people who run Upstoro what is wrong. The owner of the "
         "store does not see who wrote.",
         "reason": "What is wrong?",
         "reasons": ("Fraud", "Forbidden goods", "Copied brand or pictures", "Harmful or hateful",
@@ -79,15 +79,17 @@ WORDS: dict[Language, dict[str, Any]] = {
              "the products. If you use the cart: what is in it, for up to 7 days. If you report "
              "the store: what you write."),
             ("Why", "So that the owner of the store can see the order. A report is read by the "
-             "people who run Store Builder."),
+             "people who run Upstoro."),
             ("Who sees it", "The owner of this store: {owner}, and people who help the "
-             "owner with orders. Store Builder keeps it for them. "
+             "owner with orders. Upstoro keeps it for them. "
              "It is not sold, and not used for advertising."),
             ("How long", "Your name and email address are deleted after 30 days, and up to 14 "
              "days later from safety copies. The order stays without them."),
             ("Your rights", "You can ask the owner for a copy, for a correction, or to delete "
              "your name and email address at once. Use the address on the contact page."),
-            ("Cookies", "One cookie, which remembers your cart. Nobody follows you."),
+            ("Cookies", "One cookie, which remembers your cart. If very many people come at the "
+             "same time, a second one remembers for 15 minutes that you have waited already. "
+             "Nobody follows you."),
             ("Counting visits", "The owner sees how many people came each day, and which products "
              "were opened. For one day we recognize a device, and at midnight we forget how. "
              "Internet addresses are not saved for this, and nobody is followed."),
@@ -100,9 +102,9 @@ WORDS: dict[Language, dict[str, Any]] = {
              "the place where you took them. If you use the cart: what is in it, for up to 7 days. "
              "If you report the store: what you write. Never a card number, a PIN, or a code."),
             ("Why", "So that the owner of the store can find your payment, deliver your order, and "
-             "reach you about it. A report is read by the people who run Store Builder."),
+             "reach you about it. A report is read by the people who run Upstoro."),
             ("Who sees it", "The owner of this store: {owner}, and people who help the "
-             "owner with orders. Store Builder keeps it for them. "
+             "owner with orders. Upstoro keeps it for them. "
              "It is not sold, not used for advertising, and never given to an AI. Everybody who "
              "has the private address of your order sees its products and steps, but not your full "
              "name, phone number, or address."),
@@ -114,9 +116,10 @@ WORDS: dict[Language, dict[str, Any]] = {
             ("Reviews", "If you write one, everybody reads your stars, your words, and the month, "
              "but "
              "not your name. You can remove it at any time on the page of your order."),
-            ("Cookies", "One remembers your cart for 7 days. One remembers "
+            ("Cookies", "One remembers your cart for 7 days. If very many people come at the same "
+             "time, one remembers for 15 minutes that you have waited already. One remembers "
              "which orders were placed on this device, for up to 180 days, and you can empty it "
-             "under \"My orders\". A third one remembers your name, number, and address, but only "
+             "under \"My orders\". Another one remembers your name, number, and address, but only "
              "if "
              "you tick the box for it, and only on your device. No program of the store can read "
              "them. Nobody follows you."),
@@ -136,13 +139,13 @@ WORDS: dict[Language, dict[str, Any]] = {
         "phone": "Telefoon",
         "whatsapp": "WhatsApp",
         "missing": "Milkiilaha dukaankani weli ma sheegin cidda uu yahay.",
-        "own": "Dukaankan waxaa leh milkiilihiisa, ma aha Store Builder. Store Builder kuma jiro "
+        "own": "Dukaankan waxaa leh milkiilihiisa, ma aha Upstoro. Upstoro kuma jiro "
         "waxa aad milkiilaha kula heshiiso.",
         "test": "Dalabyada dukaankani waa tijaabo keliya. Cidna lacag ma bixiso, waxbana lama "
         "diro.",
-        "real": "Lacagta waxaad si toos ah u siinaysaa milkiilaha. Store Builder weligeed "
+        "real": "Lacagta waxaad si toos ah u siinaysaa milkiilaha. Upstoro weligeed "
         "lacagtaada ma hesho.",
-        "report_text": "U sheeg dadka maamula Store Builder waxa khaldan. Milkiilaha dukaanku ma "
+        "report_text": "U sheeg dadka maamula Upstoro waxa khaldan. Milkiilaha dukaanku ma "
         "arko cidda qortay.",
         "reason": "Maxaa khaldan?",
         "reasons": ("Khiyaano", "Alaab mamnuuc ah", "Astaan ama sawirro la koobiyeeyay",
@@ -163,16 +166,18 @@ WORDS: dict[Language, dict[str, Any]] = {
              "iimaylkaaga, iyo alaabta. Haddii aad isticmaasho dambiisha: waxa ku jira, ilaa 7 "
              "maalmood. Haddii aad dukaanka ka warbixiso: waxa aad qorto."),
             ("Sababta", "Si milkiilaha dukaanku u arko dalabka. Warbixinta waxaa akhriya dadka "
-             "maamula Store Builder."),
+             "maamula Upstoro."),
             ("Cidda aragta", "Milkiilaha dukaankan: {owner}, iyo dadka ka caawiya "
-             "dalabyada. Store Builder ayaa u hayta. Lama "
+             "dalabyada. Upstoro ayaa u hayta. Lama "
              "iibiyo, xayeysiisna looma isticmaalo."),
             ("Muddada", "Magacaaga iyo iimaylkaaga waxaa la tirtiraa 30 maalmood kaddib, "
              "nuqullada badbaadadana ilaa 14 maalmood oo dheeraad ah. Dalabku wuu sii jiraa "
              "iyada oo aanay ku jirin."),
             ("Xuquuqdaada", "Waxaad milkiilaha weydiisan kartaa nuqul, sixid, ama inuu isla "
              "markiiba tirtiro magacaaga iyo iimaylkaaga. Isticmaal ciwaanka bogga xiriirka."),
-            ("Cookies", "Hal cookie oo xasuusta dambiishaada. Cidna kuma raacdo."),
+            ("Cookies", "Hal cookie oo xasuusta dambiishaada. Haddii dad aad u badan isku mar "
+             "yimaadaan, mid labaad wuxuu 15 daqiiqo xasuustaa inaad horay u sugtay. Cidna kuma "
+             "raacdo."),
             ("Tirinta booqashada", "Milkiiluhu wuxuu arkaa inta qof ee maalin kasta timid, iyo "
              "alaabta la furay. Hal maalin ayaan qalab garanaynaa, saqda dhexena waan ilownaa. "
              "Ciwaannada internetka looma kaydiyo arrintan, cidna lama raaco."),
@@ -185,9 +190,9 @@ WORDS: dict[Language, dict[str, Any]] = {
              "waxa ku jira, ilaa 7 maalmood. Haddii aad dukaanka ka warbixiso: waxa aad qorto. "
              "Weligeed ma aha lambarka kaarka, PIN, ama koodh."),
             ("Sababta", "Si milkiilaha dukaanku u helo lacagtaada, u soo gaarsiiyo dalabkaaga, "
-             "oo uu kaala soo xiriiro. Warbixinta waxaa akhriya dadka maamula Store Builder."),
+             "oo uu kaala soo xiriiro. Warbixinta waxaa akhriya dadka maamula Upstoro."),
             ("Cidda aragta", "Milkiilaha dukaankan: {owner}, iyo dadka ka caawiya "
-             "dalabyada. Store Builder ayaa u hayta. Lama "
+             "dalabyada. Upstoro ayaa u hayta. Lama "
              "iibiyo, xayeysiis looma isticmaalo, AI-na lama siiyo. Qof kasta oo haysta ciwaanka "
              "gaarka ah ee dalabkaaga wuxuu arkaa alaabta iyo tallaabooyinka, laakiin ma arko "
              "magacaaga oo dhan, telefoonkaaga, ama cinwaankaaga."),
@@ -201,9 +206,10 @@ WORDS: dict[Language, dict[str, Any]] = {
              "iyo "
              "bisha, laakiin ma arko magacaaga. Waqti kasta waad ka saari kartaa bogga "
              "dalabkaaga."),
-            ("Cookies", "Mid wuxuu xasuustaa dambiishaada 7 maalmood. Mid kale wuxuu "
+            ("Cookies", "Mid wuxuu xasuustaa dambiishaada 7 maalmood. Haddii dad aad u badan isku "
+             "mar yimaadaan, mid wuxuu 15 daqiiqo xasuustaa inaad horay u sugtay. Mid kale wuxuu "
              "xasuustaa dalabyada qalabkan laga sameeyay, ilaa 180 maalmood, waadna ka tirtiri "
-             "kartaa \"Dalabyadayda\". Mid saddexaad wuxuu xasuustaa magacaaga, lambarkaaga, iyo "
+             "kartaa \"Dalabyadayda\". Mid kale wuxuu xasuustaa magacaaga, lambarkaaga, iyo "
              "cinwaankaaga, laakiin keliya haddii aad calaamadiso, qalabkaaga oo keliyana. "
              "Barnaamij dukaanku leeyahay ma akhrin karo. Cidna kuma "
              "raacdo."),

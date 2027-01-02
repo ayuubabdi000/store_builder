@@ -18,6 +18,9 @@ ALLOWED: Mapping[str, frozenset[Part]] = {
     # The name of the store, and the marks in the menu
     "GET ": BOTH,
     "GET /steps": BOTH,
+    # Which emails they get themselves
+    "GET /emails": BOTH,
+    "PUT /emails": BOTH,
     # Orders, requests for help, and who ordered
     "GET /overview": ORDERS,
     "GET /orders": ORDERS,
@@ -43,6 +46,15 @@ ALLOWED: Mapping[str, frozenset[Part]] = {
     "PATCH /products/{product_id}": PRODUCTS,
     "DELETE /products/{product_id}": PRODUCTS,
     "POST /products/{product_id}/photo-rights": PRODUCTS,
+    "POST /products/{product_id}/photos": PRODUCTS,
+    "GET /photo-drafts": PRODUCTS,
+    "POST /photo-drafts": PRODUCTS,
+    "PATCH /photo-drafts/{draft_id}": PRODUCTS,
+    "DELETE /photo-drafts/{draft_id}": PRODUCTS,
+    "POST /photo-drafts/{draft_id}/split": PRODUCTS,
+    "POST /photo-drafts/price": PRODUCTS,
+    "POST /photo-drafts/join": PRODUCTS,
+    "POST /photo-drafts/finish": PRODUCTS,
     "POST /catalog/approve": PRODUCTS,
     "GET /products/table": PRODUCTS,
     "POST /products/table/look": PRODUCTS,

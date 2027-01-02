@@ -46,7 +46,7 @@ export function MoneyBack({ path, number, revision, sum, late }: Props) {
   return (
     <section className="card" aria-labelledby="back">
       <h2 id="back">{late ? "Did the money come late?" : `Money to return: ${sum}`}</h2>
-      <p>{late && "If you do not take the order up again, send the money back and note it here. "}Send it from your own phone or bank. Store Builder cannot do it for you. The shopper reads what you write here.</p>
+      <p>{late && "If you do not take the order up again, send the money back and note it here. "}Send it from your own phone or bank. Upstoro cannot do it for you. The shopper reads what you write here.</p>
       {error && <Notice error={error} />}
       <form className="order-does" method="post" noValidate onSubmit={send}>
         {late && (

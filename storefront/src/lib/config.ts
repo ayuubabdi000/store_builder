@@ -46,6 +46,8 @@ export type StoreConfig = {
   footer: string;
   language?: "en" | "so"; // English, if it is missing
   real?: boolean; // whether it takes real orders. Otherwise they are only tests.
+  logo?: { id: string; width: number; height: number; plate: boolean }; // in place of the name at the top
+  look?: "strong" | "soft" | "calm"; // a ready-made one. Without it, the standard design.
   listed?: boolean; // whether search engines may show the store
 };
 

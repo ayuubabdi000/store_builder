@@ -1,7 +1,7 @@
-# Somali Texts to Check
+# All Somali Texts
 
-For a Somali speaker. Read the Somali texts, and write better words into the last column, or send the number and the better words.
-Words in braces, such as `{email}`, are filled in by the website and must stay. The Somali pages stay switched off until all of this is approved.
+If you find a wrong word, write a better one into the last column, or send the number and the better word.
+Words in braces, such as `{email}`, are filled in by the website and must stay. The Somali pages appear when `LANGUAGES=en,so` is set.
 
 ## Fields and buttons
 
@@ -193,7 +193,7 @@ Words in braces, such as `{email}`, are filled in by the website and must stay. 
 | 134 | Store Builder is run by: | Store Builder waxaa maamula: | |
 | 135 | Questions about a store? Each store has a contact page of its own. | Su'aalo ku saabsan dukaan? Dukaan kasta wuxuu leeyahay bog xiriir oo u gaar ah. | |
 | 136 | This page is still being written. It appears here as soon as it is ready. | Boggan weli waa la qorayaa. Halkan ayuu ka soo muuqan doonaa marka uu diyaar noqdo. | |
-| 137 | This is a draft. It is not in force, and a lawyer has not checked it. | Kani waa qabyo. Ma dhaqan gelin, qareenna ma hubin. | |
+| 137 | This is a draft. It is not in force. | Kani waa qabyo. Ma dhaqan gelin. | |
 | 138 | Version of {date} | Nooca {date} | |
 | 139 | I am 18 or older, and I agree to the terms and the privacy page. | Waxaan ahay 18 sano ama ka badan, waanan oggolahay shuruudaha iyo bogga asturnaanta. | |
 | 140 | I agree | Waan oggolahay | |
@@ -262,11 +262,11 @@ Words in braces, such as `{email}`, are filled in by the website and must stay. 
 | 193 | What we collect from everybody | Waxa aan ka ururino qof kasta | |
 | 194 | Your internet address, for a short time, to stop attacks. Two cookies that keep you signed in and remember your language and colors. We do not follow you, show no advertising, and sell nothing. | Ciwaankaaga internetka, muddo gaaban, si loo joojiyo weerarrada. Cookies ku haya inaad ku jirto oo xasuusta luqaddaada iyo midabbada. Kuma raacno, xayeysiis ma tusno, waxbana ma iibinno. | |
 | 195 | Why, and on which basis | Sababta, iyo saldhigga sharciga | |
-| 196 | To give you the service that you signed up for (contract). To keep it safe (our duty to protect data). For everything else we would ask you first. [The lawyer confirms the basis under article 14 of Somalia's Data Protection Act.] | Si aan kuu siinno adeegga aad isku qortay (heshiis). Si aan u ilaalino (waajibkayaga ilaalinta xogta). Wax kasta oo kale marka hore waan ku weydiin lahayn. [Qareenku wuxuu xaqiijinayaa saldhigga qodobka 14 ee Xeerka Ilaalinta Xogta Soomaaliya.] | |
+| 196 | To give you the service that you signed up for (contract). To keep it safe (our duty to protect data). For everything else we would ask you first. | Si aan kuu siinno adeegga aad isku qortay (heshiis). Si aan u ilaalino (waajibkayaga ilaalinta xogta). Wax kasta oo kale marka hore waan ku weydiin lahayn. | |
 | 197 | Who receives data | Cidda hesha xogta | |
-| 198 | Our servers: Hostinger. Texts for your brand and products: [the AI service, which must not learn from them]. Pictures: Cloudflare. Product search: API.SH, which asks Alibaba. Exchange rates come from ExchangeRate-API, which learns nothing about you. Emails: [the email service]. If you pay for your plan with a digital coin: ChainPayments, which gets a random number and the price, and sees the wallet that pays. They get only what they need, and never your password. | Server-yadayada: Hostinger. Qoraallada summaddaada iyo alaabtaada: [adeegga AI, oo aan ka baran karin]. Sawirrada: Cloudflare. Raadinta alaabta: API.SH, oo weydiisa Alibaba. Sarrifka lacagaha wuxuu ka yimaadaa ExchangeRate-API, kaas oo aan waxba kaa ogaan. Iimaylada: [adeegga iimaylka]. Waxay helaan oo keliya waxa ay u baahan yihiin, furahaaga sirta ahna marna ma helaan. | |
+| 198 | Our servers: Hostinger. Texts for your brand and products: DeepInfra, which does not keep them or learn from them. Pictures: Cloudflare. Product search: API.SH, which asks Alibaba. Exchange rates come from ExchangeRate-API, which learns nothing about you. Emails: [the email service]. If you pay for your plan with a digital coin: ChainPayments, which gets a random number and the price, and sees the wallet that pays. They get only what they need, and never your password. | Server-yadayada: Hostinger. Qoraallada summaddaada iyo alaabtaada: DeepInfra, oo aan haynin, waxna ka baran. Sawirrada: Cloudflare. Raadinta alaabta: API.SH, oo weydiisa Alibaba. Sarrifka lacagaha wuxuu ka yimaadaa ExchangeRate-API, kaas oo aan waxba kaa ogaan. Iimaylada: [adeegga iimaylka]. Waxay helaan oo keliya waxa ay u baahan yihiin, furahaaga sirta ahna marna ma helaan. | |
 | 199 | In which countries | Waddamada | |
-| 200 | [The country of the server and of each service. The lawyer chooses the condition under articles 30 and 31 for sending data out of Somalia.] | [Waddanka server-ka iyo adeeg kasta. Qareenku wuxuu dooranayaa shuruudda qodobbada 30 iyo 31 ee xogta looga diro Soomaaliya.] | |
+| 200 | Our server: [the country of the server]. DeepInfra: the United States. Lettr: the European Union. Cloudflare works in several countries. SparkPost and API.SH do not name one to us. So your data can also be outside Somalia. | Server-kayaga: [waddanka server-ka]. DeepInfra: Mareykanka. Lettr: Midowga Yurub. Cloudflare waxay ka shaqaysaa waddamo badan. SparkPost iyo API.SH waddan nooma sheegaan. Markaa xogtaadu waxay sidoo kale ku jiri kartaa meel ka baxsan Soomaaliya. | |
 | 201 | How long we keep it | Muddada aan hayno | |
 | 202 | Your account and stores: until you delete them. After you ask, you have 14 days to change your mind. Safety copies are gone 14 days later. Names of shoppers: 30 days. Reports: one year after we decided. | Akoonkaaga iyo dukaamadaada: ilaa aad tirtirto. Markaad codsato kaddib, waxaad haysataa 14 maalmood oo aad kaga noqon karto. Nuqullada badbaadada waxaa la tirtiraa 14 maalmood kaddib. Magacyada macaamiisha: 30 maalmood. Warbixinnada: hal sano go'aankeenna kaddib. | |
 | 203 | Your rights | Xuquuqdaada | |
@@ -292,7 +292,7 @@ Words in braces, such as `{email}`, are filled in by the website and must stay. 
 | 218 | Your store is yours | Dukaankaagu waa kaaga | |
 | 219 | Your texts, pictures, and products stay yours. We may show and store them only to run your store. You are responsible for what your store says and shows. | Qoraalladaada, sawirradaada, iyo alaabtaadu adiga ayay kuu sii ahaanayaan. Waxaan u muujin karnaa oo u kaydin karnaa oo keliya si dukaankaagu u shaqeeyo. Adiga ayaa mas'uul ka ah waxa dukaankaagu sheego oo muujiyo. | |
 | 220 | What is forbidden | Waxa mamnuuca ah | |
-| 221 | Fraud, stolen or copied goods and brands, weapons, drugs, adult content, hate, and everything else that is against the law. [The operator completes this list.] | Khiyaano, alaab ama astaamo la xaday ama la koobiyeeyay, hub, daroogo, waxyaabo dadka waaweyn, nacayb, iyo wax kasta oo sharciga ka soo horjeeda. [Maamuluhu wuxuu dhammaystirayaa liiskan.] | |
+| 221 | Fraud, stolen or copied goods and brands, weapons, drugs, medicine on prescription, false documents and money, protected animals, adult content, gambling, promises of quick money, alcohol, tobacco, hate, and everything else that is against the law. | Khiyaano, alaab ama astaamo la xaday ama la koobiyeeyay, hub, daroogo, daawooyinka dhakhtarka, dukumentiyo iyo lacag been abuur ah, xayawaanka la ilaaliyo, waxyaabo dadka waaweyn, khamaar, ballanqaad lacag degdeg ah, khamri, tubaako, nacayb, iyo wax kasta oo sharciga ka soo horjeeda. | |
 | 222 | Pictures and texts of others | Sawirrada iyo qoraallada dadka kale | |
 | 223 | Use only what you may use. That is also true for photos that suppliers offer. | Isticmaal oo keliya waxa laguu oggol yahay. Taasi waxay khusaysaa sidoo kale sawirrada ay bixiyaan alaab-qeybiyeyaashu. | |
 | 224 | The AI can be wrong | AI-gu wuu khaldami karaa | |
@@ -302,11 +302,11 @@ Words in braces, such as `{email}`, are filled in by the website and must stay. 
 | 228 | If somebody reports your store | Haddii qof ka warbixiyo dukaankaaga | |
 | 229 | A person looks at it. We can take a store offline or block an account, and we say why. You can object by writing to {email}. Even then you can download your data. | Qof ayaa eegaya. Waan xiri karnaa dukaan ama waan joojin karnaa akoon, sababtana waan sheegnaa. Waad diidi kartaa adigoo u qoraya {email}. Xitaa markaas waad soo dejisan kartaa xogtaada. | |
 | 230 | If something does not work | Haddii wax aanay shaqayn | |
-| 231 | We try to keep everything running and make copies every night, but we cannot promise that it never fails. [The lawyer writes what we are liable for.] | Waxaan isku dayeynaa in wax walba shaqeeyaan, habeen kastana nuqul ayaan samaynaa, laakiin ma ballan qaadi karno inaanay marna fashilmin. [Qareenku wuxuu qorayaa waxa aan mas'uul ka nahay.] | |
+| 231 | We try to keep everything running and make copies every night, but we cannot promise that it never fails. As far as the law allows, we pay nothing for what you lose through that, such as sales, orders, or data. This is not true for harm that we cause on purpose. | Waxaan isku dayeynaa in wax walba shaqeeyaan, habeen kastana nuqul ayaan samaynaa, laakiin ma ballan qaadi karno inaanay marna fashilmin. Inta sharcigu oggol yahay, waxba kama bixinno waxa aad sidaas ku weydo, sida iib, dalabyo, ama xog. Taasi ma khusayso dhibaato aan ula kac u geysanno. | |
 | 232 | Leaving | Ka bixidda | |
-| 233 | You can delete a store or your account at any time. If we end Store Builder, we tell you at least [30 days] before. | Dukaan ama akoonkaaga waad tirtiri kartaa goor kasta. Haddii aan joojinno Store Builder, waxaan kuu sheegaynaa ugu yaraan [30 maalmood] ka hor. | |
+| 233 | You can delete a store or your account at any time. If we end Store Builder, we tell you at least 30 days before. You can download your data until then, and unused time and credits end without money back, as far as the law allows that. | Dukaan ama akoonkaaga waad tirtiri kartaa goor kasta. Haddii aan joojinno Store Builder, waxaan kuu sheegaynaa ugu yaraan 30 maalmood ka hor. Ilaa markaas xogtaada waad soo dejisan kartaa. Waqtiga iyo dhibcaha aan la isticmaalin waxay dhammaadaan lacag celin la'aan, inta sharcigu oggol yahay. | |
 | 234 | Changes, and which law applies | Isbeddellada, iyo sharciga khuseeya | |
-| 235 | If these terms change, we show you what is new and ask you again. [The lawyer names the law and the court.] | Haddii shuruudahani isbeddelaan, waxaan ku tusinaynaa waxa cusub, mar kalena waan ku weydiinaynaa. [Qareenku wuxuu magacaabayaa sharciga iyo maxkamadda.] | |
+| 235 | If these terms change, we show you what is new and ask you again. If we disagree, we first write to each other and try to solve it. Otherwise, the law of Somalia applies, and the courts in Mogadishu decide. | Haddii shuruudahani isbeddelaan, waxaan ku tusinaynaa waxa cusub, mar kalena waan ku weydiinaynaa. Haddii aan isku khilaafno, marka hore waan isu qoraynaa oo waxaan isku dayeynaa inaan xallino. Haddii kale, sharciga Soomaaliya ayaa khuseeya, maxkamadaha Muqdisho ayaana go'aaminaya. | |
 
 ## Limits and blocking
 
@@ -858,7 +858,6 @@ in `apps/workspace/src/texts/so.ts`, from `plan_ended` to `payment_waiting`.
 | 703 | There is no plan to choose now. | Hadda ma jiro qorshe la doorto. | |
 | 704 | {price} for {months} months | {price} muddo {months} bilood ah | |
 | 705 | {price} for 1 month | {price} muddo 1 bil ah | |
-| 706 | A month: {ai} AI works, {searches} product searches, {pictures} pictures. {stores} stores, {online} of them online. | Bishii: {ai} shaqo AI, {searches} raadin alaab, {pictures} sawir. {stores} dukaan, {online} ka mid ah online. | |
 | 707 | How to pay | Sida loo bixiyo | |
 | 708 | Pay it yourself, in this way. Store Builder never touches your money. | Adigu sidan u bixi. Store Builder weligiis lacagtaada ma taabto. | |
 | 709 | Write this as the reason, so that we know it is you: | Tan u qor sababta, si aan u ogaanno inaad adigu tahay: | |
@@ -904,7 +903,6 @@ Also new: the problems `payment_seen` and `payments_away` in `apps/workspace/src
 |-----|---------|--------|--------------|
 | 738 | You have no plan. You can prepare your store and add products by hand. AI work and publishing need a plan. | Qorshe ma lihid. Waad diyaarin kartaa dukaankaaga, alaabtana gacanta ayaad ku geli kartaa. Shaqada AI iyo daabacaadda waxay u baahan yihiin qorshe. | |
 | 739 | “{name}” ended on {date}. AI work and publishing need a new plan. Your stores stay online until {offline}. | “{name}” wuxuu dhammaaday {date}. Shaqada AI iyo daabacaadda waxay u baahan yihiin qorshe cusub. Dukaamadaadu waxay online ahaanayaan ilaa {offline}. | |
-| 740 | {credits} credits a month for AI work. {stores} stores, {online} of them online. | {credits} dhibcood bishii oo loogu talagalay shaqada AI. {stores} dukaan, {online} ka mid ah online. | |
 | 741 | Your credits | Dhibcahaaga | |
 | 742 | See your credits | Eeg dhibcahaaga | |
 | 743 | AI work does not cost credits now. | Shaqada AI hadda dhibco kuma kacdo. | |
@@ -1023,3 +1021,286 @@ Also new: the problems `payment_seen` and `payments_away` in `apps/workspace/src
 | 856 | The pages of your store are only in English for now. | Bogagga dukaankaaga hadda waxay ku qoran yihiin Ingiriisi oo keliya. | |
 | 857 | Show | Muuji | |
 | 858 | Hide | Qari | |
+
+## Owners who sell already
+
+859 is in the lists of prices and credits: the AI suggests names from photos, and the price counts for each 5 photos.
+Shoppers see 860 to 863 as headings in a store that was made without AI, if its owner chose Somali.
+The new pages for owners themselves are only in English for now, like all their other pages.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 859 | Names from your photos, for each 5 | Magacyo laga soo saaro sawirradaada, 5-tiiba mar | |
+| 860 | Our products | Alaabtayada | |
+| 861 | Shop by category | Ku raadi nooca | |
+| 862 | About us | Nagu saabsan | |
+| 863 | More (a group for products that fit in no other) | Kuwa kale | |
+| 864 | (Privacy page, draft) From your own photos and your logo we take out everything that is hidden in the file, such as the place and the time, before we keep them. We also keep the day on which you said that you may use them. | Sawirradaada iyo astaantaada, intaanan kaydin, waxaan ka saarnaa wax kasta oo faylka ku qarsoon, sida goobta iyo waqtiga. Waxaan sidoo kale haynaa maalinta aad sheegtay inaad isticmaali karto. | |
+| 865 | (Privacy page, draft) Only if you say yes: Cloudflare also gets smaller copies of your own photos, to suggest names for them. | Haddii aad haa tiraahdo oo keliya: Cloudflare waxay sidoo kale heshaa nuqullo yaryar oo sawirradaada ah, si ay magacyo ugu soo jeediso. | |
+| 866 | (Privacy page, draft) Emails: Lettr, which delivers them through SparkPost. We do not follow whether you open an email. | Iimaylada: Lettr, oo ku gudbisa SparkPost. Ma raacno inaad iimaylka furtay iyo in kale. | |
+
+## Emails to owners about new orders
+
+In `apps/api/src/store_builder/mail/texts.py`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 867 | {store}: new order {number}, {total} | {store}: dalab cusub {number}, {total} | |
+| 868 | somebody has ordered in your store. Order {number}: | qof ayaa wax ka dalbaday dukaankaaga. Dalabka {number}: | |
+| 869 | Total: {total} | Wadarta: {total} | |
+| 870 | The shopper pays you directly, with {service}. Look whether the money has arrived before you send anything. | Macmiilku si toos ah ayuu lacagta kuugu soo dirayaa, {service}. Hubi in lacagtu timid ka hor intaadan waxba dirin. | |
+| 871 | The shopper pays in cash, when they get it. | Macmiilku lacag caddaan ah ayuu bixinayaa markuu helo. | |
+| 872 | This order is canceled already. You do not have to do anything. | Dalabkan mar hore ayaa la joojiyay. Waxba looma baahna inaad samayso. | |
+| 873 | See the order, and whom it is for: {address} | Eeg dalabka iyo cidda uu u yahay: {address} | |
+| 874 | {store}: 1 more new order | {store}: 1 dalab cusub oo kale | |
+| 875 | {store}: {count} more new orders | {store}: {count} dalab cusub oo kale | |
+| 876 | many people have ordered in the same hour, so here are the others together. | dad badan ayaa isla saacaddaas wax dalbaday, markaa kuwa kale waa kuwan oo wada jira. | |
+| 877 | Order {number}: {total} | Dalabka {number}: {total} | |
+| 878 | You get this email because you work with orders of {store}. | Iimaylkan waxaad ku heshay maadaama aad ka shaqayso dalabyada {store}. | |
+
+## Emails about deleting a store at once, and about the amount of emails
+
+In `apps/api/src/store_builder/mail/texts.py`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 879 | Delete a store for good? | Dukaan ma si joogto ah loo tirtiraa? | |
+| 880 | Hello,<br><br>you asked to delete your store “{name}” at once. Nothing has changed yet. Open this link to see what would be deleted, and to confirm it.<br><br>{link}<br><br>The link works once, for 60 minutes, and only while you are signed in. After that, nobody can bring the store back.<br><br>This was not you? Then somebody knows your password. Your store is safe without this link. Choose a new password now: {home}/forgot<br> | Salaan,<br><br>waxaad codsatay in dukaankaaga “{name}” isla markiiba la tirtiro. Weli waxba isma beddelin. Fur linkigan si aad u aragto waxa la tirtiri doono, oo aad u xaqiijiso.<br><br>{link}<br><br>Linkigu hal mar ayuu shaqeeyaa, muddo 60 daqiiqo ah, oo keliya markaad akoonkaaga ku jirto. Intaas kaddib cidna dukaanka ma soo celin karto.<br><br>Adigu ma ahayn? Markaa qof ayaa yaqaan furahaaga sirta ah. Linkigan la'aantiis dukaankaagu waa badqabaa. Hadda dooro fure cusub: {home}/forgot<br> | |
+| 881 | Your store is deleted for good | Dukaankaagii si joogto ah ayaa loo tirtiray | |
+| 882 | Hello,<br><br>the store that you wanted to delete is gone, with its products, pictures, orders, and receipts. Your account and your other stores have not changed.<br><br>Our safety copies still hold it for up to 14 days. Nobody uses them for anything else.<br> | Salaan,<br><br>dukaankii aad rabtay in la tirtiro wuu baxay, isaga iyo alaabtiisii, sawirradiisii, dalabyadiisii, iyo rasiidhadiisii. Akoonkaaga iyo dukaamadaada kale isma beddelin.<br><br>Nuqulladayada badbaadada ayaa weli haya ilaa 14 maalmood. Cidna wax kale uma isticmaasho.<br> | |
+| 883 | A store was deleted at once | Dukaan ayaa isla markiiba la tirtiray | |
+| 884 | Hello,<br><br>an owner has deleted a store at once. You do not have to do anything now. Keep this email for 14 days.<br><br>Only if you ever restore an older backup on a new server, run this there, so that the store does not come back:<br><br>python -m store_builder.operator.command gone {number}<br> | Salaan,<br><br>milkiile ayaa dukaan isla markiiba tirtiray. Hadda waxba looma baahna inaad samayso. Iimaylkan hay 14 maalmood.<br><br>Keliya haddii aad waligaa nuqul hore ku soo celiso server cusub, halkaas ku socodsii amarkan, si aanu dukaanku u soo noqon:<br><br>python -m store_builder.operator.command gone {number}<br> | |
+| 885 | Most of your emails are used | Inta badan iimayladaada waa la isticmaalay | |
+| 886 | Hello,<br><br>80 of 100 emails that your plan at the email service allows are used, for this day or this month. The rest is kept for signing in and safety. All others wait.<br><br>The numbers: {home}/operator/mail<br><br>If this happens often, choose a bigger plan there. Nothing is bought by itself.<br> | Salaan,<br><br>100kii iimayl ee qorshahaagu oggol yahay 80 ayaa la isticmaalay, maalintan ama bishan. Inta hartay waxaa loo hayaa soo galista iyo badbaadada. Kuwa kale way sugayaan.<br><br>Lambarrada: {home}/operator/mail<br><br>Haddii ay tani badanaa dhacdo, dooro qorshe ka weyn. Waxba iskood uma iibsadaan.<br> | |
+
+## Emails about stock and the week, and switching them off
+
+In `apps/api/src/store_builder/mail/texts.py`. The last two are in `mail/frames.py` and `mail/orders.py`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 887 | {store}: 1 product is running out | {store}: 1 alaab ayaa dhammaanaysa | |
+| 888 | {store}: {count} products are running out | {store}: {count} alaabood ayaa dhammaanaya | |
+| 889 | after the last orders, only a few pieces are left of these: | dalabyadii ugu dambeeyay kaddib, kuwan wax yar ayaa ka haray: | |
+| 890 | {count} left | {count} ayaa haray | |
+| 891 | Sold out | Way dhammaatay | |
+| 892 | Look at your stock: {address} | Eeg kaydkaaga: {address} | |
+| 893 | You get this email because you work with products of {store}. It comes at most once a day. | Iimaylkan waxaad ku heshay maadaama aad ka shaqayso alaabta {store}. Maalintii ugu badnaan hal mar ayuu yimaadaa. | |
+| 894 | {store}: your last week | {store}: toddobaadkaagii la soo dhaafay | |
+| 895 | Monday to Sunday | Isniin ilaa Axad | |
+| 896 | Your store takes test orders only, so these are numbers of tests. | Dukaankaagu wuxuu qaataa dalabyo tijaabo ah oo keliya, markaa lambarradani waa kuwo tijaabo ah. | |
+| 897 | Orders | Dalabyo | |
+| 898 | Sales | Iib | |
+| 899 | Visitors | Booqdayaal | |
+| 900 | Sold most | Ugu iib badnaa | |
+| 901 | {value} (the week before: {before}) | {value} (toddobaadkii ka horreeyay: {before}) | |
+| 902 | Open your dashboard: {address} | Fur shaashaddaada guud: {address} | |
+| 903 | You get this email because you asked for the week of {store}. | Iimaylkan waxaad ku heshay maadaama aad codsatay toddobaadka {store}. | |
+| 904 | Do not send me these emails any more: {link} | Iimayladan ha ii soo dirin mar dambe: {link} | |
+| 905 | Open the link | Fur linkiga | |
+| 906 | {store} through Store Builder | {store}, Store Builder | |
+
+## Newsletters
+
+They are locked until you switch them on. In `mail/texts.py` and `shopping/words.py`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 907 | {store}: do you want its newsletter? | {store}: ma rabtaa warsidihiisa? | |
+| 908 | you ticked “Tell me about new things” when you ordered at {store}. Do you want these emails? At most 4 a month. | waxaad calaamadisay “Ii sheeg waxyaabaha cusub” markaad wax ka dalbatay {store}. Ma rabtaa iimayladan? Bishii ugu badnaan 4. | |
+| 909 | Look, and say yes: {address} | Eeg, oo dheh haa: {address} | |
+| 910 | If you do not want them, do nothing. Then your address is deleted after 7 days. | Haddii aanad rabin, waxba ha samayn. Ciwaankaaga waxaa la tirtirayaa 7 maalmood kaddib. | |
+| 911 | Visit the store: {address} | Booqo dukaanka: {address} | |
+| 912 | You get this email because you asked {store} for it. | Iimaylkan waxaad ku heshay maadaama aad ka codsatay {store}. | |
+| 913 | No more of them, at once: {link} | Mar dambe ha iman, isla markiiba: {link} | |
+| 914 | Tell me about new things from this store | Ii sheeg waxyaabaha cusub ee dukaankan | |
+| 915 | By email, at most 4 a month. We ask you once more by email, and you can stop at any time. | Iimayl ahaan, bishii ugu badnaan 4. Mar kale ayaan iimayl kugu weydiin, goor kastana waad joojin kartaa. | |
+| 916 | Write your email address, or do not choose the news. | Qor ciwaanka iimaylkaaga, ama ha dooran wararka. | |
+| 917 | News from {store} | Wararka {store} | |
+| 918 | Do you want emails about new things from {store}? At most 4 a month. | Ma rabtaa iimaylo ku saabsan waxyaabaha cusub ee {store}? Bishii ugu badnaan 4. | |
+| 919 | Yes, send them to me | Haa, ii soo dir | |
+| 920 | Thank you. You get the next one. | Mahadsanid. Ka xiga waad heli doontaa. | |
+| 921 | You get emails about new things from {store}. | Waxaad heshaa iimaylo ku saabsan waxyaabaha cusub ee {store}. | |
+| 922 | Stop them now | Hadda jooji | |
+| 923 | Done. You get no more of them, and your address is deleted here. | Waa la sameeyay. Mar dambe kuuma imanayaan, ciwaankaagana halkan waa laga tirtiray. | |
+| 924 | This link does not work any more. You get no emails about new things. | Linkigan mar dambe ma shaqeeyo. Iimaylo ku saabsan waxyaabo cusub ma heshid. | |
+
+## Pages for deleting a store and for emails
+
+In `apps/workspace/src/texts/so.ts`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 925 | Delete a store | Tirtir dukaan | |
+| 926 | Delete “{name}” for good? | “{name}” ma si joogto ah loo tirtiraa? | |
+| 927 | Nobody can bring it back, not even we. | Cidna ma soo celin karto, xataa annagu. | |
+| 928 | Products: {count} | Alaabo: {count} | |
+| 929 | Orders: {count} | Dalabyo: {count} | |
+| 930 | Receipts: {count} | Rasiidhyo: {count} | |
+| 931 | Everything else of this store: its texts, pictures, settings, and web address | Wax kasta oo kale oo dukaankan ah: qoraalladiisa, sawirradiisa, dejintiisa, iyo ciwaankiisa | |
+| 932 | You may have to keep your receipts for years. | Waxaa laga yaabaa inaad rasiidhadaada sannado hayso. | |
+| 933 | Download them first | Marka hore soo deji | |
+| 934 | Our safety copies hold the store for up to 14 more days. Nobody uses them for anything else. Your account and your other stores do not change. | Nuqulladayada badbaadada ayaa dukaanka haya ilaa 14 maalmood oo kale. Cidna wax kale uma isticmaasho. Akoonkaaga iyo dukaamadaada kale isma beddelaan. | |
+| 935 | This is not possible at the moment. The page “Publish” of your store says why. | Hadda suurtagal ma aha. Bogga “Publish” ee dukaankaaga ayaa sheegaya sababta. | |
+| 936 | Yes, delete it for good | Haa, si joogto ah u tirtir | |
+| 937 | No, keep my store | Maya, dukaankayga ha ii joogo | |
+| 938 | Sign in first | Marka hore soo gal | |
+| 939 | Sign in as the owner of the store. Then open the link in the email again. | Soo gal adigoo ah milkiilaha dukaanka. Kaddib mar kale fur linkiga iimaylka ku jira. | |
+| 940 | This link is not for you | Linkigan adiga kuuma aha | |
+| 941 | You are signed in with another account. Only the owner of the store can use this link. | Akoon kale ayaad ku jirtaa. Milkiilaha dukaanka oo keliya ayaa linkigan isticmaali kara. | |
+| 942 | Your store is being deleted | Dukaankaaga waa la tirtirayaa | |
+| 943 | It is offline already. In a few minutes, everything is gone, and we send you an email. | Horeyba wuu xirmay. Dhowr daqiiqo gudahood wax walba way baxayaan, waxaana kuu soo diraynaa iimayl. | |
+| 944 | No more emails | Iimayl dambe ha imaan | |
+| 945 | Do you want no more emails about new orders of this store? | Ma rabtaa in iimaylada dalabyada cusub ee dukaankan aanay kuu iman? | |
+| 946 | Do you want no more emails about its stock? | Ma rabtaa in iimaylada kaydkiisa aanay kuu iman? | |
+| 947 | Do you want no more emails about its week? | Ma rabtaa in iimaylada toddobaadkiisa aanay kuu iman? | |
+| 948 | Yes, no more of them | Haa, ha iman | |
+| 949 | Done. You get no more of these emails. | Waa la sameeyay. Iimayladan mar dambe kuuma imanayaan. | |
+| 950 | You can switch them on again in the menu of your store, under “Your emails”. | Mar kale ayaad ka shidi kartaa liiska dukaankaaga, hoosta “Your emails”. | |
+| 951 | This link does not work any more. Sign in, and choose your emails in the menu of your store. | Linkigan mar dambe ma shaqeeyo. Soo gal, oo iimayladaada ka dooro liiska dukaankaaga. | |
+| 952 | Our emails do not reach you. | Iimayladayadu kuma soo gaadhaan. | |
+| 953 | Correct your address | Sax ciwaankaaga | |
+| 954 | Our last email to this address came back, so we send nothing there any more. Is a letter wrong? Then change the address. Does the mailbox work again? | Iimaylkii ugu dambeeyay ee ciwaankan wuu soo noqday, markaa waxba halkaas uma dirno. Xaraf ma khaldan yahay? Markaa beddel ciwaanka. Sanduuqu ma shaqaynayaa mar kale? | |
+| 955 | Yes, it works again | Haa, mar kale ayuu shaqaynayaa | |
+| 956 | This link needs its owner. Sign in, open the link again, and press the last button. | Linkigan wuxuu u baahan yahay milkiilihiisa. Soo gal, mar kale fur linkiga, oo riix badhanka ugu dambeeya. | |
+| 957 | This link belongs to another store or another person. Open the newest email about this store, and sign in as its owner. | Linkigan dukaan kale ama qof kale ayaa leh. Fur iimaylka ugu cusub ee dukaankan, oo soo gal adigoo ah milkiilaha. | |
+| 958 | This store cannot be deleted at once. You can delete it in 14 days, as always. | Dukaankan hadda isla markiiba lama tirtiri karo. Waxaad tirtiri kartaa 14 maalmood gudahood, sida had iyo jeer. | |
+
+## Privacy page, new parts (draft)
+
+In `apps/workspace/src/texts/legal/index.ts`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 959 | You can also delete a store at once. | Dukaan isla markiiba waad tirtiri kartaa. | |
+| 960 | If a store has a newsletter, and you tick an empty box and confirm it by email, we keep your address for it until you stop it, with one press. | Haddii dukaan leeyahay warside, oo aad calaamadiso sanduuq madhan oo aad iimayl ku xaqiijiso, ciwaankaaga waan u haynaa ilaa aad hal riixid ku joojiso. | |
+
+## Money back and returns, in the terms
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 961 | We give no money back for plans or credits, as far as the law allows that, also if you stop early. | Lacag uma celinno qorshayaasha iyo dhibcaha, inta sharcigu oggol yahay, xitaa haddii aad goor hore joojiso. | |
+| 962 | You set the rules for returns in your store, and shoppers see them before they order. If something is broken, wrong, or never arrives, you replace it or send the money back. We never pay for it. | Xeerarka celinta ee dukaankaaga adiga ayaa dejiya, macaamiishuna way arkaan ka hor intaanay dalban. Haddii wax jabaan, khaldan yihiin, ama aanay weligood iman, waad beddeshaa ama lacagta ayaad celisaa. Annagu weligeen ma bixinno. | |
+
+## Cards of plans
+
+In place of 706 and 740.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 963 | {count} credits a month for AI work | {count} dhibcood bishii oo loogu talagalay shaqada AI | |
+| 964 | Enough for {count} changes of the look | Waxay ku filan yihiin {count} beddel oo muuqaalka ah | |
+| 965 | Enough for 1 change of the look | Waxay ku filan yihiin 1 beddel oo muuqaalka ah | |
+| 966 | {count} AI works a month | {count} shaqo AI bishii | |
+| 967 | {count} product searches a month | {count} raadin alaab bishii | |
+| 968 | {count} pictures a month | {count} sawir bishii | |
+| 969 | Build {count} stores | Dhis {count} dukaan | |
+| 970 | Build 1 store | Dhis 1 dukaan | |
+| 971 | Put {count} of them online | {count} ka mid ah online geli | |
+| 972 | Put 1 store online | 1 dukaan online geli | |
+
+## Power of stores, on the page of plans
+
+In `apps/workspace/src/texts/`, under `plan.power`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 973 | Shared power: free power goes to whoever needs it | Awood la wadaago: awoodda bannaan waxay tagtaa ciddii u baahan | |
+| 974 | Reserved power for 1 store | Awood gaar ah oo loogu talagalay 1 dukaan | |
+| 975 | Reserved power for {count} stores | Awood gaar ah oo loogu talagalay {count} dukaan | |
+| 976 | Not available yet | Weli lama heli karo | |
+| 977 | Unlimited visitors. Speed depends on your plan. | Booqdayaal aan xad lahayn. Xawaaruhu wuxuu ku xiran yahay qorshahaaga. | |
+| 978 | How much power does a store have? | Dukaan intee awood ah ayuu leeyahay? | |
+| 979 | Shared: your store shares a server with others. It uses all power that is free. When many stores are busy at the same time, it can get slower. It never closes because of too many visitors. | La wadaago: dukaankaagu server ayuu la wadaagaa kuwa kale. Wuxuu isticmaalaa dhammaan awoodda bannaan. Marka dukaamo badan isku mar mashquul yihiin, wuu gaabin karaa. Weligiis uma xirmo booqdayaal badan awgood. | |
+| 980 | Reserved: part of a server always belongs to your store, also while others are busy. | Gaar ah: qayb server ka mid ah had iyo jeer dukaankaaga ayaa iska leh, xitaa marka kuwa kale mashquul yihiin. | |
+| 981 | Own store server: nobody else uses the server. You ask for it, and we tell you a price. | Server gaar ah: qof kale ma isticmaalo server-ka. Adiga ayaa codsada, annaguna qiimaha ayaan kuu sheegnaa. | |
+| 982 | Every server is full, so reserved power cannot be bought now. Please do not pay for it. | Server kasta wuu buuxaa, markaa awood gaar ah hadda lama iibsan karo. Fadlan ha u bixin lacag. | |
+| 983 | Tell us that you want it | Noo sheeg inaad rabto | |
+| 984 | We know now that you want it. Look at this page again later. | Hadda waan ognahay inaad rabto. Goor dambe boggan mar kale eeg. | |
+| 985 | Power of your stores | Awoodda dukaamadaada | |
+| 986 | Your plan brings reserved power for {count} of your stores. Choose which one. Its address, design, and orders stay as they are. | Qorshahaagu wuxuu keenaa awood gaar ah oo loogu talagalay {count} ka mid ah dukaamadaada. Dooro midka. Cinwaankiisa, naqshaddiisa, iyo dalabyadiisu sidooda ayay ahaanayaan. | |
+| 987 | Shared power | Awood la wadaago | |
+| 988 | Waits for its reserved power | Wuxuu sugayaa awooddiisa gaarka ah | |
+| 989 | Reserved power | Awood gaar ah | |
+| 990 | Own store server | Server gaar ah | |
+| 991 | There is not enough room at this moment. Your store gets it by itself as soon as there is, and stays online until then. You do not have to do anything. | Hadda boos ku filan ma jiro. Dukaankaagu iskii ayuu u helayaa marka boos la helo, ilaa markaasna wuu furan yahay. Waxba kama rabno inaad samayso. | |
+| 992 | This store is not online. It gets its power when you publish it. | Dukaankani online ma aha. Awooddiisa wuxuu helayaa markaad daabacdo. | |
+| 993 | Give it the reserved power | Sii awoodda gaarka ah | |
+| 994 | Take the reserved power back | Dib uga qaado awoodda gaarka ah | |
+| 995 | You can take it back after {date}. | Waxaad dib u qaadan kartaa {date} kaddib. | |
+| 996 | A server for one store alone | Server hal dukaan oo keliya | |
+| 997 | For a store with very many visitors. Nobody else uses this server. Orders and your data stay on the shared system, like those of every store. You cannot sign in to the server. We look after it. | Waxaa loogu talagalay dukaan booqdayaal aad u badan leh. Qof kale ma isticmaalo server-kan. Dalabyada iyo xogtaadu waxay ku sii jiraan nidaamka la wadaago, sida dukaan kasta. Server-ka ma geli kartid. Annaga ayaa ilaalinna. | |
+| 998 | Ask for the price | Weydii qiimaha | |
+| 999 | You asked for a server of its own. We answer with a price. | Waxaad codsatay server u gaar ah. Qiime ayaan kugu soo jawaabaynaa. | |
+| 1000 | The price is {price} for {months} months. If you do not want it, you do not have to do anything. | Qiimuhu waa {price} muddo {months} bilood ah. Haddii aanad rabin, waxba kama rabno inaad samayso. | |
+| 1001 | We are checking your payment {reference}. | Waxaan hubinaynaa lacag bixintaada {reference}. | |
+| 1002 | Your payment has arrived. We are getting the server ready. | Lacag bixintaadu way timid. Server-ka ayaan diyaarinaynaa. | |
+| 1003 | This store has its own server, paid until {date}. | Dukaankani wuxuu leeyahay server u gaar ah, wuxuuna bixsan yahay ilaa {date}. | |
+| 1004 | We cannot offer you a server of its own now. The reason: {why} | Hadda server gaar ah kuuma bixin karno. Sababtu waa: {why} | |
+| 1005 | The paid time of its own server has ended. Your store goes on with the others. | Wakhtigii la bixiyay ee server-kiisa gaarka ah wuu dhammaaday. Dukaankaagu wuxuu la sii socdaa kuwa kale. | |
+| 1006 | We did not find your last payment. The reason: {why} | Lacag bixintaadii u dambaysay ma helin. Sababtu waa: {why} | |
+| 1007 | Ask for more time | Codso wakhti dheeraad ah | |
+| 1008 | We tell you here soon how to pay. | Halkan ayaan dhowaan kugu sheegaynaa sida loo bixiyo. | |
+| 1009 | Reserved power is not available yet, so please do not pay now. Choose another plan. The person who runs Store Builder can be told that you want it. | Awood gaar ah weli lama heli karo, markaa fadlan hadda ha bixin. Qorshe kale dooro. Waxaad noo sheegi kartaa inaad rabto. | |
+| 1010 | Your plan has no reserved power left for this store. Take it back from another store first, or choose another plan. | Qorshahaagu awood gaar ah uma hayo dukaankan. Marka hore ka qaado dukaan kale, ama qorshe kale dooro. | |
+| 1011 | This can be changed once a day. Try again tomorrow. | Tan maalintii hal mar ayaa la beddeli karaa. Berri isku day. | |
+
+## When very many people come
+
+The small page that shoppers see while they wait.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 1012 | Many people are here right now | Dad badan ayaa hadda halkan jooga | |
+| 1013 | This page opens by itself in a moment. Please leave it open. | Boggan keligiis ayuu furmi doonaa daqiiqad gudaheed. Fadlan ha xirin. | |
+
+## Emails about power and servers
+
+In `apps/api/src/store_builder/mail/texts.py`.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 1014 | One of your servers is very busy: Hello, / one of your servers has been very busy for 10 minutes. Store Builder moves the busiest store to another server, if there is room. Which server it is: {home}/operator/servers / This message comes once, until the server is calm again. | Mid ka mid ah server-radaada aad buu u mashquulsan yahay: Salaan, / mid ka mid ah server-radaada ayaa 10 daqiiqo aad u mashquulsanaa. Store Builder wuxuu dukaanka ugu mashquulsan u wareejinayaa server kale, haddii boos jiro. Server-kee weeye: {home}/operator/servers / Farriintani hal mar ayay timaaddaa, ilaa server-ku dego. | |
+| 1015 | You need another server: Hello, / one of your servers is very busy, and no other one has room. All stores stay online, but they can be slow. Add a server here: {home}/operator/servers / This message comes once, until the server is calm again. | Waxaad u baahan tahay server kale: Salaan, / mid ka mid ah server-radaada aad buu u mashquulsan yahay, mid kale oo boos lehna ma jiro. Dukaamada oo dhan way furan yihiin, laakiin way gaabin karaan. Halkan ku dar server: {home}/operator/servers / Farriintani hal mar ayay timaaddaa, ilaa server-ku dego. | |
+| 1016 | {name} had many visitors: Hello, / so many people came to {name} that some had to wait a moment. Your store stays open, and there is no limit for visitors. / With reserved power, it stays fast also when others are busy: {home}/account/plan / You do not have to do anything. This message comes at most once a week. | {name} dad badan ayaa booqday: Salaan, / dad aad u badan ayaa yimid {name}, markaa qaar ayaa wax yar sugay. Dukaankaagu wuu furan yahay, xad booqdayaalna ma jiro. / Awood kuu gaar ah ayuu ku sii dhaqsan karaa xitaa marka kuwa kale mashquul yihiin: {home}/account/plan / Waxba kama rabno inaad samayso. Farriintani ugu badnaan toddobaadkii hal mar ayay timaaddaa. | |
+| 1017 | Somebody wants reserved power: Hello, / an owner wants a plan with reserved power, and there is no room for it now. Who it is, and how full your servers are: {home}/operator/servers | Qof ayaa rabaa awood gaar ah: Salaan, / milkiile ayaa rabaa qorshe leh awood gaar ah, hadda se boos uma jiro. Waa kuma, iyo sida server-radaadu u buuxaan: {home}/operator/servers | |
+| 1018 | Somebody asks for their own server: Hello, / an owner asks for a server that only their store uses. Name a price, or say no: {home}/operator/servers / Do not buy a server before their payment has arrived. | Qof ayaa codsanaya server u gaar ah: Salaan, / milkiile ayaa codsanaya server dukaankiisa oo keliya isticmaalo. Qiime u sheeg, ama diid: {home}/operator/servers / Ha iibsan server ka hor inta aanay lacag bixintiisu iman. | |
+| 1019 | The price for your own store server: Hello, / you asked for a server for {name} alone. The price, and how to pay, is on this page: {home}/account/plan | Qiimaha server-ka dukaankaaga u gaarka ah: Salaan, / waxaad codsatay server u gaar ah {name}. Qiimaha iyo sida loo bixiyo waxay ku yaalliin boggan: {home}/account/plan | |
+| 1020 | {name} has its own server: Hello, / {name} moves to its own server now. It stays online, with the same address and design. Until when it is paid: {home}/account/plan | {name} wuxuu leeyahay server u gaar ah: Salaan, / {name} hadda wuxuu u guurayaa server-kiisa. Wuu sii furnaanayaa, cinwaankii iyo naqshaddii isku mid ah. Ilaa goorma ayuu bixsan yahay: {home}/account/plan | |
+| 1021 | Your own store server ends soon: Hello, / the paid time for the own server of {name} ends in 14 days or less. To keep it, ask for it again: {home}/account/plan / Otherwise your store goes on without a break on a shared server. Nothing is deleted. | Server-ka dukaankaaga u gaarka ah dhowaan ayuu dhammaanayaa: Salaan, / wakhtiga la bixiyay ee server-ka u gaarka ah {name} wuxuu dhammaanayaa 14 maalmood gudahood. Si aad u sii haysato, mar kale codso: {home}/account/plan / Haddii kale dukaankaagu hakad la'aan ayuu ugu sii shaqaynayaa server la wadaago. Waxba lama tirtiro. | |
+
+## Privacy, new parts
+
+In place of 185 and 499, and one sentence for owners.
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 1022 | If very many people come at the same time, a second cookie remembers for 15 minutes that you have waited already. | Haddii dad aad u badan isku mar yimaadaan, mid labaad wuxuu 15 daqiiqo xasuustaa inaad horay u sugtay. | |
+| 1023 | If you ask for more power or for a server of your own: what you asked for, and the number of your payment. | Haddii aad codsato awood dheeraad ah ama server kuu gaar ah: waxa aad codsatay, iyo lambarka lacag bixintaada. | |
+
+## Many photos of a product, in a store
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 1024 | Show {count} more pictures | Tus {count} sawir oo kale | |
+
+## An idea that waits for a plan
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 1025 | Your idea is waiting | Fikraddaadu way sugaysaa | |
+| 1026 | Your idea can go on now | Fikraddaadu hadda way sii socon kartaa | |
+| 1027 | Your idea is saved. | Fikraddaada waa la keydiyay. | |
+| 1028 | Your idea and your photo are saved. | Fikraddaada iyo sawirkaaga waa la keydiyay. | |
+| 1029 | Your idea and your {count} photos are saved. | Fikraddaada iyo {count} sawir oo aad leedahay waa la keydiyay. | |
+| 1030 | Choose a plan, and the AI begins. | Dooro qorshe, markaas AI ayaa bilaabaysa. | |
+| 1031 | The AI can begin with your business plan. You check it before anything else is made. | AI waxay ku bilaabi kartaa qorshahaaga ganacsi. Adiga ayaa hubinaya ka hor inta aan wax kale la samayn. | |
+| 1032 | Create my business plan | Samee qorshahayga ganacsi | |
+| 1033 | {count} credits | {count} dhibcood | |
+| 1034 | Your plan is paid. If your idea or your store waits for it, go on with it here. The page also says until when your plan runs. | Qorshahaaga waa la bixiyay. Haddii fikraddaada ama dukaankaagu sugayo, halkan ka sii wad. Boggu wuxuu kaloo sheegayaa ilaa goorma qorshuhu socdo. | |
+| 1035 | Hosting and a web address included | Martigelinta iyo cinwaan internet way ku jiraan | |
+| 1036 | Your store is ready | Dukaankaagu waa diyaar | |
+| 1037 | “{name}” is finished and saved. | “{name}” waa dhammaystiran yahay, waana la keydiyay. | |
+| 1038 | Choose a plan, and you can put it online. | Dooro qorshe, markaas ayaad online gelin kartaa. | |
+| 1039 | You can put it online now. | Hadda ayaad online gelin kartaa. | |
+| 1040 | Go to my store | Tag dukaankayga | |

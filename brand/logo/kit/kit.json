@@ -1,0 +1,401 @@
+{
+  "name": "Upstoro",
+  "slug": "upstoro",
+  "layouts": {
+    "primary": {
+      "use": "First choice wherever it fits.",
+      "ratio": 4.572
+    },
+    "stacked": {
+      "use": "Square or narrow spaces: poster corner, packaging front, merchandise.",
+      "ratio": 1.174
+    },
+    "wordmark": {
+      "use": "Where the symbol already appears nearby, or on a single line of partners.",
+      "ratio": 4.404
+    },
+    "symbol": {
+      "use": "Only where the name is already present: large on a wall, a bag, a pattern.",
+      "ratio": 0.787
+    },
+    "submark": {
+      "use": "Small sizes: app icon, avatar, favicon, stamp, embroidery.",
+      "ratio": 0.815
+    }
+  },
+  "clear_space": "1/4 of the symbol height on every side",
+  "unit": 243.474,
+  "min_size": {
+    "screen_px": 24,
+    "print_mm": 8,
+    "of": "height of the symbol"
+  },
+  "pairs": [
+    {
+      "on": "white",
+      "bg": "#ffffff",
+      "version": "color",
+      "ratio": 1.06,
+      "approved": false
+    },
+    {
+      "on": "white",
+      "bg": "#ffffff",
+      "version": "ink",
+      "ratio": 1.06,
+      "approved": false
+    },
+    {
+      "on": "white",
+      "bg": "#ffffff",
+      "version": "white",
+      "ratio": 1.0,
+      "approved": false
+    },
+    {
+      "on": "white",
+      "bg": "#ffffff",
+      "version": "black",
+      "ratio": 21.0,
+      "approved": true
+    },
+    {
+      "on": "white",
+      "bg": "#ffffff",
+      "version": "reversed",
+      "ratio": 3.56,
+      "approved": true,
+      "preferred": true
+    },
+    {
+      "on": "background",
+      "bg": "#292018",
+      "version": "color",
+      "ratio": 5.7,
+      "approved": true,
+      "preferred": true
+    },
+    {
+      "on": "background",
+      "bg": "#292018",
+      "version": "ink",
+      "ratio": 15.05,
+      "approved": true
+    },
+    {
+      "on": "background",
+      "bg": "#292018",
+      "version": "white",
+      "ratio": 15.98,
+      "approved": true
+    },
+    {
+      "on": "background",
+      "bg": "#292018",
+      "version": "black",
+      "ratio": 1.31,
+      "approved": false
+    },
+    {
+      "on": "background",
+      "bg": "#292018",
+      "version": "reversed",
+      "ratio": 1.0,
+      "approved": false
+    },
+    {
+      "on": "surface",
+      "bg": "#fdba74",
+      "version": "color",
+      "ratio": 1.0,
+      "approved": false
+    },
+    {
+      "on": "surface",
+      "bg": "#fdba74",
+      "version": "ink",
+      "ratio": 1.59,
+      "approved": false
+    },
+    {
+      "on": "surface",
+      "bg": "#fdba74",
+      "version": "white",
+      "ratio": 1.69,
+      "approved": false
+    },
+    {
+      "on": "surface",
+      "bg": "#fdba74",
+      "version": "black",
+      "ratio": 12.45,
+      "approved": true,
+      "preferred": true
+    },
+    {
+      "on": "surface",
+      "bg": "#fdba74",
+      "version": "reversed",
+      "ratio": 2.11,
+      "approved": false
+    },
+    {
+      "on": "primary",
+      "bg": "#f97316",
+      "version": "color",
+      "ratio": 1.0,
+      "approved": false
+    },
+    {
+      "on": "primary",
+      "bg": "#f97316",
+      "version": "ink",
+      "ratio": 2.64,
+      "approved": false
+    },
+    {
+      "on": "primary",
+      "bg": "#f97316",
+      "version": "white",
+      "ratio": 2.8,
+      "approved": false
+    },
+    {
+      "on": "primary",
+      "bg": "#f97316",
+      "version": "black",
+      "ratio": 7.49,
+      "approved": true,
+      "preferred": true
+    },
+    {
+      "on": "primary",
+      "bg": "#f97316",
+      "version": "reversed",
+      "ratio": 1.27,
+      "approved": false
+    },
+    {
+      "on": "accent",
+      "bg": "#ea580c",
+      "version": "color",
+      "ratio": 1.27,
+      "approved": false
+    },
+    {
+      "on": "accent",
+      "bg": "#ea580c",
+      "version": "ink",
+      "ratio": 3.35,
+      "approved": true,
+      "preferred": true
+    },
+    {
+      "on": "accent",
+      "bg": "#ea580c",
+      "version": "white",
+      "ratio": 3.56,
+      "approved": true
+    },
+    {
+      "on": "accent",
+      "bg": "#ea580c",
+      "version": "black",
+      "ratio": 5.9,
+      "approved": true
+    },
+    {
+      "on": "accent",
+      "bg": "#ea580c",
+      "version": "reversed",
+      "ratio": 1.0,
+      "approved": false
+    },
+    {
+      "on": "ink",
+      "bg": "#fff7ed",
+      "version": "color",
+      "ratio": 1.0,
+      "approved": false
+    },
+    {
+      "on": "ink",
+      "bg": "#fff7ed",
+      "version": "ink",
+      "ratio": 1.0,
+      "approved": false
+    },
+    {
+      "on": "ink",
+      "bg": "#fff7ed",
+      "version": "white",
+      "ratio": 1.06,
+      "approved": false
+    },
+    {
+      "on": "ink",
+      "bg": "#fff7ed",
+      "version": "black",
+      "ratio": 19.78,
+      "approved": true
+    },
+    {
+      "on": "ink",
+      "bg": "#fff7ed",
+      "version": "reversed",
+      "ratio": 3.35,
+      "approved": true,
+      "preferred": true
+    },
+    {
+      "on": "black",
+      "bg": "#000000",
+      "version": "color",
+      "ratio": 7.49,
+      "approved": true,
+      "preferred": true
+    },
+    {
+      "on": "black",
+      "bg": "#000000",
+      "version": "ink",
+      "ratio": 19.78,
+      "approved": true
+    },
+    {
+      "on": "black",
+      "bg": "#000000",
+      "version": "white",
+      "ratio": 21.0,
+      "approved": true
+    },
+    {
+      "on": "black",
+      "bg": "#000000",
+      "version": "black",
+      "ratio": 1.0,
+      "approved": false
+    },
+    {
+      "on": "black",
+      "bg": "#000000",
+      "version": "reversed",
+      "ratio": 1.31,
+      "approved": false
+    }
+  ],
+  "icon_background": "background",
+  "files": [
+    "apple-touch-icon.png",
+    "avatar-1024.png",
+    "favicon-16.png",
+    "favicon-32.png",
+    "favicon-48.png",
+    "favicon.svg",
+    "icon-192.png",
+    "icon-512.png",
+    "icon.svg",
+    "upstoro-primary-black.eps",
+    "upstoro-primary-black.pdf",
+    "upstoro-primary-black.png",
+    "upstoro-primary-black.svg",
+    "upstoro-primary-color.eps",
+    "upstoro-primary-color.pdf",
+    "upstoro-primary-color.png",
+    "upstoro-primary-color.svg",
+    "upstoro-primary-ink.eps",
+    "upstoro-primary-ink.pdf",
+    "upstoro-primary-ink.png",
+    "upstoro-primary-ink.svg",
+    "upstoro-primary-reversed.eps",
+    "upstoro-primary-reversed.pdf",
+    "upstoro-primary-reversed.png",
+    "upstoro-primary-reversed.svg",
+    "upstoro-primary-white.eps",
+    "upstoro-primary-white.pdf",
+    "upstoro-primary-white.png",
+    "upstoro-primary-white.svg",
+    "upstoro-stacked-black.eps",
+    "upstoro-stacked-black.pdf",
+    "upstoro-stacked-black.png",
+    "upstoro-stacked-black.svg",
+    "upstoro-stacked-color.eps",
+    "upstoro-stacked-color.pdf",
+    "upstoro-stacked-color.png",
+    "upstoro-stacked-color.svg",
+    "upstoro-stacked-ink.eps",
+    "upstoro-stacked-ink.pdf",
+    "upstoro-stacked-ink.png",
+    "upstoro-stacked-ink.svg",
+    "upstoro-stacked-reversed.eps",
+    "upstoro-stacked-reversed.pdf",
+    "upstoro-stacked-reversed.png",
+    "upstoro-stacked-reversed.svg",
+    "upstoro-stacked-white.eps",
+    "upstoro-stacked-white.pdf",
+    "upstoro-stacked-white.png",
+    "upstoro-stacked-white.svg",
+    "upstoro-submark-black.eps",
+    "upstoro-submark-black.pdf",
+    "upstoro-submark-black.png",
+    "upstoro-submark-black.svg",
+    "upstoro-submark-color.eps",
+    "upstoro-submark-color.pdf",
+    "upstoro-submark-color.png",
+    "upstoro-submark-color.svg",
+    "upstoro-submark-ink.eps",
+    "upstoro-submark-ink.pdf",
+    "upstoro-submark-ink.png",
+    "upstoro-submark-ink.svg",
+    "upstoro-submark-reversed.eps",
+    "upstoro-submark-reversed.pdf",
+    "upstoro-submark-reversed.png",
+    "upstoro-submark-reversed.svg",
+    "upstoro-submark-white.eps",
+    "upstoro-submark-white.pdf",
+    "upstoro-submark-white.png",
+    "upstoro-submark-white.svg",
+    "upstoro-symbol-black.eps",
+    "upstoro-symbol-black.pdf",
+    "upstoro-symbol-black.png",
+    "upstoro-symbol-black.svg",
+    "upstoro-symbol-color.eps",
+    "upstoro-symbol-color.pdf",
+    "upstoro-symbol-color.png",
+    "upstoro-symbol-color.svg",
+    "upstoro-symbol-ink.eps",
+    "upstoro-symbol-ink.pdf",
+    "upstoro-symbol-ink.png",
+    "upstoro-symbol-ink.svg",
+    "upstoro-symbol-reversed.eps",
+    "upstoro-symbol-reversed.pdf",
+    "upstoro-symbol-reversed.png",
+    "upstoro-symbol-reversed.svg",
+    "upstoro-symbol-white.eps",
+    "upstoro-symbol-white.pdf",
+    "upstoro-symbol-white.png",
+    "upstoro-symbol-white.svg",
+    "upstoro-wordmark-black.eps",
+    "upstoro-wordmark-black.pdf",
+    "upstoro-wordmark-black.png",
+    "upstoro-wordmark-black.svg",
+    "upstoro-wordmark-color.eps",
+    "upstoro-wordmark-color.pdf",
+    "upstoro-wordmark-color.png",
+    "upstoro-wordmark-color.svg",
+    "upstoro-wordmark-ink.eps",
+    "upstoro-wordmark-ink.pdf",
+    "upstoro-wordmark-ink.png",
+    "upstoro-wordmark-ink.svg",
+    "upstoro-wordmark-reversed.eps",
+    "upstoro-wordmark-reversed.pdf",
+    "upstoro-wordmark-reversed.png",
+    "upstoro-wordmark-reversed.svg",
+    "upstoro-wordmark-white.eps",
+    "upstoro-wordmark-white.pdf",
+    "upstoro-wordmark-white.png",
+    "upstoro-wordmark-white.svg"
+  ],
+  "skipped": [],
+  "notes": []
+}

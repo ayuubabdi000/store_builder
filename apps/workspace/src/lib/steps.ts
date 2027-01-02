@@ -16,8 +16,24 @@ export const STEPS: { id: Step["id"]; name: string; page: string; also?: string;
   { id: "publish", name: "Publish", page: "deploy", icon: "publish" },
 ];
 
+/** The four steps of an owner who sells already, and the rest of the menu for them (012). */
+export const OWN: typeof STEPS = [
+  { id: "brand", name: "Your business", page: "own/business", also: "brand", icon: "brand" },
+  { id: "products", name: "Your products", page: "own/products", also: "products", icon: "products" },
+  { id: "selling", name: "How you sell", page: "own/selling", icon: "payment" },
+  { id: "store", name: "Look and publish", page: "own/look", also: "preview", icon: "store" },
+];
+/** Not needed, but there for whoever wants it. */
+export const OWN_MORE: typeof STEPS = [
+  { id: "pictures", name: "Pictures", page: "images", icon: "pictures" },
+  { id: "change", name: "Change the look with AI", page: "edit", also: "changes", icon: "change" },
+  { id: "publish", name: "Address and more", page: "deploy", icon: "publish" },
+  { id: "plan", name: "Business plan by AI", page: "brief", also: "generate", icon: "plan" },
+];
+const LATER = ["products", "selling"]; // once the store was published, these are in the menu for running it
+
 /** The admin of a store (specs/003-store-admin). */
-export const ADMIN: { id: Step["id"] | "overview" | "customers" | "selling" | "discounts" | "receipts" | "reviews" | "helpers"; name: string; page: string; icon: IconName }[] = [
+export const ADMIN: { id: Step["id"] | "overview" | "customers" | "selling" | "discounts" | "receipts" | "reviews" | "helpers" | "emails"; name: string; page: string; icon: IconName }[] = [
   { id: "overview", name: "Dashboard", page: "overview", icon: "computer" },
   { id: "orders", name: "Orders", page: "orders", icon: "orders" },
   { id: "customers", name: "Customers", page: "customers", icon: "customers" },
@@ -26,6 +42,7 @@ export const ADMIN: { id: Step["id"] | "overview" | "customers" | "selling" | "d
   { id: "receipts", name: "Receipts", page: "receipts", icon: "brief" },
   { id: "reviews", name: "Reviews", page: "reviews", icon: "star" },
   { id: "helpers", name: "Helpers", page: "helpers", icon: "helpers" },
+  { id: "emails", name: "Your emails", page: "emails", icon: "mail" },
   { id: "selling", name: "Payment and delivery", page: "selling", icon: "payment" },
 ];
 
@@ -51,11 +68,12 @@ export const COUNTED: Partial<Record<Step["id"], (count: number) => string>> = {
   stock: (count) => `${count} out`,
 };
 
-const HELP = { orders: ["overview", "orders", "customers", "receipts", "reviews"], products: ["products", "images", "stock"] };
+const HELP = { orders: ["overview", "orders", "customers", "receipts", "reviews", "emails"], products: ["products", "images", "stock", "emails"] };
 
 /** The pages that somebody may open. Helpers have one short menu, and owners two. */
-export function pagesFor(helps: WorkspaceListItem["helps"], admin: boolean, runs: boolean) {
+export function pagesFor(helps: WorkspaceListItem["helps"], admin: boolean, runs: boolean, own = false) {
   if (!helps && admin) return adminPages(runs);
+  if (!helps && own) return runs ? [...OWN.filter((one) => !LATER.includes(one.id)), ...OWN_MORE.filter((one) => one.page !== "images")] : [...OWN, ...OWN_MORE];
   if (!helps) return runs ? STEPS.filter((one) => !DAILY.includes(one.page)) : STEPS;
   const open = [...(helps.orders ? HELP.orders : []), ...(helps.products ? HELP.products : [])];
   return [...ADMIN, ...STEPS].filter((one) => open.includes(one.page));
@@ -65,6 +83,7 @@ export function pagesFor(helps: WorkspaceListItem["helps"], admin: boolean, runs
 export const nextPage = (store: WorkspaceListItem) => {
   if (store.helps) return store.helps.orders ? "orders" : "products";
   if (store.store_status === "live") return "overview"; // it was published, so its owner runs it now
+  if (store.way === "own") return store.store_status === "draft" ? "own" : "own/look";
   if (store.store_status !== "draft") return "preview";
   return store.brief_submitted ? "generate" : "brief";
 };

@@ -6,6 +6,9 @@
 
 **Status**: Approved by the project owner on 2026-12-28, with the change of the constitution to 1.6.0
 
+**Changed on 2026-12-31**: the owner dropped every step that waited for a lawyer or a Somali speaker. The owner decides alone. Where this
+specification still names one of them, read "the owner".
+
 **Input**: User description: "Integrate ChainPayments into Store Builder", with a paid plan that is activated exactly once and only after a proven payment. Written from the [official documentation](https://chainpayments.io/docs), read on 2026-12-28.
 
 ## In Short

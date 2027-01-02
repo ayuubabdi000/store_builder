@@ -16,6 +16,7 @@ export const settings = {
   // Named here so that a test never uses, or pays for, a real service from .env.
   CODING_MODEL_PROVIDER: "stand_in",
   IMAGE_MODEL_PROVIDER: "stand_in",
+  SEEING_MODEL_PROVIDER: "stand_in",
   MARKETPLACE_PROVIDER: "fake",
   DEPLOYMENT_PROVIDER: "fake",
   PUBLIC_API_URL: "http://127.0.0.1:8100",
@@ -30,7 +31,7 @@ export const settings = {
 
 export default defineConfig({
   testDir: ".",
-  testIgnore: ["one-text.spec.ts", "example.spec.ts", "visitors.spec.ts", "receipts.spec.ts", "discounts.spec.ts", "shopping.spec.ts", "selling.spec.ts", "buying.spec.ts", "help.spec.ts", "speed.spec.ts", "order.spec.ts", "accessibility.spec.ts", "menu.spec.ts", "closing.spec.ts", "account.spec.ts", "plan.spec.ts", "trust.spec.ts", "operator.spec.ts", "sign-up.spec.ts"], // they need published.config.ts
+  testIgnore: ["one-text.spec.ts", "example.spec.ts", "visitors.spec.ts", "receipts.spec.ts", "discounts.spec.ts", "shopping.spec.ts", "selling.spec.ts", "buying.spec.ts", "help.spec.ts", "speed.spec.ts", "order.spec.ts", "accessibility.spec.ts", "menu.spec.ts", "closing.spec.ts", "account.spec.ts", "plan.spec.ts", "trust.spec.ts", "operator.spec.ts", "sign-up.spec.ts", "traffic.spec.ts"], // they need published.config.ts
   timeout: 45_000,
   workers: 1,
   // On GitHub, a failure is also written beside the run, where it can be read without the log.

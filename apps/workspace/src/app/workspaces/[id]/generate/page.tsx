@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import type { Brief, BusinessPlan, Job } from "@/lib/api";
-import { load, requireUser } from "@/lib/session";
+import type { Brief, BusinessPlan, Job, PhotoDrafts } from "@/lib/api";
+import { load, loadIfPossible, requireUser } from "@/lib/session";
 import { PlanWork } from "./PlanWork";
 
 export const metadata: Metadata = { title: "Plan" };
@@ -8,10 +8,11 @@ export const metadata: Metadata = { title: "Plan" };
 export default async function PlanPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
   const path = `/workspaces/${encodeURIComponent((await params).id)}`;
-  const [brief, jobs, plan] = await Promise.all([
+  const [brief, jobs, plan, photos] = await Promise.all([
     load<Brief>(`${path}/brief`),
     load<Job[]>(`${path}/jobs`),
     load<BusinessPlan | null>(`${path}/brief/summary`),
+    loadIfPossible<PhotoDrafts>(`${path}/photo-drafts`),
   ]);
   return (
     <main className="page narrow plan-page">
@@ -25,6 +26,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
         submitted={Boolean(brief.submitted_at)}
         firstJob={jobs[0]}
         firstPlan={plan}
+        photos={photos?.drafts.length ?? 0}
       />
     </main>
   );

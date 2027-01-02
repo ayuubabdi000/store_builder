@@ -37,6 +37,8 @@ def register(client: TestClient) -> None:
 
 class Broken:
     name = "broken"
+    safe_to_repeat = True
+    gap = 0.0
 
     def __init__(self) -> None:
         self.seen: list[Letter] = []
@@ -61,7 +63,7 @@ def test_a_service_that_fails(
     for _ in range(8):
         post.call(soon)
         post.deliver()
-    assert len(post.mail.seen) == 5
+    assert len(post.mail.seen) == 9  # it goes on for 3 days (test_sending.py)
     for letter in post.mail.seen:
         key = key_in(letter.text)
         written = "".join(JsonFormatter().format(record) for record in caplog.records)
@@ -99,7 +101,7 @@ def test_a_deleted_account_gets_no_message(client: TestClient, post: Mailbox) ->
 def test_every_message_in_both_languages(kind: str, language: str) -> None:
     letter = write(kind, language, EMAIL, "https://store.example/link#KEY", "https://store.example")
     assert letter.to == EMAIL and letter.subject and "\n" not in letter.subject
-    assert "{" not in letter.text
+    assert "{" not in letter.text and "{" not in letter.subject
     needs_link = kind in WITH_LINK
     assert ("https://store.example/link#KEY" in letter.text) == needs_link
     assert set(TEXTS["en"]) == set(TEXTS["so"]) == set(KINDS)
@@ -134,11 +136,11 @@ async def test_the_real_way(port: int, monkeypatch: pytest.MonkeyPatch) -> None:
     Server.sent, Server.calls = [], []
     monkeypatch.setattr("smtplib.SMTP", type("Plain", (Server,), {}))
     monkeypatch.setattr("smtplib.SMTP_SSL", type("Safe", (Server,), {}))
-    mail = SmtpMail("mail.example", port, "user", "key", "Store Builder <hello@store.example>")
+    mail = SmtpMail("mail.example", port, "user", "key", "Upstoro <hello@store.example>")
     await mail.send(Letter(EMAIL, "Dhagsan: ka warran?", "Qoraal\n"))
     [message] = Server.sent
     assert message["To"] == EMAIL and message["Subject"] == "Dhagsan: ka warran?"
-    assert message["From"] == "Store Builder <hello@store.example>" and message["Message-ID"]
+    assert message["From"] == "Upstoro <hello@store.example>" and message["Message-ID"]
     assert message["Auto-Submitted"] == "auto-generated"
     # Always over a safe connection, and signed in only after that.
     safe = [("Safe", "mail.example", 465)] if port == 465 else [("Plain", "mail.example", 587)]

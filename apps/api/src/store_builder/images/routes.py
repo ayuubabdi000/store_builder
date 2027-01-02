@@ -37,8 +37,8 @@ from store_builder.images.storage import (
     HELD,
     IMAGES,
     MOST,
-    MOST_MORE,
     SIZES,
+    check_room,
     find_image,
     find_public_image,
     in_a_version,
@@ -48,8 +48,9 @@ from store_builder.images.storage import (
     without,
 )
 from store_builder.jobs.queue import FAILURES, enqueue
+from store_builder.own.photos import free_left
 from store_builder.usage.limits import Needs
-from store_builder.workspaces.access import Workspace
+from store_builder.workspaces.access import Workspace, know_what_is_paid
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/images", tags=["store images"])
 public_router = APIRouter(prefix="/stores/{public_id}/images", tags=["storefront"])
@@ -79,6 +80,7 @@ class ImageView(Strict):
     height: int
     is_example: bool
     from_supplier: bool
+    own: bool  # the owner or a helper brought it in
 
 
 class PlaceView(Strict):
@@ -97,6 +99,8 @@ class PlaceView(Strict):
 class ImagesView(Strict):
     available: bool  # whether pictures can be made at all
     ready: bool  # a brand is needed first
+    photos_allowed: bool  # the owner has said that they may use the photos they bring in
+    left: int  # how many more pictures the store can hold
     places: list[PlaceView]
 
 
@@ -116,6 +120,7 @@ async def _view(store: StoreData, settings: Settings) -> ImagesView:
         limit=MOST_PRODUCTS * 3,
     )
     usable = {source["product_id"] for source in sources}
+    left, free = max(0, MOST - len(images)), await free_left(store)
 
     def one(kind: Kind, product: Record | None) -> PlaceView:
         product_id = product["_id"] if product else None
@@ -137,6 +142,8 @@ async def _view(store: StoreData, settings: Settings) -> ImagesView:
     return ImagesView(
         available=settings.image_model_provider != "off",
         ready=await latest_brand(store) is not None,
+        photos_allowed="photos_allowed" in await store.about(),
+        left=left if free is None else min(left, free),
         places=[
             one("brand", None),
             one("hero", None),
@@ -148,7 +155,8 @@ async def _view(store: StoreData, settings: Settings) -> ImagesView:
 
 def _image_view(image: Record) -> ImageView:
     same = ("alt", "width", "height", "is_example", "from_supplier")
-    return ImageView(id=image["_id"], **{key: image[key] for key in same})
+    own = image.get("own", False)
+    return ImageView(id=image["_id"], own=own, **{key: image[key] for key in same})
 
 
 def _settings(request: Request) -> Settings:
@@ -161,22 +169,19 @@ def _refuse(code: str) -> AppError:
     return AppError(409, code, message, next_action, work_saved=True)
 
 
+async def _picture(store: StoreData, image_id: str) -> Record:
+    """One of the pictures on this page. A logo has a page of its own."""
+    image = await find_image(store, image_id)
+    if image["kind"] not in SIZES:
+        raise not_found()
+    return image
+
+
 async def _product(store: StoreData, product_id: UUID | None) -> Record:
     product = await store.find_one("products", {"_id": product_id, **ACTIVE})
     if product is None:
         raise not_found()
     return product
-
-
-async def _check_room(store: StoreData) -> None:
-    if len(await store.aggregate(IMAGES, [{"$match": HELD}, {"$project": {"_id": 1}}])) >= MOST:
-        raise AppError(
-            409,
-            "too_many_images",
-            f"A store can hold at most {MOST} pictures.",
-            "Discard a picture that you do not use.",
-            work_saved=True,
-        )
 
 
 async def _start(
@@ -196,13 +201,14 @@ async def _start(
     }
     if job != "use_supplier_photo" and settings.image_model_provider == "off":
         raise _refuse("images_off")
-    await _check_room(store)
+    await check_room(store)
     needs = Needs(pictures=pictures) if pictures else None
     await enqueue(store, job, kinds[job].version, user.id, request or None, details, needs=needs)
 
 
 @router.get("")
-async def read(workspace: Workspace, request: Request) -> ImagesView:
+async def read(workspace: Workspace, request: Request, user: CurrentUser) -> ImagesView:
+    await know_what_is_paid(workspace, request, user)
     return await _view(workspace.store, _settings(request))
 
 
@@ -231,7 +237,7 @@ async def create_missing(workspace: Workspace, user: CurrentUser, request: Reque
     store = workspace.store
     if await latest_brand(store) is None:
         raise _refuse("brand_missing")
-    await _check_room(store)
+    await check_room(store)
     missing = await missing_places(store)
     if not missing:
         raise AppError(
@@ -267,7 +273,7 @@ async def change(
     image_id: str, body: ImageChange, workspace: Workspace, user: CurrentUser, request: Request
 ) -> None:
     """Makes a changed copy as a new draft. The picture in use stays as it is."""
-    image = await find_image(workspace.store, image_id)
+    image = await _picture(workspace.store, image_id)
     workspace.need_products_only(image["kind"])
     details = {**place(image["kind"], image["product_id"]), "source_id": image["_id"]}
     await _start(workspace.store, _settings(request), user, "change_image", body.request, details)
@@ -279,7 +285,7 @@ async def keep(
 ) -> ImagesView:
     """Uses a draft, or an earlier picture, in its place. This is the owner's approval."""
     store = workspace.store
-    image = await find_image(store, image_id)
+    image = await _picture(store, image_id)
     workspace.need_products_only(image["kind"])
     if image["current"]:
         return await _view(store, _settings(request))  # an earlier click
@@ -311,7 +317,7 @@ async def keep(
 
 
 class MorePictures(Strict):
-    pictures: list[UUID] = Field(max_length=MOST_MORE)
+    pictures: list[UUID] = Field(max_length=MOST)
 
 
 @router.put("/more/{product_id}")
@@ -341,7 +347,7 @@ async def discard(image_id: str, workspace: Workspace, request: Request) -> Imag
     One that a version of the store shows is only put aside, or that version would be broken.
     """
     store = workspace.store
-    image = await find_image(store, image_id)
+    image = await _picture(store, image_id)
     workspace.need_products_only(image["kind"])
     seen = {"_id": image["_id"], "current": image["current"], **HELD}
     change = DROP

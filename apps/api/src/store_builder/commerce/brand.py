@@ -131,6 +131,26 @@ async def save_generated(job: ClaimedJob, brand_id: UUID, profile: BrandProfile)
     await job.store.rename(profile.name, {NO_NAME, latest["name"] if latest else NO_NAME})
 
 
+async def save_own(
+    store: StoreData, user_id: UUID, old: Record | None, profile: BrandProfile, model: str
+) -> None:
+    """A brand of which every word is the owner's, so it is approved at once (012, FR-1110)."""
+    if old is not None:
+        old = await _current(store, old["revision"])
+        model = old["details"]["model"]
+    brand = _draft(uuid4(), old["revision"] + 1 if old else 1, profile, model)
+    if old is None or _content(brand) != _content(old):
+        try:
+            await store.insert("brand_profiles", brand, first=OLD_DRAFTS)
+        except DuplicateRecord:
+            raise _changed() from None
+        await store.rename(profile.name, {NO_NAME, old["name"] if old else NO_NAME})
+    else:
+        brand = old
+    if brand["status"] == "draft":
+        await _approve(store, user_id, brand)
+
+
 def _changed() -> AppError:
     return AppError(
         409,
@@ -198,7 +218,8 @@ async def as_pdf(workspace: Workspace) -> Response:
     brand = await latest_brand(workspace.store)
     if brand is None:
         raise not_found()
-    file = await asyncio.to_thread(brand_pdf, brand)
+    logo = await workspace.store.find_one("store_images", {"kind": "logo", "current": True})
+    file = await asyncio.to_thread(brand_pdf, brand, bytes(logo["data"]) if logo else None)
     headers = {"Content-Disposition": 'attachment; filename="brand.pdf"'}
     return Response(file, media_type="application/pdf", headers=headers)
 
@@ -207,25 +228,27 @@ async def as_pdf(workspace: Workspace) -> Response:
 async def approve(body: Approval, workspace: Workspace, user: CurrentUser) -> BrandView:
     """Records the approval, then replaces the approved brand. Each part is safe to repeat."""
     store = workspace.store
-    brand = await _current(store, body.revision)
+    brand = await _approve(store, user.id, await _current(store, body.revision))
+    return await _view(store, brand)
+
+
+async def _approve(store: StoreData, user_id: UUID, brand: Record) -> Record:
     approval = {
         "_id": uuid4(),
-        "user_id": user.id,
+        "user_id": user_id,
         "subject_type": "brand",
         "subject_id": brand["_id"],
         "decision": "approved",
         "created_at": datetime.now(UTC),
     }
     event = new_event(
-        "approval.recorded", user_id=user.id, subject_type="brand", subject_id=brand["_id"]
+        "approval.recorded", user_id=user_id, subject_type="brand", subject_id=brand["_id"]
     )
     try:
         await store.insert("approvals", approval, event=event)
     except DuplicateRecord:
         pass  # approved by an earlier click
-    if brand["status"] == "draft":
-        brand = await _make_current(store, brand)
-    return await _view(store, brand)
+    return await _make_current(store, brand) if brand["status"] == "draft" else brand
 
 
 async def _make_current(store: StoreData, brand: Record) -> Record:

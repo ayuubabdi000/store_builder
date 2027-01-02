@@ -78,7 +78,7 @@ async def begin(body: Password, user: CurrentUser, accounts: Accounts, request: 
             409,
             "not_offered",
             "This is not possible yet.",
-            "Ask the person who runs Store Builder.",
+            "Ask the person who runs Upstoro.",
             work_saved=True,
         )
     await confirm_password(accounts, user, body.password)

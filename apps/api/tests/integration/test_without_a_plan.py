@@ -21,6 +21,8 @@ from tests.filled import PASSWORD
 from tests.integration.test_deployments import created, deploy, publish, shoppers_see, view
 from tests.integration.test_helpers import join
 from tests.integration.test_operator import OP, boss, inside, secret
+from tests.integration.test_own_photos import photo
+from tests.integration.test_own_way import Own, goods, make_store
 from tests.integration.test_table import file
 from tests.shop import API, BRIEF, Shop
 
@@ -110,7 +112,33 @@ async def test_the_plan_ends_in_this_moment(app_db: Database, kind: str) -> None
 
 
 def test_only_work_without_ai_needs_no_plan() -> None:
-    assert WITHOUT_PLAN == {"use_supplier_photo"}
+    assert WITHOUT_PLAN == {"use_supplier_photo", "make_own_store"}
+
+
+def test_who_sells_already_makes_a_store_and_cannot_publish_it(shop: Shop) -> None:
+    """By fixed rules, so it costs the operator no AI. Going online still needs a plan (012)."""
+    shop.call(switch_on, shop.db)
+    own = Own(shop)
+    assert own.save().status_code == 200
+    goods(own, "Red Dress")
+    make_store(own)
+    assert own.read("own")["needs_plan"]
+    [version] = own.read("versions")
+    assert code(own.client.post(f"{own.path}/versions/{version['id']}/deploy")) == "no_plan"
+
+
+def test_photos_become_products_without_a_business_plan_too(shop: Shop) -> None:
+    """In a store that began with an idea, whose owner has no paid plan yet."""
+    shop.call(switch_on, shop.db)
+    shop.post("own/photos-allowed")
+    sent = shop.client.post(f"{shop.path}/photo-drafts?id={uuid4()}&at=1", content=photo())
+    assert sent.status_code == 201, sent.text
+    seen = shop.client.get(f"{shop.path}/photo-drafts").json()
+    assert (seen["currency"], len(seen["drafts"])) == (BRIEF["currency"], 1)
+    body = {"revision": 1, "name": "Candle", "price_minor": 500}
+    shop.client.patch(f"{shop.path}/photo-drafts/{seen['drafts'][0]['id']}", json=body)
+    [product] = shop.post("photo-drafts/finish").json()["products"]
+    assert (product["currency"], product["category"]) == (BRIEF["currency"], BRIEF["category"])
 
 
 def test_a_new_account_prepares_everything_by_hand(shop: Shop) -> None:

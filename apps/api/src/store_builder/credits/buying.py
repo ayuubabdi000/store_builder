@@ -1,6 +1,6 @@
 """Buying more credits, in the same two ways as a plan (008, FR-709, FR-710).
 
-Store Builder never touches the money. Credits arrive only when the operator, or the payment service
+Upstoro never touches the money. Credits arrive only when the operator, or the payment service
 itself, has said that it is there.
 """
 
@@ -44,7 +44,7 @@ async def _pack(
 ) -> Record:
     """What is sold now, if it is exactly what the owner has seen."""
     if is_operator(request.app.state.settings, email):
-        raise AppError(409, "yourself", "You run Store Builder.", "Nothing is limited for you.")
+        raise AppError(409, "yourself", "You run Upstoro.", "Nothing is limited for you.")
     data: CreditData = request.app.state.credits
     now = datetime.now(UTC)
     pack = await data.pack()

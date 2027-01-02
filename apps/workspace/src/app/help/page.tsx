@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Help" };
 const ANSWERS = [
   ["How do I make a store?", "Describe your idea. The AI suggests a plan, a brand, and products. You change what you like and approve it, then your store is built. The menu shows which step comes next."],
   ["Who can see my store before I publish it?", "Only you, and the helpers that you invited. Shoppers can open it once you press “Publish”."],
-  ["How do shoppers pay me?", "Directly, for example with a mobile money service or in cash. You choose the ways under “Payment and delivery”. Store Builder never receives the money. A new store takes only test orders, and you can ask for real ones on the same page."],
+  ["How do shoppers pay me?", "Directly, for example with a mobile money service or in cash. You choose the ways under “Payment and delivery”. Upstoro never receives the money. A new store takes only test orders, and you can ask for real ones on the same page."],
   ["Somebody has ordered. What do I do?", "Open “Orders”, then the order. At the top it says what to do now."],
   ["How do I change a price or a product?", "Open “Products” and press “Edit”. Shoppers see changes to an approved product at once."],
   ["How do I change how my store looks?", "Open “Change the look” and say what you want. You see the result first. Shoppers see it once you accept it and publish."],

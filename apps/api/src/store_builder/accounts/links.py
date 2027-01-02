@@ -16,11 +16,18 @@ LASTS: dict[LinkKind, timedelta] = {
     "new_email": timedelta(hours=24),
     "invite": timedelta(days=7),
     "join": timedelta(hours=24),
+    "delete_store": timedelta(minutes=60),
 }
 
 
 async def make_link(
-    access: AccessData, home: str, kind: LinkKind, email: str, user_id: UUID | None = None
+    access: AccessData,
+    home: str,
+    kind: LinkKind,
+    email: str,
+    user_id: UUID | None = None,
+    message_id: UUID | None = None,
+    on_store: UUID | None = None,
 ) -> str:
     """Only its fingerprint is saved. Nobody can see the link again."""
     key = secrets.token_urlsafe(32)
@@ -35,6 +42,10 @@ async def make_link(
     }
     if user_id:
         link["user_id"] = user_id
+    if message_id:
+        link["message_id"] = message_id
+    if on_store:
+        link["on_store"] = on_store
     await access.add_link(link)
     return home + ADDRESS + key
 

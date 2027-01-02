@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { PlanFacts } from "@/components/PlanFacts";
+import { PowerKinds } from "@/components/PowerKinds";
 import { TopBar } from "@/components/TopBar";
+import { factsOf, powerOf } from "@/lib/facts";
 import { thisLanguage } from "@/lib/here";
 import { dayIn, fill, workWithPrice } from "@/lib/language";
 import { priced } from "@/lib/money";
@@ -30,14 +33,15 @@ export default async function PricesPage() {
 
         <section className="card" aria-labelledby="plans">
           <h2 id="plans">{words.plans}</h2>
-          <ul className="plain-list">
+          <p><strong>{t.plan.power.rule}</strong></p>
+          <ul className="plan-cards">
             {plans.map((one) => (
-              <li key={`${one.name}${one.price_minor}${one.months}`}>
-                <strong>{one.name}: {fill(one.months === 1 ? t.plan.forMonth : t.plan.forMonths, { price: priced(one.price_minor, one.currency), months: String(one.months) })}</strong>
-                <span>{fill(t.plan.withCredits.a, { credits: String(one.credits), stores: String(one.stores), online: String(one.online) })}</span>
+              <li key={`${one.name}${one.price_minor}${one.months}`} className="plan-card">
+                <PlanFacts offer={one} facts={[...factsOf(t.plan.facts, one, one.credits, work.edit_store), powerOf(t.plan.power, one)]} words={t.plan} />
               </li>
             ))}
           </ul>
+          <PowerKinds words={t.plan.power} />
           <p>{words.noTrial}</p>
           <p><Link className="pill" href={user ? "/account/plan" : "/register"}>{user ? t.plan.open : words.begin}</Link></p>
         </section>

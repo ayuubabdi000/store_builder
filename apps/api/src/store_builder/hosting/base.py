@@ -1,4 +1,4 @@
-"""What Store Builder needs of a hosting provider, whichever it is (010).
+"""What Upstoro needs of a hosting provider, whichever it is (010).
 
 Adapters make one attempt and never repeat it, because the caller decides about that.
 """

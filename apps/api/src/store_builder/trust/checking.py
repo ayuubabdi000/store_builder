@@ -171,7 +171,7 @@ def forbidden(rule: Record) -> AppError:
     return AppError(
         409,
         "forbidden",
-        f"Store Builder may not help with this: {rule['name']['en']}.",
+        f"Upstoro may not help with this: {rule['name']['en']}.",
         "Change your brief, or tell us on this page why it is a mistake.",
         work_saved=True,
     )

@@ -28,7 +28,7 @@ export function RealOrders({ path, selling }: { path: string; selling: Selling }
 
   const todo: Record<Selling["missing"][number], React.ReactNode> = {
     email: <Link href="/account">Confirm your email address</Link>,
-    phone: <Link href={`${path}/deploy`}>Add a phone number to your contact</Link>,
+    phone: <Link href={`${path}/deploy#contact`}>Add a phone number to your contact</Link>,
     method: <a href="#methods">Say how shoppers pay you</a>,
     delivery: <a href="#delivery">Say where you deliver, or where products are collected</a>,
     returns: <a href="#delivery">Write a few words about returns</a>,
@@ -40,8 +40,14 @@ export function RealOrders({ path, selling }: { path: string; selling: Selling }
       {error && <Notice error={error} />}
       {state === "given" ? (
         <p className="success">
-          <strong>Your store may take real orders.</strong> Shoppers see it once you <Link href={`${path}/preview`}>update your store</Link>{" "}
-          and publish it.
+          {selling.takes === "real" ? (
+            <><strong>Your store takes real orders.</strong> Shoppers pay you, and you find their orders under “Orders”.</>
+          ) : (
+            <>
+              <strong>Your store may take real orders.</strong> Shoppers see it once you <Link href={`${path}/preview`}>update your store</Link>{" "}
+              and publish it. That costs no credits.
+            </>
+          )}
         </p>
       ) : state === "asked" ? (
         <p className="success">

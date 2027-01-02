@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 
-from store_builder.accounts.deleting import delete_what_is_due
+from store_builder.accounts.deleting import delete_what_is_due, end_what_is_old
 from store_builder.accounts.plans import look_after_plans
 from store_builder.commerce.ending import end_unpaid_orders
 from store_builder.commerce.retention import forget_old_shoppers
@@ -23,10 +23,12 @@ from store_builder.core.database import (
     JobQueueData,
     LeavingData,
     LookData,
+    MailChoiceData,
     OrderData,
     PlaceData,
     PlanData,
     RateData,
+    RequestData,
     RetentionData,
     ServerData,
     SignData,
@@ -44,6 +46,7 @@ from store_builder.deployments.waiting import keep_publishing
 from store_builder.health.outside import Outside
 from store_builder.health.signs import keep_signs
 from store_builder.hosting.adding import Adder, keep_adding
+from store_builder.hosting.moving import Mover, keep_moving
 from store_builder.hosting.offers import keep_offers
 from store_builder.hosting.orders import Buyer, keep_buying, may_buy
 from store_builder.hosting.providers import open_provider
@@ -54,11 +57,13 @@ from store_builder.jobs.kinds import JobKind, Waiting
 from store_builder.jobs.queue import ClaimedJob, ClaimLost, JobFailed, claim_next
 from store_builder.jobs.registry import KINDS
 from store_builder.jobs.services import Services
+from store_builder.mail.owners import begin_weeks
 from store_builder.mail.providers import open_mail
 from store_builder.mail.sending import send_messages
 from store_builder.marketplace.providers import open_marketplace
 from store_builder.models_gateway.images import open_image_model
 from store_builder.models_gateway.providers import open_coding_model
+from store_builder.models_gateway.seeing import open_seeing_model
 from store_builder.payments.providers import open_payments
 from store_builder.payments.watching import Watch, desks
 from store_builder.sandbox.provider import MOST_SHOPS, open_sandboxes
@@ -212,6 +217,7 @@ async def main() -> None:
                 open_coding_model(settings) as model,
                 open_marketplace(settings) as search,
                 open_image_model(settings) as images,
+                open_seeing_model(settings) as seeing,
                 open_publisher(settings, hosted) as publisher,
             ):
                 outside = Outside()
@@ -223,6 +229,7 @@ async def main() -> None:
                     public_api_url=settings.public_api_url,
                     answers=AnswerData(client[settings.mongodb_database]),
                     images=outside.watch("pictures", images) if images else None,
+                    seeing=seeing,
                     sandboxes=open_sandboxes(settings),
                     publisher=publisher,
                     design_usage_limit=settings.design_usage_limit,
@@ -244,6 +251,7 @@ async def main() -> None:
                     asyncio.create_task(unpaid),
                     asyncio.create_task(forget_old_shoppers(RetentionData(database))),
                     asyncio.create_task(delete_what_is_due(LeavingData(database))),
+                    asyncio.create_task(end_what_is_old(LeavingData(database))),
                     asyncio.create_task(look_after_plans(PlanData(database), settings)),
                     asyncio.create_task(look_after_start(CreditData(database), settings)),
                     asyncio.create_task(keep_credits(CreditData(database), SignData(database))),
@@ -272,6 +280,15 @@ async def main() -> None:
                         since=datetime.now(UTC),
                     )
                     beside.append(asyncio.create_task(keep_watching(watcher)))
+                    mover = Mover(
+                        ServerData(database),
+                        PlaceData(database),
+                        AccessData(database),
+                        RequestData(database),
+                        most=MOST_SHOPS,
+                        operator=settings.operator_account.strip().lower() if mail else "",
+                    )
+                    beside.append(asyncio.create_task(keep_moving(mover)))
                     telling = keep_telling(PlaceData(database), mail is not None)
                     beside.append(asyncio.create_task(telling))
                     waiting = keep_publishing(PlaceData(database), settings)
@@ -313,6 +330,7 @@ async def main() -> None:
                     beside.append(asyncio.create_task(keep_renewing(renewer)))
                 if mail:
                     access = AccessData(database)
+                    beside.append(asyncio.create_task(begin_weeks(MailChoiceData(database))))
                     sender = outside.watch("mail", mail)
                     beside.append(asyncio.create_task(send_messages(access, sender, settings)))
                 try:

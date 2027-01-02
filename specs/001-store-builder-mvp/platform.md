@@ -146,7 +146,7 @@ catalog data.
 - **Removed**: the product becomes `archived`. It disappears from the store but remains available to past
   orders.
 
-The 6 to 12 product rule applies to generation (FR-016). An owner can later have fewer or more, up to a
+The 6 to 12 product rule applies to generation (FR-016), unless the owner names a number from 1 to 12. An owner can later have fewer or more, up to a
 proposed limit of 100.
 
 ## Cart and Order Data

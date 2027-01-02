@@ -98,3 +98,37 @@ the part that saves them. The target is at most 0.2 seconds more.
 | With credits | 9.8 ms | 12.7 ms |
 
 So credits add about **0.005 seconds**. Many owners at the same moment, and the real server, were not measured.
+
+## How many page views one store can take
+
+Measured on 2027-01-01 (T1015 of `specs/015-traffic-and-plans/tasks.md`) on the development computer: a laptop with an Intel Core
+i7-1185G7 and 16 GB, where Docker had 8 processors and 2 GB. Two invented stores ran in real boxes. People opened pages of one,
+more and more each second, 8 seconds for each step, until pages were slow (95 of 100 within 3 seconds), failed, or fewer were shown
+than asked for. Somebody looked at the other store all the time. `tests/load/here.py` does all of it.
+
+**This is not the real server.** The pretended visitors ran on the same computer and took power away from the stores. The boxes ran
+without gVisor. Only pages were opened, not their photos and files, which a real visitor also needs.
+
+| | `TRAFFIC=off` | `TRAFFIC=on` |
+|---|---|---|
+| Page views a second that went well | 40, 39, 30, 20 (four times) | 228 and 240 (two times) |
+| The same for a minute | about 1,200 to 2,400 | about 13,700 to 14,400 |
+| A usual page at 20 a second | 0.06 to 0.59 seconds | 0.004 seconds |
+| The neighbor's page, alone | 0.08 to 0.11 seconds | 0.006 to 0.011 seconds |
+| The neighbor's page, at the last step that went well | 0.09 to 0.16 seconds | 0.01 and 0.12 seconds |
+| The neighbor's page, when it was too much | 0.28 to 1.39 seconds | 0.55 and 0.64 seconds |
+| 45 orders at the same moment, while many looked | 30 went through, 15 were refused (two times) | all 45, with the right price (two times) |
+| The slowest of these orders | 4.3 and 5.2 seconds | 6.7 and 9.2 seconds, beside about 7 times as many pages |
+
+Two of the four measurements with `off` had today's limit of 3,000 visits a minute taken away. It made no difference, because pages
+were slow before the limit was reached.
+
+Against the targets of the specification:
+
+- **SC-1401, 10 times as many: not proven.** It was about 7 times on average, and between 6 and 12.
+- **SC-1402, a neighbor at most 20 percent slower under the heaviest load: missed.** When it was too much, the neighbor needed about
+  half a second instead of a hundredth. Nobody at the neighbor was refused.
+- **SC-1403, orders: all 45 went through.** 50 at the same moment, with their numbers, are in `test_busy_store.py`.
+
+With `on`, at 320 a second, 80 and 183 visitors could not connect at all, and only 14 saw the waiting page. So the waiting line protects
+the box of a store, but not the one program in front of all stores. That this program is what was full is likely, and not measured.

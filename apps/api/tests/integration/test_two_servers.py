@@ -16,8 +16,8 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from store_builder.core.database import Hosted
-from store_builder.deployments import gateway
-from store_builder.deployments.gateway import Shops
+from store_builder.deployments import copies
+from store_builder.deployments.copies import Shops
 from store_builder.sandbox.door import secret_of
 from store_builder.sandbox.provider import MOST_SHOPS
 from store_builder.sandbox.runner import Runner, listen
@@ -143,6 +143,7 @@ class Pretended:
 
     def __init__(self, sandboxes: Any, store: Any, *_: Any) -> None:
         self.where, self.store = sandboxes, store
+        self.busy = 0
         self.state = "starting" if sandboxes == "slow" else "ready"
         self.task = asyncio.create_task(asyncio.Event().wait())
         type(self).made.append(self)
@@ -151,7 +152,7 @@ class Pretended:
 @pytest.fixture
 def pretended(monkeypatch: pytest.MonkeyPatch) -> type[Pretended]:
     Pretended.made = []
-    monkeypatch.setattr(gateway, "Preview", Pretended)
+    monkeypatch.setattr(copies, "Preview", Pretended)
     return Pretended
 
 

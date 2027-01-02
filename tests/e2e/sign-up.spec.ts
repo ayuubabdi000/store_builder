@@ -71,7 +71,7 @@ test("everybody can sign up with the keyboard only, once the operator has opened
     await expect(phone.getByText("That is not the password that was chosen.")).toBeVisible();
     await phone.getByLabel("Your password").fill(PASSWORD);
     await phone.keyboard.press("Enter");
-    await expect(phone.getByLabel("Describe your store idea")).toBeVisible();
+    await expect(phone.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
 
     // Somebody who has an account sees the same page, and gets another message.
     const other = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();

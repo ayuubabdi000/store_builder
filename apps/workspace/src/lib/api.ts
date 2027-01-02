@@ -229,6 +229,7 @@ export type Selling = {
   currency: string;
   real: { state: "asked" | "given" | "refused" | "stopped"; reason: string | null; asked_at: string | null; decided_at: string | null } | null;
   missing: ("email" | "phone" | "method" | "delivery" | "returns")[];
+  takes: "tests" | "real" | "nothing" | "example"; // the version that shoppers see, which may be older than the operator's yes
   /** What the owner has said elsewhere. Nothing of it is saved before the owner saves it. */
   suggested: Record<"number" | "receiver" | "area" | "returns", string | null>;
 };
@@ -242,20 +243,50 @@ export type Workspace = {
   delete_at: string | null;
   /** What a helper may do here. Nothing for the owner. */
   helps: { orders: boolean; products: boolean } | null;
+  way: "own" | "idea"; // whether the owner sold already
 };
 
 export type Account = {
   email: string;
   confirmed: boolean;
+  silent: boolean; // our emails do not reach this address
   language: "en" | "so";
   created_at: string;
   delete_at: string | null;
-  mail: boolean; // Store Builder can send messages
+  mail: boolean; // Upstoro can send messages
   /** Empty for somebody without limits. */
   use: Partial<Record<"stores" | "online" | "ai" | "searches" | "pictures", { used: number; limit: number; resets_at: string | null }>>;
 };
 
-/** What an owner pays the people who run Store Builder. They pay them directly. */
+/** What an owner pays the people who run Upstoro. They pay them directly. */
+/** Whether reserved power can be bought now. Null for a plan without it (015). */
+export type ReservedRoom = "yes" | "not_yet" | null;
+
+/** The power of an owner's stores (015). */
+export type Power = {
+  possible: boolean;
+  reserved: number; // how many stores may have it
+  how_to_pay: string | null;
+  stores: StorePower[];
+};
+export type StorePower = {
+  workspace_id: string;
+  name: string;
+  online: boolean;
+  power: "shared" | "waits" | "reserved" | "own";
+  chosen: boolean;
+  fixed_until: string | null;
+  server: {
+    state: "asked" | "offered" | "paid" | "given" | "refused" | "ended";
+    price_minor: number | null;
+    currency: string | null;
+    months: number | null;
+    reference: string | null;
+    until: string | null;
+    why: string | null;
+  } | null;
+};
+
 export type Plan = {
   credits_from: string | null; // a day that was announced, and has not come
   credits_on: boolean; // then AI work and publishing need a plan, and AI work costs credits
@@ -263,7 +294,7 @@ export type Plan = {
   name: string | null;
   paid_until: string | null;
   offline_at: string | null;
-  offers: { id: string; name: string; price_minor: number; currency: string; months: number; credits: number | null; limits: Record<"stores" | "online" | "ai" | "searches" | "pictures", number> }[];
+  offers: { id: string; name: string; price_minor: number; currency: string; months: number; credits: number | null; limits: Record<"stores" | "online" | "ai" | "searches" | "pictures", number>; reserved: number; reserved_room: ReservedRoom }[];
   how_to_pay: string | null;
   reason: string;
   payments: { name: string; price_minor: number; currency: string; reference: string; state: "waiting" | "confirmed" | "refused"; at: string; why: string | null; credits: number | null }[];
@@ -271,6 +302,10 @@ export type Plan = {
   room: "free" | "upfront" | "none";
   months_needed: number | null; // at least, for "upfront"
   waits: "told" | "paid" | null;
+  /** An idea that was sent off and waits for a plan, so that the AI can begin. */
+  idea: { workspace_id: string; photos: number } | null;
+  /** A finished store that was never online. */
+  ready: { workspace_id: string; name: string; own: boolean } | null;
   /** To pay with at once, on the page of the payment service. Empty while that is off. */
   coins: { chain: string; token: string }[];
   checkout: {
@@ -300,7 +335,7 @@ export type WorkspaceListItem = Workspace & { brief_submitted: boolean; server_l
 export type StoreSteps = {
   name: string;
   steps: {
-    id: "brief" | "plan" | "brand" | "products" | "pictures" | "store" | "change" | "publish" | "orders" | "stock";
+    id: "brief" | "plan" | "brand" | "products" | "pictures" | "store" | "change" | "publish" | "orders" | "stock" | "selling";
     state: "done" | "waiting" | "open" | "locked"; // waiting: the owner has something to do
     count: number | null;
   }[];
@@ -372,7 +407,7 @@ export type Credits = {
 /** Readable by everybody, from the day on which the operator has announced credits. */
 export type OpenPrices = {
   begins: string;
-  plans: { name: string; price_minor: number; currency: string; months: number; credits: number; stores: number; online: number }[];
+  plans: { name: string; price_minor: number; currency: string; months: number; credits: number; stores: number; online: number; reserved: number; reserved_room: ReservedRoom }[];
   pack: { credits: number; price_minor: number; currency: string } | null;
   work: Record<string, number>;
   next_prices: { begins: string; credits: Record<string, number> } | null;
@@ -468,6 +503,7 @@ export type Product = ProductContent & {
   held: boolean; // kept from shoppers, because of our rules
   notes: string[];
   image_id: string | null;
+  number: string | null; // the owner's own, from a table
   /** Helpers only get what they need for pictures. */
   private: ((Supplier | object) & { photo_url: string | null; photo_rights_confirmed: boolean }) | null;
   costs: Costs | null; // nothing for helpers
@@ -546,6 +582,7 @@ export type StoreImage = {
   height: number;
   is_example: boolean;
   from_supplier: boolean;
+  own: boolean; // the owner or a helper brought it in
 };
 
 export type ImagePlace = {
@@ -561,14 +598,75 @@ export type ImagePlace = {
   supplier_photo: boolean;
 };
 
-export type StoreImages = { available: boolean; ready: boolean; places: ImagePlace[] };
+export type Logo = { id: string; width: number; height: number; colors: string[] };
+
+export type OwnBusiness = {
+  name: string;
+  what: string;
+  phone: string;
+  whatsapp: boolean;
+  country: string;
+  currency: string;
+  color: string | null; // as shoppers see it
+};
+
+/** A store of somebody who sells already (012). */
+export type OwnStore = {
+  way: "own" | "idea";
+  next: "business" | "products" | "selling" | "look"; // the first step that is not finished
+  business: OwnBusiness;
+  logo: Logo | null;
+  colors: string[]; // to choose from
+  look: "strong" | "soft" | "calm" | null;
+  photos_allowed: boolean;
+  photos_to_ai: boolean;
+  needs_plan: boolean;
+};
+
+/** A product that began as a photo, and is not complete yet. */
+export type PhotoDraft = {
+  id: string;
+  revision: number;
+  position: number;
+  photos: string[];
+  name: string;
+  description: string;
+  category: string;
+  price_minor: number | null;
+  options: { name: string; values: string[] }[];
+  suggested: ("name" | "description" | "category")[];
+  looked: "done" | "unclear" | "failed" | null; // what came of the AI's look
+  missing: ("name" | "price")[];
+};
+
+export type PhotoDrafts = {
+  drafts: PhotoDraft[];
+  currency: string;
+  products: number; // that are in the store already
+  room: number; // how many more products fit
+  over: number; // how many products there are too many, before some photos are put together
+  left: number; // how many more pictures fit
+  free: boolean; // there is no plan yet, so only a few photos fit
+  photos_allowed: boolean;
+  photos_to_ai: boolean; // the owner has read where photos go, and wants suggestions
+  can_suggest: boolean; // whether an AI can look at photos at all
+  to_look_at: number;
+};
+
+export type StoreImages = {
+  available: boolean;
+  ready: boolean; // a brand is needed for the AI
+  photos_allowed: boolean; // the owner has said that they may use the photos they bring in
+  left: number; // how many more pictures fit
+  places: ImagePlace[];
+};
 
 export type StoreState = {
   created: boolean;
   version: number | null;
   own_design: boolean; // false while it has the standard one
   changed: boolean; // the brand or pictures are newer than that version
-  improved: boolean; // Store Builder has newer pages, such as a cart, than that version
+  improved: boolean; // Upstoro has newer pages, such as a cart, than that version
   name: string;
   products: number;
   needs: ("brand" | "products")[];
@@ -579,6 +677,8 @@ export type StoreState = {
   pictures: number; // places that have none. A new store fills them, and each one costs extra.
   pictures_on: boolean; // whether pictures can be made at all
   ai_pictures: number; // how many it shows
+  way: "own" | "idea"; // whether its owner sold already
+  look: "strong" | "soft" | "calm" | null;
 };
 
 export type StoreVersion = {
@@ -695,7 +795,7 @@ export type Order = {
 };
 
 /** Other orders with the same payment number: one payment may have been used twice. */
-export type OneOrder = Order & { same_reference: number[] };
+export type OneOrder = Order & { same_reference: number[]; /** Our emails do not reach this shopper. */ mail_silent: boolean };
 
 export type Customer = {
   order: number; // the number of the newest order, which names this customer in an address
@@ -734,6 +834,37 @@ export type Overview = {
   latest: (Pick<Order, "number" | "state" | "total_minor" | "created_at"> & { step: Step | null })[];
   /** Products count as sold out when at least one version is. */
   attention: { new_orders: number; waiting: Waiting | null; sold_out: number; almost_sold_out: number };
+};
+
+/** Which emails somebody gets about a store (013). */
+export type MailChoice = "orders" | "stock" | "week";
+export type MailChoices = Record<MailChoice, boolean> & { offered: MailChoice[]; mail: boolean; newsletters: boolean };
+export type Newsletter = {
+  id: string;
+  subject: string;
+  text: string;
+  state: "draft" | "sending" | "sent" | "stopped";
+  to: number;
+  arrived: number;
+  spam: number;
+  waiting: number;
+  sent_at: string | null;
+};
+export type Newsletters = { readers: number; left: number; days: number; newsletters: Newsletter[] };
+export type Reader = { id: string; email: string; since: string };
+
+/** Whether a store can be deleted at once, and what would go (013). */
+export type DeleteNow = {
+  closed: {
+    why: "no_mail" | "blocked" | "reported" | "open_orders" | "not_confirmed" | "address_silent" | "address_new";
+    orders: number[];
+    until: string | null;
+  }[];
+  name: string;
+  products: number;
+  orders: number;
+  receipts: number;
+  code_needed: boolean;
 };
 
 export type Deployments = {
@@ -777,7 +908,7 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError 
 
 const unreachable: ApiError = {
   code: "unreachable",
-  message: "We could not reach Store Builder.",
+  message: "We could not reach Upstoro.",
   next_action: "Check your connection and try again.",
   work_saved: false,
 };

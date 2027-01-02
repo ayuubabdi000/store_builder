@@ -1,4 +1,4 @@
-"""What a hosting service must be able to do. The rest of Store Builder knows nothing else of it."""
+"""What a hosting service must be able to do. The rest of Upstoro knows nothing else of it."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass

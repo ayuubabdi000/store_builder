@@ -233,6 +233,7 @@ class ProductView(Strict):
     needs_size: bool
     notes: list[str]
     image_id: UUID | None  # a picture that the owner kept
+    number: str | None  # the owner's own, from a table
     private: SourceView | PhotoView | None
     costs: CostView | None  # only for the owner
 
@@ -338,6 +339,15 @@ async def confirmed_plan(store: StoreData) -> Record:
     return plan
 
 
+async def currency_of(store: StoreData) -> str:
+    """From the confirmed plan, or from the brief of somebody who sells already (012)."""
+    if (await store.about()).get("way") == "own":
+        brief = await store.find_one("briefs", {}) or {}
+        if not brief.get("summary_confirmed_at"):
+            return str(brief.get("currency") or "USD")
+    return str((await confirmed_plan(store))["currency"])
+
+
 async def currency_by_hand(store: StoreData) -> str:
     """The currency for products that the owner writes. Once credits are on, that needs no business
     plan, because only the AI can make one, and somebody without a paid plan has none (008, US2)."""
@@ -345,7 +355,7 @@ async def currency_by_hand(store: StoreData) -> str:
         brief = await store.find_one("briefs", {}) or {}
         if not brief.get("summary_confirmed_at"):
             return str(brief.get("currency") or "USD")
-    return str((await confirmed_plan(store))["currency"])
+    return await currency_of(store)
 
 
 async def check_not_making(store: StoreData) -> None:
@@ -470,6 +480,7 @@ def _product_view(
         usual_minor=price.usual,
         needs_size="size" in product.get("needs", []),
         image_id=product["image"]["ref"] if product["image"].get("kind") == "image" else None,
+        number=product.get("item_number"),
         private=_source_view(source, helper) if source else None,
         costs=costs,
     )

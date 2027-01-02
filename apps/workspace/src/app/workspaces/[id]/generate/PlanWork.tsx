@@ -6,6 +6,7 @@ import { ExampleNote } from "@/components/ExampleNote";
 import { Notice } from "@/components/Notice";
 import { Price, usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
+import { remember } from "@/lib/goOn";
 import { failureOf, isUnfinished, type ApiError, type BusinessPlan, type Job } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
 import { PlanForm } from "./PlanForm";
@@ -16,10 +17,11 @@ type Props = {
   submitted: boolean;
   firstJob: Job | undefined;
   firstPlan: BusinessPlan | null;
+  photos: number; // that wait to become products
 };
 
 /** Shows where the work is, and whatever the owner has to do next. */
-export function PlanWork({ path, submitted, firstJob, firstPlan }: Props) {
+export function PlanWork({ path, submitted, firstJob, firstPlan, photos }: Props) {
   const router = useRouter();
   const { job, content: plan, error, busy, working, act } = useStoreWork(
     path,
@@ -37,7 +39,13 @@ export function PlanWork({ path, submitted, firstJob, firstPlan }: Props) {
     return failed;
   }
 
-  const start = () => act("POST", "/jobs", { kind: "create_store" }, price("create_store"));
+  async function start() {
+    const failed = await act("POST", "/jobs", { kind: "create_store" }, price("create_store"));
+    if (failed?.code !== "no_plan" || plan) return;
+    remember(path.split("/").pop()!);
+    router.push("/account/plan");
+  }
+
   const waitingFor = isUnfinished(job) ? job.waiting_for : null;
   const showPlan = plan && !working && waitingFor !== "answer_questions";
   const failure = failureOf(job, ["create_store"]);
@@ -72,6 +80,7 @@ export function PlanWork({ path, submitted, firstJob, firstPlan }: Props) {
         <PlanForm
           key={plan.revision}
           plan={plan}
+          photos={photos}
           busy={busy}
           canAskForChange={waitingFor === "confirm_business"}
           save={(body) => act("PUT", "/brief/summary", body)}

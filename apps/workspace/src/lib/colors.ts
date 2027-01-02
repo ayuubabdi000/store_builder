@@ -22,3 +22,6 @@ export const onAccent = (colors: BrandColors): string =>
   contrast(colors.text, colors.accent) >= contrast(colors.background, colors.accent)
     ? colors.text
     : colors.background;
+
+/** Whether white words on it would be hard to read. The server then uses a darker one. */
+export const isLight = (color: string): boolean => light(color) > 1.05 / READABLE - 0.05;

@@ -292,7 +292,7 @@ REFUSED: dict[str, tuple[str, str, str]] = {
     "book_wrong": (
         "book_wrong",
         "The book of money does not add up, so nothing is bought.",
-        "Ask whoever builds Store Builder to look at it.",
+        "Ask whoever builds Upstoro to look at it.",
     ),
 }
 

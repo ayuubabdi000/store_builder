@@ -16,7 +16,7 @@
 ## Phase 1: Foundation
 
 - [x] T401 Build a helper that makes two owners with two stores each, and one record in every collection of the database, in `apps/api/tests/filled.py`. It fails when a collection has no example. · NFR-301
-- [ ] T402 [P] Record the answers on services, country, lawyer, and Somali speaker, once they exist, under "Decisions" in `specs/004-real-users/spec.md`. **Needs the owner**, but does not stop Releases 1 to 3. · FR-321
+- [ ] T402 [P] Record the answers on services, and country, once they exist, under "Decisions" in `specs/004-real-users/spec.md`. **Needs the owner**, but does not stop Releases 1 to 3. · FR-321
 
 ---
 
@@ -111,7 +111,7 @@
 - [x] T452 [US4] Build the three pages of a store in `apps/api/src/store_builder/trust/pages.py`, answered by `apps/api/src/store_builder/deployments/gateway.py` · FR-323 to FR-325, FR-339, FR-340
 - [x] T453 [US4] Build reports, with a command to read them until the overview exists, in `apps/api/src/store_builder/trust/reports.py` · FR-326
 - [x] T454 [P] [US4] Write the plan for a leak in `docs/leak-plan.md`, build the command that lists affected people, and practice it once · FR-327
-- [ ] T455 [US4] Get the legal texts approved by a lawyer and the Somali texts by a Somali speaker, and then set their marks in `apps/workspace/src/texts/`. **Needs the owner.** · FR-320, FR-321, FR-339
+- [ ] T455 [US4] Decide what belongs in the gaps of the legal texts, approve them, and then set their marks in `apps/workspace/src/texts/`. **Needs the owner.** · FR-320, FR-321, FR-339
 - [x] T456 [US4] Run all tests, open every store that is online, and show the owner the pages · NFR-302, NFR-305
 
 **Checkpoint**: more testers can be invited.

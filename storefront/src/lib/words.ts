@@ -1,6 +1,6 @@
 /**
  * Every fixed word of a store, in both languages. No page or component has words of its own.
- * The Somali ones are only offered to owners once a Somali speaker has approved them.
+ * The Somali ones are only offered to owners once the operator has switched Somali on.
  */
 
 const en = {
@@ -51,6 +51,7 @@ const en = {
   choose: (names: string[]) => `Choose ${names.join(" and ").toLowerCase()}.`,
   details: "Details",
   pictures: "Pictures",
+  morePictures: (count: number) => `Show ${count} more pictures`,
   picture: (number: number, all: number) => `Picture ${number} of ${all}`,
   enlarge: "Enlarge",
   alsoLike: "You may also like",
@@ -178,6 +179,7 @@ const so: Words = {
   choose: (names) => `Dooro ${names.join(" iyo ").toLowerCase()}.`,
   details: "Faahfaahin",
   pictures: "Sawirro",
+  morePictures: (count) => `Tus ${count} sawir oo kale`,
   picture: (number, all) => `Sawirka ${number} ee ${all}`,
   enlarge: "Weynee",
   alsoLike: "Waxaa kale oo aad jeclaan kartaa",

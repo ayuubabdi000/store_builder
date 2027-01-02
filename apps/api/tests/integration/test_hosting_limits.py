@@ -1,4 +1,4 @@
-"""What the owner of Store Builder decides about servers (010, FR-928, FR-930)."""
+"""What the owner of Upstoro decides about servers (010, FR-928, FR-930)."""
 
 # ruff: noqa: F401, F811 (the fixtures come from other tests)
 

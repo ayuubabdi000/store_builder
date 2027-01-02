@@ -50,6 +50,14 @@ def test_allowing_more_is_fine(path: str, value: Any) -> None:
     assert narrower(OLD, OLD) == [] == narrower(OLD, change(path, value))
 
 
+def test_one_more_way_is_fine() -> None:
+    old = {**OLD, "anyOf": [{"required": ["text"]}]}
+    assert narrower(old, {**old, "anyOf": [*old["anyOf"], {"required": ["list"]}]}) == []
+    assert narrower(old, OLD) == []
+    [found] = narrower(old, {**old, "anyOf": [{"required": ["list"]}]})
+    assert "look yourself" in found
+
+
 @pytest.mark.parametrize(
     ("path", "value", "says"),
     [

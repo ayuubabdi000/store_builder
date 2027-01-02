@@ -23,7 +23,7 @@ from tests.integration.test_watching import NOW, WELL, Servers, one, servers, wa
 from tests.shop import Shop
 
 
-async def on(db: Database, server: UUID, paid: int | None = None) -> UUID:
+async def on(db: Database, server: UUID | str, paid: int | None = None) -> UUID:
     """A store that is online on this server. Its owner paid so many days ago."""
     name, owner = await online(db), uuid4()
     here = {"_id": name, "server_id": server, "state": "used", "at": NOW}
@@ -154,7 +154,7 @@ async def test_when_we_were_away_ourselves(app_db: Database, servers: Servers) -
 
 
 async def test_the_main_server_never_moves(app_db: Database, servers: Servers) -> None:
-    """Store Builder itself is there. If only its Runner is silent, the stores wait for it."""
+    """Upstoro itself is there. If only its Runner is silent, the stores wait for it."""
     other = await add(app_db, most=5)
     servers.says[other] = WELL
     watching = watcher(app_db, servers)

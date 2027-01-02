@@ -111,3 +111,34 @@ test("a store goes on while the picture service is off", async ({ page }) => {
   await page.getByRole("button", { name: /^Approve \d+ products$/ }).click();
   await expect(page.getByText("Your products are approved.")).toBeVisible();
 });
+
+/** A tall picture of nothing, made in the page, so that no file has to be kept here. */
+async function ownPhoto(page: Page, name: string, color: string) {
+  const data = await page.evaluate((fill) => {
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = [600, 1000];
+    const pen = canvas.getContext("2d")!;
+    [pen.fillStyle] = [fill];
+    pen.fillRect(0, 0, 600, 1000);
+    return canvas.toDataURL("image/jpeg").split(",")[1]!;
+  }, color);
+  return { name, mimeType: "image/jpeg", buffer: Buffer.from(data, "base64") };
+}
+
+test("the owner adds own photos, and a bad one stops no other", async ({ page }) => {
+  await confirmPlan(page);
+  await page.goto(page.url().replace(/brand$/, "images"));
+  const mine = page.getByRole("region", { name: "Your own photos" });
+  const files = [await ownPhoto(page, "dress.jpg", "#a33"), await ownPhoto(page, "bag.jpg", "#36c"), { name: "list.jpg", mimeType: "image/jpeg", buffer: Buffer.from("no picture") }];
+  await mine.getByLabel("Choose photos from your phone or computer").setInputFiles(files);
+  for (const { name } of files) await mine.getByLabel(`Product of ${name}`).selectOption({ index: 1 });
+  const add = mine.getByRole("button", { name: "Add 3 photos" });
+  await expect(add).toBeDisabled(); // the owner has not said yet that they may use them
+  await mine.getByRole("checkbox").check();
+  await add.click();
+  await expect(mine.getByRole("status")).toHaveText("2 photos added.", { timeout: 20_000 });
+  await expect(mine.getByText("This is not a JPEG, PNG, or WebP photo.")).toBeVisible();
+  await expect(mine.getByRole("checkbox")).toBeHidden(); // asked only once
+  await mine.getByRole("button", { name: "Leave out list.jpg" }).click();
+  await expect(mine.getByRole("listitem")).toHaveCount(0);
+});

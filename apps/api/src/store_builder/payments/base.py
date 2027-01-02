@@ -1,4 +1,4 @@
-"""What Store Builder needs of a payment service, whichever it is (007).
+"""What Upstoro needs of a payment service, whichever it is (007).
 
 The service never holds the money, and neither do we: it goes from the owner's wallet to the
 operator's. Adapters make one attempt and never retry, because the caller decides about that.

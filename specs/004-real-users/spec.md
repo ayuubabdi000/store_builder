@@ -7,6 +7,9 @@
 **Status**: Draft. The three questions were answered on 2026-12-26. Approved by the project owner on 2026-12-26, with the changes to the
 constitution.
 
+**Changed on 2026-12-31**: the owner dropped every step that waited for a lawyer or a Somali speaker. The owner decides alone. Where this
+specification still names one of them, read "the owner".
+
 **Input**: User description: "Turn Store Builder from a demonstration into a product that real store owners can use. The first owners
 come from Somalia. Money is decided later."
 

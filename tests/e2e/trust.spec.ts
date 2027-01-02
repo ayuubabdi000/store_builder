@@ -114,7 +114,7 @@ test("short answers for everybody", async ({ page }) => {
   await page.goto("/help");
   await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
   await page.getByText("How do shoppers pay me?").click();
-  await expect(page.getByText("Store Builder never receives the money.")).toBeVisible();
+  await expect(page.getByText("Upstoro never receives the money.")).toBeVisible();
   await check(page, "Help");
   expect(pageProblems, pageProblems.join("\n")).toEqual([]);
 });

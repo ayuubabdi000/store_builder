@@ -1,6 +1,6 @@
 """How shoppers pay an owner, and how they get their products (FR-401 to FR-405, FR-445).
 
-The money goes from the shopper to the owner. Store Builder never receives it, and there is no field
+The money goes from the shopper to the owner. Upstoro never receives it, and there is no field
 for a card, a PIN, or a code of a payment service.
 """
 
@@ -82,7 +82,7 @@ class Collect(Strict):
 
 
 class Tax(Strict):
-    """The owner's own words. Store Builder suggests no rate."""
+    """The owner's own words. Upstoro suggests no rate."""
 
     rate: int = Field(0, ge=0, le=5_000, strict=True)  # hundredths of a percent, inside each price
     number: Annotated[Line, Field(max_length=40)] = ""

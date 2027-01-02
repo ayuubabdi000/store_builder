@@ -59,7 +59,7 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 - [x] T617 [US1] Build the operator's routes in `API/operator/routes.py`, and the pages "Rules" and "To decide" in `PAGES/operator/` · FR-501, FR-503
 - [x] T618 [US1] Build the public page `PAGES/rules/`, and show refusals, objections, and held products to the owner in `PAGES/workspaces/[id]/` · FR-501, FR-503, FR-504, FR-538
 
-**Checkpoint**: the first real owner may come, as far as this point is concerned, once the lawyer has checked the rules.
+**Checkpoint**: the first real owner may come, as far as this point is concerned.
 
 ---
 
@@ -83,7 +83,7 @@ Short names: `STORE` is `storefront/src`, `API` is `apps/api/src/store_builder`,
 - [x] T625 [P] Write one short browser test for each of the three parts in `tests/e2e/rules.spec.ts`, `tests/e2e/second-step.spec.ts`, and `tests/e2e/shopping.spec.ts` · NFR-503
 - [x] T626 [P] Add new data to the download, to deleting, and to the privacy texts, with planted details in `apps/api/tests/security/test_secret_leaks.py` · FR-539, NFR-506
 - [x] T627 Update `README.md`, `infra/server/README.md` (`ACCOUNT_SECRET`), `SCREENS.md`, `PHASES.md`, `docs/personal-data.md`, `docs/production-ready.md`, and `docs/somali-texts.md` · FR-538
-- [ ] T628 Confirm the list of forbidden goods with a lawyer. **Needs the owner.** · FR-501
+- [x] T628 ~~Confirm the list of forbidden goods with a lawyer. **Needs the owner.** · FR-501~~ **Dropped by the owner on 2026-12-31.** Nobody was asked.
 
 ---
 
@@ -262,7 +262,7 @@ Before anything of it goes to a server, all tests run once, and T650, T664, and 
 - [ ] T687 [P] Write one short browser test for each part in `tests/e2e/photos.spec.ts`, `details.spec.ts`, and `reviews.spec.ts` · NFR-503
 - [x] T688 Add the new data to the download, to deleting, and to the privacy pages and texts · FR-539
 - [x] T689 Update the documents and the list of Somali texts · FR-538
-- [ ] T690 Let the lawyer read the sentence about reviews in the terms. **Needs the owner.** · FR-527
+- [x] T690 ~~Let the lawyer read the sentence about reviews in the terms. **Needs the owner.** · FR-527~~ **Dropped by the owner on 2026-12-31.** Nobody was asked.
 
 ---
 
@@ -287,7 +287,7 @@ Phase 20 is **built and not tested yet**, because the owner stopped the tests. A
 - [x] T697 [US15] Build plans, waiting payments, and whom to pay for the operator in `API/operator/routes.py` and `PAGES/operator/` · FR-533, FR-534
 - [x] T698 [US15] Add both to the download, to deleting, and to `docs/personal-data.md` · FR-539
 - [ ] T699 Write your prices and whom to pay on the operator pages. **Needs the owner.** · FR-533
-- [ ] T700 Ask a lawyer or accountant about terms, receipts, and tax for what you sell. **Needs the owner.** · FR-534
+- [ ] T700 Ask an accountant about terms, receipts, and tax for what you sell. **Needs the owner.** · FR-534
 
 ## Phase 21: More Stores Online, User Story 14 (P2)
 

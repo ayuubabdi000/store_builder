@@ -7,6 +7,7 @@ from typing import Literal
 from fastapi import APIRouter
 
 from store_builder.agents.schemas import Strict
+from store_builder.core.database import StoreData
 from store_builder.workspaces.access import Workspace
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/visitors", tags=["overview"])
@@ -39,11 +40,15 @@ class VisitorsView(Strict):
 
 @router.get("")
 async def read(workspace: Workspace, days: Literal["7", "30", "90"] = "7") -> VisitorsView:
+    return await visitors_of(workspace.store, int(days), datetime.now(UTC).date())
+
+
+async def visitors_of(store: StoreData, count: int, today: date) -> VisitorsView:
     """In universal time, because the counting forgets everybody at one midnight for all stores."""
-    store, count = workspace.store, int(days)
-    today = datetime.now(UTC).date()
     dates = [today - timedelta(days=back) for back in range(count - 1, -1, -1)]
-    found = await store.find("visit_days", {"day": {"$gte": str(dates[0])}}, limit=100)
+    found = await store.find(
+        "visit_days", {"day": {"$gte": str(dates[0]), "$lte": str(today)}}, limit=100
+    )
     by_day = {one["day"]: one for one in found}
     opened: Counter[str] = Counter()
     for one in found:

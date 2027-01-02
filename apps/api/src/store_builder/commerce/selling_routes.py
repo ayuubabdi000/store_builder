@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Request
@@ -26,6 +26,7 @@ from store_builder.commerce.selling import (
     incomplete,
     is_real,
     missing_parts,
+    takes,
     ways,
     with_ids,
 )
@@ -59,6 +60,7 @@ class SellingView(Strict):
     currency: str
     real: Real | None
     missing: list[Missing]
+    takes: Literal["tests", "real", "nothing", "example"]  # the version that shoppers see
     suggested: ForSelling  # what the owner has said elsewhere. Nothing of it is saved.
 
 
@@ -115,6 +117,7 @@ async def _view(store: StoreData, accounts: AccountData, user_id: UUID) -> Selli
         currency=await _currency(store),
         real=Real(**about["real"]) if about.get("real") else None,
         missing=missing_parts(selling, about, await _confirmed(accounts, user_id)),
+        takes=await takes(store),
         suggested=await for_selling(store, accounts, user_id),
     )
 

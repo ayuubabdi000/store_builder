@@ -118,6 +118,10 @@ async def _store(
         "contact": _plain(workspace["store"].get("contact")),
         "payment_and_delivery": _plain(await store.find_one("selling", {})),
         "shipping_and_customs": _plain(await store.find_one("sourcing", {})),
+        "products_from_photos": [
+            {**_plain(one), "price": _money(one["price_minor"]) if "price_minor" in one else None}
+            for one in await _all(store, "photo_drafts")
+        ],
         "changes_at_suppliers": [_plain(one) for one in await _all(store, "source_changes")],
         "brief": _plain(brief),
         "brand": _plain(brands[0]) if brands else None,
@@ -139,6 +143,15 @@ async def _store(
         "visitors": [
             {name: _plain(value) for name, value in one.items() if name not in _INSIDE}
             for one in await store.find("visit_days", {}, sort=[("day", 1)], limit=100)
+        ],
+        "emails_wanted": [
+            {name: one[name] for name in ("orders", "stock", "week")}
+            for one in await _all(store, "mail_choices")
+        ],
+        "newsletters": [_plain(one) for one in await _all(store, "newsletters")],
+        "newsletter_readers": [
+            {name: _plain(one.get(name)) for name in ("email", "state", "asked_at", "agreed_at")}
+            for one in await _all(store, "readers")
         ],
         "web_address": _plain((workspace["store"].get("domain") or {}).get("address")),
         "questions_about_rules": [
@@ -255,7 +268,7 @@ def _page(account: Record, stores: list[Record]) -> str:
     parts = [
         '<!doctype html><html lang="en"><meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width"><title>Your data</title>',
-        f"<style>{STYLE}</style><h1>Your data in Store Builder</h1>",
+        f"<style>{STYLE}</style><h1>Your data in Upstoro</h1>",
         f"<p>Account: {e(account['email'])}, since {e(account['created_at'][:10])}</p>",
         "<p>The same data for programs is in <code>data.json</code>.</p>",
     ]

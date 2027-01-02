@@ -6,6 +6,9 @@
 
 **Status**: Approved by the project owner on 2026-12-28
 
+**Changed on 2026-12-31**: the owner dropped every step that waited for a lawyer or a Somali speaker. The owner decides alone. Where this
+specification still names one of them, read "the owner".
+
 **Input**: User description: "plan credit system like real ai company base ai economics", and then "no free plan"
 
 ## In Short
@@ -245,7 +248,7 @@ Numbers in ***bold italics*** are proposals, and are approved together with this
 2. **It replaces parts of 006**: the free plan of FR-533, the sentence "without a plan, everything stays as it is", and the three separate limits of FR-328 for AI work, searches, and pictures. The limits for stores and stores online stay part of each plan.
 3. AI work already stops on the last day of a plan. Until now, everything went on for 14 more days. For stores that are online, this stays.
 4. The free plan is removed from your page "Plans". If somebody had one, it runs to its end.
-5. Money back is given by hand. I propose: within ***7 days***, if fewer than ***30 credits*** were used.
+5. No money back is given, as far as the law allows that. Decided by the owner on 2026-12-31, in place of 7 days and 30 credits.
 6. The present limits stay as they are until you switch credits on.
 
 ## What Only You Can Do

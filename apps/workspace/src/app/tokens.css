@@ -2,66 +2,69 @@
  * The only place with colors. Each one has its light and its dark value, and the browser picks one by
  * color-scheme. The values are explained in HOW-IT-FITS.md. tests/tokens.test.ts checks them.
  *
- * Based on "Thinkery, AI Research Workspace UI Kit" by Mansi Oza, CC BY 4.0. Some values were changed.
+ * The colors are those of the brand Upstoro. The structure is based on "Thinkery, AI Research Workspace UI Kit" by Mansi Oza, CC BY 4.0. Some values were changed.
  */
 
 :root {
   color-scheme: light dark; /* the device decides, until somebody chooses */
 
   /* Surfaces */
-  --canvas: light-dark(#fbfcfd, #0b0e13);
-  --sidebar: light-dark(#f6f7f9, #0a0d13);
-  --surface: light-dark(#ffffff, #111721);
-  --subtle: light-dark(#f1f4f7, #151c26);
-  --tint: light-dark(#e9f4f2, #102329);
+  --canvas: light-dark(#fff7ed, #16110d);
+  --sidebar: light-dark(#fff1e2, #120e0a);
+  --surface: light-dark(#ffffff, #201913);
+  --subtle: light-dark(#fbf0e4, #2a211a);
+  --tint: light-dark(#ffedd5, #3a2712);
 
   /* Lines */
-  --line: light-dark(#e3e7ec, #232b37);
-  --line-accent: light-dark(#bfe0da, #1f4a4c);
-  --field: light-dark(#7c8794, #5d6b7d);
+  /* The colors of a store's own brand. Each small picture of a store sets them. */
+  --shop-page: transparent;
+  --shop-surface: transparent;
+  --shop-text: currentColor;
+  --shop-main: currentColor;
+  --shop-on-main: transparent;
+  --light-and-dark: linear-gradient(100deg, #ffffff 60%, #1d2320 60%); /* both kinds of stores, behind a logo */
+  --line: light-dark(#eedfcf, #3a2e24);
+  --line-accent: light-dark(#f8cfa2, #6b4520);
+  --field: light-dark(#8f7d6c, #7d6b5b);
 
   /* Text */
-  --ink: light-dark(#10151c, #e9edf3);
-  --second: light-dark(#3b4552, #c6cdd8);
-  --body: light-dark(#4e5865, #a6aebb);
-  --muted: light-dark(#66707c, #8b95a3);
-  --link: light-dark(#15748f, #63a8d8);
+  --ink: light-dark(#292018, #fff3e6);
+  --second: light-dark(#463a2f, #e0d1c2);
+  --body: light-dark(#5c4f43, #bfae9e);
+  --muted: light-dark(#6f6053, #a39283);
+  --link: light-dark(#b93c09, #fdba74);
 
   /* Messages */
-  --bad: light-dark(#b4232b, #f19399);
-  --bad-surface: light-dark(#fdf2f2, #2a1417);
-  --bad-line: light-dark(#f5d5d5, #5a2a2e);
-  --warn: light-dark(#8a5a12, #e8be72);
-  --warn-surface: light-dark(#fdf7ec, #2a2214);
-  --warn-line: light-dark(#f0dfc0, #574521);
+  --bad: light-dark(#a5123f, #f5a3b5);
+  --bad-surface: light-dark(#fdf0f3, #2e1219);
+  --bad-line: light-dark(#f3cfd9, #63283a);
+  --warn: light-dark(#735400, #e8cf72);
+  --warn-surface: light-dark(#fdf8e1, #2a230f);
+  --warn-line: light-dark(#ecdfa6, #57491c);
 
-  /* The main button: dark enough for white text. The same in both modes, like the next ones. */
-  --on-accent: #ffffff;
-  --accent-a: #1f66c7;
-  --accent-b: #12758f;
-  --accent-c: #0f7a70;
-  /* The brighter colors of the kit, only for the logo, progress, and decoration. */
-  --bright-a: #2c7be5;
-  --bright-b: #1e93b8;
-  --bright-c: #17a398;
-  /* The colored side of the home and account pages. */
-  --deep-a: #17528d;
-  --deep-b: #146a72;
-  --deep-c: #0f6e5a;
-  --focus: #2c7be5;
+  /* The main button, with dark words. White words on orange cannot be read well. The same in both modes, like the next ones. */
+  --accent: #f97316;
+  --on-button: #292018;
+  /* The colored side of the home and account pages, and the boxes that stand out, with light words. */
+  --deep: #292018;
+  --deep-b: #3a2b1d;
+  --on-accent: #fff7ed;
+  /* The logo: a lit doorway and its open door. The last two are for the colored side, which is always dark. */
+  --door: light-dark(#ea580c, #f97316);
+  --door-leaf: light-dark(#292018, #fdba74);
+  --door-lit: #f97316;
+  --door-leaf-lit: #fdba74;
+  --focus: #ea580c;
   /* A button that takes something away, with white text in both modes. */
-  --danger: #b4232b;
+  --danger: #a5123f;
 
   /* Light in the background, and shadows */
-  --glow-a: light-dark(rgb(120 170 245 / 18%), rgb(44 123 229 / 13%));
-  --glow-b: light-dark(rgb(120 215 190 / 18%), rgb(23 163 152 / 12%));
-  --shade: light-dark(rgb(15 23 41 / 6%), rgb(0 0 0 / 35%));
-  --shade-strong: light-dark(rgb(15 23 41 / 22%), rgb(0 0 0 / 60%));
-  --shade-accent: rgb(34 136 184 / 25%);
+  --glow-a: light-dark(rgb(253 186 116 / 30%), rgb(249 115 22 / 10%));
+  --glow-b: light-dark(rgb(253 186 116 / 18%), rgb(253 186 116 / 7%));
+  --shade: light-dark(rgb(41 32 24 / 6%), rgb(0 0 0 / 35%));
+  --shade-strong: light-dark(rgb(41 32 24 / 22%), rgb(0 0 0 / 60%));
+  --shade-accent: rgb(234 88 12 / 22%);
 
-  --accent: linear-gradient(120deg, var(--accent-a), var(--accent-b) 55%, var(--accent-c));
-  --bright: linear-gradient(120deg, var(--bright-a), var(--bright-b) 55%, var(--bright-c));
-  --deep: linear-gradient(150deg, var(--deep-a), var(--deep-b) 45%, var(--deep-c));
   --shadow: 0 2px 8px -1px var(--shade);
   --shadow-high: 0 12px 36px -12px var(--shade-strong);
 

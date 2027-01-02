@@ -28,6 +28,7 @@ x-settings: &settings
   CODING_MODEL_PROVIDER: stand_in
   MARKETPLACE_PROVIDER: fake
   IMAGE_MODEL_PROVIDER: stand_in
+  SEEING_MODEL_PROVIDER: stand_in
   DEPLOYMENT_PROVIDER: server
   SHOPS_ORIGIN: https://${SHOPS_DOMAIN:-shops.${DOMAIN}}
   OWN_ADDRESSES: off
@@ -37,6 +38,9 @@ x-settings: &settings
   SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-runsc}
   STOREFRONT_ARCHIVE: /data/storefronts
   MAIL_PROVIDER: pretend
+  MAIL_PER_DAY: ${MAIL_PER_DAY:-100}
+  MAIL_PER_MONTH: ${MAIL_PER_MONTH:-3000}
+  NEWSLETTERS: ${NEWSLETTERS:-off}
   LANGUAGES: ${LANGUAGES:-en}
   TERMS_VERSION: ${TERMS_VERSION:-}
   REAL_ORDERS: ${REAL_ORDERS:-off}
@@ -183,6 +187,7 @@ services:
       - --no-server-header
     environment:
       <<: [*settings, *hosting]
+      TRAFFIC: ${TRAFFIC:-off}
     volumes: [storefronts:/data/storefronts]
     networks: [database, sandboxes, inside]
     mem_limit: 768m
@@ -225,8 +230,8 @@ services:
       TEST_COPY: "on"
       API_URL: http://store-copy-api:8000
       PREVIEW_ORIGIN: https://preview.${DOMAIN}
-      LANGUAGES: ${LANGUAGES:-en} # "en,so" once a Somali speaker has approved the texts
-      TERMS_VERSION: ${TERMS_VERSION:-} # once a lawyer has approved the legal texts
+      LANGUAGES: ${LANGUAGES:-en} # "en,so" shows the Somali texts too
+      TERMS_VERSION: ${TERMS_VERSION:-} # once you have approved the legal texts
       OPERATOR_NAME: ${OPERATOR_NAME:-}
       OPERATOR_COUNTRY: ${OPERATOR_COUNTRY:-}
       OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}

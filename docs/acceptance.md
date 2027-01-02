@@ -76,7 +76,7 @@ Checked on 2026-12-28 on the development computer, with invented people and orde
    place a test order. This closes AX-05, AX-06, and AX-11 there. (T103)
 2. **Owner**: watch five people with [five-testers.md](five-testers.md). (T101)
 3. **Owner**: write one or two sentences on why MongoDB was chosen.
-4. **Owner**: approval of the new texts by a lawyer and a Somali speaker, and one complete order on the real server with a real phone. (T566, T567 of 005)
+4. **Owner**: one complete order on the real server with a real phone. (T567 of 005)
 
 ## Real store owners: what must be true
 
@@ -107,12 +107,12 @@ The list from [the specification of real store owners](../specs/004-real-users/s
 |-------|-------|-----|
 | Releases 1 to 6 are built and tested | **Done** on the development computer. GitHub's tests must also be green for the version that you deploy. | Claude |
 | Releases 1 to 6 run on the real server, and somebody looked at them there | **Open** | Owner presses Deploy and looks |
-| Private AI text service | **Open.** The present one may learn from texts. | Owner decides, about money |
+| Private AI text service | **Open.** DeepInfra is chosen, and not connected or tested yet. | Owner makes the account and the key |
 | Links handed over personally, or an email service | **Done**: links work. An email service is a decision for later. | |
 | Backups in another place | **Open.** They lie on the same server. | Owner |
-| Legal texts from a lawyer | **Open.** The drafts have gaps in [brackets]. | Owner, with a lawyer |
+| Legal texts | **Open.** One gap is left: the country of the server. Approve them only after DeepInfra is connected, because they name it. | Owner decides |
 | The operator's name, country, and address | **Open** | Owner enters them in Dokploy |
-| Somali texts, checked by a Somali speaker | **Open.** Until then the pages stay in English. | Owner, or somebody trusted |
+| Somali texts | **Ready**, and nobody has checked the words. Until you switch them on, the pages stay in English. | Owner |
 | The alarm | **Open.** Built, but nobody has switched it on. | Owner agrees |
 | One complete run on the real server | **Open** | Owner |
 

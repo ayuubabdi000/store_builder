@@ -18,10 +18,11 @@ test("a forbidden business is refused, and a person decides about an objection",
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("button", { name: /^I have an idea/ }).click();
   await page.getByRole("button", { name: "Create store" }).click();
   await page.getByLabel("What is your business?").fill("Paintings of handguns from old films.");
   await page.getByRole("button", { name: "Create my business plan" }).click();
-  await expect(page.getByText("Store Builder may not help with this: Weapons and ammunition.")).toBeVisible();
+  await expect(page.getByText("Upstoro may not help with this: Weapons and ammunition.")).toBeVisible();
   const rules = page.getByRole("region", { name: "Our rules" });
   await expect(rules).toContainText("Your business: Weapons and ammunition");
   await check(page, "Brief refused");

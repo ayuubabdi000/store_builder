@@ -4,6 +4,7 @@ It says nothing about costs, and nothing about any owner. The example is a store
 """
 
 from datetime import UTC, datetime
+from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Request
@@ -14,6 +15,7 @@ from store_builder.core.database import CreditData, PlanData, Record
 from store_builder.core.errors import not_found
 from store_builder.credits.offer import Pack
 from store_builder.credits.routes import NextPrices, next_prices
+from store_builder.hosting.room import Rooms
 
 router = APIRouter(tags=["prices"])
 
@@ -26,6 +28,8 @@ class PlanOffer(Strict):
     credits: int  # for each month
     stores: int
     online: int
+    reserved: int  # stores with reserved power (015)
+    reserved_room: Literal["yes", "not_yet"] | None
 
 
 class Example(Strict):
@@ -45,10 +49,17 @@ class OpenPrices(Strict):
     example: Example | None
 
 
-def _plan(one: Record) -> PlanOffer:
+async def _plan(request: Request, one: Record, now: datetime) -> PlanOffer:
     same = ("name", "price_minor", "currency", "months", "credits")
     limits = {name: one["limits"][name] for name in ("stores", "online")}
-    return PlanOffer(**{name: one[name] for name in same}, **limits)
+    room: Literal["yes", "not_yet"] | None = None
+    if reserved := one.get("reserved", 0):
+        state = request.app.state
+        rooms = Rooms(state.places, state.hosting, state.orders, state.settings)
+        room = "yes" if await rooms.for_power(None, None, one, now) else "not_yet"
+    return PlanOffer(
+        **{name: one[name] for name in same}, **limits, reserved=reserved, reserved_room=room
+    )
 
 
 def _example(settings: Settings, found: Record | None) -> Example | None:
@@ -87,7 +98,7 @@ async def prices(request: Request) -> OpenPrices:
     offered = [one for one in await plans.plans() if one["state"] == "offered"]
     return OpenPrices(
         begins=begins,
-        plans=[_plan(one) for one in offered if one.get("credits")],
+        plans=[await _plan(request, one, now) for one in offered if one.get("credits")],
         pack=Pack(**pack) if pack else None,
         work=await credits.price_list(now),
         next_prices=await next_prices(credits, now),

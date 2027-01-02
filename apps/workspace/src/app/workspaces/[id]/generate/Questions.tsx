@@ -17,7 +17,7 @@ export function Questions({ questions, busy, send }: Props) {
       <section className="questions">
         <div className="field">
           <h2>A few questions first</h2>
-          <p className="hint">Leave an answer empty to let Store Builder decide.</p>
+          <p className="hint">Leave an answer empty to let Upstoro decide.</p>
         </div>
         {questions.map((question, index) => (
           <div className="field" key={question}>

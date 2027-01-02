@@ -211,8 +211,8 @@ npm --prefix tests/e2e run test:published   # a test order in a published store.
 ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 `MONGODB_DATABASE`, `MONGODB_ADMIN_URI`, `WORKSPACE_ORIGIN`,
 `WORKER_CONCURRENCY`, `CODING_MODEL_PROVIDER`, `CODING_MODEL_URL`, `CODING_MODEL_TOKEN`, `CODING_MODEL_NAME`, `CODING_MODEL_PER_MINUTE`, `JOB_USAGE_LIMIT`, `DESIGN_USAGE_LIMIT`, `IMAGE_MODEL_PROVIDER`,
-`IMAGE_MODEL_URL`, `IMAGE_MODEL_ACCOUNT`, `IMAGE_MODEL_TOKEN`, `PREVIEW_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `SANDBOX_PROVIDER`, `SANDBOX_IMAGE`,
-`SANDBOX_RUNTIME`, `SANDBOX_RUNNER`, `STOREFRONT_ARCHIVE`, `ALLOWED_EMAILS`, `LANGUAGES`, `TERMS_VERSION`, `REAL_ORDERS`, `OPERATOR_NAME`, `OPERATOR_COUNTRY`, `OPERATOR_EMAIL`, `LEGAL_DRAFTS`, `OPERATOR_ACCOUNT`, `OPERATOR_SECRET`, `OWNER_LIMITS`, `WATCH_KEY`, `PAYMENT_PROVIDER`, `CHAINPAYMENTS_ENVIRONMENT`, `CHAINPAYMENTS_API_KEY`, `CHAINPAYMENTS_WEBHOOK_SECRET`, `CHAINPAYMENTS_COINS`, `TEST_COPY`, `MOST_SHOPS`, `MOST_SANDBOXES`, `BACKUP_SIGN`, `MAIL_PROVIDER`, `MAIL_FOLDER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`,
+`IMAGE_MODEL_URL`, `IMAGE_MODEL_ACCOUNT`, `IMAGE_MODEL_TOKEN`, `SEEING_MODEL_PROVIDER`, `PREVIEW_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `SANDBOX_PROVIDER`, `SANDBOX_IMAGE`,
+`SANDBOX_RUNTIME`, `SANDBOX_RUNNER`, `STOREFRONT_ARCHIVE`, `ALLOWED_EMAILS`, `LANGUAGES`, `TERMS_VERSION`, `REAL_ORDERS`, `OPERATOR_NAME`, `OPERATOR_COUNTRY`, `OPERATOR_EMAIL`, `LEGAL_DRAFTS`, `OPERATOR_ACCOUNT`, `OPERATOR_SECRET`, `OWNER_LIMITS`, `WATCH_KEY`, `PAYMENT_PROVIDER`, `CHAINPAYMENTS_ENVIRONMENT`, `CHAINPAYMENTS_API_KEY`, `CHAINPAYMENTS_WEBHOOK_SECRET`, `CHAINPAYMENTS_COINS`, `TEST_COPY`, `MOST_SHOPS`, `MOST_SANDBOXES`, `BACKUP_SIGN`, `MAIL_PROVIDER`, `MAIL_FOLDER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`, `LETTR_KEY`, `MAIL_REPORTS_PASSWORD`, `MAIL_PER_DAY`, `MAIL_PER_MONTH`, `NEWSLETTERS`, `MARKETPLACE_PROVIDER`, `MARKETPLACE_URL`, `MARKETPLACE_TOKEN`, `PUBLIC_API_URL`,
 `DEPLOYMENT_PROVIDER`, `SHOPS_ORIGIN`, `SHOPS_ADDRESS`, and `API_URL`. The rest are the proposed names for later features.
 
 | Name | Used by | Secret | Purpose |
@@ -235,11 +235,13 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `IMAGE_MODEL_URL` | Worker | No | Only for `kaggle`: address of the image model service. Changes with each session. |
 | `IMAGE_MODEL_ACCOUNT` | Worker | No | Only for `cloudflare`: your account ID |
 | `IMAGE_MODEL_TOKEN` | Worker | Yes | Access to the image model service |
+| `SEEING_MODEL_PROVIDER` | API, worker | No | Suggests names from owners' photos: `off` (used if not set), `cloudflare` (with the account and token above), or `stand_in` (no AI, refused in production) |
 | `MARKETPLACE_PROVIDER` | Worker | No | `fake` (recorded examples) or `apish`. Uses `fake` if not set, which production refuses. |
 | `MARKETPLACE_URL` | Worker | No | Address of the marketplace search service. Uses API.SH's address if not set. |
 | `MARKETPLACE_TOKEN` | Worker | Yes | Your API.SH key |
 | `ACCOUNT_SECRET` | API | Yes | Offers owners a second step when signing in. At least 32 characters, and it must never change. |
 | `OWN_ADDRESSES` | API, worker, stores | No | `on` lets stores have web addresses of their own. `off` until it was tried, see [infra/server/README.md](infra/server/README.md). |
+| `TRAFFIC` | Stores | No | `on` remembers finished pages for 10 seconds and photos for 60, so that a busy store stays fast. `off` at first. See [015](specs/015-traffic-and-plans/spec.md). |
 | `PAYMENT_PROVIDER` | API, worker | No | How owners pay for their plan beside paying by hand: `off`, `chainpayments`, or `pretend` with an invented page. `pretend` is refused in production. See [007](specs/007-chainpayments/spec.md). |
 | `CHAINPAYMENTS_ENVIRONMENT` | API, worker | No | `test` or `live`. The real website needs `live`, and everything else needs `test`. |
 | `CHAINPAYMENTS_API_KEY` | API, worker | Yes | Begins with `test_` or `crypt_`, and must fit the line above |
@@ -266,10 +268,14 @@ ignores, and add your own values there. Used so far: `APP_ENV`, `MONGODB_URI`,
 | `TERMS_VERSION` | API, stores, and workspace | No | The version of the legal texts that is approved. While it is empty, nobody sees or agrees to them. |
 | `OPERATOR_NAME`, `OPERATOR_COUNTRY`, `OPERATOR_EMAIL` | Workspace | No | Who runs Store Builder, for the contact page and the legal texts |
 | `LEGAL_DRAFTS` | Workspace | No | `show` shows the legal drafts, with a mark. Never on the real server. |
-| `MAIL_PROVIDER` | API and worker | No | `off`, `pretend` (writes messages into `MAIL_FOLDER`, for tests), or `smtp` |
+| `MAIL_PROVIDER` | API and worker | No | `off`, `pretend` (writes messages into `MAIL_FOLDER`, for tests), `lettr`, or `smtp` (any other service) |
 | `WATCH_KEY` | API | Yes | Lets a private watcher see at `/status` which part has stopped. Others only learn that something has. |
 | `BACKUP_SIGN` | API | No | A file that changes with every good backup. Not used if not set. |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` | Worker | With `smtp` | What the email service shows you. The port is 587 if not set. |
+| `LETTR_KEY` | Worker | **Yes** | With `lettr`, together with `MAIL_FROM`. The real website takes only a real key, and everything else only one that begins with `lttr_sandbox_`. |
+| `MAIL_REPORTS_PASSWORD` | API | Yes | With `lettr`: proves that a report about an email comes from Lettr. At least 32 characters. Not used if not set. |
+| `MAIL_PER_DAY`, `MAIL_PER_MONTH` | API, worker | No | With `lettr`: how many emails your plan allows. Uses 100 and 3000 if not set. 0 is no limit. |
+| `NEWSLETTERS` | API, worker | No | `off` (used if not set) or `on` |
 | `DEPLOYMENT_PROVIDER` | API, worker | No | `fake` (nothing goes online), `server` (this server shows the stores), or `off` (not connected yet). Uses `fake` if not set, which production refuses. |
 | `SHOPS_ORIGIN` | API, worker, preview gateway, shops | No | Public address of published stores. Each one gets its own name below it. Uses `http://shops.localhost:8003` if not set. |
 | `SHOPS_ADDRESS` | Worker | No | The shops program, reached from inside the server. Uses `http://127.0.0.1:8003` if not set. |

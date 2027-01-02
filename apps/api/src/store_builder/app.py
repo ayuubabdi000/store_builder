@@ -8,7 +8,9 @@ from fastapi import APIRouter, Depends, FastAPI, Request, Response
 
 from store_builder.accounts.closing import router as closing_router
 from store_builder.accounts.deleting import router as store_deletion_router
+from store_builder.accounts.deleting_now import router as delete_now_router
 from store_builder.accounts.plans import router as plan_router
+from store_builder.accounts.power import router as power_router
 from store_builder.accounts.routes import router as account_router
 from store_builder.accounts.safety import router as safety_router
 from store_builder.auth.routes import router as auth_router
@@ -38,14 +40,19 @@ from store_builder.core.database import (
     HostedData,
     HostingData,
     LeavingData,
+    MailChoiceData,
+    MailData,
+    NewsData,
     OperatorData,
     OrderData,
     PlaceData,
     PlanData,
     PurchaseData,
+    RequestData,
     RuleData,
     ServerData,
     SignUpData,
+    SilentData,
     TrustData,
     UsageData,
     connect,
@@ -66,11 +73,19 @@ from store_builder.health.status import router as status_router
 from store_builder.images.routes import public_router as public_image_router
 from store_builder.images.routes import router as image_router
 from store_builder.jobs.routes import router as job_router
+from store_builder.mail.choice_routes import router as mail_choice_router
+from store_builder.mail.choice_routes import stop_router as mail_stop_router
+from store_builder.mail.news import router as news_router
+from store_builder.mail.reports import router as report_router
 from store_builder.marketplace.routes import photo_router
 from store_builder.marketplace.routes import router as search_router
 from store_builder.operator.routes import PREFIX as OPERATOR
 from store_builder.operator.routes import gate
 from store_builder.operator.routes import router as operator_router
+from store_builder.own.drafts import router as draft_router
+from store_builder.own.logos import router as logo_router
+from store_builder.own.photos import router as own_photo_router
+from store_builder.own.routes import router as own_router
 from store_builder.payments.pretend import router as pretend_router
 from store_builder.payments.providers import open_payments
 from store_builder.payments.routes import router as checkout_router
@@ -120,6 +135,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.orders = OrderData(client[settings.mongodb_database])
             app.state.servers = ServerData(client[settings.mongodb_database])
             app.state.places = PlaceData(client[settings.mongodb_database])
+            app.state.server_requests = RequestData(client[settings.mongodb_database])
             app.state.checkouts = CheckoutData(client[settings.mongodb_database])
             app.state.credits = CreditData(client[settings.mongodb_database])
             app.state.costs = CostData(client[settings.mongodb_database])
@@ -128,6 +144,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.payments = open_payments(settings, client[settings.mongodb_database])
             app.state.sign_up = SignUpData(client[settings.mongodb_database])
             app.state.leaving = LeavingData(client[settings.mongodb_database])
+            app.state.mail = MailData(client[settings.mongodb_database])
+            app.state.mail_choices = MailChoiceData(client[settings.mongodb_database])
+            app.state.news = NewsData(client[settings.mongodb_database])
+            app.state.silent = SilentData(client[settings.mongodb_database])
             logger.info("api started", extra={"environment": settings.app_env})
             yield
             if app.state.payments:
@@ -137,7 +157,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     public_docs = settings.app_env != "production"
     app = FastAPI(
-        title="Store Builder API",
+        title="Upstoro API",
         version="0.1.0",
         lifespan=lifespan,
         openapi_url="/openapi.json" if public_docs else None,
@@ -197,12 +217,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         search_router,
         photo_router,
         image_router,
+        own_photo_router,
+        own_router,
+        logo_router,
+        draft_router,
         store_router,
         preview_router,
         deployment_router,
         contact_router,
         closing_router,
         store_deletion_router,
+        delete_now_router,
+        mail_choice_router,
+        news_router,
+        mail_stop_router,
         change_router,
         order_router,
         overview_router,
@@ -222,12 +250,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         domain_router,
         product_review_router,
         plan_router,
+        power_router,
         checkout_router,
     ):
         workspace_api.include_router(router)
     app.include_router(workspace_api)
     if settings.payment_provider == "pretend":
         app.include_router(pretend_router, prefix=WORKSPACE_API)
+    app.include_router(report_router)  # about emails, from the email service
     app.include_router(message_router)  # outside, because it comes from no page of ours
     app.include_router(safety_router, prefix="/api/v1")
     app.include_router(invitation_router, prefix="/api/v1")

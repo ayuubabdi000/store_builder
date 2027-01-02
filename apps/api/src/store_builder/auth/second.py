@@ -52,8 +52,8 @@ def app_secret(settings: Settings, user_id: UUID, number: bytes) -> str:
 
 def app_link(secret: str, email: str) -> str:
     """Opens the app on a phone."""
-    more = urlencode({"secret": secret, "issuer": "Store Builder"}, quote_via=quote)
-    return f"otpauth://totp/{quote(f'Store Builder:{email}')}?{more}"
+    more = urlencode({"secret": secret, "issuer": "Upstoro"}, quote_via=quote)
+    return f"otpauth://totp/{quote(f'Upstoro:{email}')}?{more}"
 
 
 def new_spare_codes() -> list[str]:

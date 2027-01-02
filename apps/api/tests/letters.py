@@ -1,4 +1,4 @@
-"""Reads the messages that Store Builder would send, and the links in them."""
+"""Reads the messages that Upstoro would send, and the links in them."""
 
 import json
 from pathlib import Path

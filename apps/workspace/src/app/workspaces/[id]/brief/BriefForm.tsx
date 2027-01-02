@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { Notice } from "@/components/Notice";
 import { Price, usePrice } from "@/components/Prices";
 import { callApi, type ApiError, type Brief, type BriefContent } from "@/lib/api";
+import { CURRENCIES, HOME } from "@/lib/currencies";
+import { remember } from "@/lib/goOn";
 import { getSaver } from "./saver";
 
 const KIND = "create_store";
-const HOME = "Somalia"; // the same as in workspaces/briefs.py
 type Name = keyof BriefContent;
 type Question = { name: Name; label: string; hint: string; max: number; long?: boolean };
 
@@ -59,23 +60,12 @@ const optional: Question[] = [
   },
 ];
 
-const currencies = [
-  ["USD", "US dollar"],
-  ["EUR", "Euro"],
-  ["GBP", "British pound"],
-  ["CAD", "Canadian dollar"],
-  ["AUD", "Australian dollar"],
-  ["INR", "Indian rupee"],
-  ["AED", "UAE dirham"],
-  ["KES", "Kenyan shilling"],
-  ["NGN", "Nigerian naira"],
-  ["ZAR", "South African rand"],
-];
 
 const hasDetails = ({ category, target_customers, business_name, style, country }: BriefContent) =>
   Boolean(category || target_customers || business_name || style) || country !== HOME;
 
-export function BriefForm({ path, brief, locked }: { path: string; brief: Brief; locked: boolean }) {
+/** `photos` is the place for photos of the products, if this store can have them here. */
+export function BriefForm({ path, brief, locked, photos }: { path: string; brief: Brief; locked: boolean; photos?: ReactNode }) {
   const form = useRef<HTMLFormElement>(null);
   const [saver] = useState(() => getSaver(`${path}/brief`, brief));
   const { content, submitted, status } = useSyncExternalStore(
@@ -122,6 +112,10 @@ export function BriefForm({ path, brief, locked }: { path: string; brief: Brief;
     }
     const started = await callApi("POST", `${path}/jobs`, { kind: KIND }, price(KIND));
     if (started.ok) return router.push(`${path}/generate`); // still busy, until the other page is there
+    if (started.error.code === "no_plan") {
+      remember(path.split("/").pop()!);
+      return router.push("/account/plan");
+    }
     setError(started.error);
     setBusy(false);
   }
@@ -160,6 +154,7 @@ export function BriefForm({ path, brief, locked }: { path: string; brief: Brief;
         <h2>Your idea</h2>
         {required.map(field)}
       </section>
+      {photos}
       <details className="card" open={known}>
         <summary>More details, if you like</summary>
         <p className="hint">Leave out what you do not know. The AI suggests it, and you see it in the plan.</p>
@@ -171,7 +166,7 @@ export function BriefForm({ path, brief, locked }: { path: string; brief: Brief;
           value={content.currency}
           onChange={(event) => saver.change("currency", event.target.value)}
         >
-          {currencies.map(([code, name]) => (
+          {CURRENCIES.map(([code, name]) => (
             <option key={code} value={code}>
               {name} ({code})
             </option>

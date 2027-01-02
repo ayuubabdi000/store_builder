@@ -4,6 +4,8 @@ It is made when the owner asks, and never kept. What owners wrote is only printe
 become a link, a command, or a form.
 """
 
+import io
+
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
@@ -83,7 +85,7 @@ class _Page(FPDF):
             self.set_xy(MARGIN, top + 9)
 
 
-def brand_pdf(brand: Record) -> bytes:
+def brand_pdf(brand: Record, logo: bytes | None = None) -> bytes:
     tone, colors = brand["tone"], brand["colors"]
     pdf = _Page(format="A4")
     pdf.set_margins(MARGIN, MARGIN)
@@ -96,6 +98,9 @@ def brand_pdf(brand: Record) -> bytes:
     back = primary if contrast(primary, "#ffffff") >= 4.5 else "#1e1e1e"
     pdf.set_fill_color(*_rgb(back))
     pdf.rect(0, 0, pdf.w, 9, style="F")
+    if logo:
+        pdf.image(io.BytesIO(logo), w=60, h=25, keep_aspect_ratio=True)
+        pdf.ln(3)
     pdf.set_text_color(*INK)
     pdf.text_block(brand["name"], 26, "B")
     pdf.ln(1)

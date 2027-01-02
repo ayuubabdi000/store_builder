@@ -81,6 +81,8 @@ def test_a_store_is_created_once(shop: Shop) -> None:
         "pictures": len(shop.catalog()["products"]) + 1,
         "pictures_on": True,
         "ai_pictures": 0,
+        "way": "idea",
+        "look": None,
     }
     products = shop.records("products")
     job = build(shop)

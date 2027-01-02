@@ -52,7 +52,7 @@ export function PublishCard({ path, name, version, online, publishing, problem }
     <section className="card" aria-labelledby="online">
       <h2 id="online">{online.is_example ? "Published as practice" : newest ? "Your store is online" : "An earlier version is online"}</h2>
       {online.is_example ? (
-        <p>This copy of Store Builder only practices publishing, so <strong className="address">{online.url}</strong> does not open.</p>
+        <p>This copy of Upstoro only practices publishing, so <strong className="address">{online.url}</strong> does not open.</p>
       ) : (
         <>
           <p>{newest ? "Everybody can open it. This is your link:" : "Press “Publish” to show everybody what you see below. Your link stays the same:"}</p>

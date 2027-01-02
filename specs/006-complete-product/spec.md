@@ -6,6 +6,9 @@
 
 **Status**: Approved by the project owner on 2026-12-28, with the suggestions under "Assumptions"
 
+**Changed on 2026-12-31**: the owner dropped every step that waited for a lawyer or a Somali speaker. The owner decides alone. Where this
+specification still names one of them, read "the owner".
+
 **Input**: User description: "spec for" the list of 17 features that are not in Store Builder yet: 8 for store owners, 4 for shoppers, and 5 for the operator
 
 ## In Short

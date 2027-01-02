@@ -1,7 +1,7 @@
 """The first list of what may not be sold (006, FR-501, assumption 1 of the specification).
 
-The operator can change all of it. Not yet checked by a lawyer, and the Somali words not by a
-Somali speaker. The words are never public, because the list would show how to walk around it.
+The operator can change all of it. The words are never public, because the list would show how to
+walk around it.
 """
 
 from datetime import datetime

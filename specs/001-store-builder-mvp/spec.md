@@ -272,7 +272,7 @@ acceptance criteria.
 
 | ID | Requirement | Acceptance criterion | AX |
 |----|-------------|----------------------|----|
-| **FR-016** | The system MUST prepare 6 to 12 products suited to the brief, found on a marketplace or, if the user chooses, written as samples. | An approved example brief yields 6 to 12 valid products in its category from each of the two sources. | AX-03 |
+| **FR-016** | The system MUST prepare 6 to 12 products suited to the brief *(since 2027-01-01: 1 to 12 if the owner says a number)*, found on a marketplace or, if the user chooses, written as samples. | An approved example brief yields 6 to 12 valid products in its category from each of the two sources. | AX-03 |
 | **FR-017** | Every product MUST have a name, description, price, currency, category, image, and availability. | A record that lacks any field, or has a price of zero or less, is rejected. | AX-03 |
 | **FR-018** | Users MUST be able to add, edit, remove, regenerate, and approve products. | Each action works, and manual edits pass the same validation as generated products. | AX-03 |
 | **FR-019** | Every generated product MUST be identified to the user as either a sample or a marketplace find to review before publishing. | The review screen displays the correct label and notice for each product before approval. | AX-03 |

@@ -39,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang={language} data-real={config.real ? "yes" : undefined} style={theme(brand.colors, brand.font)}>
+    <html lang={language} data-real={config.real ? "yes" : undefined} data-look={config.look} style={theme(brand.colors, brand.font)}>
       <body>
         <a className="skip" href="#content">
           {t.skip}

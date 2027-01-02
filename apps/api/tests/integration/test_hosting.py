@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from store_builder.core.database import DuplicateRecord, HostedData
+from store_builder.deployments import copies
 from store_builder.deployments import gateway as shops_gateway
 from store_builder.deployments.gateway import create_shops
 from store_builder.deployments.server import ServerPublisher
@@ -189,7 +190,7 @@ def _store_of(shop: Shop) -> Any:
 def test_a_stopped_store_comes_back(
     hosted: Shop, shops: TestClient, store: FakeStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(shops_gateway, "RETRY", 0.05)
+    monkeypatch.setattr(copies, "RETRY", 0.05)
     publish(hosted, made(hosted))
     host = view(hosted)["url"].removeprefix("http://")
     starts = store.starts
@@ -227,7 +228,22 @@ def test_while_a_store_opens(hosted: Shop, app: FastAPI, shops: TestClient) -> N
 def test_unknown_addresses(hosted: Shop, shops: TestClient) -> None:
     for host in (BASE, f"nobody-12345678.{BASE}", "example.com", f"{uuid4().hex}.{BASE}"):
         assert open_page(shops, host).status_code == 404, host
-    assert shops.get("/_health").json() == {"status": "ok"}
+
+
+@pytest.mark.parametrize(
+    ("app_env", "test_copy", "said"),
+    [
+        ("production", "off", {"status": "ok"}),
+        ("production", "on", {"status": "ok", "copy": True}),
+        ("test", "off", {"status": "ok", "copy": True}),
+    ],
+)
+def test_only_the_real_website_refuses_the_traffic_test(
+    app: FastAPI, app_env: str, test_copy: str, said: dict[str, Any]
+) -> None:
+    told = app.state.settings.model_copy(update={"app_env": app_env, "test_copy": test_copy})
+    shops = TestClient(create_shops(told, FakeStore(page_of)))
+    assert shops.get("/_health").json() == said
 
 
 def test_only_published_stores_get_a_certificate(app: FastAPI, hosted: Shop) -> None:

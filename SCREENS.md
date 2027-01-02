@@ -48,7 +48,7 @@ all values, and [design-preview.html](design-preview.html) shows every screen.
 | 24 | Error and "not found" | Everyone | **Built** | 6 |
 | 25 | Forgotten password, and what a link from a message opens | Everyone | **Built** | None |
 | 26 | Your account: address, password, use, download, deletion | Owner | **Built** | None |
-| 27 | Privacy, terms, and contact of Store Builder | Everyone | **Built**, texts wait for a lawyer | None |
+| 27 | Privacy, terms, and contact of Store Builder | Everyone | **Built**, texts wait for the operator's decisions | None |
 | 28 | Contact, take offline, and delete a store, on the page "Publish" | Owner | **Built** | None |
 | 29 | A store's contact, privacy, and report pages, and "This store is closed" | Shopper | **Built** | None |
 | 30 | Overview: numbers, accounts, one account, one store, reports, requests for real orders, settings, record | Operator | **Built** | None |

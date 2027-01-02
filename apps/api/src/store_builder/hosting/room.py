@@ -7,19 +7,21 @@ of core/database.py, and the right to spend is in hosting/approval.py.
 import asyncio
 import logging
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
 from store_builder.core.config import Settings
 from store_builder.core.database import HostingData, OrderData, PlaceData, Record
 from store_builder.hosting.approval import best_offer, forbidden
+from store_builder.hosting.capacity import reserved_in
 from store_builder.hosting.money import share_of
 from store_builder.sandbox.provider import MOST_SHOPS
 
 logger = logging.getLogger(__name__)
 UPFRONT = range(3, 7)  # months that somebody may pay in advance for a new server
 PAUSE = 60.0  # seconds
+TELLS_AGAIN = timedelta(days=7)  # the operator, about one owner who wants reserved power
 
 
 @dataclass(frozen=True)
@@ -58,6 +60,18 @@ class Rooms:
         if self.settings.hosting_provider == "off":
             return Room("none")  # to read, while plans are sold as before (NFR-905)
         return await self._with_a_server(now)
+
+    async def for_power(
+        self, account_id: UUID | None, plan: Record | None, offer: Record, now: datetime
+    ) -> bool:
+        """Whether the reserved power of this offer is really there (015, FR-1416). `plan` is the
+        one that runs. Paying for longer must never depend on room."""
+        if self.settings.deployment_provider != "server":
+            return False
+        more = offer.get("reserved", 0) - (reserved_in(plan, now) if plan else 0)
+        return more <= 0 or await self.places.room_to_reserve(
+            now, MOST_SHOPS, more, account_id, fresh=account_id is not None
+        )
 
     async def _with_a_server(self, now: datetime) -> Room:
         """Everything that needs the operator's yes counts as not possible. Otherwise somebody

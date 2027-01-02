@@ -18,6 +18,7 @@ type OnePlan = {
   currency: string;
   months: number;
   credits?: number; // for each month
+  reserved?: number; // stores with reserved power
   limits: Limits;
 };
 type Pack = { credits: number; price_minor: number; currency: string };
@@ -51,14 +52,15 @@ const paidFields = (one?: OnePlan): Field[] => [
   { name: "currency", label: "Currency", hint: "Three large letters, like USD", least: 3, value: one?.currency },
   { name: "months", label: "For how many months?", hint: "1 to 12", type: "number", value: one?.months },
   { name: "credits", label: "Credits a month", hint: "They count from the day on which credits begin. Until then, the limits below count.", type: "number", value: one?.credits, optional: true },
+  { name: "reserved", label: "Stores with reserved power", hint: "0 means shared power. How much it is, you decide under “Servers”. Until then, nobody can buy it.", type: "number", value: one?.reserved ?? 0 },
 ];
 
 function whole(one: OnePlan) {
-  const { name, limits, price_minor, currency, months, credits } = one;
-  return { name, ...limits, price_minor, currency, months, ...(credits && { credits }) };
+  const { name, limits, price_minor, currency, months, credits, reserved } = one;
+  return { name, ...limits, price_minor, currency, months, ...(credits && { credits }), reserved: reserved ?? 0 };
 }
 
-/** What Store Builder costs, whom owners pay, and who has paid. */
+/** What Upstoro costs, whom owners pay, and who has paid. */
 export default async function PlansPage() {
   const [found, payments, checkouts, selling] = await Promise.all([
     askOperator<Plans>("/plans"),
@@ -95,18 +97,18 @@ export default async function PlansPage() {
 
       <section className="card" aria-labelledby="how">
         <h2 id="how">Whom owners pay</h2>
-        <p>Name, service, and number. Owners read exactly this. Without it, nobody can pay by hand. Store Builder never touches the money.</p>
+        <p>Name, service, and number. Owners read exactly this. Without it, nobody can pay by hand. Upstoro never touches the money.</p>
         <OperatorForm method="PUT" path="/how-to-pay" fields={[{ name: "text", label: "How to pay you", type: "long", value: how_to_pay ?? "", optional: true }]} button="Save" />
       </section>
 
       <section className="card" aria-labelledby="plans">
         <h2 id="plans">Your plans</h2>
-        {plans.length === 0 && <p>None. So Store Builder costs nobody anything, and everything stays as it is.</p>}
+        {plans.length === 0 && <p>None. So Upstoro costs nobody anything, and everything stays as it is.</p>}
         {plans.length > 0 && <p>A change counts from the next payment. What somebody has paid for stays as it was.</p>}
         {plans.map((one) => (
           <details key={one.id}>
             <summary>
-              {one.name}: {priced(one.price_minor, one.currency)} for {one.months} {one.months === 1 ? "month" : "months"}{one.credits ? `, ${one.credits} credits a month` : ""}
+              {one.name}: {priced(one.price_minor, one.currency)} for {one.months} {one.months === 1 ? "month" : "months"}{one.credits ? `, ${one.credits} credits a month` : ""}{one.reserved ? `, reserved power for ${one.reserved}` : ""}
               {one.state === "ended" && " (not offered any more)"}
             </summary>
             <OperatorForm method="PUT" path={`/plans/${one.id}`} more={{ state: one.state }} fields={[...paidFields(one), ...limitFields(one.limits)]} button="Save this plan" />

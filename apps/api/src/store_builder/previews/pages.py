@@ -3,6 +3,8 @@
 import html
 import logging
 import re
+import secrets
+from collections.abc import Mapping
 
 from fastapi import Request, Response
 
@@ -28,7 +30,7 @@ STORE_POLICY = (
     "base-uri 'none'; form-action 'self'; frame-ancestors "
 )
 OWN_POLICY = "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors "
-NOTE = """<!doctype html><html lang="en"><meta charset="utf-8">
+NOTE = """<!doctype html><html lang="{language}"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width"><title>{title}</title>
 <style>body{{margin:0;min-height:100vh;display:grid;place-content:center;gap:.5rem;padding:1.5rem;
 box-sizing:border-box;text-align:center;font:1rem/1.5 system-ui,sans-serif;color:#26302c;
@@ -46,11 +48,42 @@ def protected(response: Response, policy: str) -> Response:
     return response
 
 
-def note(status: int, title: str, text: str, frames: str, *, refresh: bool = False) -> Response:
-    """A page of our own, instead of the store's."""
-    page = NOTE.format(title=html.escape(title), text=html.escape(text))
-    headers = {"Refresh": "2"} if refresh else {}
+# While very many people are in a store at once (015, FR-1413).
+LINE = {
+    "en": (
+        "Many people are here right now",
+        "This page opens by itself in a moment. Please leave it open.",
+    ),
+    "so": (
+        "Dad badan ayaa hadda halkan jooga",
+        "Boggan keligiis ayuu furmi doonaa daqiiqad gudaheed. Fadlan ha xirin.",
+    ),
+}
+
+
+def note(
+    status: int,
+    title: str,
+    text: str,
+    frames: str,
+    *,
+    refresh: bool | int = False,
+    language: str = "en",
+) -> Response:
+    """A page of our own, instead of the store's. `refresh` is after how many seconds."""
+    page = NOTE.format(title=html.escape(title), text=html.escape(text), language=language)
+    seconds = 2 if refresh is True else refresh
+    headers = {"Refresh": str(seconds)} if seconds else {}
     return protected(Response(page, status, headers, "text/html"), OWN_POLICY + frames)
+
+
+def in_line(language: str, frames: str) -> Response:
+    """Everybody comes back at another moment, and search engines are told to come later."""
+    title, text = LINE[language]
+    seconds = 4 + secrets.randbelow(5)
+    answer = note(503, title, text, frames, refresh=seconds, language=language)
+    answer.headers["Retry-After"] = "30"
+    return answer
 
 
 def one_moment(request: Request, frames: str) -> Response:
@@ -62,14 +95,27 @@ def one_moment(request: Request, frames: str) -> Response:
     return note(503, "That did not work", "Go back, and press the button again.", frames)
 
 
-async def store_page(
-    preview: Preview, request: Request, frames: str, keep: str, added: Lines
-) -> Response:
-    """`keep` is how long a browser may keep files that never change. `added` is our own line."""
-    # As it was asked for: words in an address may have signs of their own, such as a question mark.
+def target_of(request: Request) -> str:
+    """As it was asked for: words in an address may have signs of their own, such as a question
+    mark."""
     path = request.scope.get("raw_path", b"").partition(b"?")[0].decode("ascii", "replace")
-    target = (path or request.url.path) + (f"?{request.url.query}" if request.url.query else "")
-    headers = {name: request.headers[name] for name in ASKED if name in request.headers}
+    return (path or request.url.path) + (f"?{request.url.query}" if request.url.query else "")
+
+
+async def store_page(
+    preview: Preview,
+    request: Request,
+    frames: str,
+    keep: str,
+    added: Lines,
+    asked: Mapping[str, str] | None = None,
+) -> Response:
+    """`keep` is how long a browser may keep files that never change. `added` is our own line.
+    `asked` is what the store learns about the visit, if that is less than usual."""
+    target = target_of(request)
+    if asked is None:
+        asked = {name: request.headers[name] for name in ASKED if name in request.headers}
+    headers = dict(asked)
     # A store does not know where it is shown. Messengers need the whole address of a picture.
     scheme = (
         "http" if request.url.hostname and request.url.hostname.endswith("localhost") else "https"

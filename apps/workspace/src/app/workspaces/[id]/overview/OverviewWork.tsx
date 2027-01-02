@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Chart } from "@/components/Chart";
 import { Notice } from "@/components/Notice";
 import { When } from "@/components/When";
@@ -24,7 +24,8 @@ function brief(minor: number, currency: string) {
   return parts.filter((part) => part.type !== "literal" && (part.type !== "currency" || part.value.length === 1)).map((part) => part.value).join("");
 }
 
-export function OverviewWork({ path }: { path: string }) {
+/** `real`: shoppers can really pay. The children say what is missing for that. */
+export function OverviewWork({ path, real, children }: { path: string; real: boolean; children?: ReactNode }) {
   const [days, setDays] = useState<Period>(7);
   const [seen, setSeen] = useState<Overview | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -61,10 +62,11 @@ export function OverviewWork({ path }: { path: string }) {
         )}
       </div>
       {error && <Notice error={error} />}
+      {children}
       {seen === null ? (
         !error && <p role="status">One moment…</p>
       ) : seen.latest.length === 0 ? (
-        <Beginning path={path} published={seen.published} />
+        <Beginning path={path} published={seen.published} real={real} />
       ) : (
         <Numbers path={path} seen={seen} />
       )}
@@ -73,12 +75,14 @@ export function OverviewWork({ path }: { path: string }) {
   );
 }
 
-function Beginning({ path, published }: { path: string; published: boolean }) {
+function Beginning({ path, published, real }: { path: string; published: boolean; real: boolean }) {
   return (
     <section className="card" aria-labelledby="first">
       <h2 id="first">{published ? "Your first order" : "Publish your store first"}</h2>
       <p>
-        {published
+        {published && real
+          ? "There are no orders yet. Send your store’s address to people who could like it."
+          : published
           ? "There are no orders yet. Make the first one yourself: open your store, put a product into the cart, and place a test order. Nobody pays, and nothing is shipped."
           : "Your sales and orders appear here once shoppers can open your store."}
       </p>

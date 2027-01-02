@@ -28,6 +28,7 @@ x-settings: &settings
   CODING_MODEL_PROVIDER: ${CODING_MODEL_PROVIDER:-compatible}
   MARKETPLACE_PROVIDER: apish
   IMAGE_MODEL_PROVIDER: ${IMAGE_MODEL_PROVIDER:-off}
+  SEEING_MODEL_PROVIDER: ${SEEING_MODEL_PROVIDER:-off}
   DEPLOYMENT_PROVIDER: ${DEPLOYMENT_PROVIDER:-off}
   SHOPS_ORIGIN: https://${SHOPS_DOMAIN:-shops.${DOMAIN}}
   OWN_ADDRESSES: ${OWN_ADDRESSES:-off}
@@ -37,6 +38,9 @@ x-settings: &settings
   SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-runsc}
   STOREFRONT_ARCHIVE: /data/storefronts
   MAIL_PROVIDER: ${MAIL_PROVIDER:-off}
+  MAIL_PER_DAY: ${MAIL_PER_DAY:-100}
+  MAIL_PER_MONTH: ${MAIL_PER_MONTH:-3000}
+  NEWSLETTERS: ${NEWSLETTERS:-off}
   LANGUAGES: ${LANGUAGES:-en}
   TERMS_VERSION: ${TERMS_VERSION:-}
   REAL_ORDERS: ${REAL_ORDERS:-off}
@@ -110,6 +114,7 @@ services:
       HOSTING_VERSION: ${HOSTING_VERSION:-${VERSION:-}}
       CHAINPAYMENTS_WEBHOOK_SECRET: ${CHAINPAYMENTS_WEBHOOK_SECRET:-}
       ACCOUNT_SECRET: ${ACCOUNT_SECRET:-}
+      MAIL_REPORTS_PASSWORD: ${MAIL_REPORTS_PASSWORD:-}
       BACKUP_SIGN: /signs/backup
     volumes: [signs:/signs:ro]
     networks: [database, inside, dokploy-network]
@@ -133,7 +138,7 @@ services:
       traefik.http.routers.sb-api.service: sb-api
       # Only what the photo search, the watcher, and the payment service need is on the public address.
       traefik.http.routers.sb-public.rule: >-
-        Host(`api.${DOMAIN}`) && (PathPrefix(`/api/v1/search-photos`) || Path(`/health`) || Path(`/status`) || Path(`/hooks/chainpayments`))
+        Host(`api.${DOMAIN}`) && (PathPrefix(`/api/v1/search-photos`) || Path(`/health`) || Path(`/status`) || Path(`/hooks/chainpayments`) || Path(`/hooks/lettr`))
       traefik.http.routers.sb-public.entrypoints: websecure
       traefik.http.routers.sb-public.tls.certresolver: ${CERT_RESOLVER:-letsencrypt}
       traefik.http.routers.sb-public.service: sb-api
@@ -163,6 +168,7 @@ services:
       MAIL_USER: ${MAIL_USER:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      LETTR_KEY: ${LETTR_KEY:-}
     volumes: [storefronts:/data/storefronts]
     networks: [database, sandboxes, outside]
     mem_limit: 1500m
@@ -208,6 +214,7 @@ services:
       - --no-server-header
     environment:
       <<: [*settings, *hosting]
+      TRAFFIC: ${TRAFFIC:-off}
     volumes: [storefronts:/data/storefronts]
     networks: [database, sandboxes, inside]
     mem_limit: 768m
@@ -255,8 +262,8 @@ services:
     environment:
       API_URL: http://store-builder-api:8000
       PREVIEW_ORIGIN: https://preview.${DOMAIN}
-      LANGUAGES: ${LANGUAGES:-en} # "en,so" once a Somali speaker has approved the texts
-      TERMS_VERSION: ${TERMS_VERSION:-} # once a lawyer has approved the legal texts
+      LANGUAGES: ${LANGUAGES:-en} # "en,so" shows the Somali texts too
+      TERMS_VERSION: ${TERMS_VERSION:-} # once you have approved the legal texts
       OPERATOR_NAME: ${OPERATOR_NAME:-}
       OPERATOR_COUNTRY: ${OPERATOR_COUNTRY:-}
       OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}

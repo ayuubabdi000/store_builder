@@ -27,7 +27,7 @@ test("an owner pays with a coin, and only a proven payment begins the plan", asy
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByLabel("Describe your store idea")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
 
   const choose = async () => {
     await page.goto("/account/plan");
@@ -42,7 +42,7 @@ test("an owner pays with a coin, and only a proven payment begins the plan", asy
   await page.getByRole("button", { name: "Go to the payment page" }).click();
   await page.getByRole("button", { name: "Pay too late" }).click();
   await expect(page.getByText("it needs a look from us")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Store Builder costs you nothing now.")).toBeVisible();
+  await expect(page.getByText("Upstoro costs you nothing now.")).toBeVisible();
   await check(page, "payment-unclear");
   await boss.goto("/operator/plans");
   const unclear = boss.getByRole("listitem").filter({ hasText: email });

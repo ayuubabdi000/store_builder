@@ -112,6 +112,11 @@ async def allowance(request: Request, user: User) -> Allowance | None:
     return await allowance_of(settings, request.app.state.usage, user.id, user.email)
 
 
+async def know_what_is_paid(found: OwnedWorkspace, request: Request, user: User) -> None:
+    """For a page that only reads, and says what somebody without a plan can do."""
+    found.store.allowance = await allowance(request, await payer(found, request, user))
+
+
 def closed_for(store: Record) -> list[str]:
     return list(store.get("closed_for") or [])
 

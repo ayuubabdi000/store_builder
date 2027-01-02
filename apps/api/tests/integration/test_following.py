@@ -165,9 +165,13 @@ def test_one_message_for_each_step(
     order_now(shop, shopper, products[0], email=ME)
     done(go(shop, "canceled", 3))
     assert shop.post("orders/3/forget").status_code == 204
-    before = len(list(tmp_path.glob("*.json")))
+
+    def written() -> int:
+        return sum(ME in one.read_text("utf-8") for one in tmp_path.glob("*.json"))
+
+    before = written()
     post.deliver()
-    assert len(list(tmp_path.glob("*.json"))) == before
+    assert written() == before
     assert not shop.records("messages", {"kind": "order_step", "state": "waiting"})
 
 

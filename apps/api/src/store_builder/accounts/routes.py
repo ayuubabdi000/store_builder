@@ -30,6 +30,7 @@ from store_builder.core.database import (
     AccountData,
     Language,
     LeavingData,
+    SilentData,
     TrustData,
 )
 from store_builder.core.errors import AppError, not_found
@@ -53,10 +54,11 @@ class Use(Strict):
 class AccountView(Strict):
     email: str
     confirmed: bool
+    silent: bool  # our emails do not reach this address
     language: Language
     created_at: datetime
     delete_at: datetime | None
-    mail: bool  # Store Builder can send messages
+    mail: bool  # Upstoro can send messages
     use: dict[str, Use]  # empty if nothing is limited
 
 
@@ -88,6 +90,19 @@ async def read(user: CurrentUser, accounts: Accounts, request: Request) -> Accou
     return await _view(user, accounts, request)
 
 
+def _silent(request: Request) -> SilentData:
+    found: SilentData = request.app.state.silent
+    return found
+
+
+@router.post("/address-works", status_code=204)
+async def address_works(user: CurrentUser, accounts: Accounts, request: Request) -> None:
+    """Emails are sent to it again. If they come back once more, it is marked again."""
+    await limit_attempts(accounts, ("address-works", str(user.id), 2))
+    if await _silent(request).works_again(user.email, user.id, datetime.now(UTC)):
+        logger.info("an address works again", extra={"user_id": user.id})
+
+
 async def _view(user: User, accounts: AccountData, request: Request) -> AccountView:
     record = await accounts.about_user(user.id)
     if record is None:
@@ -96,6 +111,7 @@ async def _view(user: User, accounts: AccountData, request: Request) -> AccountV
     return AccountView(
         email=record["email"],
         confirmed="confirmed_at" in record,
+        silent=await _silent(request).about(record["email"]) is not None,
         language=record.get("language", "en"),
         mail=mail_works(request),
         use={
@@ -122,7 +138,7 @@ class OpenedView(Strict):
 
 @router.get("/accesses")
 async def accesses(user: CurrentUser, access: Access) -> list[OpenedView]:
-    """When the people who run Store Builder opened something private, and why."""
+    """When the people who run Upstoro opened something private, and why."""
     return [OpenedView(**one) for one in await access.accesses(user.id)]
 
 
