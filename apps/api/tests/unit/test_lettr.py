@@ -14,7 +14,7 @@ TO = "amina@example.com"
 
 
 def mail(lettr: FakeLettr) -> LettrMail:
-    return LettrMail(KEY, "Store Builder <hello@store.example>", lettr)
+    return LettrMail(KEY, "Upstoro <hello@store.example>", lettr)
 
 
 async def test_nothing_is_followed_or_changed() -> None:
@@ -37,7 +37,7 @@ async def test_nothing_is_followed_or_changed() -> None:
         assert one["from"] == "hello@store.example" and one["to"] == [TO]
     assert first["subject"] == name and first["text"] == letter.text
     assert first["metadata"] == {"message": str(number)} and lettr.keys[0] == str(number)
-    assert first["from_name"] == "Store Builder" and "html" not in first and "reply_to" not in first
+    assert first["from_name"] == "Upstoro" and "html" not in first and "reply_to" not in first
     assert second["from_name"] == "Hodan" and second["reply_to"] == "h@x.example" and second["html"]
 
 

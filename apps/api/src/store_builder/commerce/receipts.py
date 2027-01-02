@@ -2,7 +2,7 @@
 
 A receipt is made in the same moment in which the money is confirmed, and never changes. Money that
 went back gets its own paper. No paper has a private name, a phone number, or an address of a
-shopper. Store Builder only writes down what the owner has confirmed. It never touches the money.
+shopper. Upstoro only writes down what the owner has confirmed. It never touches the money.
 """
 
 from collections.abc import Sequence

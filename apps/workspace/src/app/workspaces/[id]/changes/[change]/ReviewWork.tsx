@@ -9,8 +9,8 @@ import { StorePreview } from "../../preview/StorePreview";
 import { Diff } from "./Diff";
 
 const TITLES: Record<StoreChange["status"], string> = {
-  generating: "Store Builder is still working on this",
-  checking: "Store Builder is still working on this",
+  generating: "Upstoro is still working on this",
+  checking: "Upstoro is still working on this",
   ready: "What changes",
   accepted: "You accepted this change",
   discarded: "You discarded this change",

@@ -136,11 +136,11 @@ async def test_the_real_way(port: int, monkeypatch: pytest.MonkeyPatch) -> None:
     Server.sent, Server.calls = [], []
     monkeypatch.setattr("smtplib.SMTP", type("Plain", (Server,), {}))
     monkeypatch.setattr("smtplib.SMTP_SSL", type("Safe", (Server,), {}))
-    mail = SmtpMail("mail.example", port, "user", "key", "Store Builder <hello@store.example>")
+    mail = SmtpMail("mail.example", port, "user", "key", "Upstoro <hello@store.example>")
     await mail.send(Letter(EMAIL, "Dhagsan: ka warran?", "Qoraal\n"))
     [message] = Server.sent
     assert message["To"] == EMAIL and message["Subject"] == "Dhagsan: ka warran?"
-    assert message["From"] == "Store Builder <hello@store.example>" and message["Message-ID"]
+    assert message["From"] == "Upstoro <hello@store.example>" and message["Message-ID"]
     assert message["Auto-Submitted"] == "auto-generated"
     # Always over a safe connection, and signed in only after that.
     safe = [("Safe", "mail.example", 465)] if port == 465 else [("Plain", "mail.example", 587)]

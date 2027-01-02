@@ -175,7 +175,7 @@ def shopping_routes(settings: Settings, visits: Counter) -> APIRouter:
         return remember(settings, store, request, answered, order)
 
     def nothing(language: Language = "en") -> Response:
-        return answer(page(language, "Store Builder", WORDS[language]["nothing"], ""), 404)
+        return answer(page(language, "Upstoro", WORDS[language]["nothing"], ""), 404)
 
     def refused(request: Request, kinds: list[tuple[str, int, int]]) -> bool:
         """Whether there were too many visits. The visitor comes first, as in shop_api.py."""

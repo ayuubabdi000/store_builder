@@ -172,7 +172,7 @@ class Settings(BaseSettings):
                 kind = "a real key, and no sandbox key" if real_website else "a sandbox key"
                 return f"LETTR_KEY must be {kind} here."
             if "@" not in parseaddr(self.mail_from)[1]:
-                return "MAIL_FROM must be an address, like Store Builder <hello@your-domain>."
+                return "MAIL_FROM must be an address, like Upstoro <hello@your-domain>."
         return ""
 
     @property

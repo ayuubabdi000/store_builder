@@ -68,7 +68,7 @@ class StoreView(Strict):
     version: int | None  # the newest one
     own_design: bool  # false while it has the standard one
     changed: bool  # the brand or pictures are newer than that version
-    improved: bool  # Store Builder has newer pages, such as a cart, than that version
+    improved: bool  # Upstoro has newer pages, such as a cart, than that version
     name: str  # from the approved brand, or empty
     products: int  # how many are approved
     needs: list[Needed]  # what the owner still has to approve

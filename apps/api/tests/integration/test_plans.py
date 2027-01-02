@@ -1,4 +1,4 @@
-"""What Store Builder costs, and who has paid (006, FR-533 to FR-535)."""
+"""What Upstoro costs, and who has paid (006, FR-533 to FR-535)."""
 
 # ruff: noqa: F401, F811 (the fixtures come from other tests)
 

@@ -141,7 +141,7 @@ export function EditWork({ path, ownDesign, firstJob, firstChanges }: Props) {
             <div className="idea-bar">
               <p className="hint" role="status">
                 {isUnfinished(job)
-                  ? "Store Builder is finishing other work on this store first."
+                  ? "Upstoro is finishing other work on this store first."
                   : mine?.status === "cancelled"
                     ? "Cancelled. Your store stays as it was."
                     : "You see the result first. This can take several minutes."}

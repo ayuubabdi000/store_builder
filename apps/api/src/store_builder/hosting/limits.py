@@ -1,4 +1,4 @@
-"""What the owner of Store Builder must have decided before anything can be bought (FR-928)."""
+"""What the owner of Upstoro must have decided before anything can be bought (FR-928)."""
 
 from typing import Any
 

@@ -108,7 +108,7 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
               {content.closed_for.includes("operator") ? (
                 <p>
                   <strong>This store is blocked.</strong> The reason: {content.blocked ?? "not given"} If you do not agree, write to
-                  the people who run Store Builder.
+                  the people who run Upstoro.
                 </p>
               ) : content.closed_for.includes("unpaid") ? (
                 <p>
@@ -127,7 +127,7 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
             </>
           ) : content.is_example ? (
             <p className="hint">
-              This copy of Store Builder only practices publishing. Nothing is on the internet, so this
+              This copy of Upstoro only practices publishing. Nothing is on the internet, so this
               address does not open.
             </p>
           ) : (
@@ -276,7 +276,7 @@ export function DeployWork({ path, version, firstJob, firstDeployments, account,
                   </button>
                 )}
                 {isUnfinished(job) && (
-                  <p className="hint">Store Builder is finishing other work on this store first.</p>
+                  <p className="hint">Upstoro is finishing other work on this store first.</p>
                 )}
               </>
             )}

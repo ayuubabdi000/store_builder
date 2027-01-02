@@ -11,7 +11,7 @@ from store_builder.core.config import Settings
 
 SERVER = Path(__file__).resolve().parents[4] / "infra" / "server" / "compose.yaml"
 REAL, SANDBOX = "lttr_" + "r" * 40, "lttr_sandbox_" + "s" * 40
-FROM = "Store Builder <hello@store.example>"
+FROM = "Upstoro <hello@store.example>"
 
 
 def of(**more: Any) -> Settings:
@@ -43,7 +43,7 @@ def test_a_test_key_and_a_real_one_are_apart() -> None:
         assert "rrrr" not in wrong.mail_problem() and "ssss" not in wrong.mail_problem()
     assert "LETTR_KEY" in of().mail_problem()
     assert "MAIL_FROM" in of(lettr_key=SANDBOX, mail_from="").mail_problem()
-    assert "MAIL_FROM" in of(lettr_key=SANDBOX, mail_from="Store Builder").mail_problem()
+    assert "MAIL_FROM" in of(lettr_key=SANDBOX, mail_from="Upstoro").mail_problem()
 
 
 def test_limits_are_only_those_of_lettr() -> None:

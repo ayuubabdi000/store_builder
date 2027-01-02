@@ -59,7 +59,7 @@ async def put_back(workspace: Workspace, user: CurrentUser, request: Request) ->
             409,
             "blocked",
             f"This store is blocked. The reason: {why}",
-            "Write to the people who run Store Builder if you do not agree.",
+            "Write to the people who run Upstoro if you do not agree.",
             work_saved=True,
         )
     if "unpaid" in closed_for(workspace.record["store"]):

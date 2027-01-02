@@ -32,7 +32,7 @@ class Post:
 
     def __init__(self, db: Database) -> None:
         self.db, self.access, self.lettr = db, AccessData(db), FakeLettr()
-        self.mail: Any = LettrMail(KEY, "Store Builder <hello@store.example>", self.lettr)
+        self.mail: Any = LettrMail(KEY, "Upstoro <hello@store.example>", self.lettr)
         self.settings = settings()
 
     async def person(self, email: str) -> Record:

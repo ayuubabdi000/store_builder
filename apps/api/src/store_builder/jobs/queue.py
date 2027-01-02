@@ -67,7 +67,7 @@ FAILURES = {
     "unexpected": ("Something went wrong on our side.", "Try again in a moment."),
     "worker_stopped": ("This work kept stopping before it finished.", "Try again in a moment."),
     "workflow_changed": (
-        "Store Builder was updated while this was waiting, so it could not continue.",
+        "Upstoro was updated while this was waiting, so it could not continue.",
         "Start it again.",
     ),
     "brief_changed": (
@@ -83,7 +83,7 @@ FAILURES = {
         "Your work is saved. Try again in a few minutes.",
     ),
     "model_access": (
-        "The AI service did not let Store Builder in.",
+        "The AI service did not let Upstoro in.",
         "Check the address, key, and remaining allowance of the AI service, then try again.",
     ),
     "model_refused": (
@@ -99,7 +99,7 @@ FAILURES = {
         "Your work is saved. Try again in a few minutes, or use samples.",
     ),
     "search_access": (
-        "The product search service did not let Store Builder in.",
+        "The product search service did not let Upstoro in.",
         "Check the search service's key, then try again.",
     ),
     "search_credits": (
@@ -131,8 +131,8 @@ FAILURES = {
         "Try again in a few minutes, or type the names yourself.",
     ),
     "seeing_access": (
-        "The AI that looks at photos did not let Store Builder in.",
-        "Type the names yourself for now. The person who runs Store Builder can repair this.",
+        "The AI that looks at photos did not let Upstoro in.",
+        "Type the names yourself for now. The person who runs Upstoro can repair this.",
     ),
     "seeing_used_up": (
         "Today's looks at photos are used up, for all stores together.",
@@ -147,7 +147,7 @@ FAILURES = {
         "Try again in a few minutes. Your store can still go ahead with placeholders.",
     ),
     "image_access": (
-        "The picture service did not let Store Builder in.",
+        "The picture service did not let Upstoro in.",
         "Check the address and token of the picture service, then try again.",
     ),
     "image_refused": (
@@ -175,7 +175,7 @@ FAILURES = {
         "Approve your brand and your products, then try again.",
     ),
     "content_changed": (
-        "Your brand or products changed while Store Builder was working on your store.",
+        "Your brand or products changed while Upstoro was working on your store.",
         "Try again.",
     ),
     "sandbox_unavailable": (
@@ -191,7 +191,7 @@ FAILURES = {
         "Ask for it in other words, or for a smaller change.",
     ),
     "change_outdated": (
-        "Your store changed while Store Builder was working on this.",
+        "Your store changed while Upstoro was working on this.",
         "Nothing was lost. Ask for the change again.",
     ),
     "version_unusable": (
@@ -249,7 +249,7 @@ def job_running(job: Record | None) -> AppError:
     return AppError(
         409,
         "job_running",
-        "Store Builder is already working on this store.",
+        "Upstoro is already working on this store.",
         "Wait for the current work to finish, or cancel it, then try again.",
         work_saved=True,
         job_id=str(job["_id"]) if job else None,

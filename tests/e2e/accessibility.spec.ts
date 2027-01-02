@@ -181,7 +181,7 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await expect(shopper.getByRole("navigation", { name: "Main" })).toBeVisible();
   await check(shopper, "Store: open menu");
 
-  // The pages of a store that Store Builder answers itself.
+  // The pages of a store that Upstoro answers itself.
   await shopper.goto(`${address}/-/contact`);
   await check(shopper, "Store: who is behind it");
   await shopper.goto(`${address}/-/contact?lang=so`);

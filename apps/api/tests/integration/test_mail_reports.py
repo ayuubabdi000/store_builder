@@ -43,7 +43,7 @@ def post(app: FastAPI, client: TestClient, lettr: FakeLettr, tmp_path: Path) -> 
     settings.mail_reports_password = SecretStr(WORD)
     settings.mail_per_day = settings.mail_per_month = 0
     box = Mailbox(app, client, tmp_path)
-    box.mail = LettrMail(KEY, "Store Builder <hello@store.example>", lettr)
+    box.mail = LettrMail(KEY, "Upstoro <hello@store.example>", lettr)
     return box
 
 

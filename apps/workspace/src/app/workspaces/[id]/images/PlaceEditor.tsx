@@ -124,7 +124,7 @@ export function PlaceEditor({ path, place, busy, canMake, canCopy, ready, own, a
             {latest
               ? `This changes the ${draft ? "draft" : "picture in use"} and gives you a new draft. ` +
                 "You can also start over with a completely new picture."
-              : "Leave this empty to let Store Builder decide."}
+              : "Leave this empty to let Upstoro decide."}
           </p>
           <textarea
             id="request"

@@ -1,1 +1,1 @@
-"""Leaving Store Builder: closing, deleting, and downloading."""
+"""Leaving Upstoro: closing, deleting, and downloading."""

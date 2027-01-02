@@ -42,7 +42,7 @@ test("an owner pays with a coin, and only a proven payment begins the plan", asy
   await page.getByRole("button", { name: "Go to the payment page" }).click();
   await page.getByRole("button", { name: "Pay too late" }).click();
   await expect(page.getByText("it needs a look from us")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Store Builder costs you nothing now.")).toBeVisible();
+  await expect(page.getByText("Upstoro costs you nothing now.")).toBeVisible();
   await check(page, "payment-unclear");
   await boss.goto("/operator/plans");
   const unclear = boss.getByRole("listitem").filter({ hasText: email });

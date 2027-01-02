@@ -1988,7 +1988,7 @@ class UsageData:
     async def settle(self, job: Record) -> None:
         """Only what was really used counts.
 
-        A failure of an outside service or of Store Builder costs nothing. One that comes from what
+        A failure of an outside service or of Upstoro costs nothing. One that comes from what
         was asked for is free as well, until there were too many in this month (GAP-018).
         """
         taken, used = job["reserved"], job.get("usage", {})

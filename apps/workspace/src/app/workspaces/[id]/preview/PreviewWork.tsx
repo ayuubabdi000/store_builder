@@ -139,7 +139,7 @@ export function PreviewWork({ path, firstJob, firstStore, shown }: Props) {
             <h2 id="newer">Your store can be updated</h2>
             <p>
               {store.changed && `You changed your ${own ? "look, brand, products," : "brand, pictures,"} language, or whether shoppers can pay since version ${store.version} was made. `}
-              {store.improved && `Store Builder has better pages now than when version ${store.version} was made. `}
+              {store.improved && `Upstoro has better pages now than when version ${store.version} was made. `}
               An update makes a new version for you to look at. Shoppers see it once you publish it.
             </p>
             <button
@@ -209,14 +209,14 @@ export function PreviewWork({ path, firstJob, firstStore, shown }: Props) {
             <button type="button" disabled={busy || Boolean(isUnfinished(job)) || !store.look} onClick={() => act("POST", "/jobs", { kind: KIND })}>
               {failure ? "Try again" : "Make my store"}
             </button>
-            <p className="hint" role="status">{!store.look ? "Choose a look first." : isUnfinished(job) ? "Store Builder is finishing other work on this store first." : "Nobody else can see it."}</p>
+            <p className="hint" role="status">{!store.look ? "Choose a look first." : isUnfinished(job) ? "Upstoro is finishing other work on this store first." : "Nobody else can see it."}</p>
           </section>
         </>
       ) : (
         <section className="card" aria-labelledby="ready">
           <h2 id="ready">Ready to create your store</h2>
           <p>
-            Store Builder arranges {count} into a home page, collections, and menus, gives it a
+            Upstoro arranges {count} into a home page, collections, and menus, gives it a
             design that fits {store.name}, then builds and checks everything. This can take several minutes.
           </p>
           {pictures > 0 ? (
@@ -239,7 +239,7 @@ export function PreviewWork({ path, firstJob, firstStore, shown }: Props) {
             {job?.kind === KIND && job.status === "cancelled"
               ? "Cancelled. Nothing was lost."
               : isUnfinished(job)
-                ? "Store Builder is finishing other work on this store first."
+                ? "Upstoro is finishing other work on this store first."
                 : "Nobody else can see it."}
           </p>
         </section>

@@ -54,7 +54,7 @@ class Forgot(BaseModel):
 
 
 class Options(BaseModel):
-    mail: bool  # Store Builder can send messages
+    mail: bool  # Upstoro can send messages
     by_invitation: bool
     open: bool  # everybody may join, and finishes with a link from a message
     terms: str | None  # the version that is in force
@@ -404,8 +404,8 @@ def need_mail(request: Request) -> None:
         raise AppError(
             409,
             "mail_off",
-            "Store Builder cannot send emails yet.",
-            "Ask the person who runs Store Builder for a link.",
+            "Upstoro cannot send emails yet.",
+            "Ask the person who runs Upstoro for a link.",
             work_saved=True,
         )
 

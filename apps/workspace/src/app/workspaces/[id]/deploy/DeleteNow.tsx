@@ -7,7 +7,7 @@ import { callApi, type DeleteNow as Now } from "@/lib/api";
 import { date } from "@/lib/texts";
 
 const WHY: Record<Now["closed"][number]["why"], string> = {
-  no_mail: "Store Builder cannot send emails yet, and deleting at once needs one.",
+  no_mail: "Upstoro cannot send emails yet, and deleting at once needs one.",
   blocked: "This store is blocked. Nothing of it may disappear until that is decided.",
   reported: "Somebody has reported this store. That has to be decided first.",
   open_orders: "Real orders are still open. Finish or cancel them first, because these people may have paid.",

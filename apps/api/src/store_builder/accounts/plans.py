@@ -1,6 +1,6 @@
-"""What Store Builder costs an owner, and until when it is paid (006, FR-533 to FR-535).
+"""What Upstoro costs an owner, and until when it is paid (006, FR-533 to FR-535).
 
-Store Builder never receives, holds, or sends the money, and takes nothing automatically. Owners
+Upstoro never receives, holds, or sends the money, and takes nothing automatically. Owners
 pay the operator in their own way, and only the operator's yes makes a plan paid. The one other way
 is a payment that a payment service has proven (payments/, 007). An unpaid plan
 deletes nothing, and stops nobody from finishing orders, downloading, or leaving.
@@ -207,7 +207,7 @@ async def need_room(request: Request, account_id: UUID, plan: Record) -> None:
             409,
             "no_reserved_power",
             "Reserved power is not available yet, so please do not pay now.",
-            "Choose another plan. The person who runs Store Builder can be told that you want it.",
+            "Choose another plan. The person who runs Upstoro can be told that you want it.",
             work_saved=True,
         )
     if not (await room_for(request, account_id)).allows(plan):
@@ -306,7 +306,7 @@ async def pay(body: NewPayment, user: CurrentUser, request: Request) -> PlanView
     """The owner says that they have paid. It counts once the operator has confirmed it."""
     data = data_of(request)
     if is_operator(request.app.state.settings, user.email):
-        raise AppError(409, "yourself", "You run Store Builder.", "Nothing is limited for you.")
+        raise AppError(409, "yourself", "You run Upstoro.", "Nothing is limited for you.")
     plan = next((one for one in await data.plans() if one["_id"] == body.plan_id), None)
     if plan is None or plan["free"] or plan["state"] != "offered" or not await data.how_to_pay():
         raise AppError(

@@ -19,8 +19,8 @@ SECRET = re.compile(rf"[0-9a-f]{{{SHORTEST},}}")
 # All of it is inside of ( ), so that a shell reads it to the end before it does anything. Otherwise
 # a program that is installed could swallow the rest of a pasted text.
 TEXT = r"""#!/bin/bash
-# Sets up this server for stores of Store Builder. It needs an empty server with Ubuntu or Debian.
-# At the end every way in is closed, also SSH, except for Store Builder's own server.
+# Sets up this server for stores of Upstoro. It needs an empty server with Ubuntu or Debian.
+# At the end every way in is closed, also SSH, except for Upstoro's own server.
 (
 set -euo pipefail
 umask 077
@@ -49,7 +49,7 @@ runsc install
 systemctl enable docker
 systemctl restart docker
 
-echo "3 of 5: Store Builder's programs"
+echo "3 of 5: Upstoro's programs"
 docker pull -q "$RUNNER"
 docker pull -q "$SANDBOX"
 docker run --rm --runtime=runsc --network=none "$SANDBOX" true
@@ -77,7 +77,7 @@ ufw default allow outgoing
 ufw allow proto tcp from @MAIN@ to any port @PORT@
 ufw --force enable
 
-echo "Done. Store Builder now tests this server by itself."
+echo "Done. Upstoro now tests this server by itself."
 )
 """
 

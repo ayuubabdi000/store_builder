@@ -51,8 +51,8 @@ def _letter(
         Says(end.format(store=about["name"])),
         Points(STOP[language].format(link=stop), home),
     ]
-    shown = look(parts, Brand("Store Builder"), language, subject)
-    return Letter(about["email"], subject, f"{plain(parts)}\nStore Builder\n", shown)
+    shown = look(parts, Brand("Upstoro"), language, subject)
+    return Letter(about["email"], subject, f"{plain(parts)}\nUpstoro\n", shown)
 
 
 async def stock_mail(

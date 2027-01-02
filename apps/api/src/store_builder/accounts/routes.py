@@ -58,7 +58,7 @@ class AccountView(Strict):
     language: Language
     created_at: datetime
     delete_at: datetime | None
-    mail: bool  # Store Builder can send messages
+    mail: bool  # Upstoro can send messages
     use: dict[str, Use]  # empty if nothing is limited
 
 
@@ -138,7 +138,7 @@ class OpenedView(Strict):
 
 @router.get("/accesses")
 async def accesses(user: CurrentUser, access: Access) -> list[OpenedView]:
-    """When the people who run Store Builder opened something private, and why."""
+    """When the people who run Upstoro opened something private, and why."""
     return [OpenedView(**one) for one in await access.accesses(user.id)]
 
 

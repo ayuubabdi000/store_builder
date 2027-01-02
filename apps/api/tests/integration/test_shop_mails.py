@@ -37,7 +37,7 @@ def test_name_logo_and_answers(
 ) -> None:
     order_now(shop, shopper, products[0], email=ME)
     [first] = post.letters(ME)
-    assert first["sender"] == "Bee & Co through Store Builder"
+    assert first["sender"] == "Bee & Co through Upstoro"
     assert first["answers_to"] == CONTACT["email"] and "logo.png" not in first["html"]
     logo(shop)
     order_now(shop, shopper, products[0], email=ME)

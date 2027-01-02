@@ -253,12 +253,12 @@ export type Account = {
   language: "en" | "so";
   created_at: string;
   delete_at: string | null;
-  mail: boolean; // Store Builder can send messages
+  mail: boolean; // Upstoro can send messages
   /** Empty for somebody without limits. */
   use: Partial<Record<"stores" | "online" | "ai" | "searches" | "pictures", { used: number; limit: number; resets_at: string | null }>>;
 };
 
-/** What an owner pays the people who run Store Builder. They pay them directly. */
+/** What an owner pays the people who run Upstoro. They pay them directly. */
 /** Whether reserved power can be bought now. Null for a plan without it (015). */
 export type ReservedRoom = "yes" | "not_yet" | null;
 
@@ -666,7 +666,7 @@ export type StoreState = {
   version: number | null;
   own_design: boolean; // false while it has the standard one
   changed: boolean; // the brand or pictures are newer than that version
-  improved: boolean; // Store Builder has newer pages, such as a cart, than that version
+  improved: boolean; // Upstoro has newer pages, such as a cart, than that version
   name: string;
   products: number;
   needs: ("brand" | "products")[];
@@ -908,7 +908,7 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError 
 
 const unreachable: ApiError = {
   code: "unreachable",
-  message: "We could not reach Store Builder.",
+  message: "We could not reach Upstoro.",
   next_action: "Check your connection and try again.",
   work_saved: false,
 };

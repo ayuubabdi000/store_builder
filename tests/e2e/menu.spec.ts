@@ -229,7 +229,7 @@ test("long names, many stores, enlarged pages, and no motion", async ({ page }) 
   expect(moving).toBe(0);
 });
 
-test("an owner is told when a part of Store Builder does not answer", async ({ page }) => {
+test("an owner is told when a part of Upstoro does not answer", async ({ page }) => {
   await page.goto("/register");
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("a long test password");

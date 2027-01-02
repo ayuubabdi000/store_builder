@@ -154,7 +154,7 @@ async def test_when_we_were_away_ourselves(app_db: Database, servers: Servers) -
 
 
 async def test_the_main_server_never_moves(app_db: Database, servers: Servers) -> None:
-    """Store Builder itself is there. If only its Runner is silent, the stores wait for it."""
+    """Upstoro itself is there. If only its Runner is silent, the stores wait for it."""
     other = await add(app_db, most=5)
     servers.says[other] = WELL
     watching = watcher(app_db, servers)

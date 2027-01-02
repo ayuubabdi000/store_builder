@@ -29,7 +29,7 @@ class Wanted(Strict):
 
 class ChoicesView(Wanted):
     offered: list[Choice]
-    mail: bool  # Store Builder can send emails at all
+    mail: bool  # Upstoro can send emails at all
     newsletters: bool  # the owner may write to readers. For now, nobody may.
 
 

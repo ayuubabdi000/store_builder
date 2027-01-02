@@ -36,7 +36,7 @@ function NotYet({ language }: { language: Language }) {
   );
 }
 
-/** Choosing a plan and how to pay. The money never goes through Store Builder. `look`: what one change of the look costs. */
+/** Choosing a plan and how to pay. The money never goes through Upstoro. `look`: what one change of the look costs. */
 export function PlanWork({ plan, look, language }: { plan: Plan; look?: number; language: Language }) {
   const router = useRouter();
   const t = textsFor(language).plan;

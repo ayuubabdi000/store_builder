@@ -76,7 +76,7 @@ export function ImagesWork({ path, helps, firstJob, firstImages, hasStore, numbe
         </section>
       )}
       {working && !making && (
-        <p className="hint">Store Builder is busy with other work. New pictures can follow it.</p>
+        <p className="hint">Upstoro is busy with other work. New pictures can follow it.</p>
       )}
 
       {place ? (

@@ -91,16 +91,14 @@ def test_every_message_has_both(kind: str, language: str) -> None:
     assert all(one.startswith(f"{HOME}/") for one in seen.asks), seen.asks
     assert not {"img", "script", "form", "link", "iframe"} & set(seen.tags)
     # The same words. Only an address alone in its line is a button there.
-    said = words(letter.text.replace(f"\n\n{HOME}/link#KEY\n\n", "\n\n")).removesuffix(
-        "Store Builder"
-    )
+    said = words(letter.text.replace(f"\n\n{HOME}/link#KEY\n\n", "\n\n")).removesuffix("Upstoro")
     shown = words(seen.words).replace("Open the link", "").replace("Fur linkiga ", "")
     assert words(said) in words(shown.replace(" ,", ","))
 
 
 def test_the_look_of_a_store() -> None:
     letter = order_letter(settings(), found(), "on_the_way")
-    assert letter.sender == "Hodan Fashion through Store Builder"
+    assert letter.sender == "Hodan Fashion through Upstoro"
     assert letter.answers_to == "asha@example.com"
     seen = Seen(letter.html)
     assert "#7a1f4b" in letter.html and "Hodan Fashion" in seen.words and "img" not in seen.tags

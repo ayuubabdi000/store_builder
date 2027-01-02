@@ -79,7 +79,7 @@ def clean_address(typed: str) -> str | None:
 
 
 def is_ours(settings: Settings, address: str) -> bool:
-    """Nobody can take an address of Store Builder itself."""
+    """Nobody can take an address of Upstoro itself."""
     ours = {
         urlsplit(one).hostname or ""
         for one in (settings.workspace_origin, settings.preview_origin, settings.shops_origin)

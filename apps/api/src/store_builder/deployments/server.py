@@ -1,4 +1,4 @@
-"""Publishes stores on Store Builder's own server.
+"""Publishes stores on Upstoro's own server.
 
 Nothing is uploaded. The program in gateway.py sees in the database which versions are wanted, and
 starts each one in a sandbox. This asks it how they are, and moves the public address.

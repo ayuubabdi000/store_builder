@@ -34,8 +34,8 @@ DARK_PLATE = INK
 
 
 THROUGH: dict[Language, str] = {
-    "en": "{store} through Store Builder",
-    "so": "{store}, Store Builder",
+    "en": "{store} through Upstoro",
+    "so": "{store}, Upstoro",
 }
 
 

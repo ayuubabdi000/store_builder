@@ -129,7 +129,7 @@ class DockerSandbox:
     """Containers on this computer.
 
     A plain container shares the computer's core with everything else on it, so a hosted copy of
-    Store Builder must name a stronger `runtime`, such as gVisor's "runsc".
+    Upstoro must name a stronger `runtime`, such as gVisor's "runsc".
     """
 
     def __init__(self, image: str, runtime: str = "") -> None:

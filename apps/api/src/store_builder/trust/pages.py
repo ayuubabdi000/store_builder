@@ -1,4 +1,4 @@
-"""The pages of a store that Store Builder answers itself, below /-/ (contracts/public-pages.md).
+"""The pages of a store that Upstoro answers itself, below /-/ (contracts/public-pages.md).
 
 The store's own code never sees them. They need no JavaScript, and load nothing.
 """
@@ -55,11 +55,11 @@ WORDS: dict[Language, dict[str, Any]] = {
         "phone": "Phone",
         "whatsapp": "WhatsApp",
         "missing": "The owner of this store has not said yet who they are.",
-        "own": "This store belongs to its owner, and not to Store Builder. Store Builder takes no "
+        "own": "This store belongs to its owner, and not to Upstoro. Upstoro takes no "
         "part in anything that you agree on with the owner.",
         "test": "Orders in this store are only tests. Nobody pays, and nothing is sent.",
-        "real": "You pay the owner directly. Store Builder never receives your money.",
-        "report_text": "Tell the people who run Store Builder what is wrong. The owner of the "
+        "real": "You pay the owner directly. Upstoro never receives your money.",
+        "report_text": "Tell the people who run Upstoro what is wrong. The owner of the "
         "store does not see who wrote.",
         "reason": "What is wrong?",
         "reasons": ("Fraud", "Forbidden goods", "Copied brand or pictures", "Harmful or hateful",
@@ -79,9 +79,9 @@ WORDS: dict[Language, dict[str, Any]] = {
              "the products. If you use the cart: what is in it, for up to 7 days. If you report "
              "the store: what you write."),
             ("Why", "So that the owner of the store can see the order. A report is read by the "
-             "people who run Store Builder."),
+             "people who run Upstoro."),
             ("Who sees it", "The owner of this store: {owner}, and people who help the "
-             "owner with orders. Store Builder keeps it for them. "
+             "owner with orders. Upstoro keeps it for them. "
              "It is not sold, and not used for advertising."),
             ("How long", "Your name and email address are deleted after 30 days, and up to 14 "
              "days later from safety copies. The order stays without them."),
@@ -102,9 +102,9 @@ WORDS: dict[Language, dict[str, Any]] = {
              "the place where you took them. If you use the cart: what is in it, for up to 7 days. "
              "If you report the store: what you write. Never a card number, a PIN, or a code."),
             ("Why", "So that the owner of the store can find your payment, deliver your order, and "
-             "reach you about it. A report is read by the people who run Store Builder."),
+             "reach you about it. A report is read by the people who run Upstoro."),
             ("Who sees it", "The owner of this store: {owner}, and people who help the "
-             "owner with orders. Store Builder keeps it for them. "
+             "owner with orders. Upstoro keeps it for them. "
              "It is not sold, not used for advertising, and never given to an AI. Everybody who "
              "has the private address of your order sees its products and steps, but not your full "
              "name, phone number, or address."),
@@ -139,13 +139,13 @@ WORDS: dict[Language, dict[str, Any]] = {
         "phone": "Telefoon",
         "whatsapp": "WhatsApp",
         "missing": "Milkiilaha dukaankani weli ma sheegin cidda uu yahay.",
-        "own": "Dukaankan waxaa leh milkiilihiisa, ma aha Store Builder. Store Builder kuma jiro "
+        "own": "Dukaankan waxaa leh milkiilihiisa, ma aha Upstoro. Upstoro kuma jiro "
         "waxa aad milkiilaha kula heshiiso.",
         "test": "Dalabyada dukaankani waa tijaabo keliya. Cidna lacag ma bixiso, waxbana lama "
         "diro.",
-        "real": "Lacagta waxaad si toos ah u siinaysaa milkiilaha. Store Builder weligeed "
+        "real": "Lacagta waxaad si toos ah u siinaysaa milkiilaha. Upstoro weligeed "
         "lacagtaada ma hesho.",
-        "report_text": "U sheeg dadka maamula Store Builder waxa khaldan. Milkiilaha dukaanku ma "
+        "report_text": "U sheeg dadka maamula Upstoro waxa khaldan. Milkiilaha dukaanku ma "
         "arko cidda qortay.",
         "reason": "Maxaa khaldan?",
         "reasons": ("Khiyaano", "Alaab mamnuuc ah", "Astaan ama sawirro la koobiyeeyay",
@@ -166,9 +166,9 @@ WORDS: dict[Language, dict[str, Any]] = {
              "iimaylkaaga, iyo alaabta. Haddii aad isticmaasho dambiisha: waxa ku jira, ilaa 7 "
              "maalmood. Haddii aad dukaanka ka warbixiso: waxa aad qorto."),
             ("Sababta", "Si milkiilaha dukaanku u arko dalabka. Warbixinta waxaa akhriya dadka "
-             "maamula Store Builder."),
+             "maamula Upstoro."),
             ("Cidda aragta", "Milkiilaha dukaankan: {owner}, iyo dadka ka caawiya "
-             "dalabyada. Store Builder ayaa u hayta. Lama "
+             "dalabyada. Upstoro ayaa u hayta. Lama "
              "iibiyo, xayeysiisna looma isticmaalo."),
             ("Muddada", "Magacaaga iyo iimaylkaaga waxaa la tirtiraa 30 maalmood kaddib, "
              "nuqullada badbaadadana ilaa 14 maalmood oo dheeraad ah. Dalabku wuu sii jiraa "
@@ -190,9 +190,9 @@ WORDS: dict[Language, dict[str, Any]] = {
              "waxa ku jira, ilaa 7 maalmood. Haddii aad dukaanka ka warbixiso: waxa aad qorto. "
              "Weligeed ma aha lambarka kaarka, PIN, ama koodh."),
             ("Sababta", "Si milkiilaha dukaanku u helo lacagtaada, u soo gaarsiiyo dalabkaaga, "
-             "oo uu kaala soo xiriiro. Warbixinta waxaa akhriya dadka maamula Store Builder."),
+             "oo uu kaala soo xiriiro. Warbixinta waxaa akhriya dadka maamula Upstoro."),
             ("Cidda aragta", "Milkiilaha dukaankan: {owner}, iyo dadka ka caawiya "
-             "dalabyada. Store Builder ayaa u hayta. Lama "
+             "dalabyada. Upstoro ayaa u hayta. Lama "
              "iibiyo, xayeysiis looma isticmaalo, AI-na lama siiyo. Qof kasta oo haysta ciwaanka "
              "gaarka ah ee dalabkaaga wuxuu arkaa alaabta iyo tallaabooyinka, laakiin ma arko "
              "magacaaga oo dhan, telefoonkaaga, ama cinwaankaaga."),

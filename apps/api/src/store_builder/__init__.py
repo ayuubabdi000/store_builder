@@ -1,1 +1,1 @@
-"""Store Builder API and worker."""
+"""Upstoro API and worker."""

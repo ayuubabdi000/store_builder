@@ -268,7 +268,7 @@ def _page(account: Record, stores: list[Record]) -> str:
     parts = [
         '<!doctype html><html lang="en"><meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width"><title>Your data</title>',
-        f"<style>{STYLE}</style><h1>Your data in Store Builder</h1>",
+        f"<style>{STYLE}</style><h1>Your data in Upstoro</h1>",
         f"<p>Account: {e(account['email'])}, since {e(account['created_at'][:10])}</p>",
         "<p>The same data for programs is in <code>data.json</code>.</p>",
     ]

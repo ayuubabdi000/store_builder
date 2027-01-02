@@ -41,7 +41,7 @@ Why = Literal[
     "address_new",
 ]
 SAYS: dict[Why, str] = {
-    "no_mail": "Store Builder cannot send emails yet.",
+    "no_mail": "Upstoro cannot send emails yet.",
     "blocked": "This store is blocked.",
     "reported": "Somebody has reported this store, and that is not decided yet.",
     "open_orders": "Real orders are still open.",

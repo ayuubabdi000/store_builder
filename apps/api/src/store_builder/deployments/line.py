@@ -18,7 +18,7 @@ AT_ONCE = 8  # pages in work at once, for each copy of a store
 NEW, INSIDE, SURE, OURS = 0, 1, 2, 3
 # How many may wait already when somebody comes. INSIDE says that they have a cart, which anybody
 # could say. SURE has one, or was let in before. OURS
-# is a test of a new version by Store Builder itself, and needs no turn.
+# is a test of a new version by Upstoro itself, and needs no turn.
 WAIT = {NEW: 40, INSIDE: 80, SURE: 200}
 PATIENCE = 15.0  # seconds
 RUSH = 60.0  # seconds after somebody had to come back later

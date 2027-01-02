@@ -45,7 +45,7 @@ test("the example shows everything, and asks for nothing", async ({ page, browse
   await expect(somebody.getByRole("heading", { name: "This store is an example" })).toBeVisible();
   await expect(somebody.locator("input, textarea, select")).toHaveCount(0);
   await check(somebody, "example-order");
-  await somebody.getByRole("link", { name: "What Store Builder costs" }).click();
+  await somebody.getByRole("link", { name: "What Upstoro costs" }).click();
   await expect(somebody).toHaveURL("http://localhost:3100/prices");
   await page.goto(`${store}/orders`);
   await expect(page.getByText("There are no orders yet.")).toBeVisible();

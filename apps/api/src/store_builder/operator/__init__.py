@@ -1,1 +1,1 @@
-"""What only the person who runs Store Builder can do."""
+"""What only the person who runs Upstoro can do."""

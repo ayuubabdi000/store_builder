@@ -37,7 +37,7 @@ export function ChoicesWork({ path, first }: { path: string; first: MailChoices 
 
   return (
     <>
-      {!choices.mail && <p className="notice">Store Builder cannot send emails yet. Your choice counts from the day on which it can.</p>}
+      {!choices.mail && <p className="notice">Upstoro cannot send emails yet. Your choice counts from the day on which it can.</p>}
       {error && <Notice error={error} />}
       <section className="card" aria-labelledby="choose">
         <h2 id="choose">What you want</h2>

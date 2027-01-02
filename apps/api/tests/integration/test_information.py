@@ -55,7 +55,7 @@ def test_what_a_shopper_reads(
     text = answer.text
     assert answer.status_code == 200 and answer.headers["cache-control"] == "no-store"
     for words in ("Hodan, 1 day", "$1.50", "Karaan", "Free", "Bakara market, 9 to 17", "EVC Plus",
-                  "Cash on delivery", "up to $50", "within 14 days", "directly, and not Store",
+                  "Cash on delivery", "up to $50", "within 14 days", "directly, and not Upstoro",
                   "Never send anybody your PIN", "/-/ask?product=honey-candle"):  # fmt: skip
         assert words in text, words
     # Nobody pays before ordering, so no number is shown here. What is off is not there at all.

@@ -60,7 +60,7 @@ function whole(one: OnePlan) {
   return { name, ...limits, price_minor, currency, months, ...(credits && { credits }), reserved: reserved ?? 0 };
 }
 
-/** What Store Builder costs, whom owners pay, and who has paid. */
+/** What Upstoro costs, whom owners pay, and who has paid. */
 export default async function PlansPage() {
   const [found, payments, checkouts, selling] = await Promise.all([
     askOperator<Plans>("/plans"),
@@ -97,13 +97,13 @@ export default async function PlansPage() {
 
       <section className="card" aria-labelledby="how">
         <h2 id="how">Whom owners pay</h2>
-        <p>Name, service, and number. Owners read exactly this. Without it, nobody can pay by hand. Store Builder never touches the money.</p>
+        <p>Name, service, and number. Owners read exactly this. Without it, nobody can pay by hand. Upstoro never touches the money.</p>
         <OperatorForm method="PUT" path="/how-to-pay" fields={[{ name: "text", label: "How to pay you", type: "long", value: how_to_pay ?? "", optional: true }]} button="Save" />
       </section>
 
       <section className="card" aria-labelledby="plans">
         <h2 id="plans">Your plans</h2>
-        {plans.length === 0 && <p>None. So Store Builder costs nobody anything, and everything stays as it is.</p>}
+        {plans.length === 0 && <p>None. So Upstoro costs nobody anything, and everything stays as it is.</p>}
         {plans.length > 0 && <p>A change counts from the next payment. What somebody has paid for stays as it was.</p>}
         {plans.map((one) => (
           <details key={one.id}>

@@ -11,7 +11,7 @@ const GROUPS: readonly (readonly [string, readonly Page[]])[] = [
   ["Needs a decision", [["/requests", "Requests", "Real orders"], ["/reviews", "To decide", "Unclear goods"], ["/reports", "Reports", "Reported stores"], ["/product-reviews", "Reviews", "Reported reviews"]]],
   ["People", [["/accounts", "Accounts", "Accounts"]]],
   ["Money", [["/plans", "Plans", "Plans"], ["/earnings", "Earnings", "Earnings"]]],
-  ["Store Builder", [["/servers", "Servers", "Servers"], ["/mail", "Emails", "Emails"], ["/rules", "Rules", "Rules"], ["/settings", "Settings", "Settings"], ["/record", "Record", "Record"]]],
+  ["Upstoro", [["/servers", "Servers", "Servers"], ["/mail", "Emails", "Emails"], ["/rules", "Rules", "Rules"], ["/settings", "Settings", "Settings"], ["/record", "Record", "Record"]]],
 ];
 
 function Pages({ here }: { here: string }) {

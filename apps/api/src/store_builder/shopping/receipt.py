@@ -44,7 +44,7 @@ WORDS: dict[Language, dict[str, str]] = {
         "print": "To print it, or to save it as a file, choose “Print” or “Share” in the menu of "
         "your browser.",
         "back_to": "Back to the order",
-        "by": "Written with Store Builder for the seller, who received the money directly.",
+        "by": "Written with Upstoro for the seller, who received the money directly.",
     },
     "so": {
         "paid": "Rasiidh {number}",
@@ -70,7 +70,7 @@ WORDS: dict[Language, dict[str, str]] = {
         "print": "Si aad u daabacdo ama fayl ahaan u kaydsato, ka dooro “Print” ama “Share” liiska "
         "barowsarkaaga.",
         "back_to": "Ku noqo dalabka",
-        "by": "Waxaa lagu qoray Store Builder iyadoo loogu talagalay iibiyaha, kaas oo si toos ah "
+        "by": "Waxaa lagu qoray Upstoro iyadoo loogu talagalay iibiyaha, kaas oo si toos ah "
         "u helay lacagta.",
     },
 }

@@ -157,7 +157,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     public_docs = settings.app_env != "production"
     app = FastAPI(
-        title="Store Builder API",
+        title="Upstoro API",
         version="0.1.0",
         lifespan=lifespan,
         openapi_url="/openapi.json" if public_docs else None,

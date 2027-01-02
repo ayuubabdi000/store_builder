@@ -97,7 +97,7 @@ export function ContactForm({ path, first }: Props) {
               <label htmlFor="contact-whatsapp">Shoppers can write to this number with WhatsApp</label>
             </div>
             <p className="hint">
-              If you agree on a sale with a shopper, it is between the two of you. Store Builder takes no part in it.
+              If you agree on a sale with a shopper, it is between the two of you. Upstoro takes no part in it.
             </p>
             <div className="actions">
               <button type="submit" disabled={busy}>{busy ? "One moment…" : "Save contact"}</button>

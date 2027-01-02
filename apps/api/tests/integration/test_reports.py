@@ -1,4 +1,4 @@
-"""The pages of a store that Store Builder answers itself, and reports (FR-323 to FR-326)."""
+"""The pages of a store that Upstoro answers itself, and reports (FR-323 to FR-326)."""
 
 from collections.abc import Iterator
 from typing import Any
@@ -71,7 +71,7 @@ def test_who_is_behind_a_store(web: TestClient, owner: Owner, honey: Store) -> N
     text = answer.text
     assert "Amina &lt;script&gt;" in text and "<script" not in text
     assert "mailto:shop@example.com" in text and "https://wa.me/252612345678" in text
-    assert "Store Builder takes no part" in text
+    assert "Upstoro takes no part" in text
     assert "script-src" not in answer.headers["content-security-policy"]
     assert "default-src 'none'" in answer.headers["content-security-policy"]
     # Without a number there is none, and no word about it.

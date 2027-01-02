@@ -48,7 +48,7 @@ class LettrMail:
     def _body(self, letter: Letter) -> dict[str, Any]:
         body: dict[str, Any] = {
             "from": self._from,
-            "from_name": letter.sender or self._name or "Store Builder",
+            "from_name": letter.sender or self._name or "Upstoro",
             "to": [letter.to],
             "subject": letter.subject,
             "text": letter.text,

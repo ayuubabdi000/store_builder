@@ -8,7 +8,7 @@ from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 from typing import Any
 
-MAIN = "main"  # the server that Store Builder itself runs on
+MAIN = "main"  # the server that Upstoro itself runs on
 GB = 1024
 APART = 2 * GB  # one for the system, and one for a new version that is tested beside the old one
 EACH = GB  # what a store may use at most

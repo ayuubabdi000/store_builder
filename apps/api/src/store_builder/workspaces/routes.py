@@ -43,7 +43,7 @@ async def create(
             403,
             "helper_only",
             "Your account is only for helping.",
-            "For a store of your own, ask the person who runs Store Builder.",
+            "For a store of your own, ask the person who runs Upstoro.",
         )
     leaving: LeavingData = request.app.state.leaving
     if await leaving.waiting(user.id):

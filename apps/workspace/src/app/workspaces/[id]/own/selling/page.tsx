@@ -21,7 +21,7 @@ export default async function OwnSellingPage({ params }: { params: Promise<{ id:
     <main className="page products-page slim">
       <OwnSteps now={3} />
       <h1>How you sell</h1>
-      <p className="lead">Shoppers pay you directly. Store Builder never receives the money, and never asks for a card or a PIN.</p>
+      <p className="lead">Shoppers pay you directly. Upstoro never receives the money, and never asks for a card or a PIN.</p>
       <Methods path={path} selling={selling} />
       <Delivery path={path} selling={selling} />
       <p className="hint" role="status">

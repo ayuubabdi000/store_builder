@@ -42,7 +42,7 @@ def sections(shop: Shop, number: int) -> dict[str, Any]:
 
 
 def test_an_older_store_gets_the_newest_pages(shop: Shop) -> None:
-    """Store Builder itself improved, and the owner changed nothing."""
+    """Upstoro itself improved, and the owner changed nothing."""
     created(shop)
     assert not view(shop)["improved"]
 

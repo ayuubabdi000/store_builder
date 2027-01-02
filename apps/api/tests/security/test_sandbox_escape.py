@@ -163,7 +163,7 @@ async def test_a_store_in_somali_finds_products(files: Files) -> None:
 
 
 async def test_a_real_store_says_what_buying_means(files: Files) -> None:
-    """The box on a product's page comes from Store Builder, and a design cannot change it."""
+    """The box on a product's page comes from Upstoro, and a design cannot change it."""
     settings = json.loads(files["store.config.json"]) | {"real": True}
     settings["pages"]["notices"] = [REAL_NOTICES["en"]]
     config = {"store.config.json": json.dumps(settings).encode()}

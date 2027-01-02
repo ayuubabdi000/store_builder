@@ -67,7 +67,7 @@ def closed() -> AppError:
         403,
         "sign_up_closed",
         "You need an invitation to make an account.",
-        "If you have an account already, sign in. If not, ask the person who runs Store Builder.",
+        "If you have an account already, sign in. If not, ask the person who runs Upstoro.",
     )
 
 

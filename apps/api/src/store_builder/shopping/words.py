@@ -17,7 +17,7 @@ WORDS: dict[Language, dict[str, Any]] = {
         "pay": "How you pay",
         "cash": "Cash on delivery",
         "highest": "up to {price}",
-        "directly": "You pay the owner of this store directly, and not Store Builder.",
+        "directly": "You pay the owner of this store directly, and not Upstoro.",
         "secret": "Never send anybody your PIN, password, or a code.",
         "returns": "Returns",
         "days": "You can return something within {days} days after you got it.",
@@ -86,17 +86,17 @@ WORDS: dict[Language, dict[str, Any]] = {
         "total": "Total",
         "to": "To",
         "paying": "Paying with",
-        "sold_by": "Sold by {name}, and not by Store Builder.",
+        "sold_by": "Sold by {name}, and not by Upstoro.",
         "new_page": "(opens a new page)",
         "order_for": "Order for {price}",
         "change": "Change something",
         "changed": "Something changed while you were here. Please look at the price again. Nothing "
         "is ordered yet.",
         "example": "This store is an example",
-        "example_text": "It shows what Store Builder makes. Nothing can be ordered here, and "
+        "example_text": "It shows what Upstoro makes. Nothing can be ordered here, and "
         "nothing is sent to you. We did not ask for anything, and we saved nothing about you.",
         "example_back": "Back to the store",
-        "example_prices": "What Store Builder costs",
+        "example_prices": "What Upstoro costs",
         "no_orders": "This store takes no orders at the moment",
         "no_orders_text": "You can write to its owner, or come back later.",
         "often": "Please wait a moment",
@@ -115,7 +115,7 @@ WORDS: dict[Language, dict[str, Any]] = {
         "delivered": "Delivered",
         "canceled": "This order is canceled",
         "to_pay_next": "Send the money from your own phone or bank. It goes directly to the owner "
-        "of this store, and not to Store Builder.",
+        "of this store, and not to Upstoro.",
         "not_found": "The owner could not find your payment. Look at the payment number again, "
         "and correct it, or write to the owner.",
         "to_check_next": "The owner compares your payment number with their own account. You do "
@@ -235,7 +235,7 @@ WORDS: dict[Language, dict[str, Any]] = {
         "review_contact": "Write it without a phone number, an email address, or a web address.",
         "review_twice": "Somebody with your phone number has reviewed this product already.",
         "review_late": "This is not possible any more.",
-        "review_removed": "Your review was removed by the people who run Store Builder. The "
+        "review_removed": "Your review was removed by the people who run Upstoro. The "
         "reason: {why}",
         "owner_says": "The owner answers:",
         "take_back": "Remove my review",
@@ -276,7 +276,7 @@ WORDS: dict[Language, dict[str, Any]] = {
         "cash": "Lacag caddaan ah marka la keeno",
         "highest": "ilaa {price}",
         "directly": "Lacagta waxaad si toos ah u siinaysaa milkiilaha dukaankan, ee ma siinaysid "
-        "Store Builder.",
+        "Upstoro.",
         "secret": "Weligaa ha u dirin qofna PIN-kaaga, furahaaga sirta ah, ama koodh.",
         "returns": "Celinta",
         "days": "Alaabta waad celin kartaa {days} maalmood gudahood marka aad hesho kaddib.",
@@ -346,17 +346,17 @@ WORDS: dict[Language, dict[str, Any]] = {
         "total": "Wadarta",
         "to": "Loo dirayo",
         "paying": "Lagu bixinayo",
-        "sold_by": "Waxaa iibinaya {name}, ee ma aha Store Builder.",
+        "sold_by": "Waxaa iibinaya {name}, ee ma aha Upstoro.",
         "new_page": "(bog cusub ayuu furayaa)",
         "order_for": "Ku dalbo {price}",
         "change": "Wax ka beddel",
         "changed": "Wax baa isbeddelay intii aad halkan joogtay. Fadlan mar kale eeg qiimaha. "
         "Weli waxba lama dalban.",
         "example": "Dukaankani waa tusaale",
-        "example_text": "Wuxuu muujinayaa waxa Store Builder sameeyo. Halkan waxba lagama dalban "
+        "example_text": "Wuxuu muujinayaa waxa Upstoro sameeyo. Halkan waxba lagama dalban "
         "karo, waxbana laguuma soo dirayo. Waxba kuma weydiin, waxba kaamana kaydin.",
         "example_back": "Ku noqo dukaanka",
-        "example_prices": "Inta Store Builder ku kacdo",
+        "example_prices": "Inta Upstoro ku kacdo",
         "no_orders": "Dukaankani hadda dalab ma qaato",
         "no_orders_text": "Milkiilaha waad u qori kartaa, ama mar dambe soo noqo.",
         "often": "Fadlan wax yar sug",
@@ -374,7 +374,7 @@ WORDS: dict[Language, dict[str, Any]] = {
         "delivered": "Waa la gaarsiiyay",
         "canceled": "Dalabkan waa la joojiyay",
         "to_pay_next": "Lacagta ka dir telefoonkaaga ama bangigaaga. Waxay si toos ah u tagaysaa "
-        "milkiilaha dukaankan, ee uma tagayso Store Builder.",
+        "milkiilaha dukaankan, ee uma tagayso Upstoro.",
         "not_found": "Milkiiluhu ma helin lacagtaada. Mar kale eeg lambarka lacag bixinta oo "
         "sax, ama u qor milkiilaha.",
         "to_check_next": "Milkiiluhu wuxuu lambarkaaga barbar dhigayaa xisaabtiisa. Adigu waxba "
@@ -494,7 +494,7 @@ WORDS: dict[Language, dict[str, Any]] = {
         "review_contact": "Qor adigoo aan ku darin lambar telefoon, iimayl, ama ciwaan web.",
         "review_twice": "Qof leh lambarkaaga ayaa hore u qiimeeyay alaabtan.",
         "review_late": "Tani mar dambe suurtagal ma aha.",
-        "review_removed": "Qiimayntaada waxaa saaray dadka maamula Store Builder. Sababta: {why}",
+        "review_removed": "Qiimayntaada waxaa saaray dadka maamula Upstoro. Sababta: {why}",
         "owner_says": "Milkiiluhu wuxuu ku jawaabay:",
         "take_back": "Ka saar qiimayntayda",
         "no_reviews": "Weli cidna ma qorin qiimayn.",

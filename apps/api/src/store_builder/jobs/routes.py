@@ -100,9 +100,7 @@ def _view(job: Record) -> JobView:
 async def start(body: NewJob, workspace: Workspace, user: CurrentUser, request: Request) -> JobView:
     kind = KINDS.get(body.kind)
     if kind is None or not kind.startable:
-        raise AppError(
-            422, "unknown_job", "Store Builder cannot do that yet.", "Choose something else."
-        )
+        raise AppError(422, "unknown_job", "Upstoro cannot do that yet.", "Choose something else.")
     if body.request and not kind.takes_request:
         raise AppError(
             422, "request_not_used", "This work takes no instructions.", "Start it without them."
@@ -162,7 +160,7 @@ async def answer(job_id: str, body: Answers, workspace: Workspace, user: Current
             422,
             "answers_missing",
             "Each question needs an answer.",
-            "Answer the questions, or leave one empty to let Store Builder decide.",
+            "Answer the questions, or leave one empty to let Upstoro decide.",
             work_saved=True,
         )
     reply = {"answers": body.answers}

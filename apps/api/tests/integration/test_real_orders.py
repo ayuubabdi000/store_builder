@@ -61,7 +61,7 @@ def test_the_whole_way_with_mobile_money(
     assert form.headers["referrer-policy"] == "origin"
     assert form.headers["cross-origin-opener-policy"] == "same-origin"
     for words in ("Hodan", "1 day", "$1.50", "Bakara market", "EVC Plus", "up to $50",
-                  "30 days after", "Sold by Asha Ali, and not by Store Builder", "/-/info",
+                  "30 days after", "Sold by Asha Ali, and not by Upstoro", "/-/info",
                   "/-/contact"):  # fmt: skip
         assert words in text_of(form), words
     # Nobody pays before ordering. There is no field for a card or a code, and no script.

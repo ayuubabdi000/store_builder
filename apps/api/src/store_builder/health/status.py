@@ -136,7 +136,7 @@ PARTS = {
     ),
     "credits": (
         "The credits of at least one owner do not add up. Nothing was corrected.",
-        "Do not give or remove credits now. Ask whoever builds Store Builder to look at it.",
+        "Do not give or remove credits now. Ask whoever builds Upstoro to look at it.",
     ),
     "sign_up": (
         "More than 200 people signed up within an hour, so sign-up closed itself.",

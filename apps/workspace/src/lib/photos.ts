@@ -15,7 +15,7 @@ export function productFor(file: string, products: { id: string; number: string 
 
 /**
  * Sends two at a time, and never two of the same product, so that they keep their order.
- * Stops when Store Builder cannot be reached: then the others can be sent again.
+ * Stops when Upstoro cannot be reached: then the others can be sent again.
  */
 export async function sendAll(
   photos: Chosen[],

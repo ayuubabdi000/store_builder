@@ -1,6 +1,6 @@
 """What the store in a sandbox may read: its own public catalog, and nothing else (NFR-005).
 
-The sandbox has no network and no key. Store Builder reads the catalog for it, only ever for the
+The sandbox has no network and no key. Upstoro reads the catalog for it, only ever for the
 one store that the sandbox was started for.
 """
 

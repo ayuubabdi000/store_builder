@@ -114,7 +114,7 @@ function OneServer({ one, alone }: { one: Server; alone?: string }) {
       {one.trouble && <span className="notice">{TROUBLES[one.trouble] ?? one.trouble}</span>}
       <span>{use.length > 0 ? use.map((key) => `${label[key]} ${one[key]}%`).join(" · ") : "How full it is, is not known yet."}</span>
       <span className="hint">
-        {one.id === "main" ? "Store Builder itself runs here too" : one.address}
+        {one.id === "main" ? "Upstoro itself runs here too" : one.address}
         {one.monthly !== null && ` · ${dollars(one.monthly)} a month`}
         {one.paid_until && ` · paid until ${date(one.paid_until)}`}
         {one.seen_at && ` · last answer ${day(one.seen_at)}`}
@@ -227,7 +227,7 @@ export default async function ServersPage({ searchParams }: { searchParams: Prom
                 <strong>{ENTRIES[one.what] ?? one.what}: {dollars(one.amount)}</strong>
                 {one.why && <span>{one.why}</span>}
                 <span className="hint">{day(one.at)} · {dollars(one.free_after)} free afterwards</span>
-                {one.can_give_back && <OperatorForm path={`/servers/money/${one.turn}/back`} button="I gave this payment back" sure={`Only this note changes: ${dollars(one.amount)} are taken out of the money for servers. Store Builder sends no money. Have you given the payment back to the owner yourself?`} quiet />}
+                {one.can_give_back && <OperatorForm path={`/servers/money/${one.turn}/back`} button="I gave this payment back" sure={`Only this note changes: ${dollars(one.amount)} are taken out of the money for servers. Upstoro sends no money. Have you given the payment back to the owner yourself?`} quiet />}
               </li>
             ))}
           </ul>
@@ -235,7 +235,7 @@ export default async function ServersPage({ searchParams }: { searchParams: Prom
         </details>
         <details>
           <summary>Add an amount by hand</summary>
-          <p>For example, if you want to pay for a server from your own pocket. Store Builder never uses it without your yes. It cannot be deleted afterwards.</p>
+          <p>For example, if you want to pay for a server from your own pocket. Upstoro never uses it without your yes. It cannot be deleted afterwards.</p>
           <OperatorForm
             path="/servers/money"
             more={{ id: randomUUID() }} // the same until the page loads again, so sending twice counts once
@@ -273,7 +273,7 @@ export default async function ServersPage({ searchParams }: { searchParams: Prom
             path="/servers/switch"
             more={{ on: true }}
             button="Switch it on"
-            sure={`Store Builder may then buy servers without asking you each time: at most ${dollars(limits.highest_price ?? 0)} for one, and ${dollars(limits.highest_month ?? 0)} in a month, and only with money that is free here. Switch it on?`}
+            sure={`Upstoro may then buy servers without asking you each time: at most ${dollars(limits.highest_price ?? 0)} for one, and ${dollars(limits.highest_month ?? 0)} in a month, and only with money that is free here. Switch it on?`}
           />
         )}
         <details>

@@ -67,7 +67,7 @@ export function AddServer() {
           <ol>
             <li>Take a server that is <strong>empty</strong>, with Ubuntu or Debian. The script closes every other way in, also SSH.</li>
             <li>Open its terminal as root, paste the whole script, and press Enter. Wait until it says “Done”.</li>
-            <li>Store Builder then tests the server with an invented store. If that works, up to {added.places} {added.places === 1 ? "store" : "stores"} can go there.</li>
+            <li>Upstoro then tests the server with an invented store. If that works, up to {added.places} {added.places === 1 ? "store" : "stores"} can go there.</li>
           </ol>
           <label htmlFor={`${id}-script`}>Script</label>
           <textarea id={`${id}-script`} ref={shown} readOnly rows={8} value={added.script} spellCheck={false} />

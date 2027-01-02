@@ -179,7 +179,7 @@ def test_half_of_a_day(shop: Shop, post: Mailbox) -> None:
     lettr = FakeLettr()
     settings = shop.app.state.settings
     settings.mail_provider, settings.mail_per_day, settings.mail_per_month = "lettr", 10, 0
-    post.mail = LettrMail(KEY, "Store Builder <hello@store.example>", lettr)
+    post.mail = LettrMail(KEY, "Upstoro <hello@store.example>", lettr)
     readers(shop, 8)
 
     async def fresh() -> None:
@@ -229,7 +229,7 @@ def test_too_many_complaints(shop: Shop, post: Mailbox, inside: Any) -> None:
     settings = shop.app.state.settings
     settings.mail_provider, settings.mail_per_day, settings.mail_per_month = "lettr", 0, 0
     settings.mail_reports_password = SecretStr(WORD)
-    post.mail = LettrMail(KEY, "Store Builder <hello@store.example>", lettr)
+    post.mail = LettrMail(KEY, "Upstoro <hello@store.example>", lettr)
     readers(shop, 5)
     post.deliver()
     lettr.asked.clear()
