@@ -17,7 +17,7 @@ test("an owner protects an account with a second step, and gets in with a spare 
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("button", { name: /^I already sell/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Begin with my shop/ })).toBeVisible();
 
   await page.goto("/account");
   const card = page.getByRole("region", { name: /^A second step when signing in/ });
@@ -55,7 +55,7 @@ test("an owner protects an account with a second step, and gets in with a spare 
   await expect(other.getByText("That code is not right, or was used already.")).toBeVisible();
   await other.getByLabel("Code").fill(spare[0]!);
   await other.getByLabel("Code").press("Enter");
-  await expect(other.getByRole("button", { name: /^I already sell/ })).toBeVisible();
+  await expect(other.getByRole("button", { name: /^Begin with my shop/ })).toBeVisible();
 
   // The first device sees the other one, and ends it.
   await page.reload();

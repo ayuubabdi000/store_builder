@@ -25,8 +25,9 @@ export async function submitBrief(page: Page) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("button", { name: /^I already sell/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Begin with my shop/ })).toBeVisible();
   await confirmAddress(page, email);
+  await page.getByRole("button", { name: "I only have an idea" }).click();
   await page.getByRole("button", { name: "Create store" }).click();
   await page.getByLabel("What is your business?").fill("Hand-poured candles made from beeswax.");
   await page.getByText("More details, if you like").click();
