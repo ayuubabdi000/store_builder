@@ -46,7 +46,7 @@ test("one text, a few buttons, and the store has a link", async ({ page, browser
   await check(page, "one-text-brand");
   await follow(page.getByRole("main").getByRole("link", { name: /products/i }).first());
   await press(/^Approve \d+ products$/);
-  await follow(page.getByRole("link", { name: "create your store" }));
+  await follow(page.getByRole("link", { name: "go to your store" }));
   await expect(page.getByRole("button", { name: /^Create my store/ })).toContainText(/\d\d credits/);
   await check(page, "one-text-ready");
   await press(/^Create my store/);

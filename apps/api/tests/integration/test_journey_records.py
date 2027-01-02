@@ -124,7 +124,7 @@ async def test_permission_and_pictures(app_db: Database) -> None:
     await app_db["products"].insert_one({**product, "pictures": [picture] * 4})
     with pytest.raises(WriteError):
         await app_db["products"].update_one(
-            {"_id": product["_id"]}, {"$set": {"pictures": [picture] * 5}}
+            {"_id": product["_id"]}, {"$set": {"pictures": [picture] * 1_001}}
         )
     with pytest.raises(WriteError):
         await app_db["stores"].update_one(

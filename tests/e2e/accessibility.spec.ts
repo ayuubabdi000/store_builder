@@ -110,7 +110,7 @@ test("the whole journey works with only a keyboard, and every page is accessible
 
   await page.goto(`${store}/products`);
   await press(page, button(/^Approve \d+ products$/));
-  await press(page, page.getByRole("link", { name: "create your store" }));
+  await press(page, page.getByRole("link", { name: "go to your store" }));
   await check(page, "Before the store");
   await press(page, button("Create my store"));
   await check(page, "Creating the store");
