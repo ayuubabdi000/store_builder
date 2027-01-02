@@ -12,7 +12,7 @@ const text = DM_Sans({ subsets: ["latin"], variable: "--font-text" });
 
 export const metadata: Metadata = {
   title: { default: "Upstoro", template: "%s · Upstoro" },
-  description: "Turn a business idea into an online store.",
+  description: "Put your shop online with your own photos and prices.",
 };
 
 // Known before the styles arrive, so that a dark device never shows a white page first.

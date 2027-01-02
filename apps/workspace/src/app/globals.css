@@ -330,6 +330,43 @@ button.quiet.danger:hover {
   field-sizing: content;
 }
 
+.chat-box.shop input {
+  min-height: 3.5rem;
+  border: 0;
+  background: none;
+  outline: none; /* the whole box shows it */
+  font-size: 1.0625rem;
+}
+
+.chat-box.shop .chat-tools {
+  flex-wrap: wrap;
+}
+
+.chat-box.shop .chat-tools > [type="submit"] {
+  margin-left: auto;
+}
+
+/* On a small phone each button has a line of its own, and the main one comes first. */
+@media (max-width: 26rem) {
+  .chat-box.shop .chat-tools {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .chat-box.shop .chat-tools > [type="submit"] {
+    margin: 0;
+  }
+
+  /* The logo and the switch share the first line. */
+  .bar > .who {
+    display: contents;
+  }
+}
+
+.steps + .lead {
+  margin-block: 2rem 0;
+}
+
 .chat-tools {
   display: flex;
   align-items: center;
