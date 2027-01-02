@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { sayYes } from "./check";
-import { planned, confirmPlan, openStep, submitBrief } from "./steps";
+import { branded, planned, confirmPlan, openStep, submitBrief } from "./steps";
 
 async function openProducts(page: Page) {
   await page.goto(page.url().replace(/brand$/, "products"));
@@ -17,7 +17,7 @@ test("a brief becomes a brand and products, which the owner completes and approv
   await page.getByRole("button", { name: "Create my business plan" }).click();
   await planned(page);
   await page.getByRole("button", { name: "Confirm this plan" }).click();
-  await expect(page.getByRole("heading", { name: "Name and words" })).toBeVisible();
+  await branded(page);
   await page.getByRole("button", { name: "Approve this brand" }).click();
   await page.getByRole("link", { name: "review your products" }).click();
 
@@ -73,6 +73,7 @@ test("a brief becomes a brand and products, which the owner completes and approv
 test("the owner searches with words and a photo, and answers a question about sizes", async ({ page }) => {
   await confirmPlan(page);
   await openProducts(page);
+  await page.getByText("More ways to add").click();
   await page.getByRole("link", { name: "Find more products" }).click();
   const search = page.getByRole("button", { name: "Search", exact: true });
 

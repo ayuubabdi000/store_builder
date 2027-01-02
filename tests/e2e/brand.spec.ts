@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { confirmPlan } from "./steps";
+import { confirmPlan, openDetails } from "./steps";
 
 test("the owner edits, approves, and replaces a brand", async ({ page }) => {
   await confirmPlan(page);
@@ -8,8 +8,9 @@ test("the owner edits, approves, and replaces a brand", async ({ page }) => {
   const approve = page.getByRole("button", { name: "Approve this brand" });
   const approved = page.getByText("Your brand is approved.");
 
+  await openDetails(page);
   await page.getByLabel("Store name").fill("Bee & Co");
-  await expect(preview.getByText("Bee & Co")).toBeVisible();
+  await expect(preview.getByText("Bee & Co").first()).toBeVisible();
   await expect(approve).toBeHidden(); // unsaved changes cannot be approved
 
   await page.getByLabel("Text color").fill("#dddddd");
@@ -24,6 +25,7 @@ test("the owner edits, approves, and replaces a brand", async ({ page }) => {
 
   await page.reload();
   await expect(approved).toBeVisible();
+  await openDetails(page);
   await expect(page.getByLabel("Store name")).toHaveValue("Bee & Co");
   await expect(page.getByLabel("Font", { exact: true })).toHaveValue("Lora");
 
@@ -35,16 +37,17 @@ test("the owner edits, approves, and replaces a brand", async ({ page }) => {
   await approve.click();
   await expect(approved).toBeVisible();
 
-  const color = await page.getByLabel("Main color").inputValue();
+  const color = await page.getByRole("list", { name: "Your colors" }).textContent();
   await page.getByLabel("Suggest a new brand").fill("Other colors");
   await page.getByRole("button", { name: "Suggest a new brand" }).click();
   await expect(page.getByText("You asked for a change")).toBeVisible();
-  await expect(page.getByLabel("Main color")).not.toHaveValue(color);
   await expect(approve).toBeVisible();
+  expect(await page.getByRole("list", { name: "Your colors" }).textContent()).not.toBe(color);
 });
 
 test("the brand page needs a plan, and fits narrow and wide screens", async ({ page }) => {
   await confirmPlan(page);
+  await openDetails(page);
   for (const width of [360, 768, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     const extra = await page.evaluate(
@@ -55,7 +58,6 @@ test("the brand page needs a plan, and fits narrow and wide screens", async ({ p
   }
 
   await page.goto("/workspaces");
-  await page.getByRole("button", { name: /^I have an idea/ }).click();
   await page.getByRole("button", { name: "Create store" }).click();
   await expect(page.getByLabel("What is your business?")).toBeVisible();
   await page.goto(page.url().replace(/brief$/, "brand"));

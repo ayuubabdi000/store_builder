@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { check, problems, sayYes } from "./check";
 import { asOperator } from "./operator";
 import { settings } from "./playwright.config";
-import { planned, approveAll, openStep, sayWho, submitBrief } from "./steps";
+import { branded, planned, approveAll, openStep, sayWho, submitBrief } from "./steps";
 
 const credits = (...what: string[]) =>
   execFileSync("uv", ["run", "--directory", "../../apps/api", "python", "-m", "tests.credits_on", ...what], {
@@ -29,7 +29,7 @@ test("an owner sees each price before pressing, and every change afterwards", as
   await plan.click();
   await planned(page);
   await page.getByRole("button", { name: "Confirm this plan" }).click();
-  await expect(page.getByRole("heading", { name: "Name and words" })).toBeVisible();
+  await branded(page);
 
   const brand = page.getByRole("button", { name: "Suggest a new brand" });
   await expect(brand).toContainText("3 credits, 15 left");

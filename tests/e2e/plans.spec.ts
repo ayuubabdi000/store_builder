@@ -10,7 +10,7 @@ test("without plans, Upstoro costs nothing and says so", async ({ page }) => {
   await page.getByLabel("Email").fill(`plans-${crypto.randomUUID().slice(0, 8)}@example.com`);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^I already sell/ })).toBeVisible();
   await page.goto("/account");
   await page.getByRole("link", { name: "See your plan" }).click();
   await expect(page.getByRole("heading", { name: "Your plan" })).toBeVisible();

@@ -13,6 +13,7 @@ test("an owner brings in a table, corrects a mistake, and changes a price", asyn
   page.setDefaultTimeout(15_000);
   await approveAll(page, "Bee & Co", "#1f5c4a", "Morning candle");
   await page.goto(page.url().replace(/preview$/, "products"));
+  await page.getByText("More ways to add").click();
   await page.getByRole("link", { name: "Bring in a table" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Products from a table" })).toBeVisible();
   const [example] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download the example" }).click()]);

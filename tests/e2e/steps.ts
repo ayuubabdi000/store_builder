@@ -25,9 +25,8 @@ export async function submitBrief(page: Page) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^I already sell/ })).toBeVisible();
   await confirmAddress(page, email);
-  await page.getByRole("button", { name: /^I have an idea/ }).click();
   await page.getByRole("button", { name: "Create store" }).click();
   await page.getByLabel("What is your business?").fill("Hand-poured candles made from beeswax.");
   await page.getByText("More details, if you like").click();
@@ -41,7 +40,17 @@ export const openStep = (page: Page, name: string) =>
 
 /** Waits until the plan is there. */
 export async function planned(page: Page) {
-  await expect(page.getByRole("heading", { name: "Products to find" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Here is your plan" })).toBeVisible();
+}
+
+/** Waits until the brand is there. */
+export async function branded(page: Page) {
+  await expect(page.getByRole("button", { name: "Approve this brand" })).toBeVisible();
+}
+
+/** The talk shows a plan or a brand in short. This opens every detail of it. */
+export async function openDetails(page: Page) {
+  await page.getByRole("button", { name: "Change the details" }).click();
 }
 
 export async function confirmPlan(page: Page) {
@@ -49,12 +58,13 @@ export async function confirmPlan(page: Page) {
   await page.getByRole("button", { name: "Create my business plan" }).click();
   await planned(page);
   await page.getByRole("button", { name: "Confirm this plan" }).click();
-  await expect(page.getByRole("heading", { name: "Name and words" })).toBeVisible();
+  await branded(page);
 }
 
 /** Approves a brand and products that are easy to tell apart, and goes to the store's page. */
 export async function approveAll(page: Page, brand: string, color: string, product: string) {
   await confirmPlan(page);
+  await openDetails(page);
   await page.getByLabel("Store name").fill(brand);
   await page.getByLabel("Main color").fill(color);
   await page.getByRole("button", { name: "Save changes" }).click();

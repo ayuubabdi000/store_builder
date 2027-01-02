@@ -18,7 +18,7 @@ async function picture(page: Page, name: string, color: string, width = 400, hei
 /** From the business to approved products, without any AI (012). The first question and publishing follow. */
 test("somebody who sells already is led to their own store", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Do you already sell?" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "What do you want to sell?" })).toBeVisible();
   await page.getByRole("button", { name: /^I already sell/ }).click();
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("a long test password");
@@ -26,7 +26,7 @@ test("somebody who sells already is led to their own store", async ({ page }) =>
   await page.waitForURL(/own\/business/); // the answer from before signing up, and only one store from it
   await page.goto("/workspaces");
   await expect(page.locator(".stores > li")).toHaveCount(1);
-  await expect(page.getByRole("heading", { level: 2, name: "Do you already sell?" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "What should we open next?" })).toBeVisible();
   await page.locator(".stores a").click();
   await page.waitForURL(/own\/business/);
   const id = page.url().match(/workspaces\/([^/]+)/)![1];
@@ -81,10 +81,6 @@ test("a wrong answer can be changed, and nothing is lost", async ({ page }) => {
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.getByRole("button", { name: /^I have an idea/ }).click();
-  await page.getByRole("button", { name: "I already sell something" }).click();
-  await expect(page.getByRole("heading", { name: "Do you already sell?" })).toBeFocused();
-  await page.getByRole("button", { name: /^I have an idea/ }).click();
   await page.getByLabel("Describe your store idea").fill("A calm little shop for handmade ceramics.");
   await page.getByRole("button", { name: "Create store" }).click();
   await page.waitForURL(/\/brief$/);

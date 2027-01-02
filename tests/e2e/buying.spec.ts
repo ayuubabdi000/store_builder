@@ -122,7 +122,7 @@ test("a shopper orders and pays the owner, who confirms it and delivers", async 
   await expect(page.getByText("Nothing. It is delivered and paid.")).toBeVisible();
 
   await page.goto(`${store}/overview`);
-  await expect(page.getByRole("heading", { name: /^You sold .* with 2 orders\./ })).toBeVisible();
+  await expect(page.locator(".sums-big")).toContainText("2 orders");
   await expect(page.getByText("Only paid orders count.")).toBeVisible();
   await check(page, "Dashboard with real orders");
   await page.goto(`${store}/customers`);
