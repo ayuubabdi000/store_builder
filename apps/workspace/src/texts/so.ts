@@ -64,14 +64,6 @@ export const so: Texts = {
     noPassword: "Geli furahaaga sirta ah.",
     wrongLength: "Isticmaal inta u dhaxaysa 12 iyo 128 xaraf.",
   },
-  side: {
-    title: "Fikraddaada, oo ganacsi u furan",
-    steps: [
-      ["Sharax", "Sheeg waxaad iibiso, cidda loogu talagalay, iyo qaabka aad jeceshahay."],
-      ["Qaabee", "Eeg magac, midabyo iyo alaabo laguu soo jeediyay. Waxba ma socdaan ilaa aad oggolaato."],
-      ["Daabac", "Dukaankaaga marka hore adigu eeg, kaddib internetka geli markaad diyaar tahay."],
-    ],
-  },
   signIn: {
     title: "Soo gal",
     button: "Soo gal",

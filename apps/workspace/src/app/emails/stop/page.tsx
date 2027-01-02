@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AccountSide } from "@/components/AccountSide";
+import { PageTop } from "@/components/PageTop";
 import { thisLanguage } from "@/lib/here";
 import { StopWork } from "./StopWork";
 
@@ -10,7 +10,7 @@ export default async function StopPage() {
   const { language, languages } = await thisLanguage();
   return (
     <main className="split" lang={language}>
-      <AccountSide language={language} languages={languages} />
+      <PageTop language={language} languages={languages} />
       <StopWork language={language} />
     </main>
   );

@@ -1,11 +1,11 @@
 "use client";
 
-import { ColoredSide } from "@/components/ColoredSide";
+import { PageTop } from "@/components/PageTop";
 
 export default function ErrorPage() {
   return (
     <main className="split">
-      <ColoredSide />
+      <PageTop />
       <div className="account">
         <h1>Something is not working</h1>
         <p>We could not load this page. Nothing you saved is lost.</p>

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { ColoredSide } from "@/components/ColoredSide";
-import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { PageTop } from "@/components/PageTop";
 import type { InBoth } from "@/lib/api";
 import { thisLanguage } from "@/lib/here";
 import { dayIn, fill } from "@/lib/language";
@@ -16,7 +15,7 @@ export default async function RulesPage() {
   const { changed_at, rules } = await read<PublicRules>("/rules");
   return (
     <div className="legal" lang={language}>
-      <ColoredSide more={<LanguageSwitch language={language} languages={languages} />} />
+      <PageTop language={language} languages={languages} />
       <main className="page slim">
         <h1>{t.rules.title}</h1>
         {changed_at && <p className="hint">{fill(t.legal.version, { date: dayIn(language, changed_at) })}</p>}

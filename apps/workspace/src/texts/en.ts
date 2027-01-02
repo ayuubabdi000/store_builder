@@ -18,14 +18,6 @@ export const en = {
     noPassword: "Enter your password.",
     wrongLength: "Use between 12 and 128 characters.",
   },
-  side: {
-    title: "Your idea, open for business",
-    steps: [
-      ["Describe it", "Say what you sell, who it is for, and the style you like."],
-      ["Shape it", "Review a suggested brand and products. Nothing goes ahead until you approve it."],
-      ["Publish it", "Preview your store in private, then put it online when you are ready."],
-    ],
-  },
   signIn: {
     title: "Sign in",
     button: "Sign in",

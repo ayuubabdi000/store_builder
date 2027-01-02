@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { ColoredSide } from "@/components/ColoredSide";
-import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { PageTop } from "@/components/PageTop";
 import { thisLanguage } from "@/lib/here";
 import { readOperator } from "@/lib/legal";
 
@@ -11,7 +10,7 @@ export default async function ContactPage() {
   const operator = readOperator(process.env);
   return (
     <div className="legal" lang={language}>
-      <ColoredSide more={<LanguageSwitch language={language} languages={languages} />} />
+      <PageTop language={language} languages={languages} />
       <main className="page slim">
         <h1>{t.legal.contact}</h1>
         {operator ? (

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AccountSide } from "@/components/AccountSide";
+import { PageTop } from "@/components/PageTop";
 import { thisLanguage } from "@/lib/here";
 import { loadIfPossible } from "@/lib/session";
 import { ForgotForm } from "./ForgotForm";
@@ -11,7 +11,7 @@ export default async function ForgotPage() {
   const options = await loadIfPossible<{ mail: boolean }>("/auth/options");
   return (
     <main className="split" lang={language}>
-      <AccountSide language={language} languages={languages} />
+      <PageTop language={language} languages={languages} />
       <ForgotForm language={language} mail={options?.mail ?? true} />
     </main>
   );

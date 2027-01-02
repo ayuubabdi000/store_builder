@@ -1,14 +1,27 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { callApi, type ApiError, type Brief, type Workspace } from "@/lib/api";
-import { ideaBeforeSignIn, unsavedBrief } from "@/lib/unsaved";
+import { enterSends } from "@/lib/enter";
+import { ideaBeforeSignIn, unsavedBrief, wayBeforeSignIn } from "@/lib/unsaved";
+
+// At least 20 characters each, because the brief asks for that.
+const EXAMPLES = ["Handmade bags for women", "Phone cases and chargers", "Coffee and coffee pots"];
+
+type Props = {
+  signedIn: boolean;
+  /** What went wrong with the other way to begin, and whether it is working. */
+  problem: ApiError | null;
+  waits: boolean;
+  /** The other way to begin, inside of the same box. */
+  children: ReactNode;
+};
 
 /** One input for a store idea, like in a chat. Visitors sign up first, and their idea waits for them. */
-export function IdeaBox({ signedIn }: { signedIn: boolean }) {
+export function IdeaBox({ signedIn, problem, waits, children }: Props) {
   const router = useRouter();
   const [idea, setIdea] = useState("");
   const [error, setError] = useState<ApiError | null>(null);
@@ -21,7 +34,9 @@ export function IdeaBox({ signedIn }: { signedIn: boolean }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (waits) return;
     const description = idea.trim();
+    wayBeforeSignIn.write(null); // the newest choice counts
     if (!signedIn) {
       ideaBeforeSignIn.write(description || null);
       return router.push("/register");
@@ -43,36 +58,48 @@ export function IdeaBox({ signedIn }: { signedIn: boolean }) {
     router.push(path);
   }
 
-  /** Enter sends, as in a chat. On a phone it makes a new line, because there is no Shift key to hold. */
-  function onKey(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    event.preventDefault();
-    if (idea.trim() && !busy) event.currentTarget.form?.requestSubmit();
-  }
-
   return (
     <form className="chat" onSubmit={submit} noValidate>
-      {error && <Notice error={error} />}
+      {(error ?? problem) && <Notice error={(error ?? problem)!} />}
       <div className="chat-box">
         <label htmlFor="idea" className="hidden-label">
           Describe your store idea
         </label>
         <textarea
           id="idea"
-          rows={1}
+          rows={2}
           maxLength={2000}
           value={idea}
-          placeholder="A shop for hand-poured candles made from local beeswax…"
+          placeholder="For example: modest dresses for women in Hargeisa"
           onChange={(event) => setIdea(event.target.value)}
-          onKeyDown={onKey}
+          onKeyDown={(event) => enterSends(event, Boolean(idea.trim()) && !busy)}
         />
-        <button type="submit" disabled={busy} title={signedIn ? "Create store" : "Start building"}>
-          <Icon name="send" />
-          <span className="hidden-label">{signedIn ? (busy ? "Creating…" : "Create store") : "Start building"}</span>
-        </button>
+        <div className="chat-tools">
+          {children}
+          <button type="submit" className="send" disabled={busy || waits} title={signedIn ? "Create store" : "Start building"}>
+            <Icon name="send" />
+            <span className="hidden-label">{signedIn ? (busy ? "Creating…" : "Create store") : "Start building"}</span>
+          </button>
+        </div>
       </div>
-      {!signedIn && <p>Create an account to continue</p>}
+      <p className="hint">{signedIn ? "You can add photos on the next page." : "You make an account next. Your words stay."}</p>
+      {!idea && (
+        <div className="examples" role="group" aria-label="Examples to begin with">
+          {EXAMPLES.map((one) => (
+            <button
+              key={one}
+              type="button"
+              className="quiet"
+              onClick={() => {
+                setIdea(one);
+                document.getElementById("idea")?.focus();
+              }}
+            >
+              {one}
+            </button>
+          ))}
+        </div>
+      )}
     </form>
   );
 }
