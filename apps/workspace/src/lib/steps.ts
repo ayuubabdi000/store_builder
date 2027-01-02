@@ -46,6 +46,9 @@ export const ADMIN: { id: Step["id"] | "overview" | "customers" | "selling" | "d
   { id: "selling", name: "Payment and delivery", page: "selling", icon: "payment" },
 ];
 
+/** From this page on, the menu for running a store has its pages below "More". */
+export const FIRST_RARE = "discounts";
+
 /** Once a store was published, these belong to running it, and not to making it. */
 const DAILY = ["products", "images"];
 

@@ -4,7 +4,7 @@ import { Logo } from "@/components/Logo";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import type { StoreSteps, User, WorkspaceListItem } from "@/lib/api";
-import { ADMIN, COUNTED, isRunning, nextPage, pagesFor } from "@/lib/steps";
+import { ADMIN, COUNTED, FIRST_RARE, isRunning, nextPage, pagesFor } from "@/lib/steps";
 
 type Props = {
   user: User;
@@ -38,54 +38,63 @@ export function Menu({ user, stores, open, elsewhere, help, chosen }: Props) {
   const orders = open?.steps?.find((one) => one.id === "orders");
   const published = isRunning(open?.steps);
   const runs = open && !open.helps && !open.admin && published;
+  const pages = open ? pagesFor(open.helps, open.admin, published, open.own) : [];
+  // Running a store has many pages. Those for every day come first, and "More" has the others.
+  const rare = open?.admin && !open.helps ? pages.findIndex((one) => one.id === FIRST_RARE) : -1;
+  const daily = rare < 0 ? pages.length : rare;
+  const entry = ({ id, name, page, icon }: (typeof pages)[number]) => {
+    const step = open?.steps?.find((one) => one.id === id);
+    const count = step?.count != null ? COUNTED[step.id]?.(step.count) : undefined;
+    const state = step?.state ?? "open";
+    return (
+      <li key={id}>
+        <Link
+          href={`/workspaces/${open?.id}/${page}`}
+          prefetch={false}
+          aria-current={open?.here === id ? "page" : undefined}
+          data-state={state}
+          onClick={chosen}
+        >
+          <Icon name={icon} />
+          <span>{name}</span>
+          <span className="sign">
+            {count}
+            {state === "done" && !open?.admin && <Icon name="check" />}
+            {state === "locked" && <Icon name="lock" />}
+            {state === "waiting" && <span className="dot" />}
+            {WORDS[state] && <span className="hidden-label">{WORDS[state]}</span>}
+          </span>
+        </Link>
+      </li>
+    );
+  };
   return (
     <>
       {runs && (
-        <Link href={`/workspaces/${open.id}/${ADMIN[0]!.page}`} className="pill" prefetch={false} onClick={chosen}>
+        <Link href={`/workspaces/${open.id}/${ADMIN[0]!.page}`} className="begin" prefetch={false} onClick={chosen}>
           <Icon name="shop" /> Run your store
           {orders?.count != null && <span className="news">{COUNTED.orders?.(orders.count)}</span>}
         </Link>
       )}
       {!open?.admin && (
-        <Link href="/workspaces#new" className={runs ? "pill light" : "pill"} prefetch={false} onClick={chosen}>
+        <Link href="/workspaces#new" className="begin" prefetch={false} onClick={chosen}>
           <Icon name="plus" /> New store
         </Link>
       )}
       {open && (
         <nav aria-label={open.admin || open.helps ? "Admin" : "Steps"}>
           <span className="over">{open.name}</span>
-          <ol>
-            {pagesFor(open.helps, open.admin, published, open.own).map(({ id, name, page, icon }) => {
-              const step = open.steps?.find((one) => one.id === id);
-              const count = step?.count != null ? COUNTED[step.id]?.(step.count) : undefined;
-              const state = step?.state ?? "open";
-              return (
-                <li key={id}>
-                  <Link
-                    href={`/workspaces/${open.id}/${page}`}
-                    prefetch={false}
-                    aria-current={open.here === id ? "page" : undefined}
-                    data-state={state}
-                    onClick={chosen}
-                  >
-                    <Icon name={icon} />
-                    <span>{name}</span>
-                    <span className="sign">
-                      {count}
-                      {state === "done" && !open.admin && <Icon name="check" />}
-                      {state === "locked" && <Icon name="lock" />}
-                      {state === "waiting" && <span className="dot" />}
-                      {WORDS[state] && <span className="hidden-label">{WORDS[state]}</span>}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
+          <ol>{pages.slice(0, daily).map(entry)}</ol>
+          {pages.length > daily && (
+            <details className="more-pages" open={pages.slice(daily).some((one) => one.id === open.here)}>
+              <summary><Icon name="next" /> More</summary>
+              <ol>{pages.slice(daily).map(entry)}</ol>
+            </details>
+          )}
         </nav>
       )}
       {open?.admin && !open.helps && (
-        <Link href={`/workspaces/${open.id}/${open.own ? "own/look" : "preview"}`} className="pill light" prefetch={false} onClick={chosen}>
+        <Link href={`/workspaces/${open.id}/${open.own ? "own/look" : "preview"}`} className="begin" prefetch={false} onClick={chosen}>
           <Icon name="change" /> Edit your store
         </Link>
       )}
@@ -117,11 +126,8 @@ export function Menu({ user, stores, open, elsewhere, help, chosen }: Props) {
           </>
         )}
       </nav>
-      <div className="foot appearance">
-        <span>Appearance</span>
-        <ThemeSwitch />
-      </div>
       <div className="foot">
+        <span className="face" aria-hidden="true">{user.email[0]?.toUpperCase()}</span>
         <Link
           href="/account"
           className="email"
@@ -145,6 +151,7 @@ export function MenuTop({ children }: { children?: React.ReactNode }) {
       <Link href="/workspaces" className="home-link" prefetch={false}>
         <Logo />
       </Link>
+      <ThemeSwitch />
       {children}
     </div>
   );

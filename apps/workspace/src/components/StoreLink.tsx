@@ -2,6 +2,14 @@
 
 import { useRef, useState } from "react";
 
+export function ShareStore({ url, name }: { url: string; name: string }) {
+  return (
+    <a className="pill light" href={`https://wa.me/?text=${encodeURIComponent(`${name}: ${url}`)}`} target="_blank" rel="noreferrer">
+      Share with WhatsApp
+    </a>
+  );
+}
+
 /** The address of a store that is online: to open, to copy, and to send with WhatsApp. */
 export function StoreLink({ url, name }: { url: string; name: string }) {
   const [said, setSaid] = useState("");
@@ -24,9 +32,7 @@ export function StoreLink({ url, name }: { url: string; name: string }) {
       <div className="actions">
         <a className="pill" href={url} target="_blank" rel="noreferrer">Open my store</a>
         <button type="button" className="quiet" onClick={copy}>Copy the link</button>
-        <a className="pill light" href={`https://wa.me/?text=${encodeURIComponent(`${name}: ${url}`)}`} target="_blank" rel="noreferrer">
-          Share with WhatsApp
-        </a>
+        <ShareStore url={url} name={name} />
       </div>
       <p role="status" className="hint">{said}</p>
     </div>
