@@ -3,13 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Notice } from "@/components/Notice";
-import { callApi, type ApiError, type Logo, type OwnStore } from "@/lib/api";
+import { useSide } from "@/components/StoreSide";
+import { callApi, type ApiError, type Brand, type Logo, type OwnStore } from "@/lib/api";
 import { isLight } from "@/lib/colors";
 import { CURRENCIES } from "@/lib/currencies";
 import { unsavedBusiness } from "@/lib/unsaved";
 import { LogoForm } from "../../brand/LogoForm";
 
-export function BusinessForm({ path, first, hasStore }: { path: string; first: OwnStore; hasStore: boolean }) {
+export function BusinessForm({ path, brand, first, hasStore }: { path: string; brand: Brand | null; first: OwnStore; hasStore: boolean }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [said, setSaid] = useState({ ...first.business, color: first.business.color ?? first.logo?.colors[0] ?? first.colors[0]! });
@@ -18,6 +19,10 @@ export function BusinessForm({ path, first, hasStore }: { path: string; first: O
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // A light color is made darker by the server, so the sketch waits for that one.
+  const colors = brand && { ...brand.colors, ...(isLight(said.color) ? {} : { primary: said.color }) };
+  useSide({ logo, name: said.name, ...(brand && colors && { brand: { name: said.name, tagline: said.what, font: brand.font, colors } }) });
 
   // What was typed and not sent yet survives a reload.
   useEffect(() => {
@@ -80,7 +85,7 @@ export function BusinessForm({ path, first, hasStore }: { path: string; first: O
     );
   }
 
-  const colors = [...new Set([...(logo?.colors ?? []), said.color, ...first.colors])];
+  const choices = [...new Set([...(logo?.colors ?? []), said.color, ...first.colors])];
 
   return (
     <>
@@ -112,7 +117,7 @@ export function BusinessForm({ path, first, hasStore }: { path: string; first: O
         <h2 id="color-title">Main color</h2>
         <p className="hint">{logo?.colors.length ? "The first ones come from your logo." : "For buttons and links in your store. With a logo, we suggest its colors."}</p>
         <div className="color-choices" role="group" aria-labelledby="color-title">
-          {colors.map((color) => (
+          {choices.map((color) => (
             <button
               key={color}
               type="button"

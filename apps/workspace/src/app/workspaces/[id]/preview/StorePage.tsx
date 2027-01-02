@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Brand, Catalog, Job, Logo, StoreState } from "@/lib/api";
+import { Talk } from "@/components/Talk";
 import { load, requireUser } from "@/lib/session";
 import { PreviewWork } from "./PreviewWork";
 
@@ -14,9 +15,9 @@ export async function StorePage({ id, top }: { id: string; top?: ReactNode }) {
       : [null, null, null];
   const goods = catalog?.products.filter((one) => one.approved && !one.held).slice(0, 4) ?? [];
   return (
-    <main className="page products-page store-page">
+    <Talk path={path} step="store" own={store.way === "own"}>
       {top}
       <PreviewWork path={path} firstJob={jobs[0]} firstStore={store} shown={brand && { brand, logo, goods }} />
-    </main>
+    </Talk>
   );
 }

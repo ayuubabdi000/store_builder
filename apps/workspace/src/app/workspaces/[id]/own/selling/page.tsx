@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Talk } from "@/components/Talk";
 import type { Selling } from "@/lib/api";
 import { load, requireUser } from "@/lib/session";
 import { Delivery } from "../../selling/Delivery";
@@ -18,7 +19,7 @@ export default async function OwnSellingPage({ params }: { params: Promise<{ id:
     selling.areas.length === 0 && !selling.collect.on && "where you deliver",
   ].filter(Boolean);
   return (
-    <main className="page products-page slim">
+    <Talk path={path} step="brand" own>
       <OwnSteps now={3} />
       <h1>How you sell</h1>
       <p className="lead">Shoppers pay you directly. Upstoro never receives the money, and never asks for a card or a PIN.</p>
@@ -33,6 +34,6 @@ export default async function OwnSellingPage({ params }: { params: Promise<{ id:
         <Link className="pill light" href={`${path}/own/products`}>Back</Link>
         <Link className="pill" href={`${path}/own/look`}>{open.length > 0 ? "Later: look and publish" : "Next: look and publish"}</Link>
       </div>
-    </main>
+    </Talk>
   );
 }

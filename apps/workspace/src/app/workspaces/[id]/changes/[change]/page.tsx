@@ -14,7 +14,7 @@ export default async function ChangePage({ params }: Props) {
   const path = `/workspaces/${encodeURIComponent(id)}`;
   const found = await load<StoreChange>(`${path}/changes/${encodeURIComponent(change)}`);
   return (
-    <main className="page products-page">
+    <main className="page products-page wide">
       <Link href={`${path}/edit`} className="back">
         Your changes
       </Link>

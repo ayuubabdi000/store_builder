@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState, type ReactNode } from "react";
+import { Composer } from "@/components/Composer";
 import { ExampleNote } from "@/components/ExampleNote";
 import { Notice } from "@/components/Notice";
 import { Price, usePrice } from "@/components/Prices";
@@ -16,9 +17,11 @@ type Props = {
   planConfirmed: boolean;
   firstJob: Job | undefined;
   firstBrand: Brand | null;
+  /** The logo, which needs no AI. */
+  children: ReactNode;
 };
 
-export function BrandWork({ path, planConfirmed, firstJob, firstBrand }: Props) {
+export function BrandWork({ path, planConfirmed, firstJob, firstBrand, children }: Props) {
   const { job, content: brand, error, busy, working, act } = useStoreWork(
     path,
     "/brand",
@@ -26,14 +29,13 @@ export function BrandWork({ path, planConfirmed, firstJob, firstBrand }: Props) 
     firstBrand,
   );
   const price = usePrice();
-  const [changed, setChanged] = useState(false);
+  const [changing, setChanging] = useState(false); // its details are open
   const [request, setRequest] = useState("");
   const unfinished = Boolean(isUnfinished(job));
   const failure = failureOf(job, ["create_store", "create_brand"]);
   const planNeedsOwner = unfinished && !working;
 
-  async function suggest(event?: FormEvent) {
-    event?.preventDefault();
+  async function suggest() {
     const failed = await act("POST", "/jobs", { kind: "create_brand", request: request.trim() }, price("create_brand"));
     if (!failed) setRequest("");
   }
@@ -79,13 +81,14 @@ export function BrandWork({ path, planConfirmed, firstJob, firstBrand }: Props) 
           brand={brand}
           productsPage={`${path}/products`}
           busy={busy}
-          onChange={setChanged}
+          onOpen={setChanging}
           save={(body) => act("PUT", "/brand", body)}
           approve={() => act("POST", "/brand/approve", { revision: brand.revision })}
         />
       )}
 
-      {brand && !working && !changed && <DownloadBrand path={path} />}
+      {brand && !working && !changing && <DownloadBrand path={path} />}
+      {!changing && children}
 
       {!unfinished &&
         (!planConfirmed ? (
@@ -104,30 +107,20 @@ export function BrandWork({ path, planConfirmed, firstJob, firstBrand }: Props) 
             </p>
           </div>
         ) : (
-          !changed && (
-            <form className="card" onSubmit={suggest}>
-              <div className="field">
-                <label htmlFor="request">Suggest a new brand</label>
-                <p id="request-hint" className="hint">
-                  Say what should be different, or leave this empty for a fresh idea.
-                  {(brand.approved || brand.earlier_approved) &&
-                    " Your approved brand stays until you approve another."}
-                </p>
-                <textarea
-                  id="request"
-                  rows={2}
-                  maxLength={500}
-                  placeholder="More playful, with green…"
-                  aria-describedby="request-hint"
-                  value={request}
-                  onChange={(event) => setRequest(event.target.value)}
-                />
-              </div>
-              <button type="submit" className="quiet" disabled={busy}>
-                Suggest a new brand
-                <Price kind="create_brand" />
-              </button>
-            </form>
+          !changing && (
+            <Composer
+              id="request"
+              label="Suggest a new brand"
+              placeholder="More playful, with green…"
+              hint={`Send it empty for a fresh idea.${brand.approved || brand.earlier_approved ? " Your approved brand stays until you approve another." : ""}`}
+              button="Suggest a new brand"
+              kind="create_brand"
+              max={500}
+              value={request}
+              change={setRequest}
+              send={() => void suggest()}
+              busy={busy}
+            />
           )
         ))}
     </>

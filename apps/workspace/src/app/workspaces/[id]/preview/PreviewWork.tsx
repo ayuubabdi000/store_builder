@@ -5,14 +5,16 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Notice } from "@/components/Notice";
 import { Price, usePrice } from "@/components/Prices";
+import { ChangeBox } from "@/components/ChangeBox";
 import { Progress } from "@/components/Progress";
+import type { Shown } from "@/components/ShopSketch";
+import { useSide } from "@/components/StoreSide";
 import { callApi, failureOf, isUnfinished, type ApiError, type Deployments, type Job, type StoreContact, type StoreState, type StoreVersion } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
 import { Language } from "./Language";
 import { Listed } from "./Listed";
-import { Looks, type Shown } from "./Looks";
+import { Looks } from "./Looks";
 import { PublishCard } from "./PublishCard";
-import { StorePreview } from "./StorePreview";
 
 type Props = { path: string; firstJob: Job | undefined; firstStore: StoreState; /** Only for owners who sell already. */ shown?: Shown | null };
 
@@ -34,6 +36,7 @@ export function PreviewWork({ path, firstJob, firstStore, shown }: Props) {
     firstStore,
   );
   const price = usePrice();
+  useSide({ version: store.created ? (store.version ?? 0) : null });
   const pictures = store.pictures_on && !own ? store.pictures : 0;
   const making = working && [KIND, UPDATE].includes(working.kind) ? working : null;
   const failure = failureOf(job, [KIND, UPDATE]);
@@ -152,7 +155,6 @@ export function PreviewWork({ path, firstJob, firstStore, shown }: Props) {
             </button>
           </section>
         )}
-        <StorePreview key={store.version} path={path} />
         {!store.own_design && !own && (
           <p className="hint">
             Your store has the standard design, because making one of its own did not work this time. Choose
@@ -174,6 +176,7 @@ export function PreviewWork({ path, firstJob, firstStore, shown }: Props) {
         )}
         <Language store={store} busy={busy} act={act} />
         <Listed store={store} busy={busy} act={act} />
+        {!making && <ChangeBox path={path} name={store.name} />}
       </>
     );
   const count = store.products === 1 ? "1 product" : `${store.products} products`;

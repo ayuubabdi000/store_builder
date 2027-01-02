@@ -150,10 +150,7 @@ export function BriefForm({ path, brief, locked, photos }: { path: string; brief
   return (
     <form ref={form} onSubmit={submit} noValidate>
       <fieldset disabled={locked}>
-      <section className="card">
-        <h2>Your idea</h2>
-        {required.map(field)}
-      </section>
+      <div className="chat-box long">{required.map(field)}</div>
       {photos}
       <details className="card" open={known}>
         <summary>More details, if you like</summary>
@@ -176,7 +173,7 @@ export function BriefForm({ path, brief, locked, photos }: { path: string; brief
       </details>
       </fieldset>
       {error && <Notice error={error} />}
-      <div className="finish">
+      <div className="finish stays">
         <button type="submit" disabled={busy || submitted || locked}>
           {busy ? "One moment…" : "Create my business plan"}
           <Price kind={KIND} />

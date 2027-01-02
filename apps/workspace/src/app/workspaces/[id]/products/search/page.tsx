@@ -15,7 +15,7 @@ export default async function SearchPage({ params }: { params: Promise<{ id: str
     load<ProductSearch>(`${path}/product-searches`),
   ]);
   return (
-    <main className="page products-page">
+    <main className="page products-page wide">
       <Link href={`${path}/products`} className="back">
         Your products
       </Link>

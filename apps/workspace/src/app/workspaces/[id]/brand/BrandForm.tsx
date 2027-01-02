@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ApiError, Brand, BrandColors } from "@/lib/api";
 import { contrast, READABLE } from "@/lib/colors";
-import { BrandPreview } from "./BrandPreview";
+import { useSide } from "@/components/StoreSide";
 
 type Act = Promise<ApiError | null>;
 type Props = {
   brand: Brand;
   productsPage: string;
   busy: boolean;
-  onChange: (changed: boolean) => void;
+  onOpen: (open: boolean) => void;
   save: (body: unknown) => Act;
   approve: () => Act;
 };
@@ -31,7 +31,7 @@ const pairs: [keyof BrandColors, keyof BrandColors, string][] = [
 ];
 const list = (text: string) => text.split(",").map((part) => part.trim()).filter(Boolean);
 
-export function BrandForm({ brand, productsPage, busy, onChange, save, approve }: Props) {
+export function BrandForm({ brand, productsPage, busy, onOpen, save, approve }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const [text, setText] = useState({
     name: brand.name,
@@ -43,13 +43,15 @@ export function BrandForm({ brand, productsPage, busy, onChange, save, approve }
   });
   const [colors, setColors] = useState(brand.colors);
   const [font, setFont] = useState(brand.font);
+  const [open, setOpen] = useState(false); // every detail, to change it
   const [changed, setChanged] = useState(false);
   const [problems, setProblems] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    onChange(changed);
-    return () => onChange(false);
-  }, [changed, onChange]);
+    onOpen(open);
+    return () => onOpen(false);
+  }, [open, onOpen]);
+  useSide({ brand: { name: text.name, tagline: text.tagline, colors, font } });
   useEffect(() => {
     form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
   }, [problems]);
@@ -125,9 +127,33 @@ export function BrandForm({ brand, productsPage, busy, onChange, save, approve }
     });
 
   return (
-    <div className="brand-layout">
-      <BrandPreview brand={{ ...text, colors, font }} />
-      <form ref={form} onSubmit={saveChanges} noValidate>
+    <>
+      <div role="status">
+        {brand.approved && !changed && (
+          <p className="success">
+            <strong>Your brand is approved.</strong> Next,{" "}
+            <Link href={productsPage}>review your products</Link>.
+          </p>
+        )}
+      </div>
+      {!open && (
+        <section className="answer" aria-labelledby="brand-short">
+          <h2 id="brand-short">{brand.name}</h2>
+          <p><strong>{brand.tagline}</strong></p>
+          <p>{brand.description}</p>
+          <ul className="paints" aria-label="Your colors">
+            {colorNames.map(([key, label]) => <li key={key} style={{ background: brand.colors[key] }}><span className="hidden-label">{label}: {brand.colors[key]}</span></li>)}
+          </ul>
+          <div className="actions">
+            {!brand.approved && (
+              <button type="button" disabled={busy} onClick={() => void approve()}>{busy ? "Approving…" : "Approve this brand"}</button>
+            )}
+            <button type="button" className="quiet" onClick={() => setOpen(true)}>Change the details</button>
+          </div>
+          {!brand.approved && brand.earlier_approved && <p className="hint">This is not approved yet. Your earlier brand still is.</p>}
+        </section>
+      )}
+      {open && <form ref={form} onSubmit={saveChanges} noValidate>
         <section className="card">
           <h2>Name and words</h2>
           {words("name", "Store name", 80)}
@@ -186,7 +212,7 @@ export function BrandForm({ brand, productsPage, busy, onChange, save, approve }
           ))}
         </section>
 
-        <div className="finish end">
+        <div className="finish end stays">
           {changed ? (
             <>
               <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>
@@ -197,27 +223,10 @@ export function BrandForm({ brand, productsPage, busy, onChange, save, approve }
               </p>
             </>
           ) : (
-            !brand.approved && (
-              <>
-                <button type="button" disabled={busy} onClick={() => void approve()}>
-                  {busy ? "Approving…" : "Approve this brand"}
-                </button>
-                {brand.earlier_approved && (
-                  <p className="hint">This is not approved yet. Your earlier brand still is.</p>
-                )}
-              </>
-            )
+            <button type="button" className="quiet" onClick={() => setOpen(false)}>Close the details</button>
           )}
         </div>
-        <div role="status">
-          {brand.approved && !changed && (
-            <p className="success">
-              <strong>Your brand is approved.</strong> Next,{" "}
-              <Link href={productsPage}>review your products</Link>.
-            </p>
-          )}
-        </div>
-      </form>
-    </div>
+      </form>}
+    </>
   );
 }
