@@ -1283,3 +1283,24 @@ In place of 185 and 499, and one sentence for owners.
 | No. | English | Somali | Better words |
 |-----|---------|--------|--------------|
 | 1024 | Show {count} more pictures | Tus {count} sawir oo kale | |
+
+## An idea that waits for a plan
+
+| No. | English | Somali | Better words |
+|-----|---------|--------|--------------|
+| 1025 | Your idea is waiting | Fikraddaadu way sugaysaa | |
+| 1026 | Your idea can go on now | Fikraddaadu hadda way sii socon kartaa | |
+| 1027 | Your idea is saved. | Fikraddaada waa la keydiyay. | |
+| 1028 | Your idea and your photo are saved. | Fikraddaada iyo sawirkaaga waa la keydiyay. | |
+| 1029 | Your idea and your {count} photos are saved. | Fikraddaada iyo {count} sawir oo aad leedahay waa la keydiyay. | |
+| 1030 | Choose a plan, and the AI begins. | Dooro qorshe, markaas AI ayaa bilaabaysa. | |
+| 1031 | The AI can begin with your business plan. You check it before anything else is made. | AI waxay ku bilaabi kartaa qorshahaaga ganacsi. Adiga ayaa hubinaya ka hor inta aan wax kale la samayn. | |
+| 1032 | Create my business plan | Samee qorshahayga ganacsi | |
+| 1033 | {count} credits | {count} dhibcood | |
+| 1034 | Your plan is paid. If your idea or your store waits for it, go on with it here. The page also says until when your plan runs. | Qorshahaaga waa la bixiyay. Haddii fikraddaada ama dukaankaagu sugayo, halkan ka sii wad. Boggu wuxuu kaloo sheegayaa ilaa goorma qorshuhu socdo. | |
+| 1035 | Hosting and a web address included | Martigelinta iyo cinwaan internet way ku jiraan | |
+| 1036 | Your store is ready | Dukaankaagu waa diyaar | |
+| 1037 | “{name}” is finished and saved. | “{name}” waa dhammaystiran yahay, waana la keydiyay. | |
+| 1038 | Choose a plan, and you can put it online. | Dooro qorshe, markaas ayaad online gelin kartaa. | |
+| 1039 | You can put it online now. | Hadda ayaad online gelin kartaa. | |
+| 1040 | Go to my store | Tag dukaankayga | |
