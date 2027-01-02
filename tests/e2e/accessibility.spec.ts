@@ -3,7 +3,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { check, problems, watchPolicy } from "./check";
 import { press, reach, write } from "./keyboard";
-import { planned } from "./steps";
+import { branded, planned } from "./steps";
 import { newestLink } from "./letters";
 
 const BUILDING = 200_000;
@@ -39,7 +39,7 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await write(page, page.getByLabel("Email"), email);
   await write(page, page.getByLabel("Password"), "a long test password");
   await press(page, button("Create account"));
-  await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^I already sell/ })).toBeVisible();
   await check(page, "Your stores");
   await page.goto("/account");
   await press(page, button("Change password…"));
@@ -63,8 +63,6 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await expect(page.getByLabel("New password")).toBeVisible();
   await check(page, "New password");
   await page.goto("/workspaces");
-  await press(page, page.getByRole("button", { name: /^I have an idea/ }));
-  await expect(page.getByLabel("Describe your store idea")).toBeFocused();
   await check(page, "A new idea");
   await press(page, button("Create store"));
 
@@ -80,9 +78,15 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await press(page, button("Create my business plan"));
   await planned(page);
   await check(page, "Plan");
+  await press(page, button("Change the details"));
+  await check(page, "Plan: details");
+  await press(page, button("Close the details"));
   await press(page, button("Confirm this plan"));
-  await expect(page.getByRole("heading", { name: "Name and words" })).toBeVisible();
+  await branded(page);
   await check(page, "Brand");
+  await press(page, button("Change the details"));
+  await check(page, "Brand: details");
+  await press(page, button("Close the details"));
   await press(page, button("Approve this brand"));
   await press(page, page.getByRole("link", { name: "review your products" }));
 
@@ -196,7 +200,7 @@ test("the whole journey works with only a keyboard, and every page is accessible
   await page.goto(`${store}/orders`);
   await check(page, "Orders");
   await press(page, page.getByRole("link", { name: "Dashboard" }));
-  await expect(page.getByRole("heading", { name: /^You sold .* with 1 order\.$/ })).toBeVisible();
+  await expect(page.locator(".sums-big")).toContainText("1 order");
   await check(page, "Dashboard");
   await press(page, page.getByRole("button", { name: "Last 30 days" }));
   await expect(page.getByText("in the 30 days before")).toBeVisible();

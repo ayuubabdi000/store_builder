@@ -1,9 +1,6 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import { Chart } from "@/components/Chart";
 import { Notice } from "@/components/Notice";
-import { callApi, type ApiError, type Visitors } from "@/lib/api";
+import type { ApiError, Visitors } from "@/lib/api";
 import { said } from "@/lib/texts";
 
 const people = (count: number) => (count === 1 ? "1 person" : `${count} people`);
@@ -19,22 +16,7 @@ function advice({ visitors, looked, carts, orders }: Visitors): string {
 }
 
 /** How many people looked, and how far they went. */
-export function VisitorsCard({ path, days }: { path: string; days: 7 | 30 }) {
-  const [seen, setSeen] = useState<Visitors | null>(null);
-  const [error, setError] = useState<ApiError | null>(null);
-
-  useEffect(() => {
-    let left = false;
-    void callApi<Visitors>("GET", `${path}/visitors?days=${days}`).then((result) => {
-      if (left) return;
-      setError(result.ok ? null : result.error);
-      if (result.ok) setSeen(result.data);
-    });
-    return () => {
-      left = true;
-    };
-  }, [path, days]);
-
+export function VisitorsCard({ seen, error }: { seen: Visitors | null; error: ApiError | null }) {
   const steps = seen && ([
     ["Came to your store", seen.visitors],
     ["Opened a product", seen.looked],

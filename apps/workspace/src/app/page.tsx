@@ -10,7 +10,7 @@ export default async function HomePage() {
   const [prices, example] = await Promise.all([openPrices(), openExample()]);
   return (
     <>
-      <div className="glow hero">
+      <div className="hero">
         <TopBar user={null} prices={prices ? "Prices" : undefined} />
         <main>
           <Question signedIn={false} />

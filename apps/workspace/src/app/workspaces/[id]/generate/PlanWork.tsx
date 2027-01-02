@@ -51,6 +51,34 @@ export function PlanWork({ path, submitted, firstJob, firstPlan, photos }: Props
   const failure = failureOf(job, ["create_store"]);
   const example = job?.is_example || plan?.is_example;
 
+  const foot = (
+    <div className={!plan && !isUnfinished(job) ? "card" : "finish"}>
+      {isUnfinished(job) ? (
+        <button
+          type="button"
+          className="quiet"
+          disabled={busy}
+          onClick={() => act("POST", `/jobs/${job.id}/cancel`)}
+        >
+          Cancel this work
+        </button>
+      ) : submitted ? (
+        <button type="button" className={plan ? "quiet" : ""} disabled={busy} onClick={start}>
+          {plan ? "Make a new plan" : job ? "Try again" : "Create my business plan"}
+          <Price kind="create_store" />
+        </button>
+      ) : (
+        <p>
+          <Link href={`${path}/brief`}>Finish and submit your brief</Link> first.
+        </p>
+      )}
+      <p className="hint" role="status">
+        {job?.status === "cancelled" && "Cancelled. Nothing was lost."}
+        {plan && !isUnfinished(job) && submitted && "A new plan replaces this one."}
+      </p>
+    </div>
+  );
+
   return (
     <>
       {example && <ExampleNote />}
@@ -89,34 +117,11 @@ export function PlanWork({ path, submitted, firstJob, firstPlan, photos }: Props
           askForChange={(request) =>
             act("POST", "/brief/summary/change", { revision: plan.revision, request })
           }
-        />
+        >
+          {foot}
+        </PlanForm>
       )}
-
-      <div className={!plan && !isUnfinished(job) ? "card" : "finish"}>
-        {isUnfinished(job) ? (
-          <button
-            type="button"
-            className="quiet"
-            disabled={busy}
-            onClick={() => act("POST", `/jobs/${job.id}/cancel`)}
-          >
-            Cancel this work
-          </button>
-        ) : submitted ? (
-          <button type="button" className={plan ? "quiet" : ""} disabled={busy} onClick={start}>
-            {plan ? "Make a new plan" : job ? "Try again" : "Create my business plan"}
-            <Price kind="create_store" />
-          </button>
-        ) : (
-          <p>
-            <Link href={`${path}/brief`}>Finish and submit your brief</Link> first.
-          </p>
-        )}
-        <p className="hint" role="status">
-          {job?.status === "cancelled" && "Cancelled. Nothing was lost."}
-          {plan && !isUnfinished(job) && submitted && "A new plan replaces this one."}
-        </p>
-      </div>
+      {!showPlan && foot}
     </>
   );
 }

@@ -126,7 +126,6 @@ test("a second store asks for nothing that the first one knows", async ({ page }
   await expect(page.getByText("+252612345678, Asha Ali")).toBeVisible();
 
   await page.goto("/workspaces");
-  await page.getByRole("button", { name: /^I have an idea/ }).click();
   await page.getByLabel("Describe your store idea").fill("Handmade bags.");
   await page.getByRole("button", { name: "Create store" }).click();
   await expect(page).not.toHaveURL(/\/workspaces$/);

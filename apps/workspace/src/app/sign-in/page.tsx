@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AccountForm } from "@/components/AccountForm";
-import { AccountSide } from "@/components/AccountSide";
+import { PageTop } from "@/components/PageTop";
 import { thisLanguage } from "@/lib/here";
 import { findUser, loadIfPossible } from "@/lib/session";
 
@@ -13,7 +13,7 @@ export default async function SignInPage() {
   const options = await loadIfPossible<{ open: boolean }>("/auth/options");
   return (
     <main className="split" lang={language}>
-      <AccountSide language={language} languages={languages} />
+      <PageTop language={language} languages={languages} />
       <AccountForm mode="sign-in" language={language} open={options?.open} />
     </main>
   );

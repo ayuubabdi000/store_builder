@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AccountSide } from "@/components/AccountSide";
+import { PageTop } from "@/components/PageTop";
 import { thisLanguage } from "@/lib/here";
 import { findUser, loadIfPossible } from "@/lib/session";
 import { InvitationWork } from "./InvitationWork";
@@ -12,7 +12,7 @@ export default async function HelperPage() {
   const [user, options] = await Promise.all([findUser(), loadIfPossible<{ terms: string | null }>("/auth/options")]);
   return (
     <main className="split" lang={language}>
-      <AccountSide language={language} languages={languages} />
+      <PageTop language={language} languages={languages} />
       <InvitationWork language={language} email={user?.email ?? null} terms={options?.terms ?? null} />
     </main>
   );

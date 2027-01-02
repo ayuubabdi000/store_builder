@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { ApiError, BusinessPlan, Category } from "@/lib/api";
-import { minor, money } from "@/lib/money";
+import { Composer } from "@/components/Composer";
+import { minor, money, priced } from "@/lib/money";
 
 type Act = Promise<ApiError | null>;
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
   save: (body: unknown) => Act;
   confirm: () => Act;
   askForChange: (request: string) => Act;
+  children: ReactNode;
 };
 
 /** Numbers and lists are edited as text, and checked when the plan is saved. */
@@ -35,7 +37,7 @@ function toRow(category: Category, key: number): Row {
   };
 }
 
-export function PlanForm({ plan, photos, busy, brandPage, canAskForChange, save, confirm, askForChange }: Props) {
+export function PlanForm({ plan, photos, busy, brandPage, canAskForChange, save, confirm, askForChange, children }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const nextKey = useRef(plan.plan.categories.length);
   const [about, setAbout] = useState({
@@ -49,6 +51,7 @@ export function PlanForm({ plan, photos, busy, brandPage, canAskForChange, save,
     quantity_limit: plan.plan.quantity_limit?.toString() ?? "",
   });
   const [rows, setRows] = useState(() => plan.plan.categories.map(toRow));
+  const [open, setOpen] = useState(false); // every detail, to change it
   const [changed, setChanged] = useState(false);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [request, setRequest] = useState("");
@@ -163,7 +166,45 @@ export function PlanForm({ plan, photos, busy, brandPage, canAskForChange, save,
 
   return (
     <>
-      <form ref={form} className="plan-grid" onSubmit={saveChanges} noValidate>
+      <div role="status">
+        {plan.confirmed_at && !changed && (
+          <p className="success">
+            <strong>Your plan is confirmed.</strong> Next, <Link href={brandPage}>review your brand</Link>.
+            If you change the plan, confirm it again.
+          </p>
+        )}
+      </div>
+      {!open && (
+        <section className="answer" aria-labelledby="plan-short">
+          <h2 id="plan-short">Here is your plan</h2>
+          <p>{plan.identity.positioning}</p>
+          <dl className="kv">
+            {plan.identity.name && <div><dt>Name</dt><dd>{plan.identity.name}</dd></div>}
+            <div><dt>Customers</dt><dd>{plan.identity.customers}</dd></div>
+            <div><dt>They live in</dt><dd>{plan.commerce.delivery_area}</dd></div>
+            <div>
+              <dt>Products</dt>
+              <dd>
+                <ul>
+                  {plan.plan.categories.map((one) => (
+                    <li key={one.name}>
+                      {one.count} × {one.name}, {priced(one.price_low_minor, currency)} to {priced(one.price_high_minor, currency)}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          </dl>
+          {photos > 0 && <p>{photos === 1 ? "Your photo becomes your product." : `Your ${photos} photos become your products.`}</p>}
+          <div className="actions">
+            {!plan.confirmed_at && (
+              <button type="button" disabled={busy} onClick={() => void confirm()}>{busy ? "Confirming…" : "Confirm this plan"}</button>
+            )}
+            <button type="button" className="quiet" onClick={() => setOpen(true)}>Change the details</button>
+          </div>
+        </section>
+      )}
+      {open && <form ref={form} className="plan-grid" onSubmit={saveChanges} noValidate>
         <section className="card">
           <h2>Your business</h2>
           <p className="hint">The AI suggested this from your words. Change what is wrong. What you change stays, also in a new plan.</p>
@@ -255,51 +296,32 @@ export function PlanForm({ plan, photos, busy, brandPage, canAskForChange, save,
           </section>
         )}
 
-        <div className="finish end">
+        <div className="finish end stays">
           {changed ? (
             <>
               <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>
               <p className="hint">Save your changes before you confirm.</p>
             </>
-          ) : plan.confirmed_at ? null : (
-            <button type="button" disabled={busy} onClick={() => void confirm()}>
-              {busy ? "Confirming…" : "Confirm this plan"}
-            </button>
+          ) : (
+            <button type="button" className="quiet" onClick={() => setOpen(false)}>Close the details</button>
           )}
         </div>
-      </form>
-      <div role="status">
-        {plan.confirmed_at && !changed && (
-          <p className="success">
-            <strong>Your plan is confirmed.</strong> Next, <Link href={brandPage}>review your brand</Link>.
-            If you change the plan, confirm it again.
-          </p>
-        )}
-      </div>
-      {canAskForChange && !changed && (
-        <form
-          className="card"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void askForChange(request);
-          }}
-        >
-          <div className="field">
-            <label htmlFor="change">Or ask for a different plan</label>
-            <p id="change-hint" className="hint">For example: fewer products, and lower prices.</p>
-            <textarea
-              id="change"
-              rows={2}
-              maxLength={500}
-              aria-describedby="change-hint"
-              value={request}
-              onChange={(event) => setRequest(event.target.value)}
-            />
-          </div>
-          <button type="submit" className="quiet" disabled={busy || request.trim().length < 3}>
-            Ask for this change
-          </button>
-        </form>
+      </form>}
+      {!open && children}
+      {canAskForChange && !open && (
+        <Composer
+          id="change"
+          label="Or ask for a different plan"
+          placeholder="Or say what should be different"
+          hint="For example: fewer products, and lower prices."
+          button="Ask for this change"
+          max={500}
+          value={request}
+          change={setRequest}
+          send={() => void askForChange(request)}
+          busy={busy}
+          closed={request.trim().length < 3}
+        />
       )}
     </>
   );

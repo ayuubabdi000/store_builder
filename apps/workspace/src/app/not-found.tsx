@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { ColoredSide } from "@/components/ColoredSide";
+import { PageTop } from "@/components/PageTop";
 import { findUser } from "@/lib/session";
 
 export default async function NotFoundPage() {
   const user = await findUser().catch(() => null);
   return (
     <main className="split">
-      <ColoredSide />
+      <PageTop />
       <div className="account">
         <h1>We could not find that page</h1>
         <p>The address may have a mistake in it, or the page is not there any more. Nothing of yours is lost.</p>

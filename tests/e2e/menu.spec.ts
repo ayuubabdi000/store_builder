@@ -3,7 +3,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { enterAsOperator } from "./operator";
-import { confirmPlan } from "./steps";
+import { branded, confirmPlan, openDetails } from "./steps";
 
 const NAMES = ["Brief", "Plan", "Brand", "Products", "Pictures", "Your store", "Change the look", "Publish"];
 const menu = (page: Page) => page.getByRole("navigation", { name: "Steps" });
@@ -24,6 +24,7 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
 
   // It changes without loading the page again.
   await page.evaluate(() => Object.assign(window, { same: true }));
+  await openDetails(page);
   await page.getByLabel("Store name").fill("Bee & Co");
   await page.getByRole("button", { name: "Save changes" }).click();
   await page.getByRole("button", { name: "Approve this brand" }).click();
@@ -51,8 +52,11 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
   await page.goto(publish.replace(/deploy$/, "orders"));
   await expect(page.getByText("There are no orders yet.")).toBeVisible();
   await expect(menu(page)).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link")).toHaveText([/^Dashboard/, /^Orders/, /^Customers/, /^Stock/, /^Discounts/, /^Receipts/, /^Reviews/, /^Helpers/, /^Payment and delivery/]);
-  await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Dashboard" }).click();
+  const admin = page.getByRole("navigation", { name: "Admin" });
+  await expect(admin.getByRole("link")).toHaveText([/^Dashboard/, /^Orders/, /^Customers/, /^Stock/]);
+  await admin.getByText("More", { exact: true }).click();
+  await expect(admin.getByRole("link")).toHaveText([/^Dashboard/, /^Orders/, /^Customers/, /^Stock/, /^Discounts/, /^Receipts/, /^Reviews/, /^Helpers/, /^Your emails/, /^Payment and delivery/]);
+  await admin.getByRole("link", { name: "Dashboard" }).click();
   await expect(page.getByRole("heading", { name: "Publish your store first" })).toBeVisible();
   await expect(page.getByRole("banner").getByText(/^Step/)).toHaveCount(0);
   await page.getByRole("link", { name: "Edit your store" }).click();
@@ -61,9 +65,8 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
   // Another store, and back.
   const stores = page.getByRole("navigation", { name: "Stores" });
   await stores.getByRole("link", { name: "All stores" }).click();
-  await expect(page.getByRole("heading", { name: "Do you already sell?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What should we open next?" })).toBeVisible();
   await expect(menu(page)).toHaveCount(0);
-  await page.getByRole("button", { name: /^I have an idea/ }).click();
   await page.getByRole("button", { name: "Create store" }).click();
   await expect(page.getByRole("banner").getByText("New store")).toBeVisible();
   await expect(step(page, "Brief")).toHaveAccessibleName("Brief waiting for you");
@@ -109,7 +112,7 @@ test("the menu shows every step, leads everywhere, and follows the work", async 
   await page.setViewportSize({ width: 1440, height: 800 });
   await page.route("**/steps", (route) => route.abort());
   await step(page, "Brand").click();
-  await expect(page.getByRole("heading", { name: "Name and words" })).toBeVisible();
+  await branded(page);
   await expect(menu(page).getByText("done")).toHaveCount(0);
   await expect(menu(page).getByRole("link")).toHaveCount(8);
 
@@ -157,7 +160,7 @@ test("light or dark follows the device until somebody chooses, and the choice st
   const plain = await still.newPage();
   await plain.goto("/");
   await expect(plain.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "light dark");
-  await expect(plain.locator("body")).toHaveCSS("background-color", "rgb(11, 14, 19)");
+  await expect(plain.locator("body")).toHaveCSS("background-color", "rgb(33, 30, 27)");
 
   const { context, page } = await open("dark");
   await page.goto("/");
@@ -180,7 +183,7 @@ test("light or dark follows the device until somebody chooses, and the choice st
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^I already sell/ })).toBeVisible();
   expect(await isDark(page)).toBe(true);
   await page.setViewportSize({ width: 360, height: 700 });
   await page.getByRole("button", { name: "Menu" }).click();
@@ -234,7 +237,7 @@ test("an owner is told when a part of Upstoro does not answer", async ({ page })
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^I already sell/ })).toBeVisible();
   const note = page.locator(".service-note");
   await expect(note).toHaveCount(0);
   await page.route("**/api/v1/notes", (route) => route.fulfill({ json: { trouble: ["text", "mail", "unknown"] } }));
@@ -254,6 +257,6 @@ test("an owner is told when a part of Upstoro does not answer", async ({ page })
   }
   await page.unroute("**/api/v1/notes");
   await page.reload();
-  await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^I already sell/ })).toBeVisible();
   await expect(note).toHaveCount(0);
 });

@@ -132,7 +132,7 @@ export function Frame({ user, stores, store, language, title, children }: Props)
           <button type="button" className="quiet menu-button" aria-haspopup="dialog" onClick={() => phone.current?.showModal()}>
             <Icon name="menu" /> Menu
           </button>
-          {open && <span className="tag open-store">{name}</span>}
+          {open && <span className="open-store">{name}</span>}
           <strong>{(admin ?? step)?.name ?? title ?? "Your stores"}</strong>
           {at >= 0 && !helps && !runs && !admin && <span className="hint">Step {at + 1} of {steps.length}</span>}
         </header>

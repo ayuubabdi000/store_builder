@@ -17,7 +17,7 @@ export default async function ImagesPage({ params }: { params: Promise<{ id: str
     load<Catalog>(`${path}/products`),
   ]);
   return (
-    <main className="page products-page">
+    <main className="page products-page wide">
       <h1>Pictures</h1>
       <p className="lead">
         Add your own photos, or let the AI make pictures. A made picture stays a draft that nobody

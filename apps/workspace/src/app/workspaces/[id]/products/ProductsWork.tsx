@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import { Composer } from "@/components/Composer";
 import { ExampleNote } from "@/components/ExampleNote";
 import { LossQuestion } from "@/components/LossQuestion";
 import { Notice } from "@/components/Notice";
 import { Price, useCreditsOn, usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
+import { firstGoods } from "@/components/ShopSketch";
+import { useSide } from "@/components/StoreSide";
 import { failureOf, isUnfinished, type Catalog, type Job, type Loss, type Product, type Sourcing } from "@/lib/api";
 import { useStoreWork } from "@/lib/useStoreWork";
 import { ProductCard } from "./ProductCard";
@@ -36,6 +39,7 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog, sourcing, ph
   const [request, setRequest] = useState("");
   const [losses, setLosses] = useState<Loss[] | null>(null); // to read before approving
   const { products } = catalog;
+  useSide({ goods: firstGoods(products) });
   const looking = products.some((product) => product.costs?.looking);
   useEffect(() => {
     if (!looking) return;
@@ -76,8 +80,7 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog, sourcing, ph
     setLosses(failed?.losses ?? null);
   }
 
-  async function suggest(event?: FormEvent) {
-    event?.preventDefault();
+  async function suggest() {
     const failed = await act("POST", "/jobs", { kind: "create_products", request: request.trim() }, price("create_products"));
     if (!failed) setRequest("");
   }
@@ -176,13 +179,6 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog, sourcing, ph
                 </p>
               )}
             </div>
-            {!helps && <Link className="pill light" href={`${path}/products/search`}>Find more products</Link>}
-            <Link className="pill light" href={`${path}/products/table`}>Bring in a table</Link>
-            <Link className="pill light" href={`${path}/images`}>Add your photos</Link>
-            <Link className="pill light" href={`${path}/own/products`}>New products from photos</Link>
-            <button type="button" className="quiet" disabled={busy} onClick={() => setEditing("new")}>
-              Add a product
-            </button>
             {!catalog.approved && (
               <button
                 type="button"
@@ -193,6 +189,18 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog, sourcing, ph
                 {busy ? "One moment…" : `Approve ${count(catalog.waiting)}`}
               </button>
             )}
+            <button type="button" className="quiet" disabled={busy} onClick={() => setEditing("new")}>
+              Add a product
+            </button>
+            <details className="ways">
+              <summary>More ways to add</summary>
+              <div className="actions">
+                {!helps && <Link className="pill light" href={`${path}/products/search`}>Find more products</Link>}
+                <Link className="pill light" href={`${path}/products/table`}>Bring in a table</Link>
+                <Link className="pill light" href={`${path}/own/products`}>New products from photos</Link>
+                <Link className="pill light" href={`${path}/images`}>Add your photos</Link>
+              </div>
+            </details>
           </div>
           {losses && !catalog.approved && <LossQuestion losses={losses} busy={busy} agree={approve} back={() => setLosses(null)} />}
           {sourcing && <SourcingForm path={path} currency={catalog.currency} first={sourcing} refresh={refresh} />}
@@ -264,28 +272,19 @@ export function ProductsWork({ path, helps, firstJob, firstCatalog, sourcing, ph
       )}
 
       {!helps && catalog.plan_confirmed && products.length > 0 && !unfinished && (
-        <form className="card suggest" onSubmit={suggest}>
-          <div className="field">
-            <label htmlFor="request">Suggest other products</label>
-            <p id="request-hint" className="hint">
-              Say what should be different, or leave this empty. Suggestions that you have not
-              approved are replaced. Approved products stay until you approve the new ones.
-            </p>
-            <textarea
-              id="request"
-              rows={2}
-              maxLength={500}
-              placeholder="Smaller gifts, in natural colors…"
-              aria-describedby="request-hint"
-              value={request}
-              onChange={(event) => setRequest(event.target.value)}
-            />
-          </div>
-          <button type="submit" className="quiet" disabled={busy}>
-            Suggest other products
-            <Price kind="create_products" />
-          </button>
-        </form>
+        <Composer
+          id="request"
+          label="Suggest other products"
+          placeholder="Smaller gifts, in natural colors…"
+          hint="New suggestions replace those that you have not approved."
+          button="Suggest other products"
+          kind="create_products"
+          max={500}
+          value={request}
+          change={setRequest}
+          send={() => void suggest()}
+          busy={busy}
+        />
       )}
     </>
   );

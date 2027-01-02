@@ -27,7 +27,7 @@ export default async function WorkspacesPage() {
   // Whoever has stores already comes for them, and not for another one.
   const Mine = stores.length === 0 ? "h2" : "h1";
   const another = (
-    <div className="glow hero compact" id="new">
+    <div className="hero compact" id="new">
       <main>
         <Question signedIn hasStores={stores.length > 0} />
       </main>

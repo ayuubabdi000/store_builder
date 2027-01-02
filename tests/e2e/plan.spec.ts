@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { planned, openStep, submitBrief } from "./steps";
+import { branded, openDetails, openStep, planned, submitBrief } from "./steps";
 
 test("a brief becomes a plan that the owner corrects and confirms", async ({ page }) => {
   await submitBrief(page);
   await page.getByRole("button", { name: "Create my business plan" }).click();
   await planned(page);
   await expect(page.getByText("Example only.")).toBeVisible();
+  await openDetails(page);
   await expect(page.getByText("Changed by you")).toHaveCount(0);
 
   const count = page.getByLabel("How many products").first();
@@ -17,12 +18,15 @@ test("a brief becomes a plan that the owner corrects and confirms", async ({ pag
   await page.getByLabel("Lowest price").first().fill("7.5");
   await page.getByLabel("Customers", { exact: true }).fill("Students");
   await page.getByRole("button", { name: "Save changes" }).click();
+  await openDetails(page); // saving closes them
   await expect(page.getByText("Changed by you")).toHaveCount(2);
+  await page.getByRole("button", { name: "Close the details" }).click();
   await page.getByRole("button", { name: "Confirm this plan" }).click();
 
   // Confirming goes on to the brand. The plan can still be opened.
-  await expect(page.getByRole("heading", { name: "Name and words" })).toBeVisible();
+  await branded(page);
   await openStep(page, "Plan");
+  await openDetails(page);
   await expect(count).toHaveValue("5");
   await expect(page.getByLabel("Lowest price").first()).toHaveValue("7.50");
   await expect(page.getByText("Your plan is confirmed.")).toBeVisible();
@@ -59,6 +63,7 @@ test("the plan fits narrow and wide screens", async ({ page }) => {
   await submitBrief(page);
   await page.getByRole("button", { name: "Create my business plan" }).click();
   await planned(page);
+  await openDetails(page);
   for (const width of [360, 768, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     const extra = await page.evaluate(

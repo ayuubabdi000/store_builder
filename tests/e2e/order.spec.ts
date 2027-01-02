@@ -121,9 +121,11 @@ test("a shopper places a test order, which only that store's owner sees", async 
   // The owner runs the store in its admin.
   await page.goto(`${store}/deploy`);
   await page.getByRole("link", { name: /^Run your store.*3 to do$/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Bee & Co" })).toBeVisible();
   const whole = 3 * 50 + 2 * 50; // three candles for one shopper, and one each for two
-  const sold = Number((await page.getByRole("heading", { name: /^You sold/ }).textContent())!.match(/\$([\d.]+) with 3 orders\./)![1]);
+  await expect(page.getByRole("main").getByText("Online", { exact: true })).toBeVisible();
+  await expect(page.locator(".sums-big")).toContainText("3 orders");
+  const sold = Number((await page.locator(".sums-big").getByRole("listitem").filter({ hasText: "sold" }).textContent())!.match(/\$([\d.]+) sold/)![1]);
   expect(sold).toBeGreaterThan(whole); // and the first shopper's second product
   const table = page.getByRole("table", { name: "Sales in the last 7 days" });
   await expect(table.getByRole("row")).toHaveCount(8);
@@ -136,7 +138,7 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await expect(page.getByRole("table", { name: "Sales in the last 30 days" }).getByRole("row")).toHaveCount(31);
   await fits(page);
   await page.setViewportSize({ width: 360, height: 800 });
-  // Every bar is inside the colored box, also the last one.
+  // Every bar is inside its box, also the last one.
   const cut = () =>
     page.locator(".week").evaluate((box) => {
       const { left, right } = box.getBoundingClientRect();
@@ -351,6 +353,6 @@ test("a shopper places a test order, which only that store's owner sees", async 
   await other.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
   await other.getByLabel("Password").fill("a long test password");
   await other.getByRole("button", { name: "Create account" }).click();
-  await expect(other.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
+  await expect(other.getByRole("button", { name: /^I already sell/ })).toBeVisible();
   for (const path of ["orders", "orders/1", "customers", "customers/2", "stock", "overview"]) expect((await other.goto(`${store}/${path}`))!.status()).toBe(404);
 });

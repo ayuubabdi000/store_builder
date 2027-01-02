@@ -7,7 +7,7 @@ async function register(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^I already sell/ })).toBeVisible();
 }
 
 test("the operator helps, limits, and blocks, and nobody else finds the overview", async ({ page, browser }) => {
@@ -17,7 +17,6 @@ test("the operator helps, limits, and blocks, and nobody else finds the overview
   const amina = await (await browser.newContext({ baseURL: "http://localhost:3100" })).newPage();
   amina.setDefaultTimeout(15_000);
   await register(amina, email);
-  await amina.getByRole("button", { name: /^I have an idea/ }).click();
   await amina.getByRole("button", { name: "Create store" }).click();
   await amina.getByLabel("What is your business?").fill("A very private idea.");
   await expect(amina.getByText("All changes saved")).toBeVisible();
@@ -37,13 +36,13 @@ test("the operator helps, limits, and blocks, and nobody else finds the overview
   await page.getByLabel("Password").fill("a long test password");
   await page.getByRole("button", { name: "Create account" }).click();
   const refused = page.getByText("You need an invitation to make an account.").first();
-  await expect(page.getByRole("button", { name: /^I have an idea/ }).or(refused)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^I already sell/ }).or(refused)).toBeVisible();
   if (await refused.isVisible()) {
     await page.goto("/sign-in");
     await page.getByLabel("Email").fill(OPERATOR.email);
     await page.getByLabel("Password").fill("a long test password");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("button", { name: /^I have an idea/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^I already sell/ })).toBeVisible();
   }
   await page.goto("/operator");
   await page.getByLabel("Code from your authenticator app").fill("000000");
@@ -98,7 +97,6 @@ test("the operator helps, limits, and blocks, and nobody else finds the overview
   await amina.goto("/workspaces");
   await expect(amina.getByRole("heading", { name: "Your account is blocked" })).toBeVisible();
   await expect(amina.getByText("The reason: Only a test.")).toBeVisible();
-  await amina.getByRole("button", { name: /^I have an idea/ }).click();
   await amina.getByRole("button", { name: "Create store" }).click();
   await expect(amina.getByText("Your account is blocked. The reason")).toBeVisible();
   await page.getByRole("button", { name: "Lift the block" }).click();

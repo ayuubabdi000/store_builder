@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { Brief, BusinessPlan, Job, PhotoDrafts } from "@/lib/api";
+import { Talk } from "@/components/Talk";
 import { load, loadIfPossible, requireUser } from "@/lib/session";
 import { PlanWork } from "./PlanWork";
 
@@ -15,7 +16,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
     loadIfPossible<PhotoDrafts>(`${path}/photo-drafts`),
   ]);
   return (
-    <main className="page narrow plan-page">
+    <Talk path={path} step="plan">
       <h1>Plan</h1>
       <p className="lead">
         Your business plan says who you sell to and which kinds of products to find. Nothing
@@ -28,6 +29,6 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
         firstPlan={plan}
         photos={photos?.drafts.length ?? 0}
       />
-    </main>
+    </Talk>
   );
 }

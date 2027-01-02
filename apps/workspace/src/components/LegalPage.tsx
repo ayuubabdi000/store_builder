@@ -1,5 +1,4 @@
-import { ColoredSide } from "@/components/ColoredSide";
-import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { PageTop } from "@/components/PageTop";
 import { thisLanguage } from "@/lib/here";
 import { dayIn, fill } from "@/lib/language";
 import { legalState, readOperator } from "@/lib/legal";
@@ -15,7 +14,7 @@ export async function LegalPage({ texts }: { texts: Record<"en" | "so", LegalTex
   const operator = readOperator(process.env) ?? UNKNOWN;
   return (
     <div className="legal" lang={language}>
-      <ColoredSide more={<LanguageSwitch language={language} languages={languages} />} />
+      <PageTop language={language} languages={languages} />
       <main className="page slim">
         <h1>{text.title}</h1>
         {state === "waiting" ? (

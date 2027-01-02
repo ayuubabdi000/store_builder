@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Chart } from "@/components/Chart";
+import { Icon, type IconName } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { When } from "@/components/When";
-import { callApi, type ApiError, type Overview } from "@/lib/api";
+import { callApi, type ApiError, type Overview, type Visitors } from "@/lib/api";
 import { priced } from "@/lib/money";
 import { said } from "@/lib/texts";
 import { PlaceTag } from "../orders/OrderCard";
@@ -24,11 +25,25 @@ function brief(minor: number, currency: string) {
   return parts.filter((part) => part.type !== "literal" && (part.type !== "currency" || part.value.length === 1)).map((part) => part.value).join("");
 }
 
-/** `real`: shoppers can really pay. The children say what is missing for that. */
-export function OverviewWork({ path, real, children }: { path: string; real: boolean; children?: ReactNode }) {
+/** `real`: shoppers can really pay. */
+export function OverviewWork({ path, real }: { path: string; real: boolean }) {
   const [days, setDays] = useState<Period>(7);
   const [seen, setSeen] = useState<Overview | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
+  const [visitors, setVisitors] = useState<Visitors | null>(null);
+  const [unseen, setUnseen] = useState<ApiError | null>(null); // why there are no visitors to show
+
+  useEffect(() => {
+    let left = false;
+    void callApi<Visitors>("GET", `${path}/visitors?days=${days}`).then((result) => {
+      if (left) return;
+      setUnseen(result.ok ? null : result.error);
+      if (result.ok) setVisitors(result.data);
+    });
+    return () => {
+      left = true;
+    };
+  }, [path, days]);
 
   // Only the browser knows when a day begins for this person.
   useEffect(() => {
@@ -49,9 +64,10 @@ export function OverviewWork({ path, real, children }: { path: string; real: boo
 
   return (
     <>
-      <div className="title-row">
-        <h1>Dashboard</h1>
-        {seen && (seen.published || seen.latest.length > 0) && (
+      {error && <Notice error={error} />}
+      {seen && (seen.published || seen.latest.length > 0) && (
+        <div className="sums-row">
+          {seen.latest.length > 0 && <Sums seen={seen} visitors={visitors} />}
           <div className="choices" role="group" aria-label="Days">
             {([7, 30] as const).map((one) => (
               <button key={one} type="button" className="choice" aria-pressed={days === one} onClick={() => setDays(one)}>
@@ -59,10 +75,8 @@ export function OverviewWork({ path, real, children }: { path: string; real: boo
               </button>
             ))}
           </div>
-        )}
-      </div>
-      {error && <Notice error={error} />}
-      {children}
+        </div>
+      )}
       {seen === null ? (
         !error && <p role="status">One moment…</p>
       ) : seen.latest.length === 0 ? (
@@ -70,8 +84,22 @@ export function OverviewWork({ path, real, children }: { path: string; real: boo
       ) : (
         <Numbers path={path} seen={seen} />
       )}
-      <VisitorsCard path={path} days={days} />
+      <VisitorsCard seen={visitors} error={unseen} />
     </>
+  );
+}
+
+/** The three numbers that an owner looks for first. */
+function Sums({ seen, visitors }: { seen: Overview; visitors: Visitors | null }) {
+  const sums: [value: string | number, name: string][] = [
+    [priced(seen.sales.now, seen.currency ?? "USD"), "sold"],
+    [seen.orders.now, seen.orders.now === 1 ? "order" : "orders"],
+    ...(visitors ? [[visitors.visitors, visitors.visitors === 1 ? "visitor" : "visitors"] as [number, string]] : []),
+  ];
+  return (
+    <ul className="sums-big">
+      {sums.map(([value, name]) => <li key={name}><strong>{value}</strong> {name}</li>)}
+    </ul>
   );
 }
 
@@ -105,75 +133,59 @@ function Numbers({ path, seen }: { path: string; seen: Overview }) {
   const { waiting } = attention;
   const slow = waiting?.slow_requests ?? 0;
   const help = {
+    icon: "help" as const,
     count: waiting?.requests ?? 0, to: "orders?step=requests", act: "Answer",
     what: some(waiting?.requests ?? 0, "request for help", "requests for help") + (slow ? `, ${slow} for more than 3 days` : ""),
   };
-  const needs = [
+  const all: { icon: IconName; count: number; to: string; what: string; act: string }[] = [
     ...(slow ? [help] : []), // somebody has waited too long, so it comes first
-    { count: waiting?.to_check ?? 0, to: "orders?step=to_check", what: some(waiting?.to_check ?? 0, "payment to check", "payments to check") + (waiting?.late ? `, ${waiting.late} for a long time` : ""), act: "Compare it" },
-    { count: waiting?.to_deliver ?? 0, to: "orders?step=to_deliver", what: some(waiting?.to_deliver ?? 0, "order to deliver", "orders to deliver"), act: "Look at it" },
-    { count: waiting?.to_return ?? 0, to: "orders?step=to_return", what: `Money to return for ${some(waiting?.to_return ?? 0, "order", "orders")}`, act: "Send it back" },
+    { count: waiting?.to_check ?? 0, icon: "payment", to: "orders?step=to_check", what: some(waiting?.to_check ?? 0, "payment to check", "payments to check") + (waiting?.late ? `, ${waiting.late} for a long time` : ""), act: "Compare it" },
+    { count: waiting?.to_deliver ?? 0, icon: "products", to: "orders?step=to_deliver", what: some(waiting?.to_deliver ?? 0, "order to deliver", "orders to deliver"), act: "Look at it" },
+    { count: waiting?.to_return ?? 0, icon: "payment", to: "orders?step=to_return", what: `Money to return for ${some(waiting?.to_return ?? 0, "order", "orders")}`, act: "Send it back" },
     ...(slow ? [] : [help]),
-    { count: attention.new_orders, to: "orders?state=new", what: some(attention.new_orders, "new order", "new orders"), act: attention.new_orders === 1 ? "Work on it" : "Work on them" },
-    { count: attention.sold_out, to: "stock", what: some(attention.sold_out, "product is sold out", "products are sold out"), act: "Look at the stock" },
-    { count: attention.almost_sold_out, to: "stock", what: some(attention.almost_sold_out, "product is almost sold out", "products are almost sold out"), act: "Look at the stock" },
-  ].filter((one) => one.count > 0);
+    { count: attention.new_orders, icon: "orders", to: "orders?state=new", what: some(attention.new_orders, "new order", "new orders"), act: attention.new_orders === 1 ? "Work on it" : "Work on them" },
+    { count: attention.sold_out, icon: "stock", to: "stock", what: some(attention.sold_out, "product is sold out", "products are sold out"), act: "Look at the stock" },
+    { count: attention.almost_sold_out, icon: "stock", to: "stock", what: some(attention.almost_sold_out, "product is almost sold out", "products are almost sold out"), act: "Look at the stock" },
+  ];
+  const needs = all.filter((one) => one.count > 0);
   return (
     <>
-      <section className="week" aria-labelledby="sales">
-        <div role="status">
-          <h2 id="sales">
-            {seen.orders.now === 0 ? `No sales in the last ${days} days.` : `You sold ${money(sales.now)} with ${orders(seen.orders.now)}.`}
-          </h2>
-          <p>{compared} {seen.tests ? "All of it is a test: nobody paid." : "Only paid orders count."}</p>
-        </div>
-        {seen.orders.now > 0 && <Chart
-          title={`Sales in the last ${days} days`}
-          columns={["Day", "Sales", "Orders"]}
-          bars={list.map((one, index) => ({
-            name: said(one.day, { month: "long", day: "numeric" }),
-            short:
-              index === list.length - 1 ? "Today"
-              : days === 7 ? said(one.day, { weekday: "short" })
-              : index % 7 === 1 ? said(one.day, { month: "short", day: "numeric" })
-              : "",
-            value: one.sales,
-            label: brief(one.sales, seen.currency ?? "USD"),
-            words: money(one.sales),
-            more: orders(one.orders),
-          }))}
-        />}
+      <section className="needs-you" aria-labelledby="needs">
+        <h2 id="needs">What needs you</h2>
+        {needs.length === 0 ? (
+          <p>Nothing. Everything is done.</p>
+        ) : (
+          <ul className="needs">
+            {needs.map(({ icon, to, what, act }) => (
+              <li key={what}><Link href={`${path}/${to}`}><Icon name={icon} /><span>{what}</span><span className="act">{act}</span><Icon name="next" /></Link></li>
+            ))}
+          </ul>
+        )}
       </section>
       <div className="two">
-        <section className="card" aria-labelledby="needs">
-          <h2 id="needs">What needs you</h2>
-          {needs.length === 0 ? (
-            <p>Nothing. Everything is done.</p>
-          ) : (
-            <ul className="needs">
-              {needs.map(({ to, what, act }) => (
-                <li key={what}><Link href={`${path}/${to}`}><span>{what}</span><span>{act}</span></Link></li>
-              ))}
-            </ul>
-          )}
+        <section className="card whole week" aria-labelledby="sales">
+          <div role="status">
+            <h2 id="sales">{seen.orders.now === 0 ? `No sales in the last ${days} days` : `Sales in the last ${days} days`}</h2>
+            <p>{compared} {seen.tests ? "All of it is a test: nobody paid." : "Only paid orders count."}</p>
+          </div>
+          {seen.orders.now > 0 && <Chart
+            title={`Sales in the last ${days} days`}
+            columns={["Day", "Sales", "Orders"]}
+            bars={list.map((one, index) => ({
+              name: said(one.day, { month: "long", day: "numeric" }),
+              short:
+                index === list.length - 1 ? "Today"
+                : days === 7 ? said(one.day, { weekday: "short" })
+                : index % 7 === 1 ? said(one.day, { month: "short", day: "numeric" })
+                : "",
+              value: one.sales,
+              label: brief(one.sales, seen.currency ?? "USD"),
+              words: money(one.sales),
+              more: orders(one.orders),
+            }))}
+          />}
         </section>
-        <section className="card" aria-labelledby="best">
-          <h2 id="best">Best sellers</h2>
-          {best.length === 0 ? (
-            <p>Nothing was sold in the last {days} days.</p>
-          ) : (
-            <ol className="best">
-              {best.map((one) => (
-                <li key={one.product_id}>
-                  <strong>{one.name}</strong>
-                  <span>{one.pieces} sold</span>
-                  <span className="track" aria-hidden="true"><i style={{ width: `${(one.pieces / best[0]!.pieces) * 100}%` }} /></span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-        <section className="card whole" aria-labelledby="latest">
+        <section className="card" aria-labelledby="latest">
           <h2 id="latest">Latest orders</h2>
           <table className="bill">
             <thead>
@@ -192,6 +204,22 @@ function Numbers({ path, seen }: { path: string; seen: Overview }) {
               ))}
             </tbody>
           </table>
+        </section>
+        <section className="card" aria-labelledby="best">
+          <h2 id="best">Best sellers</h2>
+          {best.length === 0 ? (
+            <p>Nothing was sold in the last {days} days.</p>
+          ) : (
+            <ol className="best">
+              {best.map((one) => (
+                <li key={one.product_id}>
+                  <strong>{one.name}</strong>
+                  <span>{one.pieces} sold</span>
+                  <span className="track" aria-hidden="true"><i style={{ width: `${(one.pieces / best[0]!.pieces) * 100}%` }} /></span>
+                </li>
+              ))}
+            </ol>
+          )}
         </section>
       </div>
     </>

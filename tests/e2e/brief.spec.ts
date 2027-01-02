@@ -15,7 +15,6 @@ async function register(page: Page) {
 async function openNewBrief(page: Page) {
   await page.goto("/register");
   await register(page);
-  await page.getByRole("button", { name: /^I have an idea/ }).click();
   await page.getByRole("button", { name: "Create store" }).click();
   await expect(page.getByRole("banner").getByText("New store")).toBeVisible(); // until its brand has a name
 }
@@ -43,9 +42,11 @@ test("one text is enough, and the idea is kept", async ({ page }) => {
 
   await page.getByLabel("What is your business?").fill(answers["What is your business?"]);
   await start.click();
-  await expect(page.getByRole("heading", { name: "Products to find" })).toBeVisible();
+  await planned(page);
+  await openDetails(page);
   await expect(page.getByLabel("Market")).toHaveValue("Somalia");
   await expect(page.getByLabel("Name of your store")).toHaveValue("Example Store");
+  await page.getByRole("button", { name: "Close the details" }).click();
   await page.getByRole("button", { name: "Cancel this work" }).click();
   await expect(page.getByText("Cancelled. Nothing was lost.")).toBeVisible();
 
@@ -118,9 +119,10 @@ test("an idea typed on the first page follows the person into their brief", asyn
   const idea = "A calm little shop for handmade ceramics.";
   await page.goto("/");
   // One input with one border, also while somebody writes in it.
-  await page.getByRole("button", { name: /^I have an idea/ }).click();
   const box = page.getByLabel("Describe your store idea");
+  await page.getByRole("button", { name: "Handmade bags for women" }).click();
   await expect(box).toBeFocused();
+  await expect(box).toHaveValue("Handmade bags for women");
   await box.fill(idea);
   await expect(page.locator(".chat-box :is(input, textarea)")).toHaveCount(1);
   await expect(box).toHaveCSS("border-top-width", "0px");
@@ -137,7 +139,6 @@ test("an idea typed on the first page follows the person into their brief", asyn
   await expect(page.getByLabel("What is your business?")).toHaveValue(idea);
 
   await page.getByRole("link", { name: "All stores" }).click();
-  await page.getByRole("button", { name: /^I have an idea/ }).click();
   await expect(page.getByLabel("Describe your store idea")).toHaveValue("");
 });
 

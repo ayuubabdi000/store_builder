@@ -55,7 +55,7 @@ export function PublishCard({ path, name, version, online, publishing, problem }
         <p>This copy of Upstoro only practices publishing, so <strong className="address">{online.url}</strong> does not open.</p>
       ) : (
         <>
-          <p>{newest ? "Everybody can open it. This is your link:" : "Press “Publish” to show everybody what you see below. Your link stays the same:"}</p>
+          <p>{newest ? "Everybody can open it. This is your link:" : "Press “Publish” to show everybody the version that you see here. Your link stays the same:"}</p>
           <StoreLink url={online.url} name={name} />
         </>
       )}

@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
+import { Composer } from "@/components/Composer";
 import { Notice } from "@/components/Notice";
-import { Price, usePrice } from "@/components/Prices";
+import { usePrice } from "@/components/Prices";
 import { Progress } from "@/components/Progress";
+import { useSide } from "@/components/StoreSide";
 import { failureOf, isUnfinished, type Job, type StoreChange } from "@/lib/api";
 import { day } from "@/lib/texts";
 import { useStoreWork } from "@/lib/useStoreWork";
 import { Questions } from "../generate/Questions";
-import { StorePreview } from "../preview/StorePreview";
 
 type Props = {
   path: string;
@@ -19,6 +20,7 @@ type Props = {
 };
 
 const KIND = "edit_store";
+const SHOWN = 4;
 const OWN_DESIGN = "Give my store a look of its own that fits my brand";
 const IDEAS = [
   "Make the buttons and pictures square",
@@ -46,7 +48,7 @@ export function EditWork({ path, ownDesign, firstJob, firstChanges }: Props) {
   );
   const [request, setRequest] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
-  const [seen, setSeen] = useState(false); // the store is opened only when somebody asks for it
+  useSide({ offered: true }); // the store is opened only when somebody asks for it
   const mine = job?.kind === KIND ? job : undefined;
   const failure = failureOf(job, [KIND]);
   const made = changes.find((one) => one.job_id === mine?.id);
@@ -70,16 +72,44 @@ export function EditWork({ path, ownDesign, firstJob, firstChanges }: Props) {
     document.getElementById("request")?.focus();
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function submit() {
     const wish = request.trim();
     setProblem(wish ? null : "Say what you want to change.");
     if (!wish) return document.getElementById("request")?.focus();
     if (!(await act("POST", "/jobs", { kind: KIND, request: wish }, price(KIND)))) setRequest("");
   }
 
+  // As in a talk: the newest is at the bottom, where the next one is written.
+  const talked = changes.slice(0, SHOWN).reverse();
+  const earlier = changes.slice(SHOWN);
+  const line = (one: StoreChange) => (
+    <li key={one.id}>
+      <p className="me"><Link href={`${path}/changes/${one.id}`}>{one.request}</Link></p>
+      <p className="became">
+        <span className={one.status === "accepted" ? "tag good" : "tag"}>
+          {one.outdated ? "Out of date" : STATES[one.status]}
+        </span>
+        <time dateTime={one.created_at} suppressHydrationWarning>
+          {day(one.created_at)}
+        </time>
+      </p>
+    </li>
+  );
+
   return (
     <>
+      {changes.length > 0 && (
+        <section aria-labelledby="history">
+          <h2 id="history" className="hidden-label">Your changes</h2>
+          {earlier.length > 0 && (
+            <details className="ways">
+              <summary>Earlier changes</summary>
+              <ol className="changes">{earlier.map(line)}</ol>
+            </details>
+          )}
+          <ol className="changes">{talked.map(line)}</ol>
+        </section>
+      )}
       {error && <Notice error={error} />}
       {failure && <Notice error={failure} />}
       {made?.status === "ready" && !made.outdated && (
@@ -118,78 +148,43 @@ export function EditWork({ path, ownDesign, firstJob, firstChanges }: Props) {
           {cancel(mine.id)}
         </section>
       ) : (
-        <form onSubmit={submit} noValidate>
-          <label htmlFor="request">What do you want to change?</label>
-          <div className="ideas" role="group" aria-label="Examples">
-            {(ownDesign ? IDEAS : [OWN_DESIGN, ...IDEAS]).map((idea) => (
-              <button key={idea} type="button" className="quiet" onClick={() => choose(idea)}>
-                {idea}
-              </button>
-            ))}
-          </div>
-          <div className="idea">
-            <textarea
-              id="request"
-              rows={3}
-              maxLength={300}
-              placeholder="Make the header darker, with a larger name…"
-              value={request}
-              aria-invalid={Boolean(problem)}
-              aria-describedby={problem ? "request-problem request-hint" : "request-hint"}
-              onChange={(event) => setRequest(event.target.value)}
-            />
-            <div className="idea-bar">
-              <p className="hint" role="status">
+        <Composer
+          id="request"
+          label="What do you want to change?"
+          placeholder="Make the header darker, with a larger name…"
+          hint={
+            <>
+              <span role="status">
                 {isUnfinished(job)
                   ? "Upstoro is finishing other work on this store first."
                   : mine?.status === "cancelled"
                     ? "Cancelled. Your store stays as it was."
                     : "You see the result first. This can take several minutes."}
-              </p>
-              <button type="submit" disabled={busy || Boolean(isUnfinished(job))}>
-                {busy ? "Sending…" : "Make this change"}
-                <Price kind={KIND} />
-              </button>
+              </span>{" "}
+              Texts and prices are on the <Link href={`${path}/products`}>products page</Link>, and the name, main colors, and font on
+              the <Link href={`${path}/brand`}>brand page</Link>.
+            </>
+          }
+          button="Make this change"
+          kind={KIND}
+          max={300}
+          value={request}
+          change={setRequest}
+          send={() => void submit()}
+          busy={busy}
+          closed={Boolean(isUnfinished(job))}
+          problem={problem}
+        >
+          {!request && (
+            <div className="examples" role="group" aria-label="Examples">
+              {(ownDesign ? IDEAS : [OWN_DESIGN, ...IDEAS]).map((idea) => (
+                <button key={idea} type="button" className="quiet" onClick={() => choose(idea)}>
+                  {idea}
+                </button>
+              ))}
             </div>
-          </div>
-          {problem && (
-            <p className="problem" id="request-problem">
-              {problem}
-            </p>
           )}
-          <p className="hint" id="request-hint">
-            Describe one change to the layout, spacing, shapes, or colors. Texts and prices are on the{" "}
-            <Link href={`${path}/products`}>products page</Link>, and the name, main colors, and font on the{" "}
-            <Link href={`${path}/brand`}>brand page</Link>.
-          </p>
-        </form>
-      )}
-
-      {seen ? (
-        <StorePreview path={path} />
-      ) : (
-        <div className="actions">
-          <button type="button" className="quiet" onClick={() => setSeen(true)}>Show my store here</button>
-        </div>
-      )}
-
-      {changes.length > 0 && (
-        <section aria-labelledby="history">
-          <h2 id="history">Your changes</h2>
-          <ul className="history">
-            {changes.map((one) => (
-              <li key={one.id}>
-                <Link href={`${path}/changes/${one.id}`}>{one.request}</Link>
-                <span className={one.status === "accepted" ? "tag good" : "tag"}>
-                  {one.outdated ? "Out of date" : STATES[one.status]}
-                </span>
-                <time dateTime={one.created_at} suppressHydrationWarning>
-                  {day(one.created_at)}
-                </time>
-              </li>
-            ))}
-          </ul>
-        </section>
+        </Composer>
       )}
     </>
   );
